@@ -201,9 +201,19 @@ existing behaviour that some script or document relies on.
    - This changes E45 and the hazard line in mnemonic-refugium's CLAUDE.md
      ("its exit code stays the checksum's").
    - **The shapes (ruling 3, §2a).** These are the same in `md`, `mk`, `ms`,
-     `mr` and the toolkit's `repair`. `mk` (a malformed set read as
+     `mr`, `mt` and the toolkit's `repair`. `mk` (a malformed set read as
      incomplete) and `mr` (a complete set that fails, printed) were being
      folded onto them when this revision was written (§10).
+   - **`mt repair` (added 2026-11-28, `SPEC_mt_v0_1.md` decision 1f) has one
+     deviation and two rows that cannot occur.** The deviation: identical
+     copies of one index are accepted, and a damaged copy discarded for a
+     clean one sets 16, as section 1.1 of `SPEC_mt_v0_1.md` rules in its duplicate rule;
+     only valid copies that differ are a malformed set (2). So "a repeated
+     index" below is malformed in `mt` only when the copies differ. An index
+     out of range cannot reach the malformed row in `mt`: its chunk header
+     rejects it, so the string is unreadable (a spare in a complete set, 2 in
+     a partial one). And every `mt1` string is chunked, so the two
+     "not chunked" rows (20 and 22) cannot occur.
 
      | input | status | printed |
      | --- | --- | --- |
@@ -309,7 +319,8 @@ the implementations follow it, and it is pending Brian.
    value, bit 16 stays set when the run then fails (17, 18, 24 and so on).
    The exception is `repair` when it prints nothing.
 3. **The repair shapes (decisions 6 and 7).** Uniform across `md`, `mk`,
-   `ms`, `mr` and the toolkit, as decision 6's table gives them.
+   `ms`, `mr`, `mt` and the toolkit, as decision 6's table gives them, with
+   `mt`'s duplicate deviation recorded there.
 4. **Self-disagreeing input, comparisons and conflicts (tests 1, 4 and 6).**
    An input that disagrees with itself, or two parts of one input that
    disagree, is 2. Bit 1 is a comparison between the input and a separate
@@ -893,7 +904,11 @@ silent correction into 16.
   16, never 20. A transliterated HRP character is a reading, not a
   correction, and does not set 16. A damaged duplicate that `mt` discards for
   a clean copy adds 16, because `mt` tells the operator to re-cut it (§2b
-  item 2). The normative spec's
+  item 2). **`mt repair` on a partial set is the exception to "16 means the
+  transaction re-derives"** (2026-11-28, `SPEC_mt_v0_1.md` decision 1f):
+  there is no transaction to re-derive until every chunk is present, so 16
+  there means only that a correction was applied, and 0 means only that none
+  was; nothing was checked against the transaction either way. The normative spec's
   one-liner (`SPEC_mt_v0_1.md:810-827` in mnemonic-engrave) and its exit
   status line (`:3384-3385`) change with this.
 

@@ -520,7 +520,7 @@ Measured across the four encoders:
 
 | binary | has all four? | verbs beyond the four |
 | --- | --- | --- |
-| `mt` | yes | **none** |
+| `mt` | yes | `repair` (added 2026-11-28; none before) |
 | `md` | yes | `bytecode` `vectors` `compile` `descriptor` `address` `repair` `gui-schema` `gen-man` |
 | `mk` | yes | `vectors` `address` `derive` `repair` `gui-schema` `gen-man` |
 | `ms` | yes | `derive` `split` `combine` `vectors` `repair` `gui-schema` `gen-man` |
@@ -535,8 +535,8 @@ four exist on all four**, which is cheap and currently passes.
 
 **SETTLED BELOW IN §5c** — the measurement here is the data §5c reasons from, and
 was written before it. The question it framed was whether the verbs in the right
-column belong where they are. `mt` carries exactly the four and is the shape the
-criterion describes; `md`, `mk` and `ms` have each accreted work that reads as
+column belong where they are. `mt` carried exactly the four (it has carried
+`repair` too since 2026-11-28) and is the shape the criterion describes; `md`, `mk` and `ms` have each accreted work that reads as
 fancy-processing tier — `split`/`combine` is secret sharing, `compile`/
 `descriptor` is miniscript processing, `derive` is key derivation, and
 `repair` is duplicated in the toolkit as well. **§5c answers it: five move and
@@ -566,7 +566,7 @@ This settles what §5b parked. Applying §5b's criterion — a verb stays when i
 | `compile` | `md` | **→ toolkit** (miniscript processing) |
 | `derive` | `mk`, `ms` | **→ toolkit** (key derivation) |
 | `address` | `md`, `mk` | **→ toolkit** (address derivation) |
-| `repair` | `md`, `mk`, `ms` | **STAYS** — repairing a damaged `m*1` string is a basic manipulation of one |
+| `repair` | `md`, `mk`, `ms`, `mt` | **STAYS** — repairing a damaged `m*1` string is a basic manipulation of one. `mt` added 2026-11-28 (`SPEC_mt_v0_1.md` decision 1f); it stays until `mnemonic repair` takes `mt1` (reading of the 2026-11-28 ruling, pending confirmation) |
 
 **`repair` was ruled three times and settled on staying.** Recorded because the
 reversal is the useful part: it is the only one of the six that carries a
@@ -1132,8 +1132,10 @@ at the wrong tool.
 
 **D26 also named `mnemonic` from the start.** `md repair --help` says so in the
 text this section quotes forty lines above: *"D26 cross-CLI parity with `ms
-repair` / `mk repair` / `mnemonic repair`"*. `mt` has no `repair` verb, so D26
-never claimed five.
+repair` / `mk repair` / `mnemonic repair`"*. `mt` had no `repair` verb when D26 was
+written, so D26 never claimed five. `mt repair` was added 2026-11-28
+(`SPEC_mt_v0_1.md` decision 1f) and takes decision 6's shapes of the
+exit-code spec, with `mt`'s duplicate deviation recorded there.
 
 **And the divergence is already filed, in the repo that owns the fix**:
 `md-cli-non-chunked-single-string-repair-demote`, recorded in
