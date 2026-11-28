@@ -1,12 +1,12 @@
 # mnemonic-engrave (`me`)
 
-A host-side CLI that bridges the **m-format constellation** onto a [SeedHammer II](https://seedhammer.com) engraving machine. It turns the **public** backup strings — [`md1`](https://github.com/bg002h/descriptor-mnemonic) (wallet descriptor / policy) and [`mk1`](https://github.com/bg002h/mnemonic-key) (xpubs) — into an NFC NDEF Text payload the device can scan, and **refuses** the secret [`ms1`](https://github.com/bg002h/mnemonic-secret) so seed entropy never travels over RF.
+A host-side CLI that bridges the **m-format constellation** onto a [SeedHammer II](https://seedhammer.com) engraving machine. `me sysw pack` builds the payload the machine engraves from flash; with no subcommand, `me` turns one **public** string — [`md1`](https://github.com/bg002h/descriptor-mnemonic) (wallet descriptor / policy), [`mk1`](https://github.com/bg002h/mnemonic-key) (xpubs) or [`mt1`](https://github.com/bg002h/mnemonic-transaction) (a signed transaction) — into an NFC NDEF Text payload the device can scan, and **refuses** the secret [`ms1`](https://github.com/bg002h/mnemonic-secret) so seed entropy never travels over RF.
 
-> **Status:** the converter works today; the SeedHammer firmware changes that make a device recognize `md1`/`mk1` are a separate, in-flight workstream. See the [project repo](https://github.com/bg002h/mnemonic-engrave) for the full design and status.
+> **Status:** the converter and the `bundle`, `sysw` (`pack`, `show`, `wipe`), `seal` and `hash` subcommands ship in this crate (see `me --help`); the SeedHammer firmware that reads them is released in the [fork](https://github.com/bg002h/seedhammer). See the [project repo](https://github.com/bg002h/mnemonic-engrave) for the full design and status.
 
 ## What it does
 
-- `md1` / `mk1` (public) → validate (via the `md-codec`/`mk-codec` BCH checksums) → emit a TLV-wrapped NDEF Text record → write to an NFC tag / push from a phone → SeedHammer II scans → engrave.
+- `md1` / `mk1` / `mt1` (public) → validate (via the `md-codec`/`mk-codec`/`mt-codec` BCH checksums) → emit a TLV-wrapped NDEF Text record → write to an NFC tag / push from a phone → SeedHammer II scans → engrave.
 - `ms1` (secret) → **refused** over NFC; type it on the device's air-gapped CODEX32 keypad.
 
 Validation is **per-string** (a single chunk of a multi-chunk card validates on its own) and **pristine-only** — a string that needed BCH error-correction is rejected rather than engraved.
@@ -27,4 +27,4 @@ Input is read from **stdin** (or `--in <file>`) — never a positional argument,
 
 ## License
 
-MIT.
+MIT OR Unlicense.
