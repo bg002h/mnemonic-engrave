@@ -1647,7 +1647,7 @@ uncommitted work — the general rule (restore from a file copy, never
 
 ### F-102 — `me seal` takes SEED MATERIAL on argv, while every other subcommand reads stdin (owning phase: before the release tag)
 
-**Status:** OPEN
+**Status:** CLOSED 2026-08-10 — mnemonic-engrave `2ed6ac1` (verified 2026-11-28 incomplete-CLI survey; the entry's body already recorded it)
 **CLOSED 2026-08-10 (`2ed6ac1`).** `me seal` takes `--in <file>` or stdin into a Zeroizing buffer; argv survives for fixtures and warns when it carries seed material. Verified across every channel including CRLF-refused-not-normalised and warn-then-still-refuse without `--seal-secret`. SPEC §2.2 item 14 names the host-side exposure, which the spec had never mentioned.
 
 Raised by the operator 2026-08-09 while reading Task 8's setup, and measured
@@ -10918,7 +10918,7 @@ which is why it happens BEFORE the tag rather than after.
 
 ### F-248 — `mt encode` refuses its own output without recognising it (owning phase: **post-ship polish**) `#mt` `#ux`
 
-**Status:** OPEN
+**Status:** CLOSED 2026-08-25 — mnemonic-transaction `24b8cef` (verified 2026-11-28 incomplete-CLI survey; the entry's body already recorded it)
 **DONE 2026-08-25** — `mnemonic-transaction` `24b8cef`. Two forms: `mt1` strings (with an exact count) and the `tx:` record, neither echoed.
 
 **Found in the side-by-side walk, 2026-08-25.** The operator ran `mt encode`,
@@ -11009,7 +11009,7 @@ adopted here because §3b rules that stdout IS the artifact.
 
 ### F-250 — `mt encode -` is rejected as an unexpected argument (owning phase: **post-ship polish**) `#mt` `#ux`
 
-**Status:** OPEN
+**Status:** CLOSED 2026-08-25 — mnemonic-transaction `5c7d827` (verified 2026-11-28 incomplete-CLI survey; the entry's body already recorded it)
 **DONE 2026-08-25** — `mnemonic-transaction` `5c7d827`. A hidden positional whose `value_parser` admits only the literal `-`.
 
 **Found in the side-by-side walk, 2026-08-25.** The operator typed the ordinary
@@ -16648,7 +16648,7 @@ merged tree, exit 1 on a probe finding (`fmt.Sprintf format %d has arg of wrong
 type string`). Gates: every non-gui package ok; gui 1290 across 24 shards.
 ### F-495 — `no-verb-emits-a-phrase-record`: H6 §3.1 gives the `phrase:` wire form a Rust constructor and §3.2 a `--pack-preimage` flag to admit it, but NO CLI verb writes one — the operator hand-builds the hex every time (owning phase: **the next `me`/`ms` cycle after H6**) `#hashlock` `#seedhammer` `#me` `#records`
 
-**Status:** OPEN
+**Status:** CLOSED 2026-09-06 — mnemonic-secret `c48f4bd5` (verified 2026-11-28 incomplete-CLI survey; the entry's body already recorded it)
 Filed 2026-09-06 from hashlock H6 Task 13 Step 2 (`IMPLEMENTATION_PLAN_hashlock_H6_preimage_plates.md`). **A wire form with no writer is worth its own follow-up.** §3.1 lands `phrase_record(method, phrase) -> String` and its parser, §4.2 classifies the record on the device, §5.1 draws it as `phrase record N (derive to see the digest)` and H6 Task 10 derives it on pick — an entire consumption chain over a record nothing in the constellation PRODUCES. §3.3's orphan warning (the payload holds a preimage and no matching `hash:` record) is therefore a mitigation for hand-assembly errors rather than a fix for them.
 
 Shape when taken up: either `ms hashlock … --emit-phrase-record` (it already holds the phrase and the method, and already prints the `hash:` record next to the ms1 string) or `me sysw record phrase --method …`. `ms hashlock` is the better home on the Rust-primary rule — it is where the method is decided — but it is the repo whose CLI must never take a secret on argv (§3.6), so the phrase has to arrive by `--hashlock-phrase-stdin` exactly as it does today.
@@ -20393,7 +20393,7 @@ the two close in lockstep. Owner: the project thread "mnemonic-engrave for Refug
 
 ### F-699 — `mr-gui-e1-mr1-class`: an mr1 record class in the systemwide container (owning phase: **plan phase E1**) `#cross-repo` `#refugium` `#container` `#risk-set`
 
-**Status:** OPEN — owning phase: E1 (after mnemonic-refugium M-1 and F-700)
+**Status:** CLOSED 2026-11-22 — mnemonic-engrave `ec56599` (verified 2026-11-28 incomplete-CLI survey: `Class::Mr`, `crates/me-cli/src/sysw/mr.rs`, vectors `design/vectors/sysw_mr_v1_vectors.json`; built with no injected validator, as `SPEC_systemwide_payloads.md` §14 records so this entry closes against it)
 Companion: `bg002h/refugium-wallet` `design/FOLLOWUPS.md` `mr-gui-e1-mr1-class`.
 Today an mr1 string is `Class::Unknown` and is refused at pack time. Add
 `Class::Mr` with its packed string form (one record per chunk, canonical
