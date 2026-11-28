@@ -205,15 +205,18 @@ existing behaviour that some script or document relies on.
      incomplete) and `mr` (a complete set that fails, printed) were being
      folded onto them when this revision was written (§10).
    - **`mt repair` (added 2026-11-28, `SPEC_mt_v0_1.md` decision 1f) has one
-     deviation and two rows that cannot occur.** The deviation: identical
+     deviation and four rows that cannot occur.** The deviation: identical
      copies of one index are accepted, and a damaged copy discarded for a
      clean one sets 16, as section 1.1 of `SPEC_mt_v0_1.md` rules in its duplicate rule;
      only valid copies that differ are a malformed set (2). So "a repeated
-     index" below is malformed in `mt` only when the copies differ. An index
-     out of range cannot reach the malformed row in `mt`: its chunk header
-     rejects it, so the string is unreadable (a spare in a complete set, 2 in
-     a partial one). And every `mt1` string is chunked, so the two
-     "not chunked" rows (20 and 22) cannot occur.
+     index" below is malformed in `mt` only when the copies differ. A
+     malformed chunk header (an unknown version, or an index out of range)
+     cannot reach the malformed-set row or the malformed-header row in `mt`:
+     its chunk header rejects it, clean or corrected, so the string is
+     unreadable (a spare in a complete set, which keeps the set's code; 2 in a
+     partial one). Every `mt1` string is chunked, so the three "not chunked"
+     rows (20, 22 and 2) cannot occur, nor can the malformed-header row's 2
+     and 22; the `ms` share row does not apply.
 
      | input | status | printed |
      | --- | --- | --- |
