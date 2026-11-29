@@ -520,7 +520,7 @@ Measured across the four encoders:
 
 | binary | has all four? | verbs beyond the four |
 | --- | --- | --- |
-| `mt` | yes | `repair` (added 2026-11-28; none before) |
+| `mt` | yes | `repair` (added 2026-11-28; none before; moving to `mnemonic`, §5c) |
 | `md` | yes | `bytecode` `vectors` `compile` `descriptor` `address` `repair` `gui-schema` `gen-man` |
 | `mk` | yes | `vectors` `address` `derive` `repair` `gui-schema` `gen-man` |
 | `ms` | yes | `derive` `split` `combine` `vectors` `repair` `gui-schema` `gen-man` |
@@ -540,7 +540,8 @@ column belong where they are. `mt` carried exactly the four (it has carried
 fancy-processing tier — `split`/`combine` is secret sharing, `compile`/
 `descriptor` is miniscript processing, `derive` is key derivation, and
 `repair` is duplicated in the toolkit as well. **§5c answers it: five move and
-`repair` stays — decided here, executed by the tier cycle.** This paragraph is
+`repair` stays — decided here, executed by the tier cycle.** (2026-11-28:
+`repair` moves too, §5c.) This paragraph is
 the measurement that ruling reasons from, kept so the decision is traceable to
 data rather than impression.
 
@@ -566,7 +567,27 @@ This settles what §5b parked. Applying §5b's criterion — a verb stays when i
 | `compile` | `md` | **→ toolkit** (miniscript processing) |
 | `derive` | `mk`, `ms` | **→ toolkit** (key derivation) |
 | `address` | `md`, `mk` | **→ toolkit** (address derivation) |
-| `repair` | `md`, `mk`, `ms`, `mt` | **STAYS** — repairing a damaged `m*1` string is a basic manipulation of one. `mt` added 2026-11-28 (`SPEC_mt_v0_1.md` decision 1f); it stays until `mnemonic repair` takes `mt1` (reading of the 2026-11-28 ruling, pending confirmation) |
+| `repair` | `md`, `mk`, `ms`, `mt` | **→ toolkit** (`mnemonic repair`), Brian 2026-11-28 (below). Ruled STAYS on 2026-08-26; `mt` added 2026-11-28 (`SPEC_mt_v0_1.md` decision 1f). Under option A (pending Brian's card) the four verbs become hidden, then are removed; `mr repair` stays (`mr1` out of that cycle, pending) |
+
+**`repair` MOVES: the fourth ruling, 2026-11-28.** Brian: *"work on mnemonic
+repair and then move and update docs"*. The move is specified in
+mnemonic-toolkit `design/SPEC_repair_move.md`, and its working assumptions are
+pending Brian's cards:
+
+- **Option A.** `mnemonic repair` takes `md1`, `mk1`, `ms1` and, new, `mt1`
+  (`--mt1`, which runs `mt`'s own repair code in process). `repair` in `md`,
+  `mk`, `ms` and `mt` becomes hidden: it still runs, with the same output and
+  exit status, prints one stderr note naming `mnemonic repair`, and is removed
+  in a later release.
+- **`mr1` is out of that cycle.** mnemonic-refugium is private, so a public
+  toolkit cannot build its codec. `mr repair` stays visible and unchanged.
+- **The criterion is not reversed.** Repairing a damaged `m*1` string is still
+  a basic manipulation of one. What moved is the place that does it for all of
+  them at once: `mnemonic` already repaired `md1`, `mk1` and `ms1`, so five
+  copies of one job become one, and the per-format verbs would otherwise be
+  duplicates kept in lockstep forever.
+
+The 2026-08-26 reasoning below is kept as the record of the third ruling.
 
 **`repair` was ruled three times and settled on staying.** Recorded because the
 reversal is the useful part: it is the only one of the six that carries a
@@ -583,6 +604,13 @@ false, `encode` is ahead of it. **Three wrong claims, each written inside the fi
 for the previous one.** The command is the claim. Moving it would have collapsed that set to one member and made
 three things false rather than outdated — the shipped help text, §6f's three
 encoder rows, and D26's normative statement.
+
+**After the 2026-11-28 move, D26's parity set becomes a transition set.** While
+the per-format verbs are hidden, `mnemonic repair` and each hidden verb must
+agree, and a parity harness in the toolkit compares them (exit status and
+stdout exactly, stderr after named normalisations). After removal the set is
+`mnemonic repair` alone, beside `mr repair` while `mr1` stays out. The
+paragraph that follows describes the state before the move.
 
 **So D26 is untouched by §5c, and no exit-code work is reopened.** The toolkit
 keeps its own `repair` as well; the two disagree by design (`md repair` → 5,
@@ -1129,6 +1157,13 @@ same rule applied. A non-chunked single-string `md1` has no cross-chunk oracle,
 so a substitution correction on it cannot be verified now. **It is `md repair`'s
 unconditional 5 that is the outlier**, and this spec had the divergence pointed
 at the wrong tool.
+
+**The move does not change these cells.** A hidden `md`, `mk`, `ms` or `mt`
+`repair` keeps its exit statuses, and its deprecation note never changes
+them. `mnemonic repair --mt1` exits as `mt repair` does, because it runs `mt`'s
+code; for `md1`, `mk1` and `ms1` it keeps `mnemonic`'s own cells. The exit-code
+spec's decision 6 states the shapes, and mnemonic-toolkit
+`design/SPEC_repair_move.md` lists every remaining difference.
 
 **D26 also named `mnemonic` from the start.** `md repair --help` says so in the
 text this section quotes forty lines above: *"D26 cross-CLI parity with `ms
@@ -1677,6 +1712,10 @@ receive §6's treatment there.** The tier cycle carries it with them:
 | grouping on request (stdout; the stderr card until D4's reversal, 2026-11-22), whitespace-only separators | presentation of the string that binary encodes |
 | exit-code alignment | each tool's own vocabulary |
 | `me sysw pack --expect` | payload prep, in the payload tier |
+
+**The `repair` move (§5c, 2026-11-28) is executed by its own cycle**, specified
+in mnemonic-toolkit `design/SPEC_repair_move.md`, not by this spec's phases. D7
+still holds for P0–P4: nothing here moves a verb.
 
 **DEFERRED to a tier-placement cycle, not resolved here:**
 

@@ -237,6 +237,18 @@ existing behaviour that some script or document relies on.
      warning.
    - A string that is no card is shown, so that a person repairing by hand can
      see it, but it is never filed for an engraver: `--out` is not written.
+   - **`repair` moves to `mnemonic` (Brian, 2026-11-28).** mnemonic-toolkit
+     `design/SPEC_repair_move.md` specifies it; option A is pending Brian's
+     card. These shapes do not change with the move:
+     - `mnemonic repair --mt1` runs `mt`'s repair code in process, so it
+       exits exactly as `mt repair` does, `mt`'s duplicate deviation
+       included. Only its self-name differs.
+     - For `md1`, `mk1` and `ms1`, `mnemonic repair` keeps the toolkit's row
+       of this table.
+     - A hidden `md`, `mk`, `ms` or `mt` `repair` keeps its exit statuses. Its
+       deprecation note never changes the status, and a failed write of the
+       note adds nothing.
+     - `mr repair` is not moved (`mr1` is out of that cycle, pending).
 
 7. **A correction in an incomplete chunk set is 16, not 20.**
    - D26 puts "verifiable by reassembly later" under `REPAIR_APPLIED`. Today
@@ -323,7 +335,8 @@ the implementations follow it, and it is pending Brian.
    The exception is `repair` when it prints nothing.
 3. **The repair shapes (decisions 6 and 7).** Uniform across `md`, `mk`,
    `ms`, `mr`, `mt` and the toolkit, as decision 6's table gives them, with
-   `mt`'s duplicate deviation recorded there.
+   `mt`'s duplicate deviation recorded there. `mnemonic repair --mt1` follows
+   `mt`'s row, since it runs `mt`'s code (decision 6, the 2026-11-28 move).
 4. **Self-disagreeing input, comparisons and conflicts (tests 1, 4 and 6).**
    An input that disagrees with itself, or two parts of one input that
    disagree, is 2. Bit 1 is a comparison between the input and a separate
@@ -636,7 +649,9 @@ does.
   same legend, and the toolkit manual gains one appendix holding §3. Each
   verb's `--help` ends with one line that states the bits that verb can set
   (ruling 9). `mt`, `me`, `mk`, `ms` and `md repair` have it. `md`'s other
-  verbs, `mnemonic`, `mr` and `mr-sitting` still owe it. The legend:
+  verbs, `mnemonic`, `mr` and `mr-sitting` still owe it. Once `mnemonic
+  repair` takes `mt1`, its line names 2, 4, 8, 16, 32 and 64 (the move,
+  decision 6). The legend:
 
   > Exit status: 0 = done, every check passed. 64 = bad command line, nothing
   > ran. 101 = internal error. 130 = stopped by the operator. Other codes from
