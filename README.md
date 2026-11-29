@@ -227,6 +227,13 @@ bundled key file.) Key rotation is an explicit, auditable change to this section
 windows `amd64`. **windows/arm64 is not supported** (no GitHub-hosted runner;
 cross-MSVC is impractical).
 
+**Supported platforms (v0.5.0):** linux `amd64`/`arm64`, macOS `amd64`/`arm64`,
+windows `amd64`. Linux also gets static musl archives
+(`mnemonic-engrave-<tag>-linux-musl-{amd64,arm64}.tar.gz`) for Alpine and
+minimal or air-gapped boxes; their `me-preview` is the same pure-Go linux
+build. **windows/arm64 is not supported in v0.5.0** (no
+GitHub-hosted runner; cross-MSVC is impractical).
+
 ## The constellation
 
 - [`md-codec`](https://github.com/bg002h/descriptor-mnemonic) — wallet descriptors / policies (`md1`).
