@@ -845,8 +845,15 @@ fn v2_titles_refusals() {
         "record 0 (records count from 0) in the secret section: invalid record: string length \
          48 outside v0.1 set [50, 56, 62, 69, 75]"
     );
+    // Build the blob first: `blob_of` runs the vector's KDF, which is setup,
+    // not the refusal under the clock.
+    let blob = blob_of("N-public-titles");
     let t = Instant::now();
-    let e = refusal("N-public-titles", BEEF6);
+    let r = open(&blob, BEEF6);
+    let elapsed = t.elapsed();
+    let Err(e) = r else {
+        panic!("N-public-titles: opened, but it must be refused")
+    };
     assert!(matches!(e, OpenError::Public(_)), "{e:?}");
     assert_eq!(
         e.to_string(),
@@ -854,7 +861,15 @@ fn v2_titles_refusals() {
          unrecognized HRP (expected md, mk, ms, or mt; the text before the \
          first '1' is not shown, because it may be secret)"
     );
-    assert!(t.elapsed() < Duration::from_millis(200), "before any KDF");
+    // No wall-clock bound (a slow or loaded runner breaks one): the refusal
+    // must cost a small fraction of one KDF run of the same size, timed here.
+    let tk = Instant::now();
+    let _ = crypto::derive_key(BEEF6, &[0u8; 16], 600_000);
+    let kdf = tk.elapsed();
+    assert!(
+        elapsed * 10 < kdf,
+        "before any KDF: refusal {elapsed:?}, one KDF {kdf:?}"
+    );
 }
 
 /// S1b §14.10: a v1 payload never reads a `text:` record as titles.
