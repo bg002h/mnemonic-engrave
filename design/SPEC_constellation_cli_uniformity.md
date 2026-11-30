@@ -567,20 +567,18 @@ This settles what §5b parked. Applying §5b's criterion — a verb stays when i
 | `compile` | `md` | **→ toolkit** (miniscript processing) |
 | `derive` | `mk`, `ms` | **→ toolkit** (key derivation) |
 | `address` | `md`, `mk` | **→ toolkit** (address derivation) |
-| `repair` | `md`, `mk`, `ms`, `mt` | **→ toolkit** (`mnemonic repair`), Brian 2026-11-28 (below). Ruled STAYS on 2026-08-26; `mt` added 2026-11-28 (`SPEC_mt_v0_1.md` decision 1f). Under option A (pending Brian's card) the four verbs become hidden, then are removed; `mr repair` stays (`mr1` out of that cycle, pending) |
+| `repair` | `md`, `mk`, `ms`, `mt` | **→ toolkit** (`mnemonic repair`), Brian 2026-11-28 (below). Ruled STAYS on 2026-08-26; `mt` added 2026-11-28 (`SPEC_mt_v0_1.md` decision 1f). Under option A (decided, Brian 2026-11-29) the four verbs become hidden, then are removed; `mr1` is in scope (Brian, 2026-11-29), designed in a SPEC_repair_move revision before its build; until then `mr repair` is unchanged |
 
 **`repair` MOVES: the fourth ruling, 2026-11-28.** Brian: *"work on mnemonic
 repair and then move and update docs"*. The move is specified in
-mnemonic-toolkit `design/SPEC_repair_move.md`, and its working assumptions are
-pending Brian's cards:
+mnemonic-toolkit `design/SPEC_repair_move.md`, and its decisions (Brian, 2026-11-29) are:
 
 - **Option A.** `mnemonic repair` takes `md1`, `mk1`, `ms1` and, new, `mt1`
   (`--mt1`, which runs `mt`'s own repair code in process). `repair` in `md`,
   `mk`, `ms` and `mt` becomes hidden: it still runs, with the same output and
   exit status, prints one stderr note naming `mnemonic repair`, and is removed
   in a later release.
-- **`mr1` is out of that cycle.** mnemonic-refugium is private, so a public
-  toolkit cannot build its codec. `mr repair` stays visible and unchanged.
+- **`mr1` is in scope, designed later.** `mr1` is in scope (Brian, 2026-11-29: mr-codec is published in `bg002h/mnemonic-refugium-alpha`). Its design, including whether `mr repair` is hidden and removed on the same schedule, is decided in a revision of mnemonic-toolkit `design/SPEC_repair_move.md` before the mr1 build (§9 there); until then `mr repair` is unchanged.
 - **The criterion is not reversed.** Repairing a damaged `m*1` string is still
   a basic manipulation of one. What moved is the place that does it for all of
   them at once: `mnemonic` already repaired `md1`, `mk1` and `ms1`, so five
@@ -609,7 +607,7 @@ encoder rows, and D26's normative statement.
 the per-format verbs are hidden, `mnemonic repair` and each hidden verb must
 agree, and a parity harness in the toolkit compares them (exit status and
 stdout exactly, stderr after named normalisations). After removal the set is
-`mnemonic repair` alone, beside `mr repair` while `mr1` stays out. The
+`mnemonic repair` alone, beside `mr repair` until the mr1 design (SPEC_repair_move §9) decides it. The
 paragraph that follows describes the state before the move.
 
 **So D26 is untouched by §5c, and no exit-code work is reopened.** The toolkit
@@ -1160,8 +1158,7 @@ at the wrong tool.
 
 **The move does not change these cells.** A hidden `md`, `mk`, `ms` or `mt`
 `repair` keeps its exit statuses, and its deprecation note never changes
-them. `mnemonic repair --mt1` exits as `mt repair` does, because it runs `mt`'s
-code; for `md1`, `mk1` and `ms1` it keeps `mnemonic`'s own cells. The exit-code
+them. `mnemonic repair --mt1` exits as `mt repair` does, because it runs `mt`'s code (a bearer string on argv excepted until `mt-argv-accept-warn` lands: `mnemonic` accepts it with a warning, `mt` refuses it with 8); for `md1`, `mk1` and `ms1` it keeps `mnemonic`'s own cells. The exit-code
 spec's decision 6 states the shapes, and mnemonic-toolkit
 `design/SPEC_repair_move.md` lists every remaining difference.
 

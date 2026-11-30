@@ -238,17 +238,16 @@ existing behaviour that some script or document relies on.
    - A string that is no card is shown, so that a person repairing by hand can
      see it, but it is never filed for an engraver: `--out` is not written.
    - **`repair` moves to `mnemonic` (Brian, 2026-11-28).** mnemonic-toolkit
-     `design/SPEC_repair_move.md` specifies it; option A is pending Brian's
-     card. These shapes do not change with the move:
+     `design/SPEC_repair_move.md` specifies it; option A is decided (Brian, 2026-11-29). These shapes do not change with the move:
      - `mnemonic repair --mt1` runs `mt`'s repair code in process, so it
        exits exactly as `mt repair` does, `mt`'s duplicate deviation
-       included. Only its self-name differs.
+       included. Only its self-name differs. The one exception, until `mt-argv-accept-warn` lands: a bearer string on argv, which `mnemonic` accepts with a warning (Brian, 2026-11-29, Batch 5) and `mt` refuses (8).
      - For `md1`, `mk1` and `ms1`, `mnemonic repair` keeps the toolkit's row
        of this table.
      - A hidden `md`, `mk`, `ms` or `mt` `repair` keeps its exit statuses. Its
        deprecation note never changes the status, and a failed write of the
        note adds nothing.
-     - `mr repair` is not moved (`mr1` is out of that cycle, pending).
+     - `mr repair` is not moved: `mr1` is in scope (Brian, 2026-11-29: mr-codec is published in `bg002h/mnemonic-refugium-alpha`). Its design, including whether `mr repair` is hidden and removed on the same schedule, is decided in a revision of mnemonic-toolkit `design/SPEC_repair_move.md` before the mr1 build (§9 there); until then `mr repair` is unchanged.
 
 7. **A correction in an incomplete chunk set is 16, not 20.**
    - D26 puts "verifiable by reassembly later" under `REPAIR_APPLIED`. Today
