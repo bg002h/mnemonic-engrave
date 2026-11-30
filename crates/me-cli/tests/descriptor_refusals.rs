@@ -463,7 +463,7 @@ fn row_md1_origin_mismatch() {
         "md1-origin-mismatch",
         &format!("wpkh([73c5da0a/84h/0h/7h]{E3_XPUB}/<0;1>/*)\n"),
         &["--as", "md1"],
-        3,
+        2,
         "md1 cannot carry this wallet as written: key @0 ([73c5da0a/84h/0h/7h]\
          xpub6CUGRUonZS…3fDVmz) is an xpub at depth 3 with child number 0h, but its \
          origin `84h/0h/7h` ends in 7h. md1 keeps only the origin and rebuilds each \
@@ -484,7 +484,7 @@ fn bh1125_e3_md1_origin_depth_mismatch_refuses_and_the_controls_pack() {
             "md1-origin-mismatch",
             &doc,
             &["--as", "md1"],
-            3,
+            2,
             &format!("is an xpub at depth 3, but its origin `{origin}` has {steps}. md1 keeps"),
         );
         let out = run(&doc, &["--as", "descriptor", "--no-now"]);

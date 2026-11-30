@@ -2485,29 +2485,33 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             // engraves such a payload through its other doors.
             report_kit(&recs, &unconfirmed);
 
-            let blob =
-                match sysw::pack_with(take(recs), passphrase.as_ref().map(|p| p.as_str()), *iterations, admission) {
-                    Ok(b) => b,
-                    Err(e) => {
-                        // On the WRITE path "malformed container" is the wrong
-                        // sentence — nothing is malformed, the operator simply gave
-                        // more than a section can hold. Saying it the reader's way
-                        // sends them looking for a corrupt file they do not have.
-                        if e == sysw::SyswError::Wire(sysw::wire::WireError::SectionTooLong) {
-                            eprintln!(
+            let blob = match sysw::pack_with(
+                take(recs),
+                passphrase.as_ref().map(|p| p.as_str()),
+                *iterations,
+                admission,
+            ) {
+                Ok(b) => b,
+                Err(e) => {
+                    // On the WRITE path "malformed container" is the wrong
+                    // sentence — nothing is malformed, the operator simply gave
+                    // more than a section can hold. Saying it the reader's way
+                    // sends them looking for a corrupt file they do not have.
+                    if e == sysw::SyswError::Wire(sysw::wire::WireError::SectionTooLong) {
+                        eprintln!(
                             "me: these records are too long for one payload: a section caps at \
                              {} bytes. Split them across two payloads.",
                             sysw::wire::MAX_SECTION_LEN
                         );
-                        } else {
-                            eprintln!("me: {}", sysw_error(&e));
-                        }
-                        // `SyswError::exit_code` gives the library's own
-                        // out-of-range iteration check the same code as the flag
-                        // guard above (USAGE), and the rest their classes.
-                        return i32::from(e.exit_code());
+                    } else {
+                        eprintln!("me: {}", sysw_error(&e));
                     }
-                };
+                    // `SyswError::exit_code` gives the library's own
+                    // out-of-range iteration check the same code as the flag
+                    // guard above (USAGE), and the rest their classes.
+                    return i32::from(e.exit_code());
+                }
+            };
             // F-605: THE CARD IS PRINTED AFTER THE WRITE, NOT BEFORE.
             //
             // It used to print here, and a failing write then left the operator
@@ -4602,10 +4606,10 @@ mod tests {
     /// coming back proves nothing was copied.
     #[test]
     fn me53_bom_copy_strips_in_place_without_reallocating() {
-        let raw = String::from("\u{feff}secret words");
+        let raw = Zeroizing::new(String::from("\u{feff}secret words"));
         let before = raw.as_ptr();
         let out = strip_leading_bom(raw);
-        assert_eq!(out, "secret words");
+        assert_eq!(out.as_str(), "secret words");
         assert_eq!(out.as_ptr(), before, "the BOM strip copied the text");
     }
 

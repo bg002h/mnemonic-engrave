@@ -124,7 +124,8 @@ impl Row {
             | Row::UseSiteNonConsecutive
             | Row::UseSiteOutOfSet
             | Row::Md1NoWildcard
-            | Row::MultiRecordDescriptor => Bits::INVALID,
+            | Row::MultiRecordDescriptor
+            | Row::Md1OriginMismatch => Bits::INVALID,
         }
     }
 }
@@ -1345,6 +1346,7 @@ mod exit_class_tests {
             (Row::UseSiteOutOfSet, 2),
             (Row::Md1NoWildcard, 2),
             (Row::MultiRecordDescriptor, 2),
+            (Row::Md1OriginMismatch, 2),
         ];
         assert_eq!(table.len(), Row::ALL.len(), "the table must list every row");
         for &row in Row::ALL {
