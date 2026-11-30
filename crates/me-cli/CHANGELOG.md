@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-11-30
+
 ### Changed
 
 - **Exit codes follow the constellation exit-code spec** (`SPEC_constellation_exit_codes.md`, rev 5).
