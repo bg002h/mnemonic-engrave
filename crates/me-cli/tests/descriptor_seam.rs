@@ -43,7 +43,7 @@ use sha2::Digest as _;
 /// header, and `scripts/descriptor-seam-vectors/README.md` for the regenerate
 /// + re-pin recipe.
 const SEAM_VECTORS_SHA256: &str =
-    "e2a2308d30149a5231c81df17f7063b9031f3d50bd52d7d9ec579e1d960596b6";
+    "31d817f6b6d9cca5f5ff670727fb50b3e93af0a86b427c33bbbef21ae9e97af0";
 
 const PATH: &str = "testdata/descriptor_seam_vectors.json";
 
@@ -317,10 +317,18 @@ fn the_row_schema_holds_on_every_row() {
                 "{n}: unknown outcome {outcome:?}"
             );
             let exit = r["exit_code"].as_u64().unwrap();
+            // The exit-code spec's classes (`SPEC_constellation_exit_codes.md`
+            // §3): the choice block is REFUSED (8, `--as` waives it), a §6 row
+            // is its own class (`Row::class`: INVALID 2, or REFUSED 8 for a
+            // network contradiction), and a record or multi-record refusal is
+            // an INVALID input (2).
             let want = match outcome {
-                "as-decides" => 2,
-                "descriptor-refusal" => 3,
-                "record-refusal" | "multi-record" => 4,
+                "as-decides" => 8,
+                "descriptor-refusal" => match r["refusal_row"].as_str() {
+                    Some("mixed-network") | Some("as-omitted") => 8,
+                    _ => 2,
+                },
+                "record-refusal" | "multi-record" => 2,
                 _ => unreachable!(),
             };
             assert_eq!(exit, want, "{n}: outcome {outcome} does not exit {want}");
@@ -874,13 +882,13 @@ fn classify_run(code: i32, err: &str) -> &'static str {
     if is_record_refusal(err) {
         return "record-refusal";
     }
-    if code == 2 && err.contains("`--as` decides how it is packed") {
+    if code == 8 && err.contains("`--as` decides how it is packed") {
         return "as-decides";
     }
-    if code == 4 && err.contains("is a wallet descriptor. A descriptor is packed ALONE") {
+    if code == 2 && err.contains("is a wallet descriptor. A descriptor is packed ALONE") {
         return "multi-record";
     }
-    if code == 3 {
+    if code == 2 || code == 8 {
         return "descriptor-refusal";
     }
     "unclassified"
