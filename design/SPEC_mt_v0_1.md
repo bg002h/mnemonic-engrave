@@ -1385,7 +1385,7 @@ overturned an earlier assumption and are marked.
      still leads stderr, because the note is never first. The note never
      changes the exit status, and a failed write of the note adds nothing.
    - `mt`'s argv classifier (§8.2f) is exported unchanged, as
-     `mt_cli::argv::argv_carrier`, so `mnemonic` refuses on the same tokens.
+     `mt_cli::argv::argv_carrier`, so `mnemonic` classifies the same tokens.
      `mnemonic` accepts what it names with a warning (Brian, 2026-11-29, Batch 5), where `mt` refuses it with 8 until `mt-argv-accept-warn` lands; the toolkit spec (§1.2, §3.2) lists every difference.
    - `mr repair` is not part of this move: `mr1` is in scope (Brian, 2026-11-29: mr-codec is published in `bg002h/mnemonic-refugium-alpha`). Its design, including whether `mr repair` is hidden and removed on the same schedule, is decided in a revision of mnemonic-toolkit `design/SPEC_repair_move.md` before the mr1 build (§9 there); until then `mr repair` is unchanged.
 
