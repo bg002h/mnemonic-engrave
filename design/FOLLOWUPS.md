@@ -1647,7 +1647,7 @@ uncommitted work — the general rule (restore from a file copy, never
 
 ### F-102 — `me seal` takes SEED MATERIAL on argv, while every other subcommand reads stdin (owning phase: before the release tag)
 
-**Status:** OPEN
+**Status:** CLOSED 2026-08-10 — mnemonic-engrave `2ed6ac1` (verified 2026-11-28 incomplete-CLI survey; the entry's body already recorded it)
 **CLOSED 2026-08-10 (`2ed6ac1`).** `me seal` takes `--in <file>` or stdin into a Zeroizing buffer; argv survives for fixtures and warns when it carries seed material. Verified across every channel including CRLF-refused-not-normalised and warn-then-still-refuse without `--seal-secret`. SPEC §2.2 item 14 names the host-side exposure, which the spec had never mentioned.
 
 Raised by the operator 2026-08-09 while reading Task 8's setup, and measured
@@ -10918,7 +10918,7 @@ which is why it happens BEFORE the tag rather than after.
 
 ### F-248 — `mt encode` refuses its own output without recognising it (owning phase: **post-ship polish**) `#mt` `#ux`
 
-**Status:** OPEN
+**Status:** CLOSED 2026-08-25 — mnemonic-transaction `24b8cef` (verified 2026-11-28 incomplete-CLI survey; the entry's body already recorded it)
 **DONE 2026-08-25** — `mnemonic-transaction` `24b8cef`. Two forms: `mt1` strings (with an exact count) and the `tx:` record, neither echoed.
 
 **Found in the side-by-side walk, 2026-08-25.** The operator ran `mt encode`,
@@ -11009,7 +11009,7 @@ adopted here because §3b rules that stdout IS the artifact.
 
 ### F-250 — `mt encode -` is rejected as an unexpected argument (owning phase: **post-ship polish**) `#mt` `#ux`
 
-**Status:** OPEN
+**Status:** CLOSED 2026-08-25 — mnemonic-transaction `5c7d827` (verified 2026-11-28 incomplete-CLI survey; the entry's body already recorded it)
 **DONE 2026-08-25** — `mnemonic-transaction` `5c7d827`. A hidden positional whose `value_parser` admits only the literal `-`.
 
 **Found in the side-by-side walk, 2026-08-25.** The operator typed the ordinary
@@ -16648,7 +16648,7 @@ merged tree, exit 1 on a probe finding (`fmt.Sprintf format %d has arg of wrong
 type string`). Gates: every non-gui package ok; gui 1290 across 24 shards.
 ### F-495 — `no-verb-emits-a-phrase-record`: H6 §3.1 gives the `phrase:` wire form a Rust constructor and §3.2 a `--pack-preimage` flag to admit it, but NO CLI verb writes one — the operator hand-builds the hex every time (owning phase: **the next `me`/`ms` cycle after H6**) `#hashlock` `#seedhammer` `#me` `#records`
 
-**Status:** OPEN
+**Status:** CLOSED 2026-09-06 — mnemonic-secret `c48f4bd5` (verified 2026-11-28 incomplete-CLI survey; the entry's body already recorded it)
 Filed 2026-09-06 from hashlock H6 Task 13 Step 2 (`IMPLEMENTATION_PLAN_hashlock_H6_preimage_plates.md`). **A wire form with no writer is worth its own follow-up.** §3.1 lands `phrase_record(method, phrase) -> String` and its parser, §4.2 classifies the record on the device, §5.1 draws it as `phrase record N (derive to see the digest)` and H6 Task 10 derives it on pick — an entire consumption chain over a record nothing in the constellation PRODUCES. §3.3's orphan warning (the payload holds a preimage and no matching `hash:` record) is therefore a mitigation for hand-assembly errors rather than a fix for them.
 
 Shape when taken up: either `ms hashlock … --emit-phrase-record` (it already holds the phrase and the method, and already prints the `hash:` record next to the ms1 string) or `me sysw record phrase --method …`. `ms hashlock` is the better home on the Rust-primary rule — it is where the method is decided — but it is the repo whose CLI must never take a secret on argv (§3.6), so the phrase has to arrive by `--hashlock-phrase-stdin` exactly as it does today.
@@ -20393,7 +20393,7 @@ the two close in lockstep. Owner: the project thread "mnemonic-engrave for Refug
 
 ### F-699 — `mr-gui-e1-mr1-class`: an mr1 record class in the systemwide container (owning phase: **plan phase E1**) `#cross-repo` `#refugium` `#container` `#risk-set`
 
-**Status:** OPEN — owning phase: E1 (after mnemonic-refugium M-1 and F-700)
+**Status:** CLOSED 2026-11-22 — mnemonic-engrave `ec56599` (verified 2026-11-28 incomplete-CLI survey: `Class::Mr`, `crates/me-cli/src/sysw/mr.rs`, vectors `design/vectors/sysw_mr_v1_vectors.json`; built with no injected validator, as `SPEC_systemwide_payloads.md` §14 records so this entry closes against it)
 Companion: `bg002h/refugium-wallet` `design/FOLLOWUPS.md` `mr-gui-e1-mr1-class`.
 Today an mr1 string is `Class::Unknown` and is refused at pack time. Add
 `Class::Mr` with its packed string form (one record per chunk, canonical
@@ -21439,3 +21439,432 @@ Source: `/scratch/code/shibboleth/refugium-coordinator/coordinator/agent-reports
 - [sh-phrase-record-decoded-buffer-unwiped] status=resolved-pending-merge grade=M kind=secret owner=none filed=2026-11-27 src=me:crates/me-cli/src/sysw/composer_records.rs refs=F-483 repo=seedhammer :: cross-repo, companion owed in seedhammer. me's `parse_phrase` now decodes a `phrase:` body into a Zeroizing buffer and holds the phrase as Zeroizing<String> with a redacting Debug (this commit); the fork's Go port does not: sysw.ParsePhraseRecord (sysw/composer_records.go:155, fork main e4fa676, vendored ce282d6 the same) decodes into a []byte `b` that is never cleared, copies it into an immutable Go string via strings.Cut(string(b), ",") (:159) and again via []byte(phrase) for ValidatePhrase (:172), and returns PhraseRecord.Phrase as a string (:89, :191); classifyComposer (:131) parses and discards one on every classify, and the callers copy it again ([]byte(rec.Phrase) at gui/composer_hashlock.go:155 and gui/composer_hashlock_plates.go:92). F-483 names only the typed (keyboard) path; this is the payload-record path. Remedy when taken up (Rust-primary: convergence port, no Rust change owed): clear(b) on every return, a []byte phrase field the callers wipe, and a classify path that validates without keeping a copy. Secret-handling class: never Critical/Important (operator ruling 2026-08-27). Rust still owes ms-codec: `hashlock::looks_like_ms1` (hashlock.rs:343-349), called by `validate_phrase`, builds two plain Strings of the phrase, and `composer_records::parse` runs several times per record; `read_records` also kept `phrase:<hex>` and the whole document in plain Strings (review-rulings-and-fixes M1, M2); that half is fixed on 2026-11-27: `Records`, the stdin and `--in` reads and the BOM strip are Zeroizing (the strip drains in place), and `sysw::split` wraps its input so a refused pack drops its records wiped. The stdin reads (`read_records` and the three convert/bundle paths) now go through `read_to_zeroizing`, which wipes each buffer it outgrows; `read_to_string` freed them unwiped. ms-codec `looks_like_ms1` streams without a copy (mnemonic-secret ba72a5c; reaches me at its next ms-codec pin bump). The Go convergence port is seedhammer PR #30 (68de0d5 + fold): ParsePhraseRecord clears its decoded buffer and returns a []byte phrase with Wipe, classify wipes what it parses, ValidatePhrase/IsMS1Shaped allocate nothing, and the gui row set, plates list and payload route wipe their copies. Still not covered, by Go's or the OS's design: the process's own argv copy (refused for secrets unless `--allow-argv-secret`), `std::fs::read_to_string` on `--in` (sized from the file's metadata, so normally one allocation), the record body as a Go string of hex in the device session and `hex.DecodeString`'s temporary of it, and `backup.HashlockPlate.Phrase`, a string because it is the plate's text. Review: agent-reports/exit-codes-2026-11-26/review-phrase-wipe.md (0C/0I, M1-M4 folded).
 - [mt-repair-build] status=open grade=M kind=ux owner=none filed=2026-11-28 src=design/SPEC_mt_v0_1.md#1f repo=mt :: build `mt repair` as SPEC_mt_v0_1.md decision 1f specifies (Brian's ruling 2026-11-28): mt-codec `decode_partial` and the padding round-trip, mt-cli `repair`, mt's spec copy, and the toolkit manual's mt chapter (47-mt.md, cli-subcommands.list, the verb-ownership table). Closed by the mnemonic-transaction PR that ships it.
 - [mt-repair-verify-satisfaction-check] status=open grade=M kind=funds owner=none filed=2026-11-28 src=project:mt-repair/PLAN_mt_repair.md#7 repo=mt :: `mt repair` (and `verify`) could run encode's structural `satisfaction_guard` (mt-cli validate.rs) on a complete set's reassembled transaction, which would catch some witness miscorrections the content id cannot see (a broken signature shape). An option, not parity: verify does not do it today. Not built with `mt repair`.
+- [bh1125-e1-public-prefix-hints] status=open grade=M kind=ux owner=none filed=2026-11-25 src=agent-reports/bughunt-2026-11-25-mnemonic-engrave-review-r1.md#m-1 repo=me :: E1's no-echo HRP refusal names only `mr` (classify.rs KNOWN_PUBLIC_HRPS); a pasted bitcoin address (`bc`/`tb`/`bcrt`) or a composer record (`key:`/`text:`/`tx:`/`pass:`/`hash:`/`now:`) now gets the generic message. Add those as fixed static names (prefix only, never the body).
+- [bh1125-e1-secret-shape-exit3] status=open grade=M kind=secret owner=none filed=2026-11-25 src=agent-reports/bughunt-2026-11-25-mnemonic-engrave-review-r1.md#m-2 repo=me :: a mistyped ms1 (`msl0…`) or a seed phrase followed by a `1` exits 4 (invalid) with the generic message; nothing tells the operator they fed secret material to a public-strings tool. Consider a cheap secret-shape check (ms-prefixed codex32 body, run of BIP-39 words) refused with exit 3.
+- [bh1125-e2-seconds-lock-mtp] status=open grade=M kind=docs owner=none filed=2026-11-25 src=agent-reports/bughunt-2026-11-25-mnemonic-engrave-review-r1.md#m-3 repo=me :: SPEC_mt_v0_1.md (E2 amendment, ~:2626 and ~:2915) says a seconds lock counts "from the block that confirms the coin"; Core measures median-time-past from the block before it (tx_verify.cpp:80,94), so a recoverer can broadcast 1-2 h early and be refused non-BIP68-final. Reword the stderr/legend text; re-sync mnemonic-transaction's copy.
+- [bh1125-e2-legend-width] status=open grade=M kind=ux owner=none filed=2026-11-25 src=agent-reports/bughunt-2026-11-25-mnemonic-engrave-review-r1.md#m-4 repo=me :: the RELATIVE LOCK legend line (37 chars; worst case 43) exceeds the 35-char per-line budget (SPEC_mt_v0_1.md:1769, RESULTS_legend_budget_2026-08-22.txt); re-measure with legend.rs, shorten, or collapse inputs that share a lock. Also belongs to the mnemonic-transaction T1 thread.
+- [bh1125-x7-refugium-pin-order] status=open grade=M kind=supply owner=none filed=2026-11-25 src=agent-reports/bughunt-2026-11-25-mnemonic-engrave-review-r1.md#m-5 repo=me :: crates/me-cli/Cargo.toml:39-40 says the md-codec rev c8cde234 EQUALS mnemonic-refugium's pin, but refugium master still pins c8bb97a5; land refugium's re-pin (full rev c8cde2346114ae461cbeb3be93ed9b46b00cc31b) first or together with engrave PR 68. Fable review M-2 (agent-reports/bughunt-2026-11-25-mnemonic-engrave-review-fable.md#m-2) confirms: refugium origin/master 25051a06 still pins c8bb97a5; treat the re-pin as a merge condition of engrave PR 68, not a later follow-up.
+- [bh1125-changelog] status=open grade=M kind=docs owner=none filed=2026-11-25 src=agent-reports/bughunt-2026-11-25-mnemonic-engrave-review-r1.md#m-6 repo=me :: crates/me-cli/CHANGELOG.md [Unreleased] has no entry for the 2026-11-25 bug-hunt fixes (E1 printed text, the X7/E5 pin bumps and their refusals, and since then E3 and E4). Fable review M-3 (agent-reports/bughunt-2026-11-25-mnemonic-engrave-review-fable.md#m-3) confirms and recommends adding it in PR 68: E3 turns a previous exit 0 into exit 3.
+- [bh1125-x7-pin-comment-scope] status=open grade=N kind=docs owner=none filed=2026-11-25 src=agent-reports/bughunt-2026-11-25-mnemonic-engrave-review-r1.md#n-1 repo=me :: Cargo.toml:33-37 comment omits that c8cde234 also carries the to_miniscript chain refusal and derive refactor not in tag md-codec-v0.48.7 (e11b4ce1); descriptor-mnemonic's CHANGELOG lists that refusal under 0.48.7 too, so one version names two codes (worth a descriptor-mnemonic FOLLOWUP).
+- [bh1125-e1-mnemonic-case-nondiscriminating] status=open grade=N kind=test owner=none filed=2026-11-25 src=agent-reports/bughunt-2026-11-25-mnemonic-engrave-review-r1.md#n-2 repo=me :: tests/bh1125.rs "mnemonic" case: `me bundle` sees no `1` and returns NoSeparator before and after the fix, so that half does not discriminate (the converter half and seed-note case do).
+- [bh1125-e5-x7-assert-reason] status=open grade=N kind=test owner=none filed=2026-11-25 src=agent-reports/bughunt-2026-11-25-mnemonic-engrave-review-r1.md#n-3 repo=me :: the E5 and X7 rows assert only is_none()/is_err(), not the refusal reason (ChunkLengthMismatch; md-codec's encode-decodes check); the X7 row's descriptor is one me's builder never emits.
+- [bh1125-e2-bip112-simplified] status=open grade=N kind=docs owner=none filed=2026-11-25 src=agent-reports/bughunt-2026-11-25-mnemonic-engrave-review-r1.md#n-4 repo=me :: SPEC_mt_v0_1.md ~:2889-2891 simplifies BIP-112 (CSV also fails on tx version < 2, a type-flag mismatch or the disable flag in nSequence, and is a NOP when the operand's disable flag is set); conclusion unchanged.
+- [bh1125-fix-doc-stale-pin] status=open grade=N kind=docs owner=none filed=2026-11-25 src=agent-reports/bughunt-2026-11-25-mnemonic-engrave-review-r1.md#n-5 repo=me :: design/FIX_me_recovery_checklist_partial_keys.md:8 still says "current pin c8bb97a5" (historical document; may stay).
+- [bh1125-e4-sealing-line-quotes] status=open grade=N kind=docs owner=none filed=2026-11-25 refs=bh1125-e4 repo=me :: E4 reworded `me sysw pack`'s sealing line when an md1/mk1 is unconfirmed; design docs quoting the old no-secret line (FOLLOWUPS.md:10674, JOURNEY_engrave_transaction.md:251,290, SPEC_sh2_demo_payload.md:197, SPEC_sh2_sysw_consumption.md:102, WALK_descriptor_input_2026-08-28.md:219,326) stay true for confirmed payloads; check each for an unconfirmed-md1/mk1 case.
+- [bh1125-e3-identify-wallet-id] status=open grade=M kind=ux owner=none filed=2026-11-25 src=agent-reports/bughunt-2026-11-25-mnemonic-engrave-review-r2.md#m-1 repo=me :: descriptor/identify.rs:53-68 prints `wallet-id:` whenever md1::build succeeds, so an E3 mis-originated wallet shows an id just before the md1-origin-mismatch refusal (and on the --as-omitted choice block); print the none variant (or a mismatch variant) when md1_refusals would return md1-origin-mismatch, or say the id is of the descriptor as written. Fable review N-1 (agent-reports/bughunt-2026-11-25-mnemonic-engrave-review-fable.md#n-1): with no --as, the choice block (gate.rs:233-241 carriage, identify.rs:53-68) still offers --as md1 for a mismatched wallet beside a wallet-id, and choosing it then refuses (fails closed); drop or qualify the md1 option there too.
+- [bh1125-e4-version-note-overstates] status=open grade=M kind=ux owner=none filed=2026-11-25 src=agent-reports/bughunt-2026-11-25-mnemonic-engrave-review-r2.md#m-2 repo=me :: E4's sealing note (main.rs ~:3036-3044) says unconditionally the device "will treat as SECRET"; report_unconfirmed qualifies the UnsupportedWireVersion case ("a device that cannot read it either"). Qualify the sealing clause when every unconfirmed record is version-noted, or soften it.
+- [bh1125-e3-originless-implied-path] status=open grade=M kind=funds owner=none filed=2026-11-25 src=agent-reports/bughunt-2026-11-25-mnemonic-engrave-review-r2.md#m-3 repo=me :: an origin-less key gets the script's mainnet path (cascade.rs:862-866), which md1 writes to steel (md1.rs:307); a tpub or a BIP-44/49 account key inside wpkh() packs under --as md1 with an 84h/0h/0h origin E3 cannot catch. Options: refuse origin-less keys under --as md1, or flag the implied origin in the identification block. Fable review M-4 (agent-reports/bughunt-2026-11-25-mnemonic-engrave-review-fable.md#m-4) reproduced it: wpkh(<E3_XPUB>/<0;1>/*) packs under --as md1, exit 0, with implied 84h/0h/0h on steel and no notice. Owner's empty-origin ruling (2026-11-25) already says a canonical origin is written only when the xpub header (depth and child number) agrees, else refuse asking for a path. Apply here, after md-codec's md#1 fix lands.
+- [bh1125-e4-grammar-wrap] status=open grade=N kind=ux owner=none filed=2026-11-25 src=agent-reports/bughunt-2026-11-25-mnemonic-engrave-review-r2.md#n-1 repo=me :: E4 note reads "records 0 and 1 are an md1/mk1 this tool cannot confirm" (say "are md1/mk1 records"); in the --no-passphrase and SEALED branches the note is spliced after a wrapped line, giving an over-long line and a mid-sentence break.
+- [bh1125-e4-stale-comments] status=open grade=N kind=docs owner=none filed=2026-11-25 src=agent-reports/bughunt-2026-11-25-mnemonic-engrave-review-r2.md#n-2 repo=me :: main.rs:2191-2195 says `decide_sealing` is BYTE-UNCHANGED (the decision is; the function is not); sysw/record.rs:282-292 lists the walk's callers but not the new mdmk_unconfirmed_quiet caller.
+- [bh1125-e3-spec-row-counts] status=open grade=N kind=docs owner=none filed=2026-11-25 src=agent-reports/bughunt-2026-11-25-mnemonic-engrave-review-r2.md#n-3 repo=me :: SPEC_descriptor_input.md :1546 ("§6 is 35 data rows") and :2153 ("leaving 35") are not annotated for E3's 36th row; only :43 is.
+- [bh1125-e3-refusal-repeats-per-key] status=open grade=N kind=ux owner=none filed=2026-11-25 src=agent-reports/bughunt-2026-11-25-mnemonic-engrave-review-r2.md#n-4 repo=me :: md1-origin-mismatch repeats its full clause per key (about 3 KB on a 16-key wallet) and ends "this key was not made at" in the singular; group keys that share a clause.
+
+
+### `sh-bh1125-address-list-no-change-chain-toggle` — the address list leaves entirely when the operator toggles to change on a policy with no change chain (repo: **seedhammer fork**; owning phase: **next fork PR**)
+
+**Status:** OPEN — owning phase: next fork PR (raised from end-of-project minors by the Fable review M-3, `agent-reports/bughunt-2026-11-25-seedhammer-review-fable.md#m-3`: operator-facing text on the address screen, introduced by PR #29 on a common input)
+
+- **Surfaced:** review r1 of seedhammer PR #29, M-1 (bug hunt 2026-11-25 SH#6 follow-on).
+- **Where:** `gui/address_polish.go:69-77` (`addressListFlow`'s `recompute`): `showError(ctx, th, "Address", err.Error())`, then the flow returns.
+- **What:** After SH#6, `address.Change` and the complex route refuse a policy whose keys have no multipath step, returning `address.ErrNoChangeChain`. Toggling to change on the address list then shows the developer string `address: no change chain (no key has a <0;1> multipath step)` and leaves the screen, losing the receive list too. It can be reached in two ways:
+  - from `md1_inspect.go:173`, for md1 cards with `@N/*`;
+  - from `gui.go:3339`, for an imported descriptor with a fixed chain step such as `wpkh([fp/84h/0h/0h]xpub/0/*)`, a common export spelling.
+- **Grade:** Minor. It fails closed and is no funds risk. Before SH#6 the screen mislabelled the receive list as "Change addresses".
+- **Fix direction:** when `address.HasChangeChain` is false, disable the toggle or show "No change chain" in place, and keep the receive list. Add an emulator or flow test.
+- **Tier:** v1
+
+### `sh-bh1125-check-check-pkk-type-refusal` — the emitter pins `<K> CHECKSIG CHECKSIG` for `Check(Check(PkK))`, a tree Rust refuses at type-check (repo: **seedhammer fork**; owning phase: **md port convergence**)
+
+**Status:** OPEN — owning phase: md port convergence
+
+- **Surfaced:** review r1 of seedhammer PR #29, M-2.
+- **Where:**
+  - `md/script_emit.go` `emitFragment`, `tagCheck` arm;
+  - `md/legacy_check_test.go:236-241` (`TestCheckIdempotenceIsOnlyForABareKey`), which asserts that exact output as the wanted result.
+- **What:**
+  - **The gap:** the Go md port has no miniscript type checker. Rust `to_miniscript.rs:777-779` refuses `Check(Check(PkK))` ("cannot wrap a fragment of type B"); Go emits an unsatisfiable script and shows its well-formed address. This existed before PR #29, which only changed `CHECKSIG CHECKSIG CHECKSIG` to `CHECKSIG CHECKSIG`, and it is disclosed in the `md/bits.go` provenance pin.
+  - **Reach:** only a hand-built or foreign-encoder card reaches it. No encoder writes it.
+  - **Test hazard:** the new test pins the wrong output as required, so a later convergence fix will look like a regression.
+- **Grade:** Minor.
+- **Fix direction:** port Rust's refusal first, under the Rust-primary rule; Rust already refuses. Two options:
+  - narrow: return `ErrScriptUnsupported` in the `tagCheck` arm when the child is itself `tagCheck`;
+  - fuller: a type-B check over `Check` children.
+
+  Change the test to assert the refusal, or at minimum assert "not the bare script" instead of exact bytes.
+- **Superseded and widened by the Fable review M-1 (`agent-reports/bughunt-2026-11-25-seedhammer-review-fable.md#m-1`):** the whole fallthrough of the `tagCheck` arm (`md/script_emit.go:228-232`) is wrong whenever it is reached, not only for `Check(Check(..))`. On the md1 wire every bare `PkK`/`PkH` is already `c:` (type B), so no K-typed child can exist, and Rust refuses every tree that reaches this path. Reproduced: `wsh(Check(or_i(PkK@0,PkK@1)))` (Rust: "c:or_i(...) cannot wrap a fragment of type B") shows an address on the device for an unsatisfiable script; `wsh(and_v(v:Check(Check(pk)),pk))` the same. **Fix:** after the bare-key branch, the whole fallthrough returns `ErrScriptUnsupported` (a one-line convergence). `md/legacy_check_test.go:236-245` pins the unspendable bytes as the wanted output; flip it to expect the refusal.
+- **Tier:** v1
+
+### `sh-bh1125-mk-encode-stale-comment` — `mk/encode.go` comment says Encode is "still the two-line composition at :39-45" (repo: **seedhammer fork**; owning phase: **end-of-project minors**)
+
+**Status:** OPEN — owning phase: end-of-project minors
+
+- **Surfaced:** review r1 of seedhammer PR #29, N-1.
+- **Where:** `mk/encode.go:129-131` (the `DerivedChunkSetID` docstring).
+- **What:** SH#4 made `Encode` call `checkKeyRules`, so "Encode itself is untouched: Encode is still the two-line composition at :39-45" is false, and the line numbers have moved.
+- **Grade:** Nit.
+- **Fix direction:** reword it, without line numbers.
+- **Tier:** v1
+
+### `sh-bh1125-derived-csid-vs-me-cli-mk-codec-060` — `DerivedChunkSetID` follows `encode_canonical_payload`, me-cli calls `encode_bytecode`; they diverge once me-cli moves to mk-codec 0.6.0 (repo: **seedhammer fork + mnemonic-engrave**; owning phase: **me-cli mk-codec 0.6 pin bump**)
+
+**Status:** OPEN — owning phase: me-cli mk-codec 0.6 pin bump
+
+- **Surfaced:** review r1 of seedhammer PR #29, N-2.
+- **Where:**
+  - fork `mk/encode.go:133-136` (the `DerivedChunkSetID` docstring cites me-cli's `derive_chunk_set_id(encode_bytecode(card))`);
+  - mnemonic-engrave `crates/me-cli/src/csid_warn.rs` (`derived_chunk_set_id`).
+- **What:**
+  - Under mk-codec 0.6.0, `encode_bytecode` applies the key-origin rules R2-R4, and `encode_canonical_payload` does not.
+  - The Go port, after SH#4, follows `encode_canonical_payload`, so a legacy card still gets a derived csid.
+  - me-cli is on mk-codec 0.5.0 today (its `Cargo.lock`). Once it moves to 0.6.0, its `.ok()?` returns None for a legacy card and silently skips the csid warning, so host and device would disagree.
+- **Grade:** Nit on the fork, where only the comment is wrong. A cross-repo item for me-cli.
+- **Companion:** mnemonic-engrave me-cli csid warning, at the mk-codec 0.6 bump.
+- **Fix direction:**
+  - fork: make the docstring name `encode_canonical_payload` (`KeyCard::canonical_payload_bytes`);
+  - me-cli: at the 0.6 bump, switch `derived_chunk_set_id` to the canonical payload, and add a legacy-card test.
+- **Tier:** v1
+
+### `sh-bh1125-pkh-tap-leaf-described-as-pk` — `describeTapLeaf` still describes a `PkH` / `Check(PkH)` leaf as `TapLeafPK` (repo: **seedhammer fork**; owning phase: **end-of-project minors**)
+
+**Status:** OPEN — owning phase: end-of-project minors
+
+- **Surfaced:** review r1 of seedhammer PR #29, N-3. Same defect as the existing deferred skip `sh-tapleaf-pkh-as-pk` (`md/bughunt_sh2_s3_test.go`, `TestBughuntSh234PkhLeafDescribedAsPk`). PR #29 extended it to `Check(PkH)`; it did not introduce it.
+- **Where:** `md/tapleaves.go:107-113`.
+- **What:** a pkh leaf is described as the shape that emits `<xonly> OP_CHECKSIG`. `TapLeavesChunks` and `tapLeafSpecs` have no production caller (tests only), so no address is affected today.
+- **Grade:** Nit.
+- **Fix direction:** refuse `PkH` in the describer (`errTapLeafUnsupported`), or add a `TapLeafPKH` kind. Unskip the existing test.
+- **Tier:** v1
+
+### `sh-bh1125-legacy-sh-pk-no-address` — legacy `sh(pk)` / `sh(pkh)` / `sh(wsh(pk))` cards get no address on the device (repo: **seedhammer fork**; owning phase: **md port convergence**)
+
+**Status:** OPEN — owning phase: md port convergence
+
+- **Surfaced:** review r1 of seedhammer PR #29, N-4.
+- **Where:** `md/script_emit.go:105` (`EmitWitnessScriptChunks` refuses any root that is not `wsh`) and the gui complex-route probe.
+- **What:**
+  - The toolkit 0.55.0 changelog lists `sh(pk)`, `sh(pkh)` and `sh(wsh(pk))` among the legacy `Check(PkK/PkH)` shapes.
+  - Rust derives their addresses; the device shows "can't derive". This fails closed and predates PR #29.
+  - It is filed so that "legacy wire converged" (SH#1) is not read as covering these shapes: SH#1 covers wsh and tap-leaf positions only.
+- **Grade:** Nit (a fail-closed capability gap).
+- **Fix direction:** add sh and sh(wsh) roots to the emitter, with P2SH / P2SH-P2WSH addresses pinned to Rust `md address`, and include legacy-wire vectors for the three shapes.
+- **Tier:** v1
+
+### `sh-bh1125-composer-no-change-chain-untested` — the composer consent screen's no-change-chain path has no test (repo: **seedhammer fork**; owning phase: **end-of-project minors**)
+
+**Status:** OPEN — owning phase: end-of-project minors
+
+- **Surfaced:** fold review r2 of seedhammer PR #29, N-1 (`design/agent-reports/bughunt-2026-11-25-seedhammer-review-r2.md`).
+- **Where:** `gui/composer_consent.go:337-346` (via the shared `addressProofLines`).
+- **What:** unreachable today (the composer always writes `<0;1>/*`) and checked by hand; if the composer regains its own loop, a regression would go unnoticed. Add a `tr` subtest calling `composerConsentLinesFor`.
+- **Grade:** Nit. **Tier:** test-oracle.
+- [bh1125-seam-lost-canonical-depth-witness] status=open grade=M kind=test owner=none filed=2026-11-25 src=agent-reports/bughunt-2026-11-25-mnemonic-engrave-review-r3.md#m-1 refs=sh2-me-canonical-depth repo=me :: the r2 fold gave accepted/sh-wsh-sortedmulti-16-keys true origins, which removed the seam file's only host-admitted row whose key's depth/child disagree with its origin (FIX_sec_canonical_keeps_xpub_depth.md:9-10,187-191 made it the cross-language pin for that FIX); the 7 remaining mismatch rows are host_admits=false with no canonical, so a multisig-shaped divergence between me's canonical and the fork's no longer fails the shared vectors. Fix: add a separate accepted row keeping the old account-only origins (host_admits=true, md1_admits=false), widening the md1 column test's cited allowlist to md1-origin-mismatch and moving POP and the spec counts; or do it at the next vector-file byte change (alongside F-436) and note the loss in the README re-pin paragraph.
+- [bh1125-seam-readme-sha-label] status=open grade=N kind=docs owner=none filed=2026-11-25 src=agent-reports/bughunt-2026-11-25-mnemonic-engrave-review-r3.md#n-1 repo=me :: scripts/descriptor-seam-vectors/README.md:71-72 puts the sha 683ccd3d… beside refusal_rows.json, but it is descriptor_seam_vectors.json's (the old pin); reword to "…; the vectors file's sha256 became 683ccd3d…".
+- [bh1125-seam-synthetic-fingerprints] status=open grade=N kind=docs owner=none filed=2026-11-25 src=agent-reports/bughunt-2026-11-25-mnemonic-engrave-review-r3.md#n-2 repo=me :: cd269bc's subject and the rows.py comment (rows.py:272-275) call the 16-key row's origins true; path, depth and child number are, but each key still cites a synthetic master fingerprint (00000001..00000010) for what is one account under one master. Harmless to every assertion; soften the wording or note it.
+- [bh1125-stale-fix-gate-sha] status=open grade=N kind=tooling owner=none filed=2026-11-25 src=agent-reports/bughunt-2026-11-25-mnemonic-engrave-review-r3.md repo=me :: scripts/fix-sec-canonical-keeps-xpub-depth-gate.sh:45 still pins the pre-E3 seam sha 71bba6f2… (and :55 the old canonical #thg3nw30); stale since E3. The gate belongs to a closed FIX and is not run in CI: retire it or re-pin it.
+- [bh1125-e3-depth0-child-number] status=open grade=N kind=input owner=none filed=2026-11-25 src=agent-reports/bughunt-2026-11-25-mnemonic-engrave-review-fable.md#n-2 repo=me :: descriptor/refusal.rs:1072-1075 origin_agrees accepts a depth-0 key with an empty origin whatever its child number; md1 rebuilds a malformed depth-0 xpub with child 0. No conforming wallet exports one. Fix: add `k.depth != 0 || k.child_number == 0`.
+- [bh1125-e3-md1-refusals-doc] status=open grade=N kind=docs owner=none filed=2026-11-25 src=agent-reports/bughunt-2026-11-25-mnemonic-engrave-review-fable.md#n-3 repo=me :: descriptor/admit.rs:381-386 doc on md1_refusals still says it returns "the (a) row then the (a'') row"; it now returns a third (md1-origin-mismatch). The main.rs:2191 half is bh1125-e4-stale-comments.
+- [bh1125-e3-control-origin-wording] status=open grade=N kind=test owner=none filed=2026-11-25 src=agent-reports/bughunt-2026-11-25-mnemonic-engrave-review-fable.md#n-4 repo=me :: tests/descriptor_refusals.rs:350 bh1125_e3_...controls_pack asserts [73c5da0a/84h/0h/0h]<E3_XPUB> packs; that shows depth and child agree (all the rule checks), not that the key is the purpose-84 account. Say so in the comment.
+- [sh-bh1125-thresh-k-lt-n-consent] status=resolved-pending-merge (Rust: descriptor-mnemonic#76, md-codec 0.49.0 "any k of n" summary per the owner-approved design; Go port: seedhammer#29 a7b805f, type rule 8181f17..c0ab433; no interim refusal, by Brian 2026-11-25 21:33Z) grade=I kind=funds owner=none filed=2026-11-25 src=agent-reports/bughunt-2026-11-25-seedhammer-review-fable.md#i-1 repo=seedhammer :: policy_shape treats thresh(k<n) as a conjunction, in both Go (md/policy_shape.go:435-445, collect's tagThresh arm) and Rust (policy_shape.rs Tag::Thresh => children.iter().all(..)). wsh(thresh(2,pk(@0),s:pk(@1),sln:older(52560))) prints the SH#2 consent "1: 2 key(s), custom +timelock" though either key spends alone after the lock. Refuse a thresh whose k is below its child count in md-codec first (with a vector), then port; qualify md/bits.go:11-12 and md/policy_shape.go:217-220; Brian to rule on an interim device fallback.
+- [sh-bh1125-plainmulti-and-unaudited-lag] status=open grade=M kind=input owner=none filed=2026-11-25 src=agent-reports/bughunt-2026-11-25-seedhammer-review-fable.md#m-2 repo=seedhammer :: md/bits.go:17-27 says every known lag has a follow-up, but two do not: the plainMulti lag (md-codec 0.48.0's nkeys == slots.len() guard; wsh(multi(2,@0,@0,@1)) reports K:2 N:3 Keys:2, so the consent prints 2-of-3 over two keys; one-line convergence at md/policy_shape.go:274; Rust-side item is engrave F-661), and the "NOT AUDITED" block (rest of md-codec 0.48.0-0.48.7), which nothing tracks.
+- [sh-bh1125-seam-vectors-from-unmerged-engrave] status=open grade=M kind=supply owner=none filed=2026-11-25 src=agent-reports/bughunt-2026-11-25-seedhammer-review-fable.md#m-4 repo=seedhammer :: nonstandard/descriptor_seam_test.go:42 and testdata/descriptor_seam_vectors.json vendor engrave cd269bc (sha e2a2308d…), which is on engrave PR 68's branch, not master (master still 71bba6f2…). Merge engrave PR 68 first and confirm master's file hashes to e2a2308d… before merging seedhammer #29.
+- [sh-bh1125-mk-csid-corpus-not-revendored] status=open grade=N kind=test owner=none filed=2026-11-25 src=agent-reports/bughunt-2026-11-25-seedhammer-review-fable.md#n-1 repo=seedhammer :: mk/chunk_set_id_parity_test.go:18,36 still vendors the mk-codec 0.5 corpus while mk/mk.go:7-11 pins Encode to 0.6.0; 0.6.0 regenerated it (only family_token differs, Go tests pass on it). Two-line re-vendor.
+- [sh-bh1125-verify-address-change-wording] status=open grade=N kind=ux owner=none filed=2026-11-25 src=agent-reports/bughunt-2026-11-25-seedhammer-review-fable.md#n-2 repo=seedhammer :: gui/verify_address.go:148 says "Not found in the first 20 receive or change addresses" when Find (address/address.go:111-115) scanned no change chain; say "receive addresses" when HasChangeChain is false.
+- [sh-bh1125-no-change-chain-one-helper] status=open grade=N kind=ux owner=none filed=2026-11-25 src=agent-reports/bughunt-2026-11-25-seedhammer-review-fable.md#n-3 repo=seedhammer :: gui/wallet_policy.go:370 noChangeChainLine and the literal at gui/multisig_restore.go:175 spell one statement two ways; use one helper, and consider "This wallet has no separate change addresses" over the jargon "No change chain".
+- [sh-bh1125-policyprobe-drops-receive] status=open grade=N kind=tooling owner=none filed=2026-11-25 src=agent-reports/bughunt-2026-11-25-seedhammer-review-fable.md#n-4 repo=seedhammer :: cmd/policyprobe/main.go:247-253 treats ErrNoChangeChain as a derive failure and returns no addresses, so the differential harness cannot compare an @N/* card's receive chain; record receive and report change as absent.
+- [sh-bh1125-change-keyless-total] status=open grade=N kind=input owner=none filed=2026-11-25 src=agent-reports/bughunt-2026-11-25-seedhammer-review-fable.md#n-5 repo=seedhammer :: address/address.go:24's `len(desc.Keys) > 0 &&` guard sends a keyless descriptor on to addressAt, which Find's own comment says panics on one; no caller does today. Return ErrUnsupported to make the exported address.Change total.
+
+### `sh-thresh-port-rust-followups` — port the Rust thresh follow-ups when they land (repo: **seedhammer fork**; owning phase: **md port convergence**)
+
+**Status:** OPEN — owning phase: md port convergence (waits on descriptor-mnemonic)
+
+- **Surfaced:** seedhammer I-1 Go port (PR #29), which converges to md-codec 0.49.0's `policy_shape`.
+- **What:** three thresh shapes are "Cannot fully display on-device" in both languages by Brian's ruling of 2026-11-25 22:27Z, and each has an open Rust follow-up:
+  - `md-thresh-hashlock-children` (the compiler's `sjtv:sha256(H)` child);
+  - `md-thresh-multi-children-and-under-and` (`multi` children; `thresh` under `and_v`, which is the compiler's own output for `and(pk,thresh(…))`);
+  - `md-thresh-remedy-compound-alternatives` (md's `thresh(1,…)` remedy text; md-side only, no Go change unless the shape rule moves).
+- **Rule:** Rust-primary. Each lands in md-codec first, with vectors in `crates/md-codec/tests/fixtures/policy_shape/cases.json`; the Go port then re-vendors with `scripts/vendor-policy-shape-cases.sh`, updates `policyShapeCaseCount`, and adds device wording and goldens in `gui/policy_summary_anyof_test.go`. Re-run the exhaustive fit test (`TestAnyOfEntryFitsTheReviewScreen`) if the wording grows.
+- **Companion:** descriptor-mnemonic `design/FOLLOWUPS.md` lines `md-thresh-hashlock-children`, `md-thresh-multi-children-and-under-and`, `md-thresh-remedy-compound-alternatives`.
+- **Filed from:** `design/agent-reports/bughunt-2026-11-25-seedhammer-thresh-review-r1.md`; seedhammer#29.
+- **Tier:** v1
+
+### `sh-thresh-anyof-counts-slots-not-signers` — "any 2 of these 3 keys" counts placeholders; nothing on the device warns when two are one signer (repo: **seedhammer fork**; owning phase: **end-of-project minors**)
+
+**Status:** OPEN — owning phase: end-of-project minors
+
+- **Surfaced:** DESIGN_thresh_summary open question 11 (review N-4), carried to the device by the I-1 port.
+- **Where:** `gui/template_engrave.go` `anyOfEntry` / `policySummaryLines`.
+- **What:** an any-of entry counts key PLACEHOLDERS. Two slots seated with one person's keys make "any 2 of these 3 keys" weaker than it reads (that person alone spends). For a keyed card `md`'s coordinator note covers it (rule L4, "a key used twice"); on the device nothing does. The template consent screen shows a template, so the device usually cannot know the seating; the composer cannot build a thresh. Same limitation as the existing `multi` k-of-n line.
+- **Grade:** Minor (disclosure). No false claim about the script.
+- **Fix direction:** decide whether a keyed-card consent path should compare fingerprints across an any-of entry's slots, as Liana's "one signer twice in a path" rule does, or record this as accepted.
+- **Filed from:** `design/agent-reports/bughunt-2026-11-25-seedhammer-thresh-review-r1.md`; seedhammer#29.
+- **Tier:** v1
+
+### `sh-policy-shape-timelock-body-not-refused` — Go `collect` accepts an `after`/`older` node with a non-timelock body; Rust refuses it (repo: **seedhammer fork**; owning phase: **md port convergence**)
+
+**Status:** OPEN — owning phase: md port convergence
+
+- **Surfaced:** seedhammer I-1 Go port (PR #29), reading `collect` against md-codec 0.49.0.
+- **Where:** `md/policy_shape.go` `collect`, `case tagAfter, tagOlder`: it sets `br.Timelock = true` and returns true even when `n.body` is not a `timelockBody` (it only skips the `Locks` entry). Rust `collect` returns `false` (incomplete) in that case.
+- **What:** pre-existing, not introduced by I-1. The decoder always builds a `timelockBody` for these tags, so no decoded card reaches it; only a hand-built tree does. The new thresh allowlist (`threshTimelock`) already requires the body, as Rust does.
+- **Grade:** Nit (unreachable from a card).
+- **Fix direction:** return false when the body is not a `timelockBody`, with a hand-built-tree test.
+- **Filed from:** `design/agent-reports/bughunt-2026-11-25-seedhammer-thresh-review-r1.md`; seedhammer#29.
+- **Tier:** v1
+
+<!-- Added from review r1 of a7b805f3 (design/agent-reports/bughunt-2026-11-25-seedhammer-thresh-review-r1.md, 0C/1I/3m/3n).
+     I-1 (untyped context: or_b(pk, thresh(...)) summarised complete) is being fixed by porting md-codec's
+     policy_type_checks after Rust lands; m-1 is folded in that port's tests; m-3 is fixed there by vendoring
+     with `git show <sha>:path`. If either is not fixed by that commit, its entry below stays OPEN. -->
+
+### `sh-thresh-r1-m2-or-i-constant-arm-phantom-entry` — an `or_i(0|1, thresh)` root shows a "0 key(s), custom" entry beside the any-of (repo: **seedhammer fork**; owning phase: **md port convergence**, Rust first)
+
+**Status:** OPEN — owning phase: md port convergence (waits on descriptor-mnemonic md-r2 m-2)
+
+- **Surfaced:** review r1 of seedhammer PR #29 thresh port (`a7b805f3`), m-2.
+- **Where:** `md/policy_shape.go` `splitBranches` (splits `or_i` at a root) and `collect` (accepts `tagTrue`/`tagFalse`).
+- **What:** `wsh(or_i(0, thresh(2,…)))` (`l:thresh`) gives `Complete=true` with `{Keys:0}` plus the any-of; the device prints "1: 0 key(s), custom" for an arm that can never be satisfied. `or_i(1, thresh)` prints the same text for an arm ANYONE can spend. Predates the thresh change and is identical in Rust (md-r2 m-2); the any-of root only widens what reaches the summary.
+- **Grade:** Minor.
+- **Fix direction:** Rust first (a constant `0`/`1` arm at a split point is either dropped or refused, with vectors in `policy_shape/cases.json`), then re-vendor and converge.
+- **Companion:** descriptor-mnemonic md-r2 m-2.
+- **Filed from:** `design/agent-reports/bughunt-2026-11-25-seedhammer-thresh-review-r1.md`; seedhammer#29.
+- **Tier:** v1
+
+### `sh-thresh-r1-m3-vendor-provenance-clean-flag` — `repo_clean_when_recorded` checks only the cases file, and no test reads it (repo: **seedhammer fork**; owning phase: **md port convergence**)
+
+**Status:** RESOLVED in seedhammer `8181f17` — the script reads `git show <commit>:<path>` and the pin records `read_from` instead of the flag
+
+- **Surfaced:** review r1, m-3.
+- **Where:** `scripts/vendor-policy-shape-cases.sh` (`cp` from the working tree; `git status --porcelain -- "$REL"`).
+- **What:** the field claims a clean repo while the primary's tree may carry uncommitted changes to other files; the bytes were right at `a7b805f3` (sha equals the committed blob) but nothing ties them to the pinned commit.
+- **Fix direction:** vendor with `git show "$commit:$REL"`, so commit and bytes cannot disagree; drop or rename the flag.
+- **Filed from:** `design/agent-reports/bughunt-2026-11-25-seedhammer-thresh-review-r1.md`; seedhammer#29.
+- **Tier:** v1
+
+### `sh-thresh-r1-n1-mixed-lock-kinds-no-key-needed` — "NO KEY NEEDED" for a height lock plus a time lock (repo: **seedhammer fork**; owning phase: **end-of-project minors**)
+
+**Status:** OPEN — accepted imprecision (owner-approved wording); record only
+
+- **Surfaced:** review r1, n-1.
+- **What:** `thresh(2,pk,sln:after(800000),sln:after(1700000000))` prints "NO KEY NEEDED", but one transaction cannot meet both locks, so a key is needed. Errs toward warning; `md` refuses to mint it, so foreign cards only. Same in Rust (`any_of_min_keys`).
+- **Filed from:** `design/agent-reports/bughunt-2026-11-25-seedhammer-thresh-review-r1.md`; seedhammer#29.
+- **Tier:** v1
+
+### `sh-thresh-r1-n2-fit-test-entry-number-bound` — the fit test covers entry numbers up to 999 without proving that bound (repo: **seedhammer fork**; owning phase: **end-of-project minors**)
+
+**Status:** OPEN
+
+- **Surfaced:** review r1, n-2.
+- **Where:** `gui/policy_summary_anyof_test.go` `TestAnyOfEntryFitsTheReviewScreen`.
+- **What:** an entry number of 1000+ (a 6-character prefix) is in no measured group. Implausible within md1 size limits, but the test does not assert the bound it relies on.
+- **Fix direction:** derive the maximum branch count a card can carry and measure up to it, or assert it.
+- **Filed from:** `design/agent-reports/bughunt-2026-11-25-seedhammer-thresh-review-r1.md`; seedhammer#29.
+- **Tier:** v1
+
+(n-3, Go `collect` accepting a non-timelock `after`/`older` body, is the entry `sh-policy-shape-timelock-body-not-refused` above.)
+
+<!-- Added with the type-rule port, seedhammer 8181f17 (md review r2 I-1 / seedhammer r1 I-1). -->
+
+### `sh-typerule-revendor-after-r3` — re-vendor the policy-shape cases once Rust's r3 type-rule fix lands (repo: **seedhammer fork**; owning phase: **md port convergence**)
+
+**Status:** RESOLVED in seedhammer `e1857e9` — re-vendored from 6ca7e05c (99 cases); within_resource_limits (ops, satisfaction limits) ported; "ahead of the pin" wording dropped
+
+- **Surfaced:** coordinator heads-up on md review r3: Rust's type check misses tap leaves whose root is not B (`tr(NUMS,v:pk(@0))` stays complete), and Rust is adding a per-leaf B check, documenting the timelock-range / script-size / fragment-placement refusals as normative, and possibly a per-path ops <= 201 check.
+- **State at `8181f17`:** Go already requires every tap leaf's root to be B (`md/policy_typecheck.go` `tapTreeTypeChecks`), so Go leads the a7680cf2 pin on exactly the non-B-leaf trees. No vendored case has one. A Go-vs-Rust differential over 61,159 cards (scratch only: 40,000 random trees plus all 27,880 enumerated thresh-child cards in wsh and tap-leaf roots) disagreed only on those trees (89 typed, 83 complete, all with a non-B tap leaf).
+- **To do:** `scripts/vendor-policy-shape-cases.sh ../descriptor-mnemonic <sha>`; update `policyShapeCaseCount` and the from-card count; drop the "ahead of the pin" wording in `md/policy_typecheck.go`, `md/bits.go` and `typeRuleCases`. If Rust adds the ops <= 201 check (`check_local_consensus_validity`, `ExtData::sat_op_count`), port it: Go has no `ops` / `sat_data` tracking today, so that is new code with its own tests.
+- **Filed from:** `design/agent-reports/bughunt-2026-11-25-seedhammer-thresh-review-r3.md`; seedhammer#29.
+- **Tier:** v1
+
+### `sh-typerule-index-out-of-range-tree-only` — the Go type rule cannot see a placeholder index >= n (repo: **seedhammer fork**; owning phase: **end-of-project minors**)
+
+**Status:** OPEN — record only; no observable difference on a decoded card
+
+- **What:** Rust's `lookup_key` also fails for `@i` with i >= n. `treeTypeChecks` takes only the tree, so it cannot. Every tree it sees in production comes from `Reassemble`, which already refuses such an index (`validatePlaceholderUsage`), so the two agree on every card. Documented in the file comment.
+- **Filed from:** `design/agent-reports/bughunt-2026-11-25-seedhammer-thresh-review-r2.md`; seedhammer#29.
+- **Tier:** v1
+
+### `sh-typerule-revendor-after-r4` — re-vendor once Rust's r4 fold lands (repo: **seedhammer fork**; owning phase: **md port convergence**)
+
+**Status:** RESOLVED in seedhammer `c4e61a9` (vendored from 2d5c9935, 104 cases; every tap leaf needs a satisfaction; `tr(and_v(v:pk,0))` row flipped)
+
+- **What:** r4 has Rust add "some satisfaction exists" for each tap leaf. Today `tr(NUMS,and_v(v:pk(@0),0))` passes in both languages, and Go follows Rust: the `typeRuleCases` row `tr(and_v(v:pk,0))` asserts typed/complete true and must flip. r4 also makes the doc state rust-miniscript's thresh off-by-one (k+1 satisfied children). Go already ports `ExtData::threshold` as written (`i <= k`); the rows `thresh(2,pk,s:pk,s:pk,s:or_i(0,0))` (typed) and `thresh(2,pk,s:pk,s:or_i(0,0))` (refused) pin it, and both agreed with the 6ca7e05c probe.
+- **To do:** run `scripts/vendor-policy-shape-cases.sh ../descriptor-mnemonic <sha>`, update the case counts, add the tap-leaf satisfiability check to `msScriptOK` (ctxTap: `sat.ok` required), flip the row, and re-run the differential.
+- **Filed from:** `design/agent-reports/bughunt-2026-11-25-seedhammer-thresh-review-r4.md`; seedhammer#29.
+- **Tier:** v1
+
+<!-- Added from review r2 of the type-rule port (8181f17..c4e61a9; design/agent-reports/bughunt-2026-11-25-seedhammer-thresh-review-r2.md, 1C/1I/3m/2n).
+     C-1, I-1 (type check), m-3 and n-1 are fixed in c0ab433; the entries below stay open. -->
+
+### `sh-typerule-r2-m1-duplicate-slot-counted-as-signers` — a repeated placeholder is counted as distinct signers in "2-of-3" (repo: **seedhammer fork**, paired with **descriptor-mnemonic**; owning phase: **md port convergence**, Rust first)
+
+**Status:** OPEN — **not** at Rust parity for the bare spelling (corrected after the Fable final review, M-1; this entry said "Rust parity today", which was false). See `sh-fable-m1-plainmulti-repeated-slot-guard` for the Go lag.
+
+- **Surfaced:** review r2 m-1.
+- **What:** `wsh(multi(2,@0,@0,@1))` (or inside `or_d`) decodes, because `validatePlaceholderUsage` allows a repeat. It types, and the Go walk reports `{K:2 N:3 Keys:2}`, rendered "2-of-3". Rust at 1dac0e10 reports k = 0, n = 0 for this spelling: its `plain_multi` arm requires `nkeys == slots.len()` (`crates/md-codec/src/policy_shape.rs:615-619`), and Go's `plainMulti` arm has no such guard (`md/policy_shape.go:379-380`). The two agree only when a lock or hash sits beside the multi (the `soleMulti` arm, guarded in both). Rust's own remaining question, whether a repeated slot should show any summary at all, is the companion below. One CHECKMULTISIG accepts the same signature for both @0 positions, so @0 alone spends. Rust documents "Duplicate keys ... are NOT refused" (policy_shape.rs doc). The template consent screen (`multisig_build.go:808` → `templateConsentLines`) shows the summary without the `DuplicateKeySlotChunks` warning that `wallet_policy.go:313` uses.
+- **Fix direction:** when a slot repeats within one script, show no summary or a loud duplicate line. Decide this in md-codec `policy_shape` with vectors first, then re-vendor and converge. The GUI warning wiring is fork-native and can follow independently.
+- **Companion:** descriptor-mnemonic `bh1125-r5-dup-slot-summarised-as-k-of-n` (logged in 75474496).
+- **Filed from:** `design/agent-reports/bughunt-2026-11-25-seedhammer-thresh-review-r2.md`; seedhammer#29.
+- **Tier:** v1
+
+### `sh-typerule-r2-m2-witness-item-limit-vector` — no vector pins the 100-witness-item rule (repo: **seedhammer fork**; owning phase: **md port convergence**)
+
+**Status:** RESOLVED `55d31dd` — re-vendored from descriptor-mnemonic 1dac0e10 (106 cases, 102 with cards); `TestWitnessItemLimitVectors` pins `untyped_witness_items_over_100` / `typed_witness_items_84` by name, and loosening the limit fails it
+
+- **Surfaced:** review r2 m-2.
+- **What:** neither cases.json nor `typeRuleCases` exercises `wsCount+1 <= 100` (`msScriptOK`, Segwitv0). The Go formula matches Rust by reading, but no test pins it; a bug would fail open for a non-standard script.
+- **To do:** re-vendor from the coordinator's SHA. Optionally add the same pair as a `typeRuleCases` row.
+- **Filed from:** `design/agent-reports/bughunt-2026-11-25-seedhammer-thresh-review-r2.md`; seedhammer#29.
+- **Tier:** v1
+
+### `sh-typerule-r2-n2-selfcheck-refusal-text` — the composer self-check's refusal no longer names the likely cause (repo: **seedhammer fork**; owning phase: **end-of-project minors**)
+
+**Status:** OPEN — record only; the fail-closed behaviour is correct
+
+- **What:** `gui/composer_selfcheck.go:73` ("the decoded policy cannot be described") now also fires for a composed wallet over a standardness limit (3600 B, 201 ops, 100 items). The text could name the limit.
+- **Filed from:** `design/agent-reports/bughunt-2026-11-25-seedhammer-thresh-review-r2.md`; seedhammer#29.
+- **Tier:** v1
+
+### `sh-md-decoder-and-walk-recursion-stack` — the decoder and the policy walk still recurse once per tree level (repo: **seedhammer fork**; owning phase: **pre-release hardening**)
+
+**Status:** RESOLVED `caa93e1` (review r3 I-P1) for the `Reassemble` and `PolicyShapeChunks` path, and `017357b` for every other exported card entry point (see `sh-md-script-emit-and-other-walks-recursion-stack`). Every tree walk they reach uses an explicit stack, and `TestMaxDepthCardsFitTheStack` runs all of them on every max-depth card under a 16 KiB `SetMaxStack`. A device or emulator measurement is still worth doing once TinyGo is reachable.
+
+- **Surfaced:** review r2 I-1 asked to check the walk's and the decoder's recursion. The type check is now iterative (constant stack); these two are not.
+- **Measured (host amd64, `debug.SetMaxStack` probe, smallest power of two that completes) on the six max-depth cards in `md/policy_typecheck_depth_test.go`:**
+  - decoder (`Reassemble` → `readNodeDepth`): ≤ 64 KB for every case;
+  - walk (`walkShape`): ≤ 64 KB, and ≤ 128 KB for the `or_d` chain (a `splitBranches` recursion);
+  - type check: ≤ 8 KB.
+- **gc GOARCH=arm frame proxies:** `readNodeDepth` ~260 B, `splitBranches` ~304 B, `branchOf` ~328 B, `collect` ~184 B, `walkTapTree` ~84 B. At depth 126–128 that is 10–40 KB per recursion, against the firmware's 16 KB goroutine stacks.
+- **Caveats:** TinyGo/LLVM Thumb frames are usually smaller, and TinyGo was not reachable from this session (nix flake inputs on github.com and nixos.org channels are denied by the network policy), so this is a proxy, not a device result.
+- **To do:**
+  - Measure on the device or emulator: load a max-depth card such as `wsh(n:^126 pk)` and call `PolicyShapeChunks`.
+  - If it overflows, either make `readNodeDepth` and the walk iterative (fork-native implementation; no normative change), or lower the decode depth in md-codec first (a normative change, Rust-primary).
+- **Filed from:** `design/agent-reports/bughunt-2026-11-25-seedhammer-thresh-review-r3.md`; seedhammer#29.
+- **Tier:** v1 (device safety)
+
+### `sh-gui-test-32bit-int-overflow` — a gui test file does not compile for a 32-bit target (repo: **seedhammer fork**; owning phase: **end-of-project minors**)
+
+**Status:** OPEN — pre-existing (`e4ab97d`)
+
+- **What:** `GOARCH=arm go vet ./gui/` fails at `gui/singlesig_restore_test.go:179` (`hdkeychain.HardenedKeyStart` assigned to an `int`). Production code builds; only the test does not. The new CI step therefore vets `./md/` and builds `./md/ ./gui/` for arm, not vets gui.
+- **Fix:** use `uint32` in the test, then extend the CI step to `GOARCH=arm go vet ./md/ ./gui/`.
+- **Filed from:** `design/agent-reports/bughunt-2026-11-25-seedhammer-thresh-review-r3.md`; seedhammer#29.
+- **Tier:** v1
+
+### `sh-md-script-emit-and-other-walks-recursion-stack` — the script emitters and four other card entry points still recurse once per tree level (repo: **seedhammer fork**; owning phase: **pre-release hardening**)
+
+**Status:** RESOLVED `017357b`. `emitFragment`, `guardNode`, `duplicateInTapTree`, `countKeySlots`, `tapBranchDepth`, `collectTapLeaves`, `emitTapLeaves` and `collectKeyOccurrences` are iterative (`describeTapLeaf` recurses at most once and is unchanged). `TestMaxDepthCardsFitTheStack` runs every exported card entry point under 16 KiB. The checks are the same as for the load path: a 1M-round old-vs-new differential, 12 mutations caught, and a 77,055-card corpus run with identical bytes and errors.
+
+- **What:** `caa93e1` made the `Reassemble` and `PolicyShapeChunks` path iterative. The other exported card entry points still call recursive helpers after decoding: `emitFragment` (`EmitWitnessScriptChunks`, `EmitTapLeavesChunks`), `guardNode` (`TemplateEngraveShapeGuardChunks`), `countKeySlots`/`duplicateInTapTree` (`DuplicateKeySlotChunks`), `tapBranchDepth` (`TapTreeDepthChunks`), `collectTapLeaves`/`emitTapLeaves`, `collectKeyOccurrences` (`LianaUnspendableKeyFor`), and the compose-side `rejectNestedUnspendable`/`containsSortedMultiA`.
+- **Measured** (scratch `scratchpad/zz_stack_others_test.go.txt`, the six max-depth cards, child process per entry point, smallest `SetMaxStack` power of two that completes):
+  - `EmitWitnessScriptChunks` and `EmitTapLeavesChunks`: 128 KB on amd64, **64 KB at GOARCH=386**, 4× the 16 KB budget. These are the address/script paths, so a hostile deep card asked for an address would overflow.
+  - `TemplateEngraveShapeGuardChunks`: 32 KB amd64, ≤ 8 KB on 386.
+  - `DuplicateKeySlotChunks`, `TapTreeDepthChunks`: 16 KB amd64, ≤ 8 KB on 386.
+  - `TapLeavesChunks`, `StripToTemplate`, `LianaUnspendableKeyFor`: ≤ 8 KB. Some of these refuse the cards early, so this says little about their worst case.
+- **Fix direction:** the same explicit-stack rewrite, with the same old-vs-new differential (`md/recursive_ref_test.go`, `md/iterative_equiv_test.go`) and an extension of `TestMaxDepthCardsFitTheStack`. `emitFragment` emits opcodes before and after its children, so it needs a post-order frame, not the pre-order pattern used for `writeNode`. Fork-native structure; no normative change.
+- **Filed from:** `design/agent-reports/bughunt-2026-11-25-seedhammer-thresh-review-r3.md`; seedhammer#29.
+- **Tier:** v1 (device safety)
+
+### `sh-typerule-r3-m2-repin-provenance-to-merged-commit` — the vendored cases pin a commit only on an unmerged descriptor-mnemonic branch (repo: **seedhammer fork**; owning phase: **md port convergence**)
+
+**Status:** OPEN — waits on the descriptor-mnemonic merge (bg002h/descriptor-mnemonic#76; head `42d87dd0` at the Fable review, `cases.json` byte-identical to the vendored `1dac0e10` copy)
+
+- **Surfaced:** review r3 m-2.
+- **What:** `md/testdata/policy_shape_cases.provenance.json` pins 1dac0e10, which is reachable only from descriptor-mnemonic's `claude/project-thread-utm1aa`. A rebase or squash-merge there orphans the pin, and `scripts/vendor-policy-shape-cases.sh`'s `cat-file -e` guard would then refuse a re-vendor.
+- **To do:** when the Rust side merges, re-run the vendor script at the merged commit. The bytes and sha256 are unchanged, so only the commit moves. Update the provenance comments in `md/bits.go` and `md/policy_shape_cases_test.go` with it.
+- **Filed from:** `design/agent-reports/bughunt-2026-11-25-seedhammer-thresh-review-r3.md`; seedhammer#29.
+- **Tier:** v1
+
+### `sh-typerule-r3-n2-workflow-skips-pr-branches` — the new arm and 32-bit steps do not run on a PR branch before merge (repo: **seedhammer fork**; owning phase: **end-of-project minors**)
+
+**Status:** OPEN — **MERGE GATE for PR #29** (raised from record-only by the Fable final review, I-1). This head has never been compiled by TinyGo, and the rewritten walks run on every card load.
+
+- **Surfaced:** review r3 n-2; promoted by the Fable final review I-1 (`design/agent-reports/bughunt-2026-11-25-seedhammer-thresh-review-fable.md`).
+- **Gate:** before merge, (1) the `workflow_dispatch` runs of `test.yml` and `image.yml` on `claude/project-thread-utm1aa` (dispatched by the coordinator) pass, with flash and RAM recorded from the image build; and (2) on the emulator or a device, load one max-depth card and one legacy `Check(PkK)` card and confirm the address shown equals Rust `md address`.
+- **What:** `.github/workflows/test.yml` triggers on a push to `main` and on `workflow_dispatch` only. The `GOARCH=arm` vet/build steps and `scripts/test-32bit.sh` (now including `./md/`) run on a PR branch only if someone dispatches the workflow.
+- **To do:** dispatch the workflow on PR branches before merge, or add a `pull_request` trigger (a fork-wide CI decision).
+- **Filed from:** `design/agent-reports/bughunt-2026-11-25-seedhammer-thresh-review-r3.md`; seedhammer#29.
+- **Tier:** v1
+
+### Review r3 items closed in `caa93e1`
+
+- I-P1: see `sh-md-decoder-and-walk-recursion-stack`.
+- m-1: `msMaxPending` = 1024, fail closed. The coupling to the walk is documented at the constant and tested by `TestTypeCheckHeapIsCappedOnHostileTrees` and `TestTypeCheckCapLeavesWalkAcceptedTreesAlone`.
+- m-3: `scripts/test-32bit.sh` runs `./md/`.
+- n-1: `-test.run` is pinned to the test's own name, and the child must print a marker.
+- n-3: the type check is held to 8 KiB.
+- Also fixed in `aa366a2`: 55d31dd's re-vendor added a complete case with no gui summary golden, so `TestPolicySummaryLinesForEveryVendoredCase` failed at 55d31dd. I had not run the gui suite after the re-vendor.
+- **Filed from:** `design/agent-reports/bughunt-2026-11-25-seedhammer-thresh-review-r3.md`; seedhammer#29.
+
+### `sh-host-vet-artifactdir-go125` — `go vet ./...` on the host fails on go1.25-versioned test files (repo: **seedhammer fork**; owning phase: **end-of-project minors**)
+
+**Status:** OPEN — record only; pre-existing, output identical at `caa93e1`
+
+- **What:** host `go vet ./...` (go1.26.7) reports 10 `testing.ArtifactDir requires go1.26 or later (file is go1.25)` findings, in `bspline`, `backup`, `engrave` and `gui` test files (for example `gui/transaction_golden_test.go:104`). `go vet ./md/` is clean. This PR changes none of those files.
+- **To do:** raise the module's `go` line (or those files' build constraints) to 1.26, or stop using `testing.ArtifactDir` there.
+- **Filed from:** `design/agent-reports/bughunt-2026-11-25-seedhammer-thresh-review-r3.md`; seedhammer#29.
+- **Tier:** v1
+
+### `sh-r4-m1-stack-test-misses-shallow-recursers` — the 16 KiB stack test does not distinguish eight walks (repo: **seedhammer fork**; owning phase: **end-of-project minors**)
+
+**Status:** OPEN
+
+- **Surfaced:** review r4 Minor-1 (`md/policy_typecheck_depth_test.go:286`).
+- **What:** the recursive originals of `tapBranchDepth`, `duplicateInTapTree`, `countKeySlots`, `validateTapScriptTree`, `checkPlaceholderBounds`, `remapIndices`, `needsV8` and `soleMulti` still fit the host's 16 KiB at 128 levels, so `TestMaxDepthCardsFitTheStack` would not catch a regression back to recursion in them. `remapIndices` is never driven deep (decoded cards are canonical). The shipped code is iterative; TinyGo frames differ from the host's.
+- **To do:** add a smaller-stack child run, or a test that asserts no stack growth with depth, for these walks; drive `rebuildTree`'s remap path with a non-canonical deep tree.
+- **Filed from:** `design/agent-reports/bughunt-2026-11-25-seedhammer-thresh-review-r4.md`; seedhammer#29.
+- **Tier:** v1
+
+### Review r4 nits (record only)
+
+- Nit-1 (`md/canonicalize.go:363`): `rebuildTree` remaps a tr's own key index after its subtree, `remapIndices` did it before; only a panic message could differ, and the bounds check runs first.
+- Nit-2: three recursive functions remain (`describeTapLeaf`, one level; `rejectNestedUnspendable` and `containsSortedMultiA`, composer-built trees capped at 8 spend paths).
+- Nit-3: r4 ran on go1.25.10 (go.mod floor); the implementer's runs used go1.26.7.
+- Not run: two r4 mutants (malformed TapTree in `duplicateInTapTree` and `tapBranchDepth`) did not build because the disk filled.
+- **Filed from:** `design/agent-reports/bughunt-2026-11-25-seedhammer-thresh-review-r4.md`; seedhammer#29.
+
+### `sh-fable-m1-plainmulti-repeated-slot-guard` — a multi that repeats a slot is shown as "k-of-n" where Rust reports none (repo: **seedhammer fork**; owning phase: **md port convergence**)
+
+**Status:** OPEN — Go lags Rust (convergence, Go-only port gap)
+
+- **Surfaced:** Fable final review M-1 (`design/agent-reports/bughunt-2026-11-25-seedhammer-thresh-review-fable.md`).
+- **What:** `md/policy_shape.go:379-380`: the `plainMulti` arm sets K/N without the `nkeys == br.Keys` guard that Rust has (`policy_shape.rs:615-619`). `wsh(multi(2,@0,@0,@1))` (card `md1faekzqqpq2tvyyy4qqxppsg3qqkcfs3z36psgk`) prints `1: 2-of-3` in Go; Rust gives k = 0, n = 0. One @0 signature satisfies both @0 positions. 1,907 of Fable's 144,492 thresh-centred cards differ, all this, for every multi kind, bare or as an `or_*` alternative. No vendored case has a repeated-slot multi.
+- **Reach:** no device flow reaches it today: the only outside-card summary input is the Build Policy template (sortedmulti over distinct slots).
+- **Fix:** the one-line guard. It fails `TestIterativeWalkMatchesRecursive` unless `branchOfRec` gets the same line (see `sh-fable-m4-frozen-recursive-references`). Ask Rust to add a repeated-slot multi vector first so the shared cases pin it.
+- **Filed from:** `design/agent-reports/bughunt-2026-11-25-seedhammer-thresh-review-fable.md`; seedhammer#29.
+- **Tier:** v1
+
+### `sh-fable-m2-keyless-conjunction-quiet-wording` — a keyless path prints "0 key(s), custom" beside the new loud "NO KEY NEEDED" (repo: **seedhammer fork**; owning phase: **end-of-project minors**; precondition of any outside-card summary flow)
+
+**Status:** OPEN
+
+- **Surfaced:** Fable final review M-2.
+- **What:** `gui/template_engrave.go:196`. `wsh(or_d(pk(@0),1))` prints `2: 0 key(s), custom` for a path anyone can spend; with `older(10)` it prints `2: 0 key(s), custom +timelock`. Shapes agree with Rust. Any-of entries now say `NO KEY NEEDED`, so the quiet wording reads as the lesser warning.
+- **Reach:** latent, as M-1. Related: `sh-thresh-r1-m2-or-i-constant-arm-phantom-entry`. Fix before any flow renders an outside card's summary.
+- **Filed from:** `design/agent-reports/bughunt-2026-11-25-seedhammer-thresh-review-fable.md`; seedhammer#29.
+- **Tier:** v1
+
+### `sh-fable-m3-resource-limit-edges-untested` — several resource-limit rules pass the committed tests when broken (repo: **seedhammer fork**, Rust first; owning phase: **md port convergence**)
+
+**Status:** OPEN
+
+- **Surfaced:** Fable final review M-3.
+- **What:** each of these mutants leaves `go test ./md/` green: 100 items → 101, 201 ops → 202, 1650 → 1651, 520 → 521 (`md/policy_typecheck.go:232`, `:237`, `:240`, `:373`); the tap 1000-element stack check removed (`:245`); the `+1` in thresh's exec-stack fold removed (`:1023-1028`). The code matches Rust (Fable's corpora catch the first five); only the exact tap edge and the exec-stack fold are unproven anywhere.
+- **Fix:** edge vectors in descriptor-mnemonic `cases.json` first (none exists for the tap stack rule), then re-vendor.
+- **Filed from:** `design/agent-reports/bughunt-2026-11-25-seedhammer-thresh-review-fable.md`; seedhammer#29.
+- **Tier:** v1
+
+### `sh-fable-m4-frozen-recursive-references` — the frozen recursive references pin known lags (repo: **seedhammer fork**; owning phase: **end-of-project minors**)
+
+**Status:** OPEN
+
+- **Surfaced:** Fable final review M-4.
+- **What:** `md/recursive_ref_test.go:5-11` says "keep the bodies as they were". A behaviour change to a walk (for example M-1's guard) then fails `TestIterativeWalkMatchesRecursive`, an unrelated test.
+- **Fix:** say in the header that a behaviour change edits both copies in one commit, or delete the references after the first release that ships the iterative walks.
+- **Filed from:** `design/agent-reports/bughunt-2026-11-25-seedhammer-thresh-review-fable.md`; seedhammer#29.
+- **Tier:** v1
+
+### Fable final review nits (record only)
+
+- N-1: four commit ids cite one rule (`md/policy_typecheck.go:4-6` cites `f8b4a675`, `5ad5a9b2`; `md/policy_shape.go:181-182` cites `ca48a05e`; the pin is `1dac0e10`), all on an unmerged branch. Fold into `sh-typerule-r3-m2-repin-provenance-to-merged-commit`: re-cite them at the merged descriptor-mnemonic#76 commit.
+- N-2: `AnyOfMinKeys` returns 0 for a conjunction (`md/policy_shape.go:144-153`); a `(n int, ok bool)` return would make misuse a compile error.
+- N-3: the commits are unsigned and authored as Claude; Brian re-signs and adds DCO before any upstream PR (already in the PR body).
+- **Filed from:** `design/agent-reports/bughunt-2026-11-25-seedhammer-thresh-review-fable.md`; seedhammer#29.

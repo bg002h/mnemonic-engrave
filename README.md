@@ -1,10 +1,10 @@
 # Mnemonic Engrave (`me`)
 
-Bridges the m-format constellation onto a [SeedHammer II](https://seedhammer.com) engraving machine: it turns the **public** backup strings — [`md1`](https://github.com/bg002h/descriptor-mnemonic) (wallet descriptor / policy) and [`mk1`](https://github.com/bg002h/mnemonic-key) (xpubs) — into an NFC NDEF payload the device can scan, and **refuses** the secret [`ms1`](https://github.com/bg002h/mnemonic-secret) so seed entropy never travels over RF.
+Bridges the m-format constellation onto a [SeedHammer II](https://seedhammer.com) engraving machine. `me sysw pack` builds the payload the machine engraves from flash (wallet backups, `mt1` transaction strings, `tx:` records); with no subcommand, `me` turns one **public** string — [`md1`](https://github.com/bg002h/descriptor-mnemonic) (wallet descriptor / policy), [`mk1`](https://github.com/bg002h/mnemonic-key) (xpubs) or [`mt1`](https://github.com/bg002h/mnemonic-transaction) (a signed transaction) — into an NFC NDEF payload the device can scan, and **refuses** the secret [`ms1`](https://github.com/bg002h/mnemonic-secret) so seed entropy never travels over RF.
 
-> **Status: converter (`me`) released at `v0.5.0`; firmware support shipped.**
+> **Status: `me` 0.13.0 (latest release `v0.13.0`); firmware support shipped.**
 > The host-side converter validates a constellation string with the sibling
-> codecs and emits a TLV-wrapped NDEF Text record for `md1`/`mk1`; `ms1` is
+> codecs and emits a TLV-wrapped NDEF Text record for `md1`/`mk1`/`mt1`; `ms1` is
 > refused over RF (enter it by hand on the device's air-gapped CODEX32 keypad,
 > or deliver it through the encrypted sealed-payload path below). The SeedHammer
 > firmware that recognizes `md1`/`mk1` is **no longer a future workstream** — it
@@ -107,7 +107,7 @@ rather than generalising:
   downstream of it — engrave path, KDF working state, word-split and keyboard
   buffers, the uppercased QR string — were discovered afterwards, one at a time,
   by review and by measurement. That is **F-88, F-90, F-94, F-104**, and the
-  ~35 KB in **F-109** that still has no name.
+  ~12 KB in **F-109** that still has no name.
 
 Those items were found, written down, and then rescheduled rather than fixed,
 and the whole-diff review that reads all three phases at once is deliberately
@@ -117,8 +117,9 @@ the build rather than only to whoever reads the follow-up file.
 
 ## What it does
 
-- `md1` / `mk1` (public) → validate → NDEF Text record → write to an NFC tag / push from a phone → SeedHammer II scans → engrave.
-- `ms1` (secret) → refused over NFC; type it on the device's CODEX32 keypad.
+- `md1` / `mk1` / `mt1` (public) → validate → NDEF Text record → write to an NFC tag / push from a phone → SeedHammer II scans → engrave.
+- `ms1` (secret) → refused over NFC; type it on the device's CODEX32 keypad, or deliver it in a sealed payload (below).
+- `me bundle`, `me sysw`, `me seal` and `me hash` build and check the payloads written to the machine's flash; see [Subcommands](#subcommands).
 
 Validation is **per-string** (a single chunk of a multi-chunk card validates on its own) and **pristine-only** — a string that needed BCH error-correction is rejected rather than engraved.
 
@@ -157,6 +158,48 @@ ME_PREVIEW_BIN=/path/to/me-preview me bundle --preview ./plates
 If no sidecar is found, previews are skipped (a note is printed) and the manifest
 is still emitted. A set-but-missing `ME_PREVIEW_BIN` is a hard error (exit 32). A `--manifest` that is one of the plate previews is refused (exit 8).
 
+## Subcommands
+
+`me --help` and `me <subcommand> --help` are the full reference; this is the
+map.
+
+- **`me bundle`** reads a wallet backup's public `md1`/`mk1` strings (stdin or
+  `--in`), validates every one, and prints a plate manifest (JSON, stdout or
+  `--manifest <FILE>`) and a checklist. `--preview <DIR>` renders the plates
+  (above). It refuses `ms1` and `mt1`.
+- **`me sysw pack`** builds a **systemwide** container, the flash image the
+  device engraves a transaction or a wallet backup from. Records come from
+  `--in`, stdin (so `mt encode … | me sysw pack` works) or argv (a public
+  channel: a `tx:` record or secret material there is refused unless
+  `--allow-argv-secret`). A record is a BIP-39 mnemonic, an
+  `md1`/`mk1`/`mr1`/`ms1`/`mt1` string, or a prefixed hex record: `tx:` (from
+  `mt encode --qr`, engraved as QR plates), `text:`, `pass:`, and the Wallet
+  Policy composer's `key:`, `hash:` and `now:`. A wallet descriptor needs
+  `--as descriptor|md1`. Sealing is decided by content and printed on stderr:
+  a payload holding secret material is encrypted under a generated passphrase
+  (`--passphrase-words N`, `--passphrase-ask`) unless `--no-passphrase`; one
+  with none is written in cleartext. A hashlock preimage (`ms1` kind 0x03 or a
+  `phrase:` record) needs `--pack-preimage`, and a phrase that looks like a hex
+  digest stops unless `--phrase-looks-like-digest-ok`. `--expect <KINDS>`
+  refuses a container missing a kind; `--region` pads it to the full
+  65,536-byte region written at `0x10D00000`. Output goes to stdout or
+  `--out <FILE>`.
+- **`me sysw show <FILE>`** prints what a container holds, and its digest.
+- **`me sysw wipe`** emits a full-region (65,536-byte) overwrite image to
+  stdout or `--out <FILE>`; `--fill random|zeros|ones` (default `random`).
+- **`me seal`** encrypts records for the **Sealed Payload** path, a separate
+  container in a different flash region from `sysw`. It writes a UF2 to the
+  required `--out` (created 0600) and prints a generated passphrase on
+  stderr; there is no way to supply your own. Encrypting seed material needs
+  `--seal-secret`; `--plaintext` records ride in the clear.
+- **`me hash`** re-derives the public-data hash (spec §6.6) from your public
+  records (`--sealed` or `--unsealed`), so you can compare it with what the
+  device displays without the passphrase or the original file.
+
+`me` is built on `crates/mnemonic-io-lib`, the shared IO and safety mechanism
+(private-file writes, stdout permission checks) that `mt` also takes, from
+crates.io; each binary keeps its own policy.
+
 ## Verifying releases
 
 Release archives (`mnemonic-engrave-<tag>-<os>-<arch>.tar.gz` / `.zip`) bundle
@@ -186,8 +229,15 @@ Releases up to and including **v0.12.0** were signed with the retired key `CA39E
 (Step 1 is equivalent to `minisign -Vm SHA256SUMS -p minisign.pub` using the
 bundled key file.) Key rotation is an explicit, auditable change to this section.
 
+**Supported platforms:** linux `amd64`/`arm64`, macOS `amd64`/`arm64`,
+windows `amd64`. **windows/arm64 is not supported** (no GitHub-hosted runner;
+cross-MSVC is impractical).
+
 **Supported platforms (v0.5.0):** linux `amd64`/`arm64`, macOS `amd64`/`arm64`,
-windows `amd64`. **windows/arm64 is not supported in v0.5.0** (no
+windows `amd64`. Linux also gets static musl archives
+(`mnemonic-engrave-<tag>-linux-musl-{amd64,arm64}.tar.gz`) for Alpine and
+minimal or air-gapped boxes; their `me-preview` is the same pure-Go linux
+build. **windows/arm64 is not supported in v0.5.0** (no
 GitHub-hosted runner; cross-MSVC is impractical).
 
 ## The constellation
