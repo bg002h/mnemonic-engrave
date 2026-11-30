@@ -420,7 +420,83 @@ jobs:
           if-no-files-found: error
 
   # ---------------------------------------------------------------------------
-  # me (Rust): 3-runner matrix. ubuntu builds native x86_64 + cross aarch64;
+  # The suite on musl. The linux-musl-* archives are static `me` builds for
+  # musl hosts (Alpine, Void musl) and minimal or air-gapped boxes, so the
+  # Rust suite (Go oracles included, ME_REQUIRE_GO=1) runs on both musl
+  # targets, natively (an arm64 runner, not cross under QEMU: cross cannot
+  # drive nextest, cross-rs#716). musl-gcc builds the only C dependency, the
+  # vendored libsecp256k1 in secp256k1-sys. crt-static stays at its musl
+  # default (ON); never pass `-Ctarget-feature=-crt-static` (rust#135244
+  # links host glibc). Same shape as descriptor-mnemonic's `musl-check`.
+  # ---------------------------------------------------------------------------
+  musl-test:
+    name: musl test (${{ matrix.target }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      checks: read
+    env:
+      ME_REQUIRE_GO: '1'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-musl
+            runner: ubuntu-latest
+          - target: aarch64-unknown-linux-musl
+            runner: ubuntu-24.04-arm
+    steps:
+      - name: Checkout (with submodules)
+        uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Docs-only change? (skips the steps below when every changed file is documentation)
+        id: docs
+        shell: bash
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          CHECK_NAME: musl test (${{ matrix.target }})
+          GH_TOKEN: ${{ github.token }}
+        run: bash ci/docs-only.sh
+      - name: Install Rust toolchain
+        if: steps.docs.outputs.docs_only != 'true'
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          targets: ${{ matrix.target }}
+      - name: Set up Go
+        if: steps.docs.outputs.docs_only != 'true'
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: preview/go.sum
+      - name: Install musl-tools and the shells the history-purge gates execute
+        if: steps.docs.outputs.docs_only != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y musl-tools zsh fish
+          for b in /usr/bin/zsh /usr/bin/fish /usr/bin/script /usr/bin/timeout; do
+            test -x "$b" || { echo "MISSING: $b"; exit 1; }
+          done
+      - name: Install cargo-nextest (pinned, checksum-verified)
+        if: steps.docs.outputs.docs_only != 'true'
+        uses: taiki-e/install-action@9983c65e42da123ff25d1f78505eb6de315aa172 # v2.87.20
+        with:
+          tool: cargo-nextest@0.9.146
+          fallback: none
+      - name: Rust test suite on musl (locked; Go oracles run)
+        if: steps.docs.outputs.docs_only != 'true'
+        env:
+          CC_x86_64_unknown_linux_musl: musl-gcc
+          CC_aarch64_unknown_linux_musl: musl-gcc
+        run: cargo nextest run --locked --target ${{ matrix.target }} --no-fail-fast
+
+  # ---------------------------------------------------------------------------
+  # me (Rust): 3-runner matrix. ubuntu builds native x86_64 + cross aarch64,
+  # for both glibc and static musl (native x86_64 musl, cross aarch64 musl);
   # macos builds both apple targets via `rustup target add`; windows builds msvc.
   # windows/arm64 is omitted (no GitHub-hosted runner) — documented in README.
   # ---------------------------------------------------------------------------
@@ -437,7 +513,7 @@ jobs:
         # Alpha mode (Brian 2026-11-24): the macOS and Windows legs are built nightly,
         # on a manual run with `full` true, and on a tag. A matrix leg cannot be
         # skipped alone, so otherwise only the two Linux legs are present.
-        include: ${{ fromJSON((github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full == true) || startsWith(github.ref, 'refs/tags/')) && '[{"name":"linux-x86_64","os":"ubuntu-latest","target":"x86_64-unknown-linux-gnu","use_cross":false},{"name":"linux-aarch64","os":"ubuntu-latest","target":"aarch64-unknown-linux-gnu","use_cross":true},{"name":"macos-aarch64","os":"macos-latest","target":"aarch64-apple-darwin","use_cross":false},{"name":"macos-x86_64","os":"macos-latest","target":"x86_64-apple-darwin","use_cross":false},{"name":"windows-x86_64","os":"windows-latest","target":"x86_64-pc-windows-msvc","use_cross":false}]' || '[{"name":"linux-x86_64","os":"ubuntu-latest","target":"x86_64-unknown-linux-gnu","use_cross":false},{"name":"linux-aarch64","os":"ubuntu-latest","target":"aarch64-unknown-linux-gnu","use_cross":true}]') }}
+        include: ${{ fromJSON((github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full == true) || startsWith(github.ref, 'refs/tags/')) && '[{"name":"linux-x86_64","os":"ubuntu-latest","target":"x86_64-unknown-linux-gnu","use_cross":false},{"name":"linux-aarch64","os":"ubuntu-latest","target":"aarch64-unknown-linux-gnu","use_cross":true},{"name":"linux-musl-x86_64","os":"ubuntu-latest","target":"x86_64-unknown-linux-musl","use_cross":false,"musl_native":true},{"name":"linux-musl-aarch64","os":"ubuntu-latest","target":"aarch64-unknown-linux-musl","use_cross":true},{"name":"macos-aarch64","os":"macos-latest","target":"aarch64-apple-darwin","use_cross":false},{"name":"macos-x86_64","os":"macos-latest","target":"x86_64-apple-darwin","use_cross":false},{"name":"windows-x86_64","os":"windows-latest","target":"x86_64-pc-windows-msvc","use_cross":false}]' || '[{"name":"linux-x86_64","os":"ubuntu-latest","target":"x86_64-unknown-linux-gnu","use_cross":false},{"name":"linux-aarch64","os":"ubuntu-latest","target":"aarch64-unknown-linux-gnu","use_cross":true},{"name":"linux-musl-x86_64","os":"ubuntu-latest","target":"x86_64-unknown-linux-musl","use_cross":false,"musl_native":true},{"name":"linux-musl-aarch64","os":"ubuntu-latest","target":"aarch64-unknown-linux-musl","use_cross":true}]') }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -470,11 +546,33 @@ jobs:
           RUSTFLAGS: --remap-path-prefix=${{ github.workspace }}=.
         run: cross build --release --target ${{ matrix.target }} -p mnemonic-engrave
 
+      # x86_64 musl builds natively and needs musl-gcc for secp256k1-sys's C;
+      # without it cc-rs falls back to the host gcc and links glibc objects.
+      # aarch64 musl builds with cross, whose image carries its own toolchain.
+      - name: Install musl-tools
+        if: matrix.musl_native && steps.docs.outputs.docs_only != 'true'
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+
       - name: Build (cargo, unix)
         if: ${{ !matrix.use_cross && runner.os != 'Windows' && steps.docs.outputs.docs_only != 'true' }}
         env:
           RUSTFLAGS: --remap-path-prefix=${{ github.workspace }}=.
+          CC_x86_64_unknown_linux_musl: musl-gcc
         run: cargo build --release --target ${{ matrix.target }} -p mnemonic-engrave
+
+      # A musl archive is only worth shipping if `me` runs and is static.
+      - name: Smoke-test the static musl binary
+        if: matrix.musl_native && steps.docs.outputs.docs_only != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          BIN="target/${{ matrix.target }}/release/me"
+          "$BIN" --version
+          if readelf -lW "$BIN" | grep -q 'Requesting program interpreter'; then
+            echo "::error::$BIN has a program interpreter; the musl build is not static"
+            exit 1
+          fi
+          echo "static: no program interpreter"
 
       - name: Build (cargo, windows)
         if: ${{ !matrix.use_cross && runner.os == 'Windows' && steps.docs.outputs.docs_only != 'true' }}
@@ -511,7 +609,7 @@ jobs:
     name: assemble + sign + release
     # picotool-probe (F-701): a red seal test on the signing toolchain must
     # never reach a release.
-    needs: [test, go-build, rust-build, picotool-probe]
+    needs: [test, musl-test, go-build, rust-build, picotool-probe]
     if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.full == true)
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -647,6 +745,10 @@ jobs:
 
           pack x86_64-unknown-linux-gnu  linux   amd64 linux   amd64 ""
           pack aarch64-unknown-linux-gnu linux   arm64 linux   arm64 ""
+          # Static musl `me`; me-preview is pure Go (CGO_ENABLED=0), so the same
+          # linux sidecar runs on a musl host.
+          pack x86_64-unknown-linux-musl  linux   amd64 linux-musl amd64 ""
+          pack aarch64-unknown-linux-musl linux   arm64 linux-musl arm64 ""
           pack x86_64-apple-darwin       darwin  amd64 macos   amd64 ""
           pack aarch64-apple-darwin      darwin  arm64 macos   arm64 ""
           pack x86_64-pc-windows-msvc    windows amd64 windows amd64 .exe

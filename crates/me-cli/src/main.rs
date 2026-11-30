@@ -642,6 +642,67 @@ fn argv_surface(argv: &[String]) -> String {
     s
 }
 
+/// The refusal text, shared by the single-token and the unquoted-run shapes.
+/// `subject` names the position(s) and ends in the verb; `what` names the material.
+fn argv_refusal(argv: &[String], subject: &str, what: &str) -> String {
+    let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
+    format!(
+        "{subject} {what}.\n      \
+         Refused BEFORE the command line was parsed; nothing was read and \
+         nothing was written.\n      \
+         argv is public: /proc, `ps` and your shell history all keep a \
+         copy, so the argument parser must not be allowed to echo it \
+         back in an error message.\n      \
+         Use a private channel instead:\n      \
+         \x20   me sysw pack --in records.txt --out p.bin\n\n      \
+         {purge}\n      \
+         If argv is safe where you are -- a single-user air-gapped box, \
+         an amnesic Tails session -- `me sysw pack --allow-argv-secret` \
+         proceeds. That flag is declared on `sysw pack` alone, so it \
+         does not buy past this refusal anywhere else."
+    )
+}
+
+/// The shortest run of consecutive argv tokens taken as an unquoted phrase.
+const ARGV_PHRASE_RUN: usize = 12;
+
+/// The first run of at least [`ARGV_PHRASE_RUN`] consecutive tokens that are each
+/// a word of the English BIP-39 list (the only list this build ships), after
+/// the guard's trim and lowercase. Returns the first and last argv positions.
+fn argv_word_run(argv: &[String]) -> Option<(usize, usize)> {
+    let mut start = 0usize;
+    let mut len = 0usize;
+    for (i, t) in argv.iter().enumerate() {
+        let is_word = bip39::Language::English
+            .find_word(&t.trim().to_ascii_lowercase())
+            .is_some();
+        if is_word {
+            if len == 0 {
+                start = i;
+            }
+            len += 1;
+            if len >= ARGV_PHRASE_RUN {
+                // Extend to the end of the run.
+                let mut end = i;
+                while let Some(n) = argv.get(end + 1) {
+                    if bip39::Language::English
+                        .find_word(&n.trim().to_ascii_lowercase())
+                        .is_some()
+                    {
+                        end += 1;
+                    } else {
+                        break;
+                    }
+                }
+                return Some((start, end));
+            }
+        } else {
+            len = 0;
+        }
+    }
+    None
+}
+
 /// **THE PRE-PARSER argv GUARD (§6d, F-266).** Returns the refusal, or `None`.
 ///
 /// **It runs before `Cli::parse()`, and that ordering is NORMATIVE.** A guard
@@ -663,9 +724,10 @@ fn argv_surface(argv: &[String]) -> String {
 /// knowingly.** A classifier DECODES rather than prefix-matches, so
 /// `mt1-2026-08-23-transfer.txt` is a filename and is not refused, and a single
 /// word is not a mnemonic — which is what keeps `bundle` and `help`, both BIP-39
-/// words, from being refused as subcommands. The cost: an UNQUOTED twelve-word
-/// mnemonic is twelve tokens, each `Unknown`, so the guard does not reach it.
-/// Only the quoted, single-token phrase is in its reach. A secret embedded in a
+/// words, from being refused as subcommands. An UNQUOTED twelve-word
+/// mnemonic is twelve tokens, each `Unknown`, so the classifier does not reach
+/// it; `argv_word_run` does (a window of twelve or more consecutive BIP-39
+/// words, never a single word). A secret embedded in a
 /// PATH is out of reach for the same reason and is filed as **F-267**, not
 /// papered over: `--in /tmp/<ms1>.txt` classifies as `Unknown` because it IS a
 /// filename, and refusing it would refuse every legitimate path.
@@ -677,6 +739,20 @@ fn argv_surface(argv: &[String]) -> String {
 fn argv_secret_guard(argv: &[String]) -> Option<String> {
     if argv_override_applies(argv) {
         return None;
+    }
+    // E6: twelve or more consecutive tokens that are each a word of the shipped
+    // BIP-39 list (the same trim + lowercase as `argv_candidates`) are an
+    // unquoted phrase. A window, never a single word, so `bundle` and `help`
+    // are untouched. Positions are named; no word ever is.
+    if let Some((first, last)) = argv_word_run(argv) {
+        return Some(argv_refusal(
+            argv,
+            &format!(
+                "arguments {first} through {last} on ARGV (arguments count from 0, and 0 is \
+                 `me` itself) are"
+            ),
+            "SECRET key material. It can spend everything derived from it, forever",
+        ));
     }
     for (i, token) in argv.iter().enumerate() {
         for cand in argv_candidates(token) {
@@ -705,22 +781,10 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
                 }
                 _ => "SECRET key material. It can spend everything derived from it, forever",
             };
-            let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
-            return Some(format!(
-                "argument {i} on ARGV (arguments count from 0, and 0 is `me` \
-                 itself) is {what}.\n      \
-                 Refused BEFORE the command line was parsed; nothing was read and \
-                 nothing was written.\n      \
-                 argv is public: /proc, `ps` and your shell history all keep a \
-                 copy, so the argument parser must not be allowed to echo it \
-                 back in an error message.\n      \
-                 Use a private channel instead:\n      \
-                 \x20   me sysw pack --in records.txt --out p.bin\n\n      \
-                 {purge}\n      \
-                 If argv is safe where you are -- a single-user air-gapped box, \
-                 an amnesic Tails session -- `me sysw pack --allow-argv-secret` \
-                 proceeds. That flag is declared on `sysw pack` alone, so it \
-                 does not buy past this refusal anywhere else."
+            return Some(argv_refusal(
+                argv,
+                &format!("argument {i} on ARGV (arguments count from 0, and 0 is `me` itself) is"),
+                what,
             ));
         }
     }
@@ -2328,11 +2392,11 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             // is the "none given" case, and the DEFAULT is to generate rather
             // than to leave a payload unprotected by omission.
             let generated;
-            let passphrase: Option<String> = if !sealing {
+            let passphrase: Option<Zeroizing<String>> = if !sealing {
                 None
             } else if *passphrase_ask {
                 match rpassword::prompt_password("passphrase: ") {
-                    Ok(p) => Some(p),
+                    Ok(p) => Some(Zeroizing::new(p)),
                     Err(e) => {
                         eprintln!("me: reading the passphrase: {e}");
                         // End of input at a prompt is empty input (2,
@@ -2356,7 +2420,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                         eprintln!();
                         eprintln!("    {}", *generated);
                         eprintln!();
-                        Some((*generated).clone())
+                        Some(container_passphrase(&generated))
                     }
                     Err(e) => {
                         // Unreachable: the range is checked before the input
@@ -2408,7 +2472,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
 
             // The strength line is printed whatever the choice: the operator is
             // told, never blocked (spec decision 8).
-            report_strength(passphrase.as_deref(), &recs);
+            report_strength(passphrase.as_ref().map(|p| p.as_str()), &recs);
             // `[mdmk-decode]` (§12.6). Indices are the OPERATOR'S — argv order,
             // or the order of `--in`'s lines — because that is the list they can
             // act on. Nothing here refuses: §13 D6 demoted the refusal, and a
@@ -2422,7 +2486,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             report_kit(&recs, &unconfirmed);
 
             let blob =
-                match sysw::pack_with(take(recs), passphrase.as_deref(), *iterations, admission) {
+                match sysw::pack_with(take(recs), passphrase.as_ref().map(|p| p.as_str()), *iterations, admission) {
                     Ok(b) => b,
                     Err(e) => {
                         // On the WRITE path "malformed container" is the wrong
@@ -3155,14 +3219,40 @@ fn decide_sealing(
     } else {
         None
     };
+    // Bug hunt E4 (2026-11-25): an md1/mk1 this tool cannot confirm is not
+    // secret-class here, so `pack` never encrypts it, yet the device treats it
+    // as SECRET (§5.3.2, ruling D6). The sealing line names such records and
+    // says they stay unencrypted, so it agrees with `report_unconfirmed`'s
+    // lines. Wording only: the sealing decision and the container are unchanged.
+    // Quiet: `report_unconfirmed` walks again after this line and prints the
+    // chunk-set-id warning there, once.
+    let unconfirmed: Vec<usize> = sysw::record::mdmk_unconfirmed_quiet(records);
+    let unconfirmed_note = (!unconfirmed.is_empty()).then(|| {
+        let (noun, verb, pron) = match unconfirmed.len() {
+            1 => ("record", "is", "it is"),
+            _ => ("records", "are", "they are"),
+        };
+        format!(
+            "{noun} {} {verb} an md1/mk1 this tool cannot confirm, which \n      \
+             the device will treat as SECRET; {pron} not encrypted",
+            index_list(&unconfirmed)
+        )
+    });
     if secret.is_empty() {
         // THE CASE §2.4 EXISTS FOR, and the only honest verdict: there is
         // nothing this container would encrypt.
-        eprint!(
-            "sealing:  NOT SEALED — no record in this payload is secret material, so there \n      \
-             is nothing to encrypt. The container is cleartext: anyone holding the file \n      \
-             can read it."
-        );
+        match &unconfirmed_note {
+            None => eprint!(
+                "sealing:  NOT SEALED — no record in this payload is secret material, so there \n      \
+                 is nothing to encrypt. The container is cleartext: anyone holding the file \n      \
+                 can read it."
+            ),
+            Some(note) => eprint!(
+                "sealing:  NOT SEALED — no record in this payload is known secret material, \n      \
+                 but {note}. \n      \
+                 The container is cleartext: anyone holding the file can read it."
+            ),
+        }
         match asked {
             Some(flag) => eprintln!(
                 "\n      \
@@ -3177,22 +3267,45 @@ fn decide_sealing(
     if no_passphrase {
         eprintln!(
             "sealing:  NOT SEALED — you passed --no-passphrase, and this payload HOLDS \n      \
-             SECRET MATERIAL ({}). It will sit in flash in cleartext.",
-            secret.join(", ")
+             SECRET MATERIAL ({}). It will sit in flash in cleartext.{}",
+            secret.join(", "),
+            match &unconfirmed_note {
+                Some(note) => format!(" Also, {note}."),
+                None => String::new(),
+            }
         );
         return false;
     }
     eprintln!(
         "sealing:  SEALED — this payload holds secret material ({}), so it is encrypted \n      \
          and opens only with the passphrase{}. Pass --no-passphrase to write it in \n      \
-         cleartext instead.",
+         cleartext instead.{}",
         secret.join(", "),
         match asked {
             Some(flag) => format!(" you chose with {flag}"),
             None => " below".into(),
+        },
+        match &unconfirmed_note {
+            Some(note) => format!(" Not sealed: {note}."),
+            None => String::new(),
         }
     );
     true
+}
+
+/// `0`, `0 and 1`, `0, 1 and 2`: record indices for a sentence.
+fn index_list(idx: &[usize]) -> String {
+    match idx {
+        [] => String::new(),
+        [one] => one.to_string(),
+        [init @ .., last] => format!(
+            "{} and {last}",
+            init.iter()
+                .map(usize::to_string)
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
+    }
 }
 
 /// Is this record SHAPED like a hashlock carrier, whether or not it classifies
@@ -3497,7 +3610,7 @@ fn report_preimage_admission(records: &[String]) {
 fn preimage_of(
     record: &str,
     class: mnemonic_engrave::sysw::record::Class,
-) -> Option<zeroize::Zeroizing<[u8; 32]>> {
+) -> Option<Zeroizing<[u8; 32]>> {
     use mnemonic_engrave::sysw::composer_records::{parse, ComposerRecord};
     use mnemonic_engrave::sysw::record::Class as C;
     match class {
@@ -3506,7 +3619,7 @@ fn preimage_of(
             _ => None,
         },
         C::Preimage => match ms_codec::decode(record.trim()) {
-            Ok((_, ms_codec::Payload::Preimage(x))) => Some(zeroize::Zeroizing::new(*x)),
+            Ok((_, ms_codec::Payload::Preimage(x))) => Some(Zeroizing::new(*x)),
             _ => None,
         },
         _ => None,
@@ -3839,6 +3952,12 @@ fn read_stdin_records() -> Result<Zeroizing<Vec<String>>, (String, i32)> {
 /// caller rewraps the result). The wrapper is left holding an empty vector.
 fn take(mut v: Zeroizing<Vec<String>>) -> Vec<String> {
     std::mem::take(&mut *v)
+}
+
+/// The container passphrase made from the generated one: a `Zeroizing` clone,
+/// never a bare `String` (s3-gen-clone).
+fn container_passphrase(generated: &Zeroizing<String>) -> Zeroizing<String> {
+    generated.clone()
 }
 
 /// Remove exactly one U+FEFF at the very start of a stream's raw text
@@ -4208,13 +4327,25 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
         E::Unclassifiable(i, why) => {
             use mnemonic_engrave::sysw::UnknownReason as U;
             match why {
-                U::NonHexBody(prefix) => format!(
-                    "record {i}, as given (records count from 0) begins `{prefix}`, but its body is \
-                     not lowercase hex. That prefix is RESERVED, so a body it cannot \
-                     decode is refused rather than quietly engraved as free text \
-                     (§5.3.1). Encode the body first:\n      \
-                     printf '%s' 'your text here' | xxd -p -c 256"
-                ),
+                U::NonHexBody(prefix) => {
+                    let head = format!(
+                        "record {i}, as given (records count from 0) begins `{prefix}`, but its body is \
+                         not lowercase hex. That prefix is RESERVED, so a body it cannot \
+                         decode is refused rather than quietly engraved as free text \
+                         (§5.3.1)."
+                    );
+                    // A `pass:` body is a passphrase: no remedy line, because the
+                    // one-liner would invite typing it into a shell command, into
+                    // the shell's history (fixdoc28-n1, s3-remedy-argv).
+                    if *prefix == "pass:" {
+                        head
+                    } else {
+                        format!(
+                            "{head} Encode the body first:\n      \
+                             printf '%s' 'your text here' | xxd -p -c 256"
+                        )
+                    }
+                }
                 U::NotATransaction(e) => format!(
                     "record {i}, as given (records count from 0) begins `tx:` and its body is hex, \
                      but the bytes are not one serialized Bitcoin transaction ({e}). The \
@@ -4465,6 +4596,39 @@ mod tests {
     }
 
     use super::strip_leading_bom;
+
+    /// me53-bom-copy: the BOM is removed IN PLACE. A copy (`to_string`) leaves
+    /// the original allocation behind, dropped unzeroized; the same allocation
+    /// coming back proves nothing was copied.
+    #[test]
+    fn me53_bom_copy_strips_in_place_without_reallocating() {
+        let raw = String::from("\u{feff}secret words");
+        let before = raw.as_ptr();
+        let out = strip_leading_bom(raw);
+        assert_eq!(out, "secret words");
+        assert_eq!(out.as_ptr(), before, "the BOM strip copied the text");
+    }
+
+    /// sweep-engrave-preimage-copies-unzeroized: `preimage_of` hands back the
+    /// preimage still inside its `Zeroizing` wrapper, never a bare array.
+    #[test]
+    fn preimage_copies_unzeroized_preimage_of_returns_zeroizing() {
+        use mnemonic_engrave::sysw::record::Class;
+        let got: Option<zeroize::Zeroizing<[u8; 32]>> = super::preimage_of(
+            "phrase:7368613235362c636f727265637420686f727365206261747465727920737461706c65",
+            Class::Phrase,
+        );
+        assert!(got.is_some());
+    }
+
+    /// s3-gen-clone: the container passphrase made from the generated one is
+    /// itself `Zeroizing`.
+    #[test]
+    fn s3_gen_clone_container_passphrase_stays_zeroizing() {
+        let generated = zeroize::Zeroizing::new(String::from("one two three"));
+        let got: zeroize::Zeroizing<String> = super::container_passphrase(&generated);
+        assert_eq!(&*got, "one two three");
+    }
     use super::{is_plate_artifact, shell_word, write_block, PayloadKind, WriteBlock};
     use zeroize::Zeroizing;
     // `destination` and `Destination` are the library half's now, and only
