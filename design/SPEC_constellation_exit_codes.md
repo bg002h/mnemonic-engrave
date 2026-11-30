@@ -201,9 +201,22 @@ existing behaviour that some script or document relies on.
    - This changes E45 and the hazard line in mnemonic-refugium's CLAUDE.md
      ("its exit code stays the checksum's").
    - **The shapes (ruling 3, §2a).** These are the same in `md`, `mk`, `ms`,
-     `mr` and the toolkit's `repair`. `mk` (a malformed set read as
+     `mr`, `mt` and the toolkit's `repair`. `mk` (a malformed set read as
      incomplete) and `mr` (a complete set that fails, printed) were being
      folded onto them when this revision was written (§10).
+   - **`mt repair` (added 2026-11-28, `SPEC_mt_v0_1.md` decision 1f) has one
+     deviation and four rows that cannot occur.** The deviation: identical
+     copies of one index are accepted, and a damaged copy discarded for a
+     clean one sets 16, as section 1.1 of `SPEC_mt_v0_1.md` rules in its duplicate rule;
+     only valid copies that differ are a malformed set (2). So "a repeated
+     index" below is malformed in `mt` only when the copies differ. A
+     malformed chunk header (an unknown version, or an index out of range)
+     cannot reach the malformed-set row or the malformed-header row in `mt`:
+     its chunk header rejects it, clean or corrected, so the string is
+     unreadable (a spare in a complete set, which keeps the set's code; 2 in a
+     partial one). Every `mt1` string is chunked, so the three "not chunked"
+     rows (20, 22 and 2) cannot occur, nor can the malformed-header row's 2
+     and 22; the `ms` share row does not apply.
 
      | input | status | printed |
      | --- | --- | --- |
@@ -224,6 +237,17 @@ existing behaviour that some script or document relies on.
      warning.
    - A string that is no card is shown, so that a person repairing by hand can
      see it, but it is never filed for an engraver: `--out` is not written.
+   - **`repair` moves to `mnemonic` (Brian, 2026-11-28).** mnemonic-toolkit
+     `design/SPEC_repair_move.md` specifies it; option A is decided (Brian, 2026-11-29). These shapes do not change with the move:
+     - `mnemonic repair --mt1` runs `mt`'s repair code in process, so it
+       exits exactly as `mt repair` does, `mt`'s duplicate deviation
+       included. Only its self-name differs. The one exception, until `mt-argv-accept-warn` lands: a bearer string on argv, which `mnemonic` accepts with a warning (Brian, 2026-11-29, Batch 5) and `mt` refuses (8).
+     - For `md1`, `mk1` and `ms1`, `mnemonic repair` keeps the toolkit's row
+       of this table.
+     - A hidden `md`, `mk`, `ms` or `mt` `repair` keeps its exit statuses. Its
+       deprecation note never changes the status, and a failed write of the
+       note adds nothing.
+     - `mr repair` is not moved: `mr1` is in scope (Brian, 2026-11-29: mr-codec is published in `bg002h/mnemonic-refugium-alpha`). Its design, including whether `mr repair` is hidden and removed on the same schedule, is decided in a revision of mnemonic-toolkit `design/SPEC_repair_move.md` before the mr1 build (§9 there); until then `mr repair` is unchanged.
 
 7. **A correction in an incomplete chunk set is 16, not 20.**
    - D26 puts "verifiable by reassembly later" under `REPAIR_APPLIED`. Today
@@ -309,7 +333,9 @@ the implementations follow it, and it is pending Brian.
    value, bit 16 stays set when the run then fails (17, 18, 24 and so on).
    The exception is `repair` when it prints nothing.
 3. **The repair shapes (decisions 6 and 7).** Uniform across `md`, `mk`,
-   `ms`, `mr` and the toolkit, as decision 6's table gives them.
+   `ms`, `mr`, `mt` and the toolkit, as decision 6's table gives them, with
+   `mt`'s duplicate deviation recorded there. `mnemonic repair --mt1` follows
+   `mt`'s row, since it runs `mt`'s code (decision 6, the 2026-11-28 move).
 4. **Self-disagreeing input, comparisons and conflicts (tests 1, 4 and 6).**
    An input that disagrees with itself, or two parts of one input that
    disagree, is 2. Bit 1 is a comparison between the input and a separate
@@ -622,7 +648,9 @@ does.
   same legend, and the toolkit manual gains one appendix holding §3. Each
   verb's `--help` ends with one line that states the bits that verb can set
   (ruling 9). `mt`, `me`, `mk`, `ms` and `md repair` have it. `md`'s other
-  verbs, `mnemonic`, `mr` and `mr-sitting` still owe it. The legend:
+  verbs, `mnemonic`, `mr` and `mr-sitting` still owe it. Once `mnemonic
+  repair` takes `mt1`, its line names 2, 4, 8, 16, 32 and 64 (the move,
+  decision 6). The legend:
 
   > Exit status: 0 = done, every check passed. 64 = bad command line, nothing
   > ran. 101 = internal error. 130 = stopped by the operator. Other codes from
@@ -893,7 +921,11 @@ silent correction into 16.
   16, never 20. A transliterated HRP character is a reading, not a
   correction, and does not set 16. A damaged duplicate that `mt` discards for
   a clean copy adds 16, because `mt` tells the operator to re-cut it (§2b
-  item 2). The normative spec's
+  item 2). **`mt repair` on a partial set is the exception to "16 means the
+  transaction re-derives"** (2026-11-28, `SPEC_mt_v0_1.md` decision 1f):
+  there is no transaction to re-derive until every chunk is present, so 16
+  there means only that a correction was applied, and 0 means only that none
+  was; nothing was checked against the transaction either way. The normative spec's
   one-liner (`SPEC_mt_v0_1.md:810-827` in mnemonic-engrave) and its exit
   status line (`:3384-3385`) change with this.
 
