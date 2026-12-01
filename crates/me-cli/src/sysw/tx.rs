@@ -74,7 +74,8 @@ impl TxSummary {
     /// `chunk_set_id` must carry. First five hex characters, read as a number,
     /// exactly as `mt-codec`'s `content_id_from_txid_display` reads them.
     pub fn chunk_set_id(&self) -> u32 {
-        u32::from_str_radix(&self.txid_display[..5], 16).expect("txid is lowercase hex")
+        mt_codec::pipeline::content_id_from_txid_display(&self.txid_display)
+            .expect("txid_display is 64 lowercase hex characters")
     }
 }
 
@@ -344,6 +345,10 @@ pub(crate) mod tests {
         assert_eq!(t.txid_display, EVEN_TXID);
         assert_eq!((t.size, t.inputs, t.outputs, t.segwit), (222, 1, 2, true));
         assert_eq!(t.chunk_set_id(), 0x2dcf2);
+        assert_eq!(
+            t.chunk_set_id(),
+            mt_codec::pipeline::content_id_from_txid_display(EVEN_TXID).unwrap()
+        );
     }
 
     /// A legacy (pre-segwit) shape: txid == sha256d(whole serialization).
