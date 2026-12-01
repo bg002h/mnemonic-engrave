@@ -23,7 +23,7 @@
 //!   Those live in the doc comment beside the constructor, which is where a
 //!   reader who needs them is looking anyway.
 
-use super::cascade::{Branch, Derivation, Key, KeyVersion, Multi, Network, Parsed, Script};
+use super::cascade::{Branch, Derivation, Key, KeyVersion, Multi, Network, Script};
 
 /// One row of §6's table.
 ///
@@ -1290,15 +1290,6 @@ fn purpose_gloss(path: &[u32]) -> &'static str {
         Some(Script::P2WSH) | Some(Script::P2SH_P2WSH) => " -- a multisig cosigner account",
         Some(Script::P2SH) => " -- a legacy multisig account",
         _ => "",
-    }
-}
-
-/// A one-line rendering of a parsed descriptor's shape, for a refusal that
-/// needs to name the form the operator wrote.
-pub fn form_of(d: &Parsed) -> String {
-    match (d.script, d.multi) {
-        (s, None) => s.descriptor_form().to_string(),
-        (s, Some(m)) => format!("{}({}(…))", s.descriptor_form(), m.spelling()),
     }
 }
 

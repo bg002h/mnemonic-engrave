@@ -1396,3 +1396,21 @@ fn bundle_emits_sets_in_input_order_not_set_id_order() {
          back means the emission order is still id-sorted (F-608)"
     );
 }
+
+const MT1_VALID: &str =
+    "mt1p9h8jqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023skwkeud2229sax";
+
+#[test]
+fn echo_labels_mt1_input_as_mt1() {
+    let assert = Command::cargo_bin("me")
+        .unwrap()
+        .args(["--hex", "--echo"])
+        .write_stdin(MT1_VALID)
+        .assert()
+        .success();
+    let stderr = String::from_utf8(assert.get_output().stderr.clone()).unwrap();
+    assert!(
+        stderr.contains(&format!("validated mt1: {MT1_VALID}")),
+        "stderr: {stderr}"
+    );
+}

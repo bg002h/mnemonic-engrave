@@ -1161,7 +1161,13 @@ fn run() -> i32 {
     // future reordering of the refusal guard.
     let echo_line: Option<Zeroizing<String>> = if cli.echo && result.is_ok() {
         let s = input.trim();
-        let label = if s.starts_with("mk1") { "mk1" } else { "md1" };
+        // Label from the classified format (convert() succeeded, so this is
+        // md, mk or mt; ms was refused above).
+        let label = match mnemonic_engrave::classify::classify(s) {
+            Ok(mnemonic_engrave::classify::Format::Mk) => "mk1",
+            Ok(mnemonic_engrave::classify::Format::Mt) => "mt1",
+            _ => "md1",
+        };
         Some(Zeroizing::new(format!("me: validated {label}: {s}")))
     } else {
         None
