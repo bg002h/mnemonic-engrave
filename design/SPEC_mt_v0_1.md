@@ -2708,7 +2708,8 @@ exactly as permanent, as a machine-engraved one.
    → **use it as given, with a WARNING** that names the private channel and the
    history-purge recipe. Operator ruling 2026-08-23 refused it (exit 8);
    changed by Brian's ruling 2026-11-29 (Batch 5/5b;
-   `design/FIX_mt_argv_1130.md`), which moves it to accept and warn.
+   mnemonic-transaction `design/FIX_mt_argv_1130.md`), which moves it to
+   accept and warn.
 
    **A finalized transaction is a BEARER artifact** — anyone holding it can
    broadcast it, exactly like the plate it becomes. As an argument it lands in
@@ -2880,13 +2881,16 @@ exactly as permanent, as a machine-engraved one.
    words, printed so the plate can be labelled, and prose is dense by that
    count. They are named by position only when dense **and** some word of
    them (split at whitespace and dashes, punctuation removed) is 16 or more
-   letters and digits that are not a hex id under 100 digits: a run no
-   sentence has and a bearer string has however `.`, `/`, `_` or `:` split
-   it. A label of ordinary words, hyphenated or not, and a fingerprint or
-   64-digit wallet id, print as typed. The one bearer shape the legend still
-   prints is an elided chunk split by spaces or dashes into ragged groups
-   all under 16 symbols, which neither arm classifies; the label is the
-   operator's to check.
+   letters and digits that are not a hex id under 100 digits, as an
+   unbroken bearer string is however `.`, `/`, `_` or `:` split it (Brian,
+   2026-12-01: kept as built). A label whose words are all under 16 letters
+   and digits, hyphenated or not, and a fingerprint or 64-digit wallet id,
+   print as typed; a dense label with one longer word
+   (`Payment for the internationalization consulting retainer`) is named by
+   position. The bearer shapes the legend still prints are an `mt1` string
+   and an elided chunk split by spaces or dashes into groups all under 16
+   symbols: the ragged ones, which neither arm classifies, and the even
+   ones, which the warning names; the label is the operator's to check.
 
    It names the argument by its position on the command line and its length,
    and the option it was given to, never its content. The purge paragraph and
