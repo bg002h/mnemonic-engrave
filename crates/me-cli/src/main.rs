@@ -4,10 +4,11 @@ use std::fmt::Write as _;
 use std::io::Read;
 use std::path::PathBuf;
 
-use clap::{Parser, Subcommand};
+use clap::{CommandFactory, Parser, Subcommand};
 use mnemonic_engrave::{convert, ConvertError};
 use zeroize::Zeroizing;
 
+mod gui_schema;
 mod stdout_out;
 
 /// `println!` for stdout, through the one checked writer (FIX_me_output_integrity
@@ -80,12 +81,52 @@ transaction, a preimage, a digest-shaped phrase); 32 a file, stdout or the promp
 legend: me --help.";
 const EXIT_WIPE: &str = "Exit status: 0 = done. 64 = bad command line. Otherwise the sum of: 8 \
 refused (unsafe output); 32 a file or stdout failed. Full legend: me --help.";
+const EXIT_NDEF: &str = "Exit status: 0 = done. 64 = bad command line. 101 = internal error. Otherwise the sum of: 2 an input is invalid or is ms1; 8 refused (unsafe output); 32 a file or stdout failed. Full legend: me --help.";
 const EXIT_SHOW: &str =
     "Exit status: 0 = done. 64 = bad command line. Otherwise the sum of: 2 the \
 container is invalid; 32 the file or stdout failed. Full legend: me --help.";
 
 #[derive(Subcommand)]
 enum Command {
+    /// Convert one public md1/mk1/mt1 string to an NFC NDEF payload (what bare `me` does).
+    ///
+    /// `me ndef` and bare `me` are the same verb: every converter option means
+    /// the same after either spelling. Reads the string from stdin or `--in`;
+    /// refuses secret `ms1`. Exactly one output mode is required.
+    #[command(after_help = EXIT_NDEF)]
+    Ndef {
+        /// Read the input string from this file instead of stdin.
+        #[arg(long, value_name = "FILE")]
+        r#in: Option<PathBuf>,
+        /// Write the NDEF bytes to this file (default: --stdout off => requires --out or an encoding flag).
+        #[arg(long, value_name = "FILE")]
+        out: Option<PathBuf>,
+        /// Write raw NDEF bytes to stdout.
+        #[arg(long, conflicts_with_all = ["hex", "base64", "out"])]
+        stdout: bool,
+        /// Print the NDEF bytes as hex on stdout.
+        #[arg(long, conflicts_with_all = ["base64", "out"])]
+        hex: bool,
+        /// Print the NDEF bytes as base64 on stdout.
+        #[arg(long, conflicts_with_all = ["hex", "out"])]
+        base64: bool,
+        /// On success, echo the validated md1/mk1 string to stderr (for pasting
+        /// into a phone NFC-writer app). Off by default.
+        #[arg(long)]
+        echo: bool,
+        /// Proceed even though stdout is a world-readable file (F-244).
+        ///
+        /// NDEF bytes embed md1/mk1 material, so on a multi-user host their at-rest
+        /// copies must not be world- or group-readable -- the same rule `--out`
+        /// already enforces by creating at 0600. Prefer `--out`.
+        #[arg(long)]
+        allow_world_readable: bool,
+    },
+
+    /// Print this CLI's flag surface as one line of JSON, for mnemonic-gui.
+    #[command(name = "gui-schema", hide = true)]
+    GuiSchema,
+
     /// Validate a wallet backup's public strings and emit a plate manifest + checklist.
     #[command(after_help = EXIT_BUNDLE)]
     Bundle {
@@ -619,7 +660,7 @@ fn argv_override_applies(argv: &[String]) -> bool {
 /// Deriving them instead — "leading tokens that classify as `Unknown`" — would
 /// admit a TRUNCATED or otherwise unparseable secret into the pattern, since
 /// `Unknown` is exactly what a near-miss returns. An allowlist of `me`'s own
-/// eight subcommand words cannot carry material at all.
+/// nine subcommand words cannot carry material at all.
 ///
 /// The bare `me` surface yields `"me"` alone, and that is why the pattern is
 /// built rather than fixed at `"me"`: `sed '/me/d'` would delete `make`,
@@ -627,8 +668,8 @@ fn argv_override_applies(argv: &[String]) -> bool {
 /// FIRST word here, so a two-word surface like `me bundle` is specific enough,
 /// and the recipes quote it as written.
 fn argv_surface(argv: &[String]) -> String {
-    const SUBCOMMANDS: [&str; 8] = [
-        "bundle", "sysw", "seal", "hash", "help", "pack", "wipe", "show",
+    const SUBCOMMANDS: [&str; 9] = [
+        "bundle", "sysw", "seal", "hash", "help", "pack", "wipe", "show", "ndef",
     ];
 
     let mut s = String::from("me");
@@ -834,14 +875,61 @@ fn root_options_before_subcommand(argv: &[String]) -> Vec<&'static str> {
     found
 }
 
+/// Where the `ndef` verb word sits in `argv`, when `me ndef ...` is a plain
+/// spelling of bare `me ...` and can be parsed as such (GUI tabs spec §3.2).
+///
+/// The verb is the first token that is not a `--option` (the scan
+/// `root_options_before_subcommand` makes), and it must be `ndef`. Every token
+/// after it must be a `--long` option, the end-of-options `--`, or the value of `--in`/`--out`, so
+/// `me ndef bundle` is never read as `me bundle`. A `-h`/`--help` after it
+/// returns `None`, so `me ndef --help` prints the verb's own page; so does
+/// anything else that is not a converter option, and clap then judges it under
+/// the verb.
+fn ndef_alias_argv(argv: &[String]) -> Option<usize> {
+    let mut it = argv.iter().enumerate().skip(1);
+    let mut verb = None;
+    while let Some((i, a)) = it.next() {
+        let Some(long) = a.strip_prefix("--") else {
+            if a == "ndef" {
+                verb = Some(i);
+            }
+            break;
+        };
+        let (name, has_value) = match long.split_once('=') {
+            Some((n, _)) => (n, true),
+            None => (long, false),
+        };
+        if !has_value && (name == "in" || name == "out") {
+            it.next();
+        }
+    }
+    let verb = verb?;
+    let mut rest = argv.iter().skip(verb + 1);
+    while let Some(a) = rest.next() {
+        let long = a.strip_prefix("--")?;
+        if long.is_empty() {
+            continue;
+        }
+        let (name, has_value) = match long.split_once('=') {
+            Some((n, _)) => (n, true),
+            None => (long, false),
+        };
+        if name.is_empty() || name == "help" {
+            return None;
+        }
+        if !has_value && (name == "in" || name == "out") {
+            rest.next();
+        }
+    }
+    Some(verb)
+}
+
 /// bh-me-I3 (ruling T32): the converter's options typed before a subcommand are
 /// honoured as if given after it when the leaf declares an option of the same
 /// long name, refused when the leaf was given a different value, and refused
 /// when the leaf has no such option. Runs after `Cli::parse()` and before any
 /// dispatch, so a refusal reads and writes nothing.
 fn apply_root_options(cli: &mut Cli, argv: &[String]) -> Result<(), i32> {
-    use clap::CommandFactory;
-
     struct Leaf<'a> {
         name: &'static str,
         r#in: Option<&'a mut Option<PathBuf>>,
@@ -892,6 +980,15 @@ fn apply_root_options(cli: &mut Cli, argv: &[String]) -> Result<(), i32> {
             name: "seal",
             r#in: Some(in_path),
             out: Some(out),
+            allow_world_readable: None,
+        },
+        // `ndef` is rewritten to bare `me` before parsing (`ndef_alias_argv`), so
+        // only a help request reaches here, and clap has already exited for it.
+        Some(Command::Ndef { .. }) => return Ok(()),
+        Some(Command::GuiSchema) => Leaf {
+            name: "gui-schema",
+            r#in: None,
+            out: None,
             allow_world_readable: None,
         },
         Some(Command::Hash { .. }) => Leaf {
@@ -1033,12 +1130,38 @@ fn run() -> i32 {
         eprintln!("me: an argument is not valid UTF-8 (not shown: it may be secret)");
         return EXIT_USAGE;
     }
-    let mut cli = match Cli::try_parse() {
+    // `me ndef ...` is bare `me ...`: drop the verb word before parsing, so the
+    // two spellings cannot disagree on any converter flag.
+    let (argv_os, argv) = match ndef_alias_argv(&argv) {
+        Some(skip) => {
+            let mut o = argv_os;
+            o.remove(skip);
+            let mut a = argv;
+            a.remove(skip);
+            (o, a)
+        }
+        None => (argv_os, argv),
+    };
+    let mut cli = match Cli::try_parse_from(&argv_os) {
         Ok(c) => c,
         Err(e) => return clap_exit(&e),
     };
     if let Err(code) = apply_root_options(&mut cli, &argv) {
         return code;
+    }
+
+    if matches!(cli.command, Some(Command::GuiSchema)) {
+        outln!(
+            "{}",
+            serde_json::to_string(&gui_schema::build_schema(&Cli::command())).unwrap_or_default()
+        );
+        return EXIT_OK;
+    }
+    if matches!(cli.command, Some(Command::Ndef { .. })) {
+        // Unreachable by construction: `ndef_alias_argv` removed the verb word
+        // from every invocation that parses, and a help request exits in clap.
+        eprintln!("me: internal error: ndef was parsed as a verb");
+        return EXIT_INTERNAL;
     }
 
     if let Some(Command::Bundle {

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`me ndef`**: the NFC converter has a verb of its own (GUI tabs spec §3.2, Brian 2026-12-02).
+  Bare `me` stays its alias: `me ndef <flags>` and `me <flags>` take the same options and give the
+  same output, exit codes and errors. `me ndef --help` prints the verb's page.
+- **`me gui-schema`** (hidden; not listed in `--help`): one line of JSON describing the flag surface
+  for mnemonic-gui, schema version 5. See `design/DESIGN_me_gui_schema_ndef.md`.
+
 ## [0.14.0] - 2026-11-30
 
 ### Changed
