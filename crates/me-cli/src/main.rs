@@ -925,7 +925,6 @@ fn ndef_alias_argv(argv: &[String]) -> Option<usize> {
 /// when the leaf has no such option. Runs after `Cli::parse()` and before any
 /// dispatch, so a refusal reads and writes nothing.
 fn apply_root_options(cli: &mut Cli, argv: &[String]) -> Result<(), i32> {
-
     struct Leaf<'a> {
         name: &'static str,
         r#in: Option<&'a mut Option<PathBuf>>,

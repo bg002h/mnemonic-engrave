@@ -14,7 +14,12 @@ const ME: &str = env!("CARGO_BIN_EXE_me");
 
 fn schema() -> Value {
     let o = Command::new(ME).arg("gui-schema").output().unwrap();
-    assert_eq!(o.status.code(), Some(0), "{}", String::from_utf8_lossy(&o.stderr));
+    assert_eq!(
+        o.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&o.stderr)
+    );
     let text = String::from_utf8(o.stdout).unwrap();
     assert_eq!(text.lines().count(), 1, "one line of JSON: {text}");
     serde_json::from_str(&text).unwrap()
@@ -70,7 +75,9 @@ fn gui_schema_lists_every_visible_verb_and_not_itself() {
             "sysw-wipe"
         ]
     );
-    assert!(!got.iter().any(|n| n == "gui-schema" || n == "help" || n == "sysw"));
+    assert!(!got
+        .iter()
+        .any(|n| n == "gui-schema" || n == "help" || n == "sysw"));
 }
 
 /// Every verb the root `--help` lists (the visible ones) appears in the schema,
@@ -105,7 +112,10 @@ fn gui_schema_covers_exactly_the_verbs_help_lists() {
         if w == "sysw" {
             assert!(schema_names.iter().any(|n| n.starts_with("sysw-")), "{w}");
         } else {
-            assert!(schema_names.contains(w), "{w} missing from {schema_names:?}");
+            assert!(
+                schema_names.contains(w),
+                "{w} missing from {schema_names:?}"
+            );
         }
     }
 }
@@ -121,7 +131,10 @@ fn gui_schema_conditional_rules_are_empty() {
     let v = schema();
     for s in v["subcommands"].as_array().unwrap() {
         let r = &s["conditional_rules"];
-        assert!(r.is_null() || r.as_array().is_some_and(Vec::is_empty), "{s}");
+        assert!(
+            r.is_null() || r.as_array().is_some_and(Vec::is_empty),
+            "{s}"
+        );
     }
 }
 
@@ -133,7 +146,10 @@ fn gui_schema_stdin_secret_is_on_ndef_seal_and_sysw_pack_only() {
         let want = matches!(name, "ndef" | "seal" | "sysw-pack");
         assert_eq!(s["stdin_secret"] == true, want, "{name}");
         if !want {
-            assert!(s.get("stdin_secret").is_none(), "{name}: omitted when false");
+            assert!(
+                s.get("stdin_secret").is_none(),
+                "{name}: omitted when false"
+            );
         }
     }
 }
@@ -157,7 +173,10 @@ fn gui_schema_marks_the_secret_positionals() {
     for s in v["subcommands"].as_array().unwrap() {
         let name = s["name"].as_str().unwrap();
         for p in s["positionals"].as_array().unwrap() {
-            let want = matches!((name, p["name"].as_str().unwrap()), ("seal", "payload") | ("sysw-pack", "records"));
+            let want = matches!(
+                (name, p["name"].as_str().unwrap()),
+                ("seal", "payload") | ("sysw-pack", "records")
+            );
             assert_eq!(p["secret"] == true, want, "{name} {p}");
         }
     }
@@ -174,14 +193,24 @@ fn gui_schema_no_flag_is_secret_and_secret_looking_value_flags_are_marked() {
         for f in s["flags"].as_array().unwrap() {
             let fname = f["name"].as_str().unwrap();
             let marked = f["secret"] == true;
-            let looks = ["seed", "secret", "pass", "phrase", "mnemonic", "key", "preimage"]
-                .iter()
-                .any(|w| fname.contains(w));
+            let looks = [
+                "seed", "secret", "pass", "phrase", "mnemonic", "key", "preimage",
+            ]
+            .iter()
+            .any(|w| fname.contains(w));
             let value_flag = f["kind"] != "boolean" && f["kind"] != "number";
             if looks && value_flag {
-                assert!(marked, "{} {fname} looks secret but is not marked", s["name"]);
+                assert!(
+                    marked,
+                    "{} {fname} looks secret but is not marked",
+                    s["name"]
+                );
             }
-            assert!(!marked, "{} {fname} is marked secret; update this pin", s["name"]);
+            assert!(
+                !marked,
+                "{} {fname} is marked secret; update this pin",
+                s["name"]
+            );
         }
     }
 }
@@ -202,15 +231,24 @@ fn gui_schema_flags_carry_kind_default_and_required() {
     let it = flag(seal, "--iterations").unwrap();
     assert_eq!(it["kind"], "number");
     assert_eq!(it["default_value"], 300_000);
-    assert_eq!(flag(sub(&v, "sysw-pack"), "--iterations").unwrap()["default_value"], 100_000);
+    assert_eq!(
+        flag(sub(&v, "sysw-pack"), "--iterations").unwrap()["default_value"],
+        100_000
+    );
     let fill = flag(sub(&v, "sysw-wipe"), "--fill").unwrap();
     assert_eq!(fill["kind"], "text");
     assert_eq!(fill["default_value"], "random");
     let out = flag(sub(&v, "ndef"), "--out").unwrap();
     assert_eq!(out["kind"], "path");
     assert_eq!(flag(sub(&v, "ndef"), "--hex").unwrap()["kind"], "boolean");
-    assert!(flag(sub(&v, "ndef"), "--hex").unwrap().get("default_value").is_none());
-    assert_eq!(flag(sub(&v, "bundle"), "--preview").unwrap()["kind"], "path");
+    assert!(flag(sub(&v, "ndef"), "--hex")
+        .unwrap()
+        .get("default_value")
+        .is_none());
+    assert_eq!(
+        flag(sub(&v, "bundle"), "--preview").unwrap()["kind"],
+        "path"
+    );
     // No global flag exists in `me`, so none is marked.
     for s in v["subcommands"].as_array().unwrap() {
         for f in s["flags"].as_array().unwrap() {
