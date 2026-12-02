@@ -50,14 +50,15 @@ fn assert_agree(args: &[&str], stdin: &[u8]) -> Output {
         String::from_utf8_lossy(&ndef.stderr),
         "stderr: me {args:?}"
     );
-    let mut written = 0;
-    for name in ["out.ndef"] {
-        let a = fs::read(bare_dir.path().join(name)).ok();
-        let b = fs::read(ndef_dir.path().join(name)).ok();
-        assert_eq!(a, b, "file {name}: me {args:?}");
-        written += usize::from(a.is_some());
+    let a = fs::read(bare_dir.path().join("out.ndef")).ok();
+    let b = fs::read(ndef_dir.path().join("out.ndef")).ok();
+    assert_eq!(a, b, "file out.ndef: me {args:?}");
+    if args.contains(&"--out") && bare.status.code() == Some(0) {
+        assert!(
+            a.is_some_and(|v| !v.is_empty()),
+            "out.ndef written: me {args:?}"
+        );
     }
-    let _ = written;
     bare
 }
 

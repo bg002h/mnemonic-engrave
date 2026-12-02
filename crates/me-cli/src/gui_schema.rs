@@ -229,18 +229,22 @@ fn classify_kind(arg: &Arg) -> (&'static str, Value) {
         }
     }
     let tid = parser.type_id();
-    let numeric = tid == TypeId::of::<u8>()
-        || tid == TypeId::of::<u16>()
-        || tid == TypeId::of::<u32>()
-        || tid == TypeId::of::<u64>()
-        || tid == TypeId::of::<u128>()
-        || tid == TypeId::of::<usize>()
-        || tid == TypeId::of::<i8>()
-        || tid == TypeId::of::<i16>()
-        || tid == TypeId::of::<i32>()
-        || tid == TypeId::of::<i64>()
-        || tid == TypeId::of::<i128>()
-        || tid == TypeId::of::<isize>();
+    let numeric = [
+        TypeId::of::<u8>(),
+        TypeId::of::<u16>(),
+        TypeId::of::<u32>(),
+        TypeId::of::<u64>(),
+        TypeId::of::<u128>(),
+        TypeId::of::<usize>(),
+        TypeId::of::<i8>(),
+        TypeId::of::<i16>(),
+        TypeId::of::<i32>(),
+        TypeId::of::<i64>(),
+        TypeId::of::<i128>(),
+        TypeId::of::<isize>(),
+    ]
+    .iter()
+    .any(|t| tid == *t);
     if numeric {
         return ("number", Value::Null);
     }
@@ -361,5 +365,123 @@ mod tests {
         assert!(flags_of(&v, "sysw-pack").is_empty(), "{v}");
         assert_eq!(v["subcommands"][0]["positionals"][0]["secret"], true);
         assert_eq!(v["subcommands"][0]["stdin_secret"], true);
+    }
+
+    fn only(root: &Command) -> Value {
+        build_schema(root)["subcommands"][0].clone()
+    }
+
+    #[test]
+    fn a_possible_values_flag_is_a_dropdown_with_its_choices() {
+        use clap::builder::PossibleValuesParser;
+        let root = Command::new("me").subcommand(
+            Command::new("v").arg(
+                Arg::new("m")
+                    .long("m")
+                    .value_parser(PossibleValuesParser::new(["a", "b"])),
+            ),
+        );
+        let f = &only(&root)["flags"][0];
+        assert_eq!(f["kind"], "dropdown");
+        assert_eq!(f["choices"], json!(["a", "b"]));
+    }
+
+    #[test]
+    fn every_value_type_maps_to_its_kind() {
+        let root = Command::new("me").subcommand(
+            Command::new("v")
+                .arg(Arg::new("b").long("b").action(ArgAction::SetTrue))
+                .arg(
+                    Arg::new("n8")
+                        .long("n8")
+                        .value_parser(clap::value_parser!(u8)),
+                )
+                .arg(
+                    Arg::new("n16")
+                        .long("n16")
+                        .value_parser(clap::value_parser!(u16)),
+                )
+                .arg(
+                    Arg::new("n32")
+                        .long("n32")
+                        .value_parser(clap::value_parser!(u32)),
+                )
+                .arg(
+                    Arg::new("n64")
+                        .long("n64")
+                        .value_parser(clap::value_parser!(u64)),
+                )
+                .arg(
+                    Arg::new("nsz")
+                        .long("nsz")
+                        .value_parser(clap::value_parser!(usize)),
+                )
+                .arg(
+                    Arg::new("i8")
+                        .long("i8")
+                        .value_parser(clap::value_parser!(i8)),
+                )
+                .arg(
+                    Arg::new("i16")
+                        .long("i16")
+                        .value_parser(clap::value_parser!(i16)),
+                )
+                .arg(
+                    Arg::new("i32")
+                        .long("i32")
+                        .value_parser(clap::value_parser!(i32)),
+                )
+                .arg(
+                    Arg::new("i64")
+                        .long("i64")
+                        .value_parser(clap::value_parser!(i64)),
+                )
+                .arg(
+                    Arg::new("isz")
+                        .long("isz")
+                        .value_parser(clap::value_parser!(isize)),
+                )
+                .arg(
+                    Arg::new("p")
+                        .long("p")
+                        .value_parser(clap::value_parser!(std::path::PathBuf)),
+                )
+                .arg(Arg::new("t").long("t")),
+        );
+        for f in only(&root)["flags"].as_array().unwrap() {
+            let want = match f["name"].as_str().unwrap() {
+                "--b" => "boolean",
+                "--p" => "path",
+                "--t" => "text",
+                _ => "number",
+            };
+            assert_eq!(f["kind"], want, "{f}");
+        }
+    }
+
+    #[test]
+    fn a_positional_is_repeating_when_it_takes_more_than_one_value() {
+        let root = Command::new("me").subcommand(
+            Command::new("v")
+                .arg(Arg::new("one").num_args(1))
+                .arg(Arg::new("two").num_args(2))
+                .arg(Arg::new("many").num_args(1..).action(ArgAction::Set)),
+        );
+        let pos = &only(&root)["positionals"];
+        assert_eq!(pos[0]["repeating"], false, "{pos}");
+        assert_eq!(pos[1]["repeating"], true, "{pos}");
+        assert_eq!(pos[2]["repeating"], true, "{pos}");
+    }
+
+    #[test]
+    fn a_verb_whose_only_children_are_hidden_is_itself_a_leaf() {
+        let root = Command::new("me").subcommand(
+            Command::new("p")
+                .subcommand(Command::new("secret").hide(true))
+                .subcommand(Command::new("help")),
+        );
+        let v = build_schema(&root);
+        assert_eq!(v["subcommands"].as_array().unwrap().len(), 1, "{v}");
+        assert_eq!(v["subcommands"][0]["name"], "p");
     }
 }
