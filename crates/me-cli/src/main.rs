@@ -81,6 +81,7 @@ transaction, a preimage, a digest-shaped phrase); 32 a file, stdout or the promp
 legend: me --help.";
 const EXIT_WIPE: &str = "Exit status: 0 = done. 64 = bad command line. Otherwise the sum of: 8 \
 refused (unsafe output); 32 a file or stdout failed. Full legend: me --help.";
+const EXIT_NDEF: &str = "Exit status: 0 = done. 64 = bad command line. 101 = internal error. Otherwise the sum of: 2 an input is invalid or is ms1; 8 refused (unsafe output); 32 a file or stdout failed. Full legend: me --help.";
 const EXIT_SHOW: &str =
     "Exit status: 0 = done. 64 = bad command line. Otherwise the sum of: 2 the \
 container is invalid; 32 the file or stdout failed. Full legend: me --help.";
@@ -92,6 +93,7 @@ enum Command {
     /// `me ndef` and bare `me` are the same verb: every converter option means
     /// the same after either spelling. Reads the string from stdin or `--in`;
     /// refuses secret `ms1`. Exactly one output mode is required.
+    #[command(after_help = EXIT_NDEF)]
     Ndef {
         /// Read the input string from this file instead of stdin.
         #[arg(long, value_name = "FILE")]
@@ -878,7 +880,7 @@ fn root_options_before_subcommand(argv: &[String]) -> Vec<&'static str> {
 ///
 /// The verb is the first token that is not a `--option` (the scan
 /// `root_options_before_subcommand` makes), and it must be `ndef`. Every token
-/// after it must be a `--long` option, or the value of `--in`/`--out`, so
+/// after it must be a `--long` option, the end-of-options `--`, or the value of `--in`/`--out`, so
 /// `me ndef bundle` is never read as `me bundle`. A `-h`/`--help` after it
 /// returns `None`, so `me ndef --help` prints the verb's own page; so does
 /// anything else that is not a converter option, and clap then judges it under
@@ -905,6 +907,9 @@ fn ndef_alias_argv(argv: &[String]) -> Option<usize> {
     let mut rest = argv.iter().skip(verb + 1);
     while let Some(a) = rest.next() {
         let long = a.strip_prefix("--")?;
+        if long.is_empty() {
+            continue;
+        }
         let (name, has_value) = match long.split_once('=') {
             Some((n, _)) => (n, true),
             None => (long, false),

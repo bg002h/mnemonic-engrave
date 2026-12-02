@@ -266,3 +266,10 @@ fn me_ndef_help_is_the_verbs_own_page() {
     let text = String::from_utf8(o.stdout).unwrap();
     assert!(text.contains("Usage: me ndef"), "{text}");
 }
+
+#[test]
+fn me_ndef_end_of_options_agrees_with_bare_me() {
+    let o = assert_agree(&["--hex", "--"], MD1.as_bytes());
+    assert_eq!(o.status.code(), Some(0));
+    assert_agree(&["--"], MD1.as_bytes());
+}

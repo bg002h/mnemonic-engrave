@@ -227,6 +227,11 @@ fn the_root_help_ends_with_the_exit_status_legend() {
 fn each_verb_help_states_its_own_exit_bits() {
     let cases: &[(&[&str], &[&str], &[&str])] = &[
         (
+            &["ndef"],
+            &["2 an input", "8 refused", "32 "],
+            &["1 --expect", "16 "],
+        ),
+        (
             &["bundle"],
             &["2 an input", "8 refused", "32 "],
             &["1 --expect", "16 "],

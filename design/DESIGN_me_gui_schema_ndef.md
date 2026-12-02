@@ -80,6 +80,4 @@ Shape: md's builder (`cli`, `subcommands[].{name,flags,positionals}`; kinds
 - The hidden positional `-` that spec §6 says the builders emit does not exist
   in `me`: its stdin reading is by default, which is what `stdin_secret` is for.
   md's builder skips hidden args, and so does this one; `me` has none to emit.
-- No exit-status line is added to `me ndef --help`: it inherits the root legend
-  that bare `me --help` already prints. (R11's per-verb line is a follow-up if
-  Brian wants it.)
+- `me ndef --help` ends with its own R11 exit-status line (`EXIT_NDEF`), as every other `me` verb does.
