@@ -495,8 +495,9 @@ and cited a measurement as proof. **Measured false:**
 
 | destination | mode | leaks? |
 | --- | --- | --- |
-| anonymous pipe (`\|`) | **0600** | no — the mode test passes it unaided |
+| anonymous pipe (`\|`) | 0600 on Linux; 0660 with st_nlink 0 on macOS | no — it has no name: Linux passes the mode test, and io-lib exempts a FIFO with st_nlink 0 |
 | **named FIFO** (`mkfifo`) | **0666** | **yes — verified: a third party reading it received the bytes** |
+| named FIFO unlinked after open | its mode, st_nlink 0 | no — no path to open; exempt |
 | `/dev/null` | **0666** | no — character device, persists nothing |
 | regular file | umask-dependent | yes when group- or other-readable |
 
