@@ -497,7 +497,7 @@ and cited a measurement as proof. **Measured false:**
 | --- | --- | --- |
 | anonymous pipe (`\|`) | 0600 on Linux; 0660 with st_nlink 0 on macOS | no — it has no name: Linux passes the mode test, and io-lib exempts a FIFO with st_nlink 0 |
 | **named FIFO** (`mkfifo`) | **0666** | **yes — verified: a third party reading it received the bytes** |
-| named FIFO unlinked after open | its mode, st_nlink 0 | no — no path to open; exempt |
+| named FIFO unlinked after open | its mode, st_nlink 0 | no — no path for a NEW opener; exempt. A party that opened it while it had a name still reads it (as with chmod 0600 on a held regular file). A filesystem that reports st_nlink 0 for a named FIFO (some FUSE or network mounts) would also pass |
 | `/dev/null` | **0666** | no — character device, persists nothing |
 | regular file | umask-dependent | yes when group- or other-readable |
 

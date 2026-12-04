@@ -21,8 +21,9 @@
 //!   verdict about it.
 //! - Return `None` for a **character device**.
 //! - Return `None` on a **failed `fstat`** — fail OPEN.
+//! - Return `None` for **a FIFO with no name** (`st_nlink` 0): nobody can open it.
 //!
-//! **Those two `None`s are shared MECHANISM, not policy, and saying so is
+//! **Those three `None`s are shared MECHANISM, not policy, and saying so is
 //! load-bearing.** Both `me` and `mt` already implement both, identically,
 //! comment sentences included. An implementer who reads "no policy" literally
 //! would push the char-device exemption out to callers — where it is
@@ -77,8 +78,9 @@ pub fn mode_of(md: &std::fs::Metadata) -> Option<u32> {
 /// **KEYED ON MODE BITS, NOT ON `S_ISREG`** — R0 round 0, finding I3. The first
 /// version of this asked `is_file()`, and its comment claimed a FIFO "has no
 /// meaningful mode". **Measured false:** a NAMED fifo carries a mode (`mkfifo`
-/// gives 0666) and a third party reading it really does receive the bytes. Only
-/// the ANONYMOUS pipe behind `|` is 0600, which the mode test passes on its own.
+/// gives 0666) and a third party reading it really does receive the bytes. Linux
+/// reports the anonymous pipe 0600; macOS reports 0660 with st_nlink 0, exempt as
+/// a FIFO with no name.
 #[cfg(unix)]
 pub fn stdout_mode() -> Option<u32> {
     use std::mem::ManuallyDrop;
