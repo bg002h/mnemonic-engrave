@@ -190,8 +190,9 @@ pub fn validate_record(s: &str) -> Result<RecordKind, RecordError> {
             //
             // `Codex32String` derives `zeroize::ZeroizeOnDrop` and takes the
             // `String` by value, so the copy this makes IS scrubbed — on the
-            // success path. On its error path the copy is dropped unscrubbed,
-            // but a string that fails the codex32 checksum is not a seed.
+            // success path. On its error path the copy is zeroed when freed
+            // (zero_free.rs, me's global allocator); a string that fails the
+            // codex32 checksum is not a seed in any case.
             let len = s.chars().count();
             if len > MAX_ENGRAVEABLE_MS1_LEN
                 && ms_codec::codex32::Codex32String::from_string(s.to_string()).is_ok()
@@ -254,7 +255,8 @@ pub fn validate_record(s: &str) -> Result<RecordKind, RecordError> {
 ///
 /// `Codex32String` derives `zeroize::ZeroizeOnDrop` and takes the `String` by
 /// value, so the copy this makes IS scrubbed on the success path — the only
-/// path that can return `true`.
+/// path that can return `true`. On the error path the copy is zeroed when
+/// freed (zero_free.rs).
 pub fn bip93_outside_the_profile(s: &str) -> bool {
     let s = s.trim();
     matches!(classify(s), Ok(Format::Ms))
