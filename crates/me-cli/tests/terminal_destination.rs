@@ -151,3 +151,37 @@ fn a_real_container_is_still_called_bearer() {
         "deleting the label is not the fix -- it must survive where it is true: {out}"
     );
 }
+
+/// me-4 (architect-secmn-stops-mr1-rest-1207, me-sysw-passphrase-nonword-echo):
+/// a typed passphrase word that is not a BIP-39 word is named by its
+/// position, never printed. The word goes in at `--passphrase-ask`'s prompt
+/// through a real pty, a second after the start so the prompt has turned
+/// echo off first.
+#[test]
+fn a_passphrase_nonword_is_named_by_position_not_echoed() {
+    let me = assert_cmd::cargo::cargo_bin("me").display().to_string();
+    assert!(!me.contains('\'') && !me.contains(' '), "{me}");
+    let dir = tempfile::tempdir().expect("tempdir");
+    let out_path = dir.path().join("p.bin");
+    let recs = dir.path().join("recs.txt");
+    std::fs::write(
+        &recs,
+        "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\n",
+    )
+    .expect("records file");
+    let cmd = format!(
+        "(sleep 1; printf 'abandon stapelzz\\n') | script -qec \"'{me}' sysw pack --passphrase-ask --out '{}' --in '{}'\" /dev/null",
+        out_path.display(),
+        recs.display()
+    );
+    let o = Command::new("sh").arg("-c").arg(&cmd).output().expect("sh");
+    let mut s = String::from_utf8_lossy(&o.stdout).into_owned();
+    s.push_str(&String::from_utf8_lossy(&o.stderr));
+    assert_eq!(o.status.code(), Some(2), "exit 2 (INVALID); output:\n{s}");
+    assert!(!s.contains("stapelzz"), "the typed word is printed:\n{s}");
+    assert!(
+        s.contains("the passphrase's word 2 (words count from 1) is not a BIP-39 word. The device offers only a word keyboard, so a payload sealed with this could never be opened on it. Use BIP-39 words (2 or more), or --no-passphrase."),
+        "{s}"
+    );
+    assert!(!out_path.exists(), "nothing written");
+}

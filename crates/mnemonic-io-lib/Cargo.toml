@@ -1,6 +1,6 @@
 [package]
 name = "mnemonic-io-lib"
-version = "0.1.4"
+version = "0.1.5"
 edition = "2021"
 description = "Shared IO and safety mechanism for the m-format constellation CLIs: destination classification, stdout mode measurement, record-stream shaping, refusal decisions, remedy text, and the constellation exit-code numbers with the bit-set that sums them. Mechanism only -- which failure is which exit class, and the disqualifying permission mask, stay each binary's policy."
 license = "MIT OR Unlicense"

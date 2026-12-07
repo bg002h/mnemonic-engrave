@@ -104,7 +104,7 @@ create on Unix, `set_permissions(0600)` on the open handle on Unix, `set_len(0)`
     file is byte-identical". Some filesystems refuse a directory fsync (`EINVAL`), and that must not fail a write.
 11. Return `Ok(())`.
 
-Not done, on purpose: no cleanup of stale temps from earlier runs (another live process may own one; pids repeat);
+Step 3b (Unix, 0.1.6): before step 4, each sibling `<base>.<pid>.<n>.tmp` (the base step 4 uses; both numbers decimal digits) whose pid is not this process's and fails `kill(pid, 0)` with ESRCH, and which is a regular file (not followed) owned by the writer, is removed; a live or uncheckable pid is left alone, errors are ignored and nothing is printed. Not done, on purpose:
 no preservation of the old file's owner, group, ACLs or xattrs (the new file is the writer's, 0600, as the F-244
 tightening already intends); no `sync_all` in DIRECT (today has none).
 
@@ -139,7 +139,7 @@ it is classified by steps 1 to 3 like any other name, so a regular file there is
 | directory without write permission, writable file in it | step 4 fails | `Permission denied (os error 13)`; old file untouched, bytes and mode (CHANGE, ruled) |
 | ENOSPC / quota / EFBIG during the write | step 7 fails | the OS error; temp removed; old kept (the fix) |
 | failure at fsync of the data | step 7 fails | same (on Apple, ENOTSUP from `F_FULLFSYNC` first retries with a plain `fsync`; only that one's failure refuses) |
-| run killed mid-write | none | old kept; one 0600 leftover `<name>.<pid>.<n>.tmp` beside it (new, named) |
+| run killed mid-write | none | old kept; one 0600 leftover `<name>.<pid>.<n>.tmp` beside it (new, named) until the next write to that name removes it (Unix, step 3b) |
 | rename refused (bind-mounted target, cross-device, busy, Windows sharing) | step 8 fails | the OS error (a bind-mounted target: `Device or resource busy (os error 16)`, measured); temp removed; old kept |
 | directory fsync fails after the rename | step 10 | ignored; `Ok` |
 | FIFO | DIRECT | written through, as today |
@@ -191,7 +191,7 @@ delete sharing, which is a refusal with the old file kept. `same_file` per secti
 1. A failed `--out` write keeps the previous file byte-identical (the fix; md-C4, mk-I1, ms-I13, mt-C3, me-I5, tk-I3).
 2. A hard-linked `--out` target is replaced at that name only (ruled).
 3. An existing file in a directory the holder cannot write is now refused, `Permission denied` (ruled).
-4. A run killed mid-write leaves `<name>.<pid>.<n>.tmp`, 0600, beside the target (new).
+4. A run killed mid-write leaves `<name>.<pid>.<n>.tmp`, 0600, beside the target (new); on Unix the next write to that name removes it (step 3b).
 5. The replaced file is a new file owned by the writer (today: the same inode, chmodded). A root run (sudo) over
    another user's file leaves it root-owned 0600, so that user can no longer read it; today the owner is kept.
 6. A target that is itself a mount point (one file bind-mounted, for example `docker run -v "$PWD/card.txt:/out/card.txt"`)
@@ -257,6 +257,9 @@ W12-W16 and W18 land in the GREEN commit, with the seam and the temp-name functi
 | W34 `a_descriptor_name_with_a_trailing_dot_is_refused` (unix) | RED | child with piped stdout calls `write_private("/dev/fd/1/.", b"NEW\n")` | `child-result: Err raw_os_error=20`; child stdout does not contain `NEW` | `Ok`, `NEW` on stdout; RED |
 | W35 `another_processs_descriptor_path_is_not_an_alias` (linux) | GREEN guard | `f` = `OLD-VALID-CARD\n`; `g` open for writing in the test; a child `sh` holds `f` open on the same descriptor number N (`exec N>>f`); `write_private("/proc/<child pid>/fd/N", b"NEW\n")` | `Ok`; `f` is exactly `NEW\n` (replaced ATOMIC); `g` is empty | passes; under the plant "`who != me` arm removed" `g` holds `NEW\n` |
 | W36 `an_alias_write_leaves_the_callers_descriptor_open` (unix) | GREEN guard | the test opens `f` for writing as descriptor N; for each spelling of N (`/dev/fd/N`; on Linux also `/proc/self/fd/N`, `/proc/thread-self/fd/N`, `/proc/<pid>/fd/N`, `/proc/self/task/T/fd/N`, `/proc/<pid>/task/T/fd/N`) calls `write_private(spelling, spelling bytes)` | each `Ok`; the test's handle is still valid after each; `f` holds all writes in order | passes; under the plant "`from_raw_fd(N)` instead of a dup" the process aborts (`IO Safety violation`) |
+| W37 `a_dead_writers_leftover_is_removed_before_the_write` (unix) | RED | `card.txt` = `old`; `card.txt.<dead pid>.0.tmp` = `partial secret` (dead pid = a reaped child); `write_private("card.txt", b"new")` | `Ok`; `card.txt` is `new`; the leftover is gone | leftover still there; RED |
+| W38 `a_live_writers_temp_is_left_alone` (unix) | GREEN guard | a live `sleep` child's pid names `card.txt.<pid>.0.tmp` = `in flight`; `write_private` | `Ok`; the live temp is unchanged | under the plant "liveness check off" the temp is removed |
+| W39 `only_this_names_regular_leftovers_are_removed` (unix) | GREEN guard | dead-pid leftovers: another name (`other.txt.<dead>.0.tmp`), a symlink `card.txt.<dead>.1.tmp` to `outside`, and `card.txt.<dead>.x.tmp`; `write_private("card.txt")` | `Ok`; all three and `outside` unchanged | under the plants "is_file check off" and "name base ignored" a row fails |
 | W12 `the_temp_name_is_the_target_name_or_the_fallback` | new | calls the private temp-name function | 200-byte name -> `<name>.7.3.tmp` for pid 7, n 3; 201-byte name -> `mnemonic-io-lib.7.3.tmp` | n/a (new function) |
 | W13 `a_failure_at_each_step_removes_the_temp_and_keeps_the_old_file` | new | old `card.txt` = `old`; for each step of the platform (unix: `CreateTemp`, `Preflight`, `Chmod`, `Write`, `Sync`, `Rename`; other: `CreateTemp`, `Preflight`, `Write`, `Sync`, `Rename`) inject an error | `Err` whose `Display` is `injected at <Step>`; bytes `old`; dir holds only the target | n/a (new branch) |
 | W14 `a_directory_sync_failure_after_the_rename_is_not_reported` (unix) | new | inject at `DirSync` | `Ok`; bytes new; dir holds only the target | n/a |

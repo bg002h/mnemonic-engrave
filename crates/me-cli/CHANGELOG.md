@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-02
+
 ### Added
 
 - **`me ndef`**: the NFC converter has a verb of its own (GUI tabs spec §3.2, Brian 2026-12-02).

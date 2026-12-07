@@ -1,6 +1,6 @@
 [package]
 name = "mnemonic-engrave"
-version = "0.14.0"
+version = "0.15.0"
 edition = "2021"
 description = "Prepare wallet backups and signed transactions for a SeedHammer II: `me sysw pack` builds the payload it engraves, from mt1 strings or a tx: record; bare `me` converts one md1/mk1/mt1 string to an NFC NDEF payload. Refuses secret ms1."
 license = "MIT OR Unlicense"
@@ -73,7 +73,7 @@ bip39 = { version = "2.2", features = ["zeroize"] }
 rand = "0.9"
 # A GIT dependency pinned to a rev, exactly as mt-codec below and for the same
 # reason: SPEC_hashlock_kinds §9 says phase 3 pins phase 2 BY REV, not by a
-# publish. ms-codec 0.10.0 (the four hash kinds) is not on crates.io and
+# publish. ms-codec 0.10.x (0.10.3 at this rev; the four hash kinds from 0.10.0) is not on crates.io and
 # deliberately so -- publishing is irreversible and pinning a rev is not, and
 # scheduling `cargo publish` mid-cycle would put an irreversible act before
 # anything has been proven on a device.
@@ -83,7 +83,7 @@ rand = "0.9"
 # refuses (F-539), and `--emit-record` learned the phrase record carries the
 # METHOD axis and not the KIND axis. The old pin predated both, so `me` was
 # validating against a corpus the host had already moved.
-ms-codec = { git = "https://github.com/bg002h/mnemonic-secret", rev = "62b4d9dc903566bc648dbf347bf571f9451ae817" }
+ms-codec = { git = "https://github.com/bg002h/mnemonic-secret", rev = "b3ec82d3e0fa5c7c5e15c597b66223e482b572fb" }
 # The mt1 wire format -- the PRIMARY for everything sysw::mt converges on.
 # A path dependency because mt-codec lives in a private sibling repo
 # (mnemonic-transaction) and is unpublished; the layout is the constellation's

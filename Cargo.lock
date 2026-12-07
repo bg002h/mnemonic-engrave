@@ -583,7 +583,7 @@ dependencies = [
 
 [[package]]
 name = "mnemonic-engrave"
-version = "0.14.0"
+version = "0.15.0"
 dependencies = [
  "aes-gcm",
  "assert_cmd",
@@ -610,15 +610,15 @@ dependencies = [
 
 [[package]]
 name = "mnemonic-io-lib"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "tempfile",
 ]
 
 [[package]]
 name = "ms-codec"
-version = "0.10.1"
-source = "git+https://github.com/bg002h/mnemonic-secret?rev=62b4d9dc903566bc648dbf347bf571f9451ae817#62b4d9dc903566bc648dbf347bf571f9451ae817"
+version = "0.10.3"
+source = "git+https://github.com/bg002h/mnemonic-secret?rev=b3ec82d3e0fa5c7c5e15c597b66223e482b572fb#b3ec82d3e0fa5c7c5e15c597b66223e482b572fb"
 dependencies = [
  "getrandom 0.3.4",
  "pbkdf2",
@@ -967,9 +967,9 @@ dependencies = [
 
 [[package]]
 name = "serde_json"
-version = "1.0.150"
+version = "1.0.157"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e8014e44b4736ed0538adeecded0fce2a272f22dc9578a7eb6b2d9993c74cfb9"
+checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
 dependencies = [
  "itoa",
  "memchr",

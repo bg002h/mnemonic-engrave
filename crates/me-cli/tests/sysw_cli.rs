@@ -3434,3 +3434,23 @@ fn pack_refuses_before_the_passphrase_ceremony_on_a_spelling_fault() {
     assert!(!err.contains("write this down"), "{err}");
     assert!(!out.exists());
 }
+
+/// me-4 (architect-secmn-stops-mr1-rest-1207): the refusal carries the
+/// position (from 1) of the first word that is not a BIP-39 word, never
+/// the word.
+#[test]
+fn pack_names_a_nonword_passphrase_word_by_position() {
+    use mnemonic_engrave::sysw;
+    for (p, n) in [
+        ("abandon stapelzz", 2usize),
+        ("hunter2 abandon", 1),
+        ("abandon about abou", 3),
+    ] {
+        let e = sysw::pack(vec![SEED.into()], Some(p), 100_000).unwrap_err();
+        assert_eq!(
+            format!("{e:?}"),
+            format!("NotEnterableOnDevice({n})"),
+            "{p:?}"
+        );
+    }
+}

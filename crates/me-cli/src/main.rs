@@ -10,6 +10,7 @@ use zeroize::Zeroizing;
 
 mod gui_schema;
 mod stdout_out;
+mod zero_free;
 
 /// `println!` for stdout, through the one checked writer (FIX_me_output_integrity
 /// S1): a failed write never panics and never reads as success.
@@ -831,6 +832,12 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
     }
     None
 }
+
+/// Architect T2 for me (architect-secmn-stops-me-gui-1206): every block the
+/// process frees is zeroed first, so freed copies of secrets (plain `String`s,
+/// a codex32 error's moved string, clap's `OsString`s) do not stay in freed memory.
+#[global_allocator]
+static ALLOC: zero_free::ZeroFree<std::alloc::System> = zero_free::ZeroFree(std::alloc::System);
 
 fn main() {
     std::process::exit(run());
@@ -4637,10 +4644,10 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
              now: record; only one is allowed. Remove one."
         ),
         E::PassphraseMismatch => "a sealed payload needs a passphrase, and none was given".into(),
-        E::NotEnterableOnDevice(w) => format!(
-            "the passphrase contains {w:?}, which is not a BIP-39 word. The device \
-             offers only a word keyboard, so a payload sealed with this could never \
-             be opened on it. Use BIP-39 words (2 or more), or --no-passphrase."
+        E::NotEnterableOnDevice(n) => format!(
+            "the passphrase's word {n} (words count from 1) is not a BIP-39 word. The \
+             device offers only a word keyboard, so a payload sealed with this could \
+             never be opened on it. Use BIP-39 words (2 or more), or --no-passphrase."
         ),
         E::PassphraseTooLong(n) => format!(
             "the normalised passphrase is {n} bytes; the limit is {} (§12.5)",
@@ -4955,5 +4962,36 @@ mod tests {
         assert_eq!(shell_word(Path::new("a=b")), "'a=b'");
         assert_eq!(shell_word(Path::new("~x")), "'~x'");
         assert_eq!(shell_word(Path::new("")), "''");
+    }
+}
+
+/// The binary's allocator row (architect T2 for me, architect-secmn-stops-me-gui-1206):
+/// this test binary is built from this file, so a plain `Vec` goes through the
+/// installed global allocator. The freed block is read back through
+/// `/proc/self/mem` (a file read, not a Rust read of freed memory), with a live
+/// guard block after it so it stays a heap chunk; bytes `[32, N)` are checked,
+/// clear of glibc's free-list words. Linux glibc only, as in ms-cli.
+#[cfg(all(test, target_os = "linux", target_env = "gnu"))]
+mod zero_free_main_tests {
+    use std::fs::File;
+    use std::hint::black_box;
+    use std::os::unix::fs::FileExt;
+
+    const N: usize = 4096;
+    const MARK: u8 = 0xA5;
+
+    /// A block the binary frees holds none of its bytes past glibc's words.
+    #[test]
+    fn zf_main_installs_zero_free() {
+        let mem = File::open("/proc/self/mem").unwrap();
+        let block = black_box(vec![MARK; N]);
+        let guard = black_box(vec![1u8; 64]);
+        let addr = block.as_ptr() as usize;
+        drop(block);
+        let mut buf = [0u8; N];
+        mem.read_exact_at(&mut buf, addr as u64).unwrap();
+        drop(guard);
+        let left = buf[32..].iter().filter(|&&b| b == MARK).count();
+        assert_eq!(left, 0, "freed block keeps {left} marker bytes");
     }
 }
