@@ -104,8 +104,10 @@ pub enum SyswError {
     /// A token the device's keyboard cannot produce. Same class as
     /// [`SyswError::EmptyPassphrase`]: not about strength, about whether the
     /// resulting payload can ever be opened on the machine it is for. Carries
-    /// the offending token so the operator is told WHICH word to change.
-    NotEnterableOnDevice(String),
+    /// the first offending word's position (from 1) so the operator is told
+    /// WHICH word to change, never the word: it is part of a passphrase
+    /// (me-sysw-passphrase-nonword-echo).
+    NotEnterableOnDevice(usize),
     /// Normalised passphrase longer than `[passphrase-bounds]` (§12.5) allows.
     PassphraseTooLong(usize),
     NotUtf8,
@@ -657,9 +659,9 @@ pub fn pack_deterministic_with(
     // more) and this is only the wordlist half. Two words remain legal and stay
     // below the cliff, which is what decision 8 restored and F2 exists to warn
     // about.
-    for tok in normalised.split_whitespace() {
+    for (i, tok) in normalised.split_whitespace().enumerate() {
         if bip39::Language::English.find_word(tok).is_none() {
-            return Err(SyswError::NotEnterableOnDevice(tok.to_string()));
+            return Err(SyswError::NotEnterableOnDevice(i + 1));
         }
     }
     // No secret records: nothing to encrypt, so the unsealed container (the
@@ -1019,7 +1021,7 @@ mod tests {
             (SyswError::PassphraseMismatch, 2),
             (SyswError::OpenFailed, 1),
             (SyswError::EmptyPassphrase, 2),
-            (SyswError::NotEnterableOnDevice("x".into()), 2),
+            (SyswError::NotEnterableOnDevice(1), 2),
             (SyswError::PassphraseTooLong(1), 2),
             (SyswError::NotUtf8, 2),
             (
