@@ -4644,10 +4644,10 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
              now: record; only one is allowed. Remove one."
         ),
         E::PassphraseMismatch => "a sealed payload needs a passphrase, and none was given".into(),
-        E::NotEnterableOnDevice(w) => format!(
-            "the passphrase contains {w:?}, which is not a BIP-39 word. The device \
-             offers only a word keyboard, so a payload sealed with this could never \
-             be opened on it. Use BIP-39 words (2 or more), or --no-passphrase."
+        E::NotEnterableOnDevice(n) => format!(
+            "the passphrase's word {n} (words count from 1) is not a BIP-39 word. The \
+             device offers only a word keyboard, so a payload sealed with this could \
+             never be opened on it. Use BIP-39 words (2 or more), or --no-passphrase."
         ),
         E::PassphraseTooLong(n) => format!(
             "the normalised passphrase is {n} bytes; the limit is {} (§12.5)",
