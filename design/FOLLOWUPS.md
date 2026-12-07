@@ -12175,7 +12175,7 @@ so the gate cannot be satisfied by refusing more.
 
 ### F-267 — a secret embedded in a PATH reaches stderr, and no argv guard can catch it (owning phase: **post-P0**, documentation) `#me` `#security` `#residue`
 
-**Status:** OPEN
+**Status:** CLOSED 2026-12-07 — README.md "A file name is not covered" sentence (architect-secmn-stops-me-gui-1206 #3).
 **Found 2026-08-27** by R0 round 10, as the honest residue of P0's argv guard.
 `me sysw pack --in /tmp/<ms1>.txt` leaks on five measured invocations, and
 `classify()` correctly calls that token **`Unknown`** — because it *is* a

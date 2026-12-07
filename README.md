@@ -134,7 +134,7 @@ echo "mk1..."                   | me --out wallet.ndef   # raw NDEF to a file
 echo "ms1..."                   | me --stdout
 ```
 
-Input is read from **stdin** (or `--in <file>`) — never a positional argument, so a secret can't leak into `ps`/shell history. NDEF bytes go to stdout (`--stdout` / `--hex` / `--base64`) or `--out <file>`; all human-readable text goes to **stderr**. If an output cannot be written (a full disk), `me` prints `me: cannot write the output: ...` and exits 32, and an existing `--out` file is left as it was; a reader that closes the pipe early only stops the output.
+Input is read from **stdin** (or `--in <file>`) — never a positional argument, so a secret can't leak into `ps`/shell history. A file name is not covered: it is saved in shell history and printed in messages like any other argument, so never put key material in a file's name. NDEF bytes go to stdout (`--stdout` / `--hex` / `--base64`) or `--out <file>`; all human-readable text goes to **stderr**. If an output cannot be written (a full disk), `me` prints `me: cannot write the output: ...` and exits 32, and an existing `--out` file is left as it was; a reader that closes the pipe early only stops the output.
 
 Exit status follows the constellation's shared scheme (the legend ends `me --help`):
 0 done; 64 bad command line, nothing ran; 101 internal error; otherwise a sum of
@@ -178,7 +178,7 @@ map.
   `--as descriptor|md1`. Sealing is decided by content and printed on stderr:
   a payload holding secret material is encrypted under a generated passphrase
   (`--passphrase-words N`, `--passphrase-ask`) unless `--no-passphrase`; one
-  with none is written in cleartext. A hashlock preimage (`ms1` kind 0x03 or a
+  with none is written in cleartext. The generated passphrase is printed once, on stderr, for you to write down; anything that records `me`'s stderr records it too. A hashlock preimage (`ms1` kind 0x03 or a
   `phrase:` record) needs `--pack-preimage`, and a phrase that looks like a hex
   digest stops unless `--phrase-looks-like-digest-ok`. `--expect <KINDS>`
   refuses a container missing a kind; `--region` pads it to the full

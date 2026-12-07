@@ -389,6 +389,73 @@ fn temp_name(name: &OsStr, pid: u32, n: u32) -> OsString {
     out
 }
 
+/// Step 3b (architect E7 as refined by architect-secmn-stops-me-gui-1206): a run
+/// killed mid-write leaves its 0600 temp beside the target (W2). Before this
+/// write creates its own temp, remove each sibling `<base>.<pid>.<n>.tmp` (the
+/// base this write's temp uses, both numbers decimal digits) whose pid is not
+/// this process's and no longer exists (`kill(pid, 0)` fails with ESRCH), when
+/// it is a regular file (not followed) owned by this user. A live pid, a pid
+/// that cannot be checked, anything else in the directory: left alone. Errors
+/// are ignored and print nothing; the sweep never fails a write.
+#[cfg(unix)]
+fn sweep_dead_temps(dir: &Path, name: &OsStr) {
+    use std::os::raw::c_int;
+    use std::os::unix::fs::MetadataExt;
+    extern "C" {
+        fn kill(pid: c_int, sig: c_int) -> c_int;
+        fn geteuid() -> u32;
+    }
+    // ESRCH is 3 on Linux and Apple.
+    const ESRCH: i32 = 3;
+    let probe = temp_name(name, 0, 0);
+    let probe = probe.as_encoded_bytes();
+    let base = &probe[..probe.len() - ".0.0.tmp".len()];
+    let own = std::process::id();
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    // SAFETY: geteuid takes no argument and cannot fail.
+    let uid = unsafe { geteuid() };
+    for e in entries.flatten() {
+        let f = e.file_name();
+        let Some(pid) = leftover_pid(f.as_encoded_bytes(), base) else {
+            continue;
+        };
+        if pid == own || pid == 0 || pid > i32::MAX as u32 {
+            continue;
+        }
+        // SAFETY: signal 0 sends nothing; it only asks whether `pid` exists.
+        if unsafe { kill(pid as c_int, 0) } == 0 {
+            continue;
+        }
+        if io::Error::last_os_error().raw_os_error() != Some(ESRCH) {
+            continue;
+        }
+        let p = e.path();
+        if let Ok(m) = fs::symlink_metadata(&p) {
+            if m.file_type().is_file() && m.uid() == uid {
+                let _ = fs::remove_file(&p);
+            }
+        }
+    }
+}
+
+/// The pid of `<base>.<pid>.<n>.tmp`, both numbers decimal digits; else None.
+#[cfg(unix)]
+fn leftover_pid(f: &[u8], base: &[u8]) -> Option<u32> {
+    let rest = f
+        .strip_prefix(base)?
+        .strip_prefix(b".")?
+        .strip_suffix(b".tmp")?;
+    let dot = rest.iter().position(|&b| b == b'.')?;
+    let (pid, n) = (&rest[..dot], &rest[dot + 1..]);
+    let digits = |s: &[u8]| !s.is_empty() && s.len() <= 10 && s.iter().all(u8::is_ascii_digit);
+    if !digits(pid) || !digits(n) {
+        return None;
+    }
+    std::str::from_utf8(pid).ok()?.parse().ok()
+}
+
 /// ATOMIC (spec section 3 steps 4 to 11).
 fn write_atomic(fin: &Path, replace: bool, bytes: &[u8]) -> io::Result<()> {
     let dir: &Path = match fin.parent() {
@@ -397,6 +464,10 @@ fn write_atomic(fin: &Path, replace: bool, bytes: &[u8]) -> io::Result<()> {
     };
     let name = fin.file_name().unwrap_or_default();
     let pid = std::process::id();
+
+    // Step 3b: remove a dead writer's leftover temp for this name.
+    #[cfg(unix)]
+    sweep_dead_temps(dir, name);
 
     // Step 4: create the temp.
     #[cfg(test)]
@@ -1623,6 +1694,75 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         let f = File::create(d.path().join("t")).unwrap();
         sync_temp(&f).unwrap();
+    }
+
+    /// A pid that WAS a process and is not one now: a child that has exited
+    /// and been reaped.
+    #[cfg(unix)]
+    fn a_dead_pid() -> u32 {
+        let mut c = std::process::Command::new("true").spawn().unwrap();
+        let pid = c.id();
+        c.wait().unwrap();
+        pid
+    }
+
+    /// W36: a leftover of a writer that is gone is removed before the write.
+    #[cfg(unix)]
+    #[test]
+    fn a_dead_writers_leftover_is_removed_before_the_write() {
+        let d = tempfile::tempdir().unwrap();
+        let t = d.path().join("card.txt");
+        std::fs::write(&t, b"old").unwrap();
+        let left = d.path().join(format!("card.txt.{}.0.tmp", a_dead_pid()));
+        std::fs::write(&left, b"partial secret").unwrap();
+        write_private(&t, b"new").unwrap();
+        assert_eq!(std::fs::read(&t).unwrap(), b"new");
+        assert!(!left.exists(), "the dead writer's leftover is still there");
+    }
+
+    /// W37: a live process's temp is left alone.
+    #[cfg(unix)]
+    #[test]
+    fn a_live_writers_temp_is_left_alone() {
+        let d = tempfile::tempdir().unwrap();
+        let t = d.path().join("card.txt");
+        let mut live = std::process::Command::new("sleep")
+            .arg("30")
+            .spawn()
+            .unwrap();
+        let theirs = d.path().join(format!("card.txt.{}.0.tmp", live.id()));
+        std::fs::write(&theirs, b"in flight").unwrap();
+        let r = write_private(&t, b"new");
+        live.kill().unwrap();
+        live.wait().unwrap();
+        r.unwrap();
+        assert_eq!(std::fs::read(&theirs).unwrap(), b"in flight");
+    }
+
+    /// W38: a dead writer's leftover for ANOTHER name, a symlink shaped like a
+    /// leftover, and a name that is not the exact shape are left alone.
+    #[cfg(unix)]
+    #[test]
+    fn only_this_names_regular_leftovers_are_removed() {
+        let d = tempfile::tempdir().unwrap();
+        let t = d.path().join("card.txt");
+        let dead = a_dead_pid();
+        let other = d.path().join(format!("other.txt.{dead}.0.tmp"));
+        std::fs::write(&other, b"other").unwrap();
+        let outside = d.path().join("outside");
+        std::fs::write(&outside, b"keep").unwrap();
+        let link = d.path().join(format!("card.txt.{dead}.1.tmp"));
+        std::os::unix::fs::symlink(&outside, &link).unwrap();
+        let odd = d.path().join(format!("card.txt.{dead}.x.tmp"));
+        std::fs::write(&odd, b"odd").unwrap();
+        write_private(&t, b"new").unwrap();
+        assert_eq!(std::fs::read(&other).unwrap(), b"other");
+        assert!(std::fs::symlink_metadata(&link)
+            .unwrap()
+            .file_type()
+            .is_symlink());
+        assert_eq!(std::fs::read(&outside).unwrap(), b"keep");
+        assert_eq!(std::fs::read(&odd).unwrap(), b"odd");
     }
 
     /// W15: a stale leftover is skipped and left alone.
