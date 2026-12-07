@@ -443,7 +443,10 @@ fn sweep_dead_temps(dir: &Path, name: &OsStr) {
 /// The pid of `<base>.<pid>.<n>.tmp`, both numbers decimal digits; else None.
 #[cfg(unix)]
 fn leftover_pid(f: &[u8], base: &[u8]) -> Option<u32> {
-    let rest = f.strip_prefix(base)?.strip_prefix(b".")?.strip_suffix(b".tmp")?;
+    let rest = f
+        .strip_prefix(base)?
+        .strip_prefix(b".")?
+        .strip_suffix(b".tmp")?;
     let dot = rest.iter().position(|&b| b == b'.')?;
     let (pid, n) = (&rest[..dot], &rest[dot + 1..]);
     let digits = |s: &[u8]| !s.is_empty() && s.len() <= 10 && s.iter().all(u8::is_ascii_digit);
@@ -1723,7 +1726,10 @@ mod tests {
     fn a_live_writers_temp_is_left_alone() {
         let d = tempfile::tempdir().unwrap();
         let t = d.path().join("card.txt");
-        let mut live = std::process::Command::new("sleep").arg("30").spawn().unwrap();
+        let mut live = std::process::Command::new("sleep")
+            .arg("30")
+            .spawn()
+            .unwrap();
         let theirs = d.path().join(format!("card.txt.{}.0.tmp", live.id()));
         std::fs::write(&theirs, b"in flight").unwrap();
         let r = write_private(&t, b"new");
@@ -1751,7 +1757,10 @@ mod tests {
         std::fs::write(&odd, b"odd").unwrap();
         write_private(&t, b"new").unwrap();
         assert_eq!(std::fs::read(&other).unwrap(), b"other");
-        assert!(std::fs::symlink_metadata(&link).unwrap().file_type().is_symlink());
+        assert!(std::fs::symlink_metadata(&link)
+            .unwrap()
+            .file_type()
+            .is_symlink());
         assert_eq!(std::fs::read(&outside).unwrap(), b"keep");
         assert_eq!(std::fs::read(&odd).unwrap(), b"odd");
     }
