@@ -893,9 +893,34 @@ does not exist in either source; it must build the union.**
    other than `?` trimmed from its ends: `ms1`, then only ASCII letters, digits
    and `?`, 45 or more in all. That is every BIP-93 secret and share, grouped or
    not, and a copy damaged by misreads, `?` erasures or up to three dropped
-   characters; text glued to its front, other punctuation inside it and shorter
-   copies are not caught (me-argv-guard-ms1-residue). `--allow-argv-secret`
-   lifts only a record `sysw pack` admits as written, so never this shape.
+   characters. A card with text glued to its front or marks between its groups
+   is caught when it verifies as BIP-93; such a copy that is also damaged, and
+   shorter copies, are not (me-argv-guard-ms1-residue). A BIP-39 phrase is also
+   read on a token's runs of ASCII letters: 12, 15, 18, 21 or 24 consecutive
+   wordlist words, one space apart, that are every wordlist word of the text
+   read, a run that is no wordlist word standing anywhere outside them (words
+   typed as separate tokens, or as quoted rows that are not all such phrases,
+   are read with the runs beside them, up to a flag,
+   `me`'s own subcommand words or a record the override lifts); two or more such
+   phrases side by side that together are every wordlist word of the text are
+   refused as separate phrases, and 24 words that are one such phrase and also
+   two 12-word ones are refused with the file for each reading (a 24-word record
+   written exactly as `sysw pack` takes it is not read here:
+   me-sysw-24-word-two-readings-notice). Twelve or more consecutive wordlist
+   words that are no such phrase, in one token or as separate tokens, are
+   refused as a damaged phrase. The runs are also read across tokens, up to a
+   flag, `me`'s own subcommand words or a record the override lifts: twelve
+   consecutive runs that are each a wordlist word or its first four or more
+   letters, but for at most one, are refused as a phrase or a shortened or
+   mistyped copy of one. `--allow-argv-secret` lifts only a record `sysw pack`
+   admits as written, so never this shape, a phrase typed as separate words or
+   rows, nor
+   a damaged, shortened or mistyped phrase. It never lifts a record given as an
+   option's value on `sysw pack` or `seal` (`--in <record>`); that is refused
+   with or without it. Twelve or more consecutive words of one BIP-39 word list
+   other than English (lowercased and NFKD-normalised, in one token or across
+   tokens) are refused as a phrase in another language, with or without
+   `--allow-argv-secret`; no `me` command takes one.
    `mt` has this layer today for its own material (a PSBT, an `mt1` string or
    chunk, hex) and `me` for the classes above; it stays — it catches what
    layer 1 cannot, namely a bearer artifact pasted where no flag named it.

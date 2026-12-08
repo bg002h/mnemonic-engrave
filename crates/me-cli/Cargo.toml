@@ -69,7 +69,9 @@ sha2 = "0.10"
 # on `Mnemonic` (bip39 2.2.2 src/lib.rs:178). Without it a parsed passphrase
 # mnemonic is dropped in the clear, which undercuts every `Zeroizing` wrapper
 # this crate puts around the same words. Found by the Phase 2 Rust-side review.
-bip39 = { version = "2.2", features = ["zeroize"] }
+# `all-languages` is for the argv guard alone, which refuses a phrase in any
+# BIP-39 list (MBG-W12); every parse names `Language::English`.
+bip39 = { version = "2.2", features = ["zeroize", "all-languages"] }
 rand = "0.9"
 # A GIT dependency pinned to a rev, exactly as mt-codec below and for the same
 # reason: SPEC_hashlock_kinds §9 says phase 3 pins phase 2 BY REV, not by a
