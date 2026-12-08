@@ -9,6 +9,7 @@
   DECIDED by the ruling). One code-comment correction (§2.3). One spec sentence (§3).
 - Code shape: the architect's scratch patch `/scratch/cache/arch-secrest/logs/me-scratch.patch` (applies to
   `642e8442`), transcribed, then `cargo fmt` (the patch as written fails `cargo fmt --check`, layout only, §5.3).
+- **Amended (r1, 2026-12-08):** coordinator `agent-reports/architect-me-bip93-r1-1208.md` amends the ruling (Q1 frame MBG-W2 and override, Q2 widened ms1 shape, Q3 RED rows and texts). §10 binds wherever it differs from §§1-9. Code shape is now `design/FIX_me_argv_guard_bip93.r1.patch` (byte copy of the architect's `me-r1.patch`; applies to `074701ee`; supersedes `me-scratch.patch`; already `cargo fmt`-clean, run `cargo fmt` anyway).
 
 ## 1. The defect (measured on master 642e8442)
 
@@ -18,7 +19,7 @@
   card one character off (BCH-repairable, BIP-93 :161) all come back not-forbidden and reach clap.
 - clap then refuses them at exit 64 and, on the positional and `--in X` shapes, echoes the value
   (`error: unexpected argument 'ms10testsxxxxxxxxxxxxxxxxxxxxxxxxxx4nzvca9cmczlw' found`, RED row 2 below);
-  `me bundle` reaches its own reader and echoes at exit 32. RED row 1: 180 of 180 rows are not guard refusals,
+  `me bundle` and `me sysw show` reach their own readers and echo at exit 32. RED row 1: 180 of 180 rows are not guard refusals,
   72 of them echo the value.
 - Pre-existing (released me 0.13.0 does the same).
 
@@ -169,7 +170,7 @@ RED (log `/scratch/cache/fix-me-bip93-guard-1208/red.log`):
         FAIL [   0.151s] (8/9) mnemonic-engrave::argv_secret_guard every_ms1_shaped_token_is_refused_by_the_guard_on_every_surface
 
 Row 1's panic (`argv_secret_guard.rs:432`): `180 of 180 rows:`; of them 72 `echoed true`, 108 `echoed false`;
-162 `rc Some(64)`, 18 `rc Some(32)` (the `bundle` rows). Excerpt:
+162 `rc Some(64)`, 18 `rc Some(32)` (12 `bundle` rows and the 6 positional `sysw show` rows). Excerpt:
 
     me  1 / BIP-93 vector 1 secret: rc Some(64), echoed true
     me  2 / BIP-93 vector 1 secret: rc Some(64), echoed false
@@ -204,7 +205,7 @@ Row 2's panic (`:438`): `left: Some(64) right: Some(8)`, stderr `error: unexpect
 
 - New: rows 1 and 2 (§5), in `crates/me-cli/tests/argv_secret_guard.rs`, with the `MS1_SHAPED` table.
 - Changed: none.
-- Order: RED commit = the two tests (both fail as in §5.1). GREEN commit = §2 code, §2.3 comment, §3 spec
+- Order: RED commit = the tests, after `cargo fmt` (§10 Q3 lists them). GREEN commit = §2 code, §2.3 comment, §3 spec
   sentence, `cargo fmt`; the suite passes.
 
 ## 7. Review class
@@ -231,3 +232,183 @@ read.
 No line is added by the PR. After it merges, the line below is direct-pushed with the GREEN sha filled in:
 
     - [me-argv-guard-misses-bip93-v1] status=closed@<GREEN sha> grade=I kind=secret owner=me-bip93-guard filed=2026-12-02 src=coordinator/agent-reports/architect-secret-rest-1208.md repo=mnemonic-engrave :: me's pre-parser argv guard now refuses every ms1-shaped token (ms1 then bech32 characters, 48 or more, after trim and lowercase) at exit 8 before clap can echo it: BIP-93 secrets and shares outside the ms1 profile, split shares and damaged cards (2026-12-08: architect-secret-rest-1208 Q6).
+
+After the merge, also direct-push these four lines (F, verbatim; fill <GREEN sha> in the first two):
+
+    - [me-argv-guard-ms1-grouped-card] status=closed@<GREEN sha> grade=I kind=secret owner=me-bip93-guard filed=2026-12-08 src=coordinator/agent-reports/architect-me-bip93-r1-1208.md refs=me-argv-guard-misses-bip93-v1 repo=mnemonic-engrave :: a space-, tab-, NBSP-, hyphen- or comma-grouped ms1 card in one argv token is refused at exit 8: argv_candidates adds each piece's card form (whitespace, -, , and non-ASCII dropped), so classify and the ms1 shape see the card whole (pins every_grouped_damaged_or_punctuated_ms1_copy_is_refused_on_every_surface, a_grouped_ms_codec_card_keeps_the_classifier_wording)
+    - [me-argv-guard-ms1-off-shape-damage] status=closed@<GREEN sha> grade=I kind=secret owner=me-bip93-guard filed=2026-12-08 src=coordinator/agent-reports/architect-me-bip93-r1-1208.md refs=me-argv-guard-misses-bip93-v1 repo=mnemonic-engrave :: the ms1 shape now takes ASCII letters, digits and ? after ms1, 45 or more (BIP-93 :157-159 b/i/o and ? repairs, :179 + :421 up to three dropped characters), on each = and : piece, with ASCII punctuation trimmed from its ends and from each later word on; trailing text, a label, quotes, a period and a zero-width space no longer hide it; the residue is filed as me-argv-guard-ms1-residue
+    - [me-argv-guard-ms1-residue] status=open grade=I kind=secret owner=none filed=2026-12-08 src=coordinator/agent-reports/architect-me-bip93-r1-1208.md refs=me-argv-guard-ms1-off-shape-damage repo=mnemonic-engrave :: ms1 forms the shape rule leaves to clap, which echoes them whole at rc 64 (measured on the r1 scratch fix): text glued to the front with no separator (x<ms1>, seed<ms1>), punctuation inside other than ? and the group separators (. _ * / as erasures or separators), and copies under 45 characters (four or more dropped; a 35-character prefix already holds a 128-bit seed); catching them needs substring or path matching, which refuses public xpubs (about 1 in 2,800 random xpub-shaped strings contain ms1 early enough, measured) and the file names F-267 keeps readable
+    - [me-argv-override-flag-slot-echo] status=open grade=I kind=secret owner=none filed=2026-12-08 src=coordinator/agent-reports/architect-me-bip93-r1-1208.md repo=mnemonic-engrave :: under --allow-argv-secret the guard is lifted for material classify recognises, so a constellation ms1 card put in a flag's slot is echoed whole: sysw pack --allow-argv-secret --out p.bin --in <MS1> (rc 32, "No such file"), --expect <MS1> and seal --iterations <MS1> (rc 64); pre-existing (same on the Q6 binary); the flag-name layer (F-268) is the natural owner
+
+## 10. r1 amendments (coordinator agent-reports/architect-me-bip93-r1-1208.md; binds over §§1-9)
+
+### Q1 (I-1): the shape arm gets its own text (MBG-W2), exit 8, and the override does not lift it
+- **Text.** I amend the reviewer's text. Exact stderr below; `<purge>` is `history_purge_block(argv_surface(argv))`, unchanged:
+  ```
+  me: argument <i> on ARGV (arguments count from 0, and 0 is `me` itself) is SECRET key material -- an ms1 string (a codex32 secret or share, or a damaged copy of one). A secret, or enough of its shares, can spend everything derived from it, forever.
+        Refused BEFORE the command line was parsed; nothing was read and nothing was written.
+        argv is public: /proc, `ps` and your shell history all keep a copy, so the argument parser must not be allowed to echo it back in an error message.
+        No `me` command takes this string, by any channel: `me sysw pack` and `me seal` place only constellation `ms1` records, and `me`, `me ndef` and `me bundle` refuse every `ms1`. `--allow-argv-secret` does not lift this refusal. Keep it off argv.
+
+        <purge>
+  ```
+  The code is a sibling fn `argv_refusal_ms1_shaped(argv, i)` (main.rs:769 of the patched file). `argv_refusal` and its callers are unchanged.
+  Wording id **MBG-W2**. MBG-W1 is now MBG-W2's first line.
+- **Exit code.** 8 (EXIT_REFUSED), unchanged.
+- **Override: it does NOT bypass this arm.** It still bypasses the classifier arm and the word run for a token that `classify` places.
+- **Why.**
+  - Each claim in the text was measured on the fixed binary (channels.log). 9 forms each went through a file to the 6 file channels:
+    `sysw pack --in`, `seal --seal-secret --in`, `seal --in`, `ndef --in`, `--in` and `bundle --in`. The forms were BIP-93 v1, v2, v4,
+    the split share, grouped v1, `o`, `?`, the 47-character copy and the damaged MS1 card. Result: 45 runs at rc 2 and 9 at rc 8
+    (`seal` without `--seal-secret`). 0 of 54 echoed.
+  - So the bypass buys nothing. It also leaks: on the Q6 binary, with the guard lifted, probe1.log measured 8 echo shapes for v1 and
+    v2: `sysw pack … --in <v>` (rc 32), `--in=<v>` (rc 32), `--expect <v>` (rc 64), `--as <v>` (rc 64), `--passphrase-words <v>` (rc 64),
+    `seal … --in <v>` (rc 32), `--iterations <v>` (rc 64) and `--seal-secret=<v>` (rc 64). The positional record reached the
+    container at rc 2.
+  - Refusing first removes every one of them. The sentence "`--allow-argv-secret` does not lift this refusal" spares the holder one
+    failed retry.
+  - The reviewer's "the converter" is replaced by "`me`, `me ndef`", because the holder can type those.
+- **Existing test that changes (fold).** `seal_cli::refuses_an_ms1_too_long_for_the_seed_plate` passed its 91-character card on argv
+  with `--allow-argv-secret`. Under r1 the guard answers first. The failing run (first ws.log, since overwritten) showed
+  `Unexpected stderr, failed var.contains(91 characters) … var: me: argument 3 on ARGV … an ms1 string … No \`me\` command takes …`.
+  - The patch moves the card into an `--in` file, which keeps seal's own check pinned. Measured: `me seal --seal-secret --in r.txt
+    --out p.uf2` gives rc 2, "this codex32 secret is 91 characters; the machine can engrave at most 90".
+- **Manual lockstep (changes Q6's "none").** In tk `docs/manual/src/40-cli-reference/48-me.md:43` (origin/master 842e7fb3), replace
+  "`--allow-argv-secret` (`sysw pack`, `seal`) proceeds; use it" with:
+  > "`--allow-argv-secret` (`sysw pack`, `seal`) proceeds, except for an `ms1` string neither verb can place (a BIP-93 secret or share outside the constellation profile, or a damaged copy), which is refused even with it; use it"
+
+  It goes in a one-line tk PR, landed with or after the me PR.
+
+### Q2 (S-1, S-2): yes, widen it. This is the rule, checked against BIP-93 (sha256 c847c6e5…84ec, re-fetched, identical)
+- **Candidates** (`argv_candidates`, patched main.rs:643):
+  - the token;
+  - its `=` pieces, then the `:` pieces of each, so `pass:<hex>` stays whole. Splitting on both at once broke 24 rows of
+    `no_argv_forbidden_class_reaches_stderr_on_any_surface`, because `--in=pass:…` and `--in=tx:…` were lost; the patch fixes that;
+  - for each piece (trimmed and lowercased), its card form and the card form of its tail from each later whitespace word.
+- **Card form** (`argv_card_form`, :620): drop whitespace, `-`, `,` and every non-ASCII character, then trim ASCII punctuation other
+  than `?` from both ends.
+- **Classification.** `classify` sees every candidate. So a grouped or labelled ms-codec card keeps the classifier's wording and its
+  working remedy (pinned).
+- **Shape** (`argv_ms1_shaped`, :608): starts `ms1`; after that only ASCII letters, digits and `?`; length 45 or more.
+- **The refusal.** The shape arm fires for a token when no candidate of it is argv-forbidden and some candidate is shaped. This holds
+  with or without the override.
+- **BIP-93 basis:**
+  - :70 HRP `ms` and separator `1`; :82 one case. Lowercasing covers both, and mixed case too (:159, "incorrect case as erasures").
+  - :157 repairs B/O/I misreads, so all letters are allowed. :158 `?` is an erasure. :159 other non-bech32 characters are erasures, so
+    digits including `1` are allowed.
+  - :179 the shortest valid length is 48. :421 there are six-character length gaps "for optional insert/delection correction". 45 is
+    half that gap below 48, so a copy short by up to 3 characters still has 48 as its only target.
+  - No upper bound (the 127-character long form, :179).
+  - The toolkit prints groups with whitespace and its intake strips `-` and `,` (tk 41-mnemonic.md:456-457).
+- **Measured, closing all 16 cases** (480 rows: 16 forms × 10 surfaces × 3 shapes): space and hyphen groups, `o`, `i`, `b`, `1`, `?`,
+  47 and 45 characters, `<v>.`, `"<v>"`, `share:<v>`, `--in:<v>`, `<v>`+ZWSP, `<v> extra` and `share a <v>`. residue-r1.log also
+  closes tab, newline and NBSP groups.
+- **Legit argv it must not refuse, and does not:**
+  - subcommand words, flags, paths (`<ms1>.txt` and `/x/<ms1>` stay readable, F-267), `ms1` tokens under 45 or with `.`, `_` or `/`
+    inside, md1/mk1, `text:`, `pass:`/`tx:` (still class-refused), descriptors and numbers;
+  - `the_guard_refuses_nothing_it_should_not` and `the_path_shape_out_of_reach_is_pinned` pass;
+  - fp_probe.py ran every `me …` line in me's 2182 tracked `*.md`/`*.sh` files and in tk origin/master `docs/` (352 `.md`): 1431 distinct
+    argvs, each run with a trailing unknown flag so clap stops before any side effect. **0 differ between the Q6 and r1 binaries.** 9
+    are refused by both: historical agent reports that expected a refusal (fp2.log);
+  - not covered by the probe: `\`-continued lines, variable expansion, and any text after a shell operator.
+- **Left open (residue-r1.log, rc 64 with the value echoed):**
+  - text glued to the front with no separator (`x<v>`, `seed<v>`);
+  - punctuation inside other than `?` and the group separators (`.`, `_`, `*`, `/`);
+  - copies under 45 characters (4 or more dropped). A 35-character prefix of v1 already holds the 128-bit seed (9 header + 26
+    payload).
+  - **Grade I** by the likelihood test: condition (1) fails because clap echoes the secret, as Q6 ruled. kind=secret, listed, not
+    gating in alpha.
+- **Rejected:**
+  - Match `ms1` anywhere in a token: 142 of 400,000 random xpub-shaped strings (1 in 2,817) would be refused, and so would F-267 paths.
+  - Minimum length 35: with `-` stripped it refuses hyphenated `ms1-…` names.
+  - The reviewer's rule as written: it leaves `1`, `.`, label and ZWSP leaks that this rule closes at no measured false-positive
+    cost.
+- **FOLLOWUPS lines** (`/scratch/cache/arch-me-bip93-r1/logs/proposed-followups.md`, lint rc 0 with a 7-hex sha):
+  - `me-argv-guard-ms1-grouped-card` and `-off-shape-damage` are filed `closed@<GREEN sha>`;
+  - `me-argv-guard-ms1-residue` and `me-argv-override-flag-slot-echo` are filed open. The second is pre-existing: Q6 also lifts the
+    whole guard under the override. Measured on r1 with the MS1 card: `--in` rc 32, `--expect` and `--iterations` rc 64, all echoed.
+    The flag-name layer F-268 is its natural owner. **Owner: open question for the coordinator.**
+- **secret-criticals rows:**
+  - `| me-argv-guard-ms1-grouped-card | mnemonic-engrave | I | grouped ms1 card in one argv token passed the guard and clap echoed it | agent-reports/review-fixdoc-me-bip93-guard-1208.md S-1 | fixed by the me-bip93-guard PR (architect-me-bip93-r1-1208 Q2) |`
+  - `| me-argv-guard-ms1-off-shape-damage | mnemonic-engrave | I | BIP-93-repairable damaged or punctuated ms1 copies were echoed at rc 64 | agent-reports/review-fixdoc-me-bip93-guard-1208.md S-2 | fixed by the me-bip93-guard PR; residue me-argv-guard-ms1-residue |`
+  - `| me-argv-guard-ms1-residue | mnemonic-engrave | I | glued-prefix, inner-punctuation and <45-char ms1 copies still echoed at rc 64 | agent-reports/architect-me-bip93-r1-1208.md Q2 | open |`
+  - `| me-argv-override-flag-slot-echo | mnemonic-engrave | I | under --allow-argv-secret an ms1 card in a flag slot is echoed (rc 32/64) | agent-reports/architect-me-bip93-r1-1208.md Q2 | open |`
+
+### Q3: RED rows, and the §3 and §2.3 texts
+- **Rows in argv_secret_guard.rs** (exact code in the patch at :193-522):
+  - Updated row 2, `an_ms1_shaped_token_is_named_as_a_secret_or_share`: it also asserts MBG-W2's remedy sentence, and that neither
+    `records.txt` nor `proceeds` appears.
+  - New `every_grouped_damaged_or_punctuated_ms1_copy_is_refused_on_every_surface`: `MS1_COPIES` (16 forms) × 10 surfaces × 3 shapes,
+    asserts `rows == 480`. Each row must be a guard refusal, and neither the value nor V1 may appear on stderr.
+  - New `a_grouped_ms_codec_card_keeps_the_classifier_wording`: `me ndef "ms10e ntrsq … 34v7f"` gives a guard refusal with the
+    classifier's sentence and nothing echoed.
+  - New `the_override_does_not_lift_the_ms1_shape_refusal`: the 9 override argvs from Q1 must each give rc 8 with "an ms1 string", no
+    V1 on stderr and no file written.
+  - New `an_ms1_prefixed_path_or_short_token_is_not_refused_by_the_shape_rule`: M-1's test widened to `ms1qqqqqqq`, V1[..44], the
+    `-`/`.txt` name, an `_` name and `<v1>/notes`, under `ndef --in` and `bundle --in`.
+- **RED on the Q6 code plus these tests** (red-q6b.log): `13 tests run: 9 passed, 4 failed`.
+  - Row 2: stderr still says "Use a private channel instead: me sysw pack --in records.txt".
+  - Grouped card: `error: unexpected argument 'ms10e ntrsq qqqqq … 34v7f' found`.
+  - Override: `9 rows`: 2 at rc 2, 2 at rc 32 echoed, 5 at rc 64 echoed.
+  - Copies: `480 of 480 rows`, 197 echoed, 434 at rc 64 and 46 at rc 32.
+- **The negative row passes on Q6**, so it is plant-proved. Under r1, plants P1 (`>= 44`) and P2 (charset `true`) each give
+  `13 tests run: 12 passed, 1 failed` on that row.
+- **GREEN (r1):**
+  - `argv_secret_guard` + `seal_cli`: 31 of 31 passed;
+  - `--workspace`: `1011 tests run: 1011 passed, 2 skipped`;
+  - `cargo clippy --locked -p mnemonic-engrave --all-targets -- -D warnings`: 0;
+  - `cargo fmt --check`: 0.
+- **Plants, each killed** (plants2.log; `13 run: 12 passed, 1 failed` each):
+
+  | plant | change | test that fails |
+  | --- | --- | --- |
+  | P1 | `len >= 44` | negative row |
+  | P2 | charset `true` | negative row |
+  | P3 | `len >= 46` | copies row |
+  | P4 | no `?` | copies row |
+  | P5 | keep `-` | copies row |
+  | P6 | override returns None | override row |
+  | P7 | no `:` split | copies row |
+  | P8 | no end trim | copies row |
+  | P9 | old frame on the shape arm | row 2 |
+  | P10 | no word tails | copies row |
+
+- **§3 spec sentence.** This replaces I-2's proposal. In SPEC_constellation_cli_uniformity.md:888-891, replace the 4-line item with:
+  ```
+  2. **VALUE-SHAPE, additive.** For material arriving positionally, where no flag
+     declares it: `tx:` by prefix, `mt1` by HRP, `ms1` by shape, a BIP-39 mnemonic
+     by wordlist. The `ms1` shape is read on each `=`- or `:`-separated piece of a
+     token and on its tail from each later word, trimmed and lowercased, with
+     whitespace, `-`, `,` and non-ASCII characters dropped and ASCII punctuation
+     other than `?` trimmed from its ends: `ms1`, then only ASCII letters, digits
+     and `?`, 45 or more in all. That is every BIP-93 secret and share, grouped or
+     not, and a copy damaged by misreads, `?` erasures or up to three dropped
+     characters; text glued to its front, other punctuation inside it and shorter
+     copies are not caught (me-argv-guard-ms1-residue). `--allow-argv-secret`
+     never lifts this shape for a token the classifier does not place. This is
+     what `mt` and `me` have today, and it stays — it catches what layer 1
+     cannot, namely a bearer artifact pasted where no flag named it.
+  ```
+- **§2.3 comment.** This replaces I-2's proposal; it is applied in the patch. The 6-line old block becomes:
+  ```
+  /// **It asks `me`'s own classifier first** — `classify(token)`, then
+  /// [`Class::is_argv_forbidden`], the union of `is_secret()` and `is_bearer()`,
+  /// **five** classes with `pass:` among them. Two earlier drafts of this work
+  /// enumerated first surfaces and then shapes, and both lists came up short; the
+  /// classifier defines the set. **One shape is added on top** (architect Q6 and
+  /// r1 Q2, me-argv-guard-misses-bip93-v1): the classifier decodes only the `ms1`
+  /// profile, so a BIP-93 secret or share outside it, or a grouped or damaged
+  /// copy, would reach clap; [`argv_ms1_shaped`] refuses those by shape, even
+  /// under `--allow-argv-secret`.
+  ```
+- **Other FIX-doc texts this changes (fold):**
+  - §1.1:43-44 becomes "…and a damaged or grouped copy as the card itself (BIP-93 :157-161, :421; limits in
+    me-argv-guard-ms1-residue): the rule refuses the shape, not a decoded class."
+  - §2.1 and §2.2 follow the patch.
+  - §4's override sentence becomes "exit 8, MBG-W2, value absent".
+  - §4.1 adds an MBG-W2 row.
+  - §4.2 takes the tk edit above.
+  - §6 Changed: `seal_cli::refuses_an_ms1_too_long_for_the_seed_plate` moves to `--in`.
+  - §9 text: "…ms1 then letters, digits or ?, 45 or more, after the card form".
+  - M-2, M-3 and the Nits stand as transcription. M-3: the RED commit is formatted.
+- **Fold needed:** yes, the FIX doc plus the tk one-line PR. The track stays small-fix, class A.
