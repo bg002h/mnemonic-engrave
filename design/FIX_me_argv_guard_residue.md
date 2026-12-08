@@ -673,6 +673,14 @@ clean (`gate-clippy.log`, `gate-clippy-lib.log`), `cargo test --doc` ok (`gate-d
 (`gate-fmt.log`). Counts: 31 tests in the file after patch 4, +8 (patch 5) = 39; workspace 1029 + 8 = 1037. Not run:
 the go, e2e-otp, picotool and docs jobs (no file they read changed).
 
+Patch 6 (`/scratch/cache/arch-me-indel/logs/`, on `f4882be1` + patches 1-6, 1.85.0): guard suite `44 tests run: 44
+passed` (`guard-fix-final.log`); workspace nextest `1042 tests run: 1039 passed, 3 failed` with `ME_REQUIRE_GO=1`,
+the 3 = Go oracles with no `go` on PATH (`cross_lang` x2, `preview_cross_lang`), untouched by the diff
+(`ws-nextest.log`); clippy all-targets `-D warnings` rc 0, clippy lib `--no-default-features` rc 0, fmt rc 0, doc
+tests rc 0. With `me-clapecho.patch` then `FIX_me_argv_echo_class.I1.patch` applied on top (each `git apply
+--check` rc 0 in that order; I1 alone needs clapecho's `no_argv_echo.rs`): workspace nextest `1048 tests run:
+1048 passed, 2 skipped` (`ws-nextest-stacked.log`).
+
 ## 9. Points this document decides that the rulings do not literally state (DECIDED)
 
 1. The spec paragraph is reflowed to its existing width (§3). The five architect texts apply in the order residue,
