@@ -669,7 +669,7 @@ fn unplaced_forms() -> Vec<(String, &'static str)> {
         (format!("--in={MS1}"), secret),
         (MS1.to_ascii_uppercase(), secret),
         (format!(" {MS1}"), secret),
-        (format!("seed: {MNEMONIC}"), secret),
+        (format!("my wallet: {MNEMONIC}"), secret),
         (MNEMONIC.to_ascii_uppercase(), secret),
         (MNEMONIC.replacen(' ', "  ", 1), secret),
         (MNEMONIC.replacen(' ', "\n", 1), secret),
@@ -1082,7 +1082,7 @@ fn marked_phrases() -> Vec<(&'static str, String)> {
                 .collect::<Vec<_>>()
                 .join(" "),
         ),
-        ("label, no colon", format!("phrase {MNEMONIC}")),
+        ("label, no colon", format!("mnemonic {MNEMONIC}")),
     ]
 }
 
@@ -1860,9 +1860,8 @@ fn phrases_side_by_side_get_their_own_refusal_whose_command_runs() {
     let out = out.to_str().unwrap();
     let both = format!("{MNEMONIC} {LEGAL12}");
     // Labels off the list, so no window crosses them. (With list-word labels,
-    // `first: <a> second: <b>`, a 24-word window across the label verifies by
-    // chance about one time in a hundred; that reading gets MBG-W3, whose
-    // command also runs for each phrase on its own line.)
+    // `first: <a> second: <b>`, no window holds the labels, so it gets
+    // MBG-W4: a label on the list cannot be told from a word added.)
     let labelled = format!("x: {MNEMONIC} y: {LEGAL12}");
     let words: Vec<&str> = both.split(' ').collect();
     assert!(!verifies(&words));
@@ -2106,17 +2105,18 @@ fn a_damaged_phrase_split_by_a_colon_is_refused_as_not_a_phrase() {
     assert!(bad.is_empty(), "{}", bad.join("\n"));
 }
 
-/// architect-me-residue-w3w4-1208 Q1: every letter run of the token counts,
-/// and a phrase keeps MBG-W3 when at most two runs (`ARGV_PHRASE_SLACK`) are
-/// left around it: a label of one or two words, before or after.
+/// architect-me-residue-indel-1208 Q1: a phrase keeps MBG-W3 when one window
+/// holds every list word of the text; a label of words off the list, of any
+/// length, before or after, leaves it MBG-W3.
 #[test]
-fn a_phrase_with_a_label_of_two_words_keeps_the_unplaced_remedy() {
+fn a_phrase_with_a_label_off_the_list_keeps_the_unplaced_remedy() {
     let mut bad = Vec::new();
     for form in [
-        format!("seed phrase: {MNEMONIC}"),
-        format!("my seed: {LEGAL12}"),
+        format!("my wallet: {MNEMONIC}"),
+        format!("my bitcoin wallet: {LEGAL12}"),
         format!("my words={MNEMONIC}"),
-        format!("{LEGAL12} (old wallet)"),
+        format!("{LEGAL12} (my wallet)"),
+        format!("my cold storage backup words: {MNEMONIC}"),
     ] {
         let o = run(&["sysw", "pack", "--out", "p.bin", &form]);
         let err = stderr_of(&o);
@@ -2127,6 +2127,234 @@ fn a_phrase_with_a_label_of_two_words_keeps_the_unplaced_remedy() {
             || err.contains("winner")
         {
             bad.push(format!("{form:.20}: rc {:?}: {err}", o.status.code()));
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// True when stderr repeats three words of `text` in a row.
+fn echoes(err: &str, text: &str) -> bool {
+    let w: Vec<&str> = text.split(' ').collect();
+    w.windows(3).any(|t| err.contains(&t.join(" ")))
+}
+
+/// Valid synthetic phrases of 15, 18, 21 and 24 words (signet-only test
+/// data: fixed entropy bytes, checksum by the bip39 crate), then the public
+/// 24-word vectors.
+fn long_phrases() -> Vec<String> {
+    let mut v = Vec::new();
+    for bytes in [20usize, 24, 28, 32] {
+        for seed in 0..4usize {
+            let ent: Vec<u8> = (0..bytes)
+                .map(|i| (i * 37 + seed * 101 + 7) as u8)
+                .collect();
+            v.push(bip39::Mnemonic::from_entropy(&ent).unwrap().to_string());
+        }
+    }
+    v.extend(VECTORS_24.iter().map(|s| s.to_string()));
+    v
+}
+
+/// Copies of a valid phrase with one word left out, one `abandon` added or
+/// one word typed twice, kept only where a shorter window of the copy
+/// verifies and leaves at most two words outside it (the copies the
+/// review's I-1 measured getting MBG-W3, whose file command fails rc 2).
+fn left_out_or_added_with_a_verifying_window() -> Vec<String> {
+    let mut v = Vec::new();
+    let mut ps = long_phrases();
+    ps.push(MNEMONIC.to_string());
+    ps.push(LEGAL12.to_string());
+    for p in &ps {
+        let w: Vec<&str> = p.split(' ').collect();
+        let l = w.len();
+        let mut copies: Vec<Vec<&str>> = Vec::new();
+        if l > 12 {
+            copies.extend((0..l).map(|i| [&w[..i], &w[i + 1..]].concat()));
+        }
+        copies.extend((0..=l).map(|i| [&w[..i], &["abandon"][..], &w[i..]].concat()));
+        copies.extend((0..l).map(|i| [&w[..=i], &w[i..]].concat()));
+        for d in copies {
+            let k = d.len();
+            let window = [12usize, 15, 18, 21, 24]
+                .iter()
+                .filter(|&&n| n < k && n + 2 >= k)
+                .any(|&n| (0..=k - n).any(|i| verifies(&d[i..i + n])));
+            if window && !verifies(&d) {
+                v.push(d.join(" "));
+            }
+        }
+    }
+    v.sort();
+    v.dedup();
+    v
+}
+
+/// architect-me-residue-indel-1208 Q1: a phrase with a word left out or
+/// added gets MBG-W4 though a window of it verifies, in one token, unquoted
+/// and on bare `me`: MBG-W3's file command fails for it (rc 2).
+#[test]
+fn a_phrase_with_a_word_left_out_or_added_is_refused_as_not_a_phrase() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("p.bin");
+    let out = out.to_str().unwrap();
+    let copies = left_out_or_added_with_a_verifying_window();
+    let mut rows = 0usize;
+    let mut bad = Vec::new();
+    for d in &copies {
+        for lead in [&["sysw", "pack", "--out", out][..], &[][..]] {
+            for unquoted in [false, true] {
+                let mut args = lead.to_vec();
+                if unquoted {
+                    args.extend(d.split(' '));
+                } else {
+                    args.push(d);
+                }
+                let o = run(&args);
+                rows += 1;
+                let err = stderr_of(&o);
+                if !is_guard_refusal(&o)
+                    || !err.contains(MBG_W4_WHAT)
+                    || !err.contains(MBG_W4)
+                    || err.contains(MBG_W3)
+                    || err.contains(MBG_W10_WHAT)
+                    || echoes(&err, d)
+                {
+                    bad.push(format!(
+                        "me {lead:?} unquoted={unquoted} ({} words): rc {:?}: {}",
+                        d.split(' ').count(),
+                        o.status.code(),
+                        err.lines().next().unwrap_or("")
+                    ));
+                }
+            }
+        }
+    }
+    assert_eq!(copies.len(), COPIES_LEFT_OUT_OR_ADDED);
+    assert!(
+        bad.is_empty(),
+        "{} of {rows} rows:\n{}",
+        bad.len(),
+        bad.join("\n")
+    );
+    assert!(!std::path::Path::new(out).exists());
+}
+
+/// How many copies `left_out_or_added_with_a_verifying_window` yields.
+const COPIES_LEFT_OUT_OR_ADDED: usize = 133;
+
+/// architect-me-residue-indel-1208 Q1: a label holding a BIP-39 word cannot
+/// be told from a word added, so the phrase gets MBG-W4, in one token and
+/// unquoted.
+#[test]
+fn a_phrase_with_a_label_on_the_list_is_refused_as_not_a_phrase() {
+    let mut bad = Vec::new();
+    for form in [
+        format!("seed: {MNEMONIC}"),
+        format!("phrase {LEGAL12}"),
+        format!("my seed: {MNEMONIC}"),
+        format!("{LEGAL12} old"),
+        format!("secret words: {MNEMONIC}"),
+    ] {
+        for unquoted in [false, true] {
+            let mut args = vec!["sysw", "pack", "--out", "p.bin"];
+            if unquoted {
+                args.extend(form.split(' '));
+            } else {
+                args.push(&form);
+            }
+            let o = run(&args);
+            let err = stderr_of(&o);
+            if !is_guard_refusal(&o)
+                || !err.contains(MBG_W4_WHAT)
+                || err.contains(MBG_W3)
+                || VECTOR_NEEDLES.iter().any(|n| err.contains(n))
+            {
+                bad.push(format!(
+                    "{form:.20} unquoted={unquoted}: rc {:?}",
+                    o.status.code()
+                ));
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// architect-me-residue-indel-1208 Q1: the text judged is the whole run, not
+/// the stretch nearest a phrase. The public 18-word `gravity` vector with
+/// `female` or `system` typed as two pieces, and two phrases with `abandon`
+/// added after them, get MBG-W4: no file of what was typed packs.
+#[test]
+fn a_run_judged_whole_is_refused_as_not_a_phrase() {
+    let g = "gravity machine north sort system female filter attitude volume fold club \
+             stay feature office ecology stable narrow fog";
+    assert!(verifies(&g.split(' ').collect::<Vec<_>>()));
+    let two = format!("{MNEMONIC} {LEGAL12} abandon");
+    let mut bad = Vec::new();
+    for text in [
+        g.replace("female", "fem ale"),
+        g.replace("system", "sys tem"),
+        two,
+    ] {
+        let mut args = vec!["sysw", "pack", "--out", "p.bin"];
+        args.extend(text.split(' '));
+        let o = run(&args);
+        let err = stderr_of(&o);
+        if !is_guard_refusal(&o)
+            || !err.contains(MBG_W4_WHAT)
+            || err.contains(MBG_W3)
+            || err.contains(MBG_W10_WHAT)
+            || echoes(&err, &text)
+        {
+            bad.push(format!(
+                "{text:.20}: rc {:?}: {}",
+                o.status.code(),
+                err.lines().next().unwrap_or("")
+            ));
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// architect-me-residue-indel-1208 Q2: MBG-W10 names every argument of the
+/// text judged that holds a BIP-39 word.
+#[test]
+fn two_phrases_are_named_from_first_to_last_argument() {
+    let mut bad = Vec::new();
+    let mut quoted = vec!["sysw", "pack", "--out", "p.bin", MNEMONIC];
+    quoted.extend(LEGAL12.split(' '));
+    let mut colon = vec!["sysw", "pack", "--out", "p.bin"];
+    colon.extend(MNEMONIC.split(' '));
+    colon.push(":");
+    colon.extend(LEGAL12.split(' '));
+    for (args, subject) in [
+        (quoted, "arguments 5 through 17 on ARGV"),
+        (colon, "arguments 5 through 29 on ARGV"),
+    ] {
+        let o = run(&args);
+        let err = stderr_of(&o);
+        if !is_guard_refusal(&o) || !err.contains(MBG_W10_WHAT) || !err.contains(subject) {
+            bad.push(format!(
+                "want {subject}: {}",
+                err.lines().next().unwrap_or("")
+            ));
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// architect-me-residue-indel-1208 Q1: a flag's value written as its own
+/// token is not read as words of the phrase when a run of it is off the
+/// list (`--out /home/seed/card.bin`), so a phrase after it keeps MBG-W3.
+#[test]
+fn an_option_value_beside_a_phrase_is_not_read_as_its_words() {
+    let mut bad = Vec::new();
+    for path in ["/home/seed/card.bin", "work/test/vault.bin"] {
+        let mut args = vec!["sysw", "pack", "--out", path];
+        args.extend(MNEMONIC.split(' '));
+        let o = run(&args);
+        let err = stderr_of(&o);
+        if !is_guard_refusal(&o) || !err.contains(MBG_W3) || err.contains(MBG_W4_WHAT) {
+            bad.push(format!("{path}: {}", err.lines().next().unwrap_or("")));
         }
     }
     assert!(bad.is_empty(), "{}", bad.join("\n"));
