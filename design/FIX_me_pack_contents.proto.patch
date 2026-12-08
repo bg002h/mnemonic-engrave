@@ -1,0 +1,495 @@
+diff --git i/crates/me-cli/src/main.rs w/crates/me-cli/src/main.rs
+index fb72f62b..5b0ed06c 100644
+--- i/crates/me-cli/src/main.rs
++++ w/crates/me-cli/src/main.rs
+@@ -3498,6 +3498,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
+             // engraves such a payload through its other doors.
+             report_kit(&recs, &unconfirmed);
+ 
++            let contents = pack_contents(&recs, passphrase.is_some(), admission);
+             let blob = match sysw::pack_with(
+                 take(recs),
+                 passphrase.as_ref().map(|p| p.as_str()),
+@@ -3569,7 +3570,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
+                     *allow_world_readable,
+                 );
+                 if code == EXIT_OK {
+-                    print_pack_card(&blob, out.as_ref());
++                    print_pack_card(&blob, out.as_ref(), &contents);
+                 }
+                 return code;
+             }
+@@ -3580,7 +3581,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
+                 *allow_world_readable,
+             );
+             if code == EXIT_OK {
+-                print_pack_card(&blob, out.as_ref());
++                print_pack_card(&blob, out.as_ref(), &contents);
+             }
+             code
+         }
+@@ -3680,6 +3681,19 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
+                 "identity: {}",
+                 hex(&sysw::identity::identity(&blob[..h.total_len()]))
+             );
++            let n = if public.is_empty() {
++                0
++            } else {
++                public.split('\n').count()
++            };
++            if h.sealed() {
++                outln!(
++                    "records:  {n} in the clear; the sealed section's records cannot be counted \
++                     or named without the passphrase"
++                );
++            } else {
++                outln!("records:  {n}");
++            }
+             print_digest(&blob);
+             print_records(public);
+             EXIT_OK
+@@ -3694,6 +3708,65 @@ fn hex(b: &[u8]) -> String {
+     })
+ }
+ 
++/// FIX_me_pack_contents: what one record is, for a holder, never its secret.
++fn record_summary(r: &str, class: mnemonic_engrave::sysw::record::Class) -> String {
++    use mnemonic_engrave::sysw::composer_records::{parse, ComposerRecord};
++    use mnemonic_engrave::sysw::record::{decode_body, Class as C};
++    let body_len = || decode_body(r).map(|b| b.len()).unwrap_or(0);
++    match class {
++        C::Mnemonic => format!("BIP-39 seed phrase, {} words", r.split_whitespace().count()),
++        C::Codex32Secret => format!("codex32 secret (ms1), {} characters", r.chars().count()),
++        C::Passphrase => "passphrase (pass:)".into(),
++        C::FreeText => format!("free text (text:), {} bytes", body_len()),
++        C::Descriptor => "descriptor".into(),
++        C::MdMk => {
++            if r.get(..3).is_some_and(|p| p.eq_ignore_ascii_case("mk1")) {
++                "mk1 string".into()
++            } else {
++                "md1 string".into()
++            }
++        }
++        C::Mt => "mt1 chunk".into(),
++        C::Mr => "mr1 string".into(),
++        C::Tx => format!("raw transaction (tx:), {} bytes", body_len()),
++        C::Key => "cosigner key (key:)".into(),
++        C::Hash => match parse(r) {
++            Some(Ok(ComposerRecord::Hash(h))) => format!("{} hashlock (hash:)", h.kind().token()),
++            _ => class_name(class).into(),
++        },
++        C::Now => "pack time (now:)".into(),
++        C::Preimage => "hashlock preimage plate (ms1)".into(),
++        C::Phrase => "hashlock phrase (phrase:)".into(),
++        C::Address | C::Unknown => class_name(class).into(),
++    }
++}
++
++/// FIX_me_pack_contents: `packed:` and one line per record, in the order given.
++fn pack_contents(
++    records: &[String],
++    sealed: bool,
++    adm: mnemonic_engrave::sysw::Admission,
++) -> Vec<String> {
++    let n = records.len();
++    let mut v = vec![format!(
++        "packed:   {n} {}",
++        if n == 1 { "record" } else { "records" }
++    )];
++    for (i, r) in records.iter().enumerate() {
++        let class = mnemonic_engrave::sysw::classify_with(r, adm);
++        let place = if sealed && class.is_secret() {
++            "sealed"
++        } else {
++            "in the clear"
++        };
++        v.push(format!(
++            "          record {i}: {} — {place}",
++            record_summary(r, class)
++        ));
++    }
++    v
++}
++
+ /// `pack`'s success card: the container digest and how to re-print it (F-605).
+ ///
+ /// CALLED ONLY AFTER A SUCCESSFUL WRITE. It used to print before `emit`, so a
+@@ -3708,7 +3781,10 @@ fn hex(b: &[u8]) -> String {
+ /// WRITE path -- re-running it needs every record again and, on the sealed
+ /// path, mints a fresh passphrase. The operator standing at the machine has the
+ /// file.
+-fn print_pack_card(blob: &[u8], out: Option<&std::path::PathBuf>) {
++fn print_pack_card(blob: &[u8], out: Option<&std::path::PathBuf>, contents: &[String]) {
++    for l in contents {
++        eprintln!("{l}");
++    }
+     print_digest(blob);
+     match out {
+         Some(p) => eprintln!("          re-print it with: me sysw show {}", shell_word(p)),
+@@ -4148,7 +4224,10 @@ fn print_classified_line(i: usize, r: &str, class: mnemonic_engrave::sysw::recor
+             }
+         }
+         C::Mnemonic | C::Codex32Secret | C::Passphrase | C::Preimage => {
+-            outln!("secret record {i}: {} — not shown", class_name(class));
++            outln!(
++                "secret record {i}: {} — not shown",
++                record_summary(r, class)
++            );
+         }
+         C::FreeText | C::Mr | C::Tx | C::Address | C::Unknown => {
+             outln!("public record {i}: {}", class_name(class));
+diff --git i/crates/me-cli/testdata/show_public_records_pre_s2.txt w/crates/me-cli/testdata/show_public_records_pre_s2.txt
+index 5849d808..4f6a108d 100644
+--- i/crates/me-cli/testdata/show_public_records_pre_s2.txt
++++ w/crates/me-cli/testdata/show_public_records_pre_s2.txt
+@@ -3,6 +3,7 @@ sealed:   false
+ pub_len:  99
+ ct_len:   0
+ identity: 8225dd34ec3542e9eb27e28d69217e16f504ce284a6791da8b76db7f73a273a3
++records:  2
+ public record 0: md1/mk1 — unconfirmed — engraveable, but the device REPLACES the legend
+ public record 1: free text
+ == a three-card md1 set ==
+@@ -10,6 +11,7 @@ sealed:   false
+ pub_len:  203
+ ct_len:   0
+ identity: 5bac88420ba538db52b79e07e5ed6f8510f6696dcb6ef7ed83615d04217fe955
++records:  3
+ public record 0: md1/mk1 — confirmed
+ public record 1: md1/mk1 — confirmed
+ public record 2: md1/mk1 — confirmed
+@@ -18,6 +20,7 @@ sealed:   false
+ pub_len:  192
+ ct_len:   0
+ identity: 82b36252776b12f07146c6300115ca5e635fc6d4ceafc03bb64f7eeba97ce97c
++records:  2
+ public record 0: md1/mk1 — confirmed
+ public record 1: md1/mk1 — confirmed
+ == a complete mt1 set ==
+@@ -25,6 +28,7 @@ sealed:   false
+ pub_len:  527
+ ct_len:   0
+ identity: 06d6e19ed8d0ec9ebba94ec2bba4e16e3ec5d3db7f94dcbd4e125e54272d292b
++records:  6
+ public record 0: mt1 chunk — confirmed
+ public record 1: mt1 chunk — confirmed
+ public record 2: mt1 chunk — confirmed
+@@ -37,4 +41,5 @@ sealed:   false
+ pub_len:  93
+ ct_len:   0
+ identity: 07413e737b629b711cb2c00d7629b04340bad2707b004d69d05e0038184dbb36
+-secret record 0: BIP-39 mnemonic — not shown
++records:  1
++secret record 0: BIP-39 seed phrase, 12 words — not shown
+diff --git i/crates/me-cli/tests/sysw_cli.rs w/crates/me-cli/tests/sysw_cli.rs
+index c4dce242..cd3b502e 100644
+--- i/crates/me-cli/tests/sysw_cli.rs
++++ w/crates/me-cli/tests/sysw_cli.rs
+@@ -513,7 +513,7 @@ fn show_names_every_record_it_holds_including_the_ones_it_will_not_print() {
+ 
+     // The secret is NAMED, so an operator sees that the container carries one.
+     assert!(
+-        stdout.contains("BIP-39 mnemonic"),
++        stdout.contains("secret record 1: BIP-39 seed phrase, 12 words — not shown"),
+         "show does not name the seed this container holds:\n{stdout}"
+     );
+     // The public record is named too -- "zero record lines" was the defect.
+diff --git i/crates/me-cli/tests/sysw_pack_contents.rs w/crates/me-cli/tests/sysw_pack_contents.rs
+new file mode 100644
+index 00000000..380c84c7
+--- /dev/null
++++ w/crates/me-cli/tests/sysw_pack_contents.rs
+@@ -0,0 +1,293 @@
++//! `me sysw pack` lists what it packed; `me sysw show` counts and names what a
++//! container holds (design/FIX_me_pack_contents.md; ruling Brian 2026-12-08).
++//!
++//! Test data: BIP-39 public vectors (Trezor `vectors.json`), the BIP-93 vector 1
++//! secret, and fixtures already used by this crate's other tests.
++
++use assert_cmd::Command;
++use std::path::{Path, PathBuf};
++
++const SEED12: &str =
++    "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
++const SEED12_B: &str =
++    "legal winner thank year wave sausage worth useful legal winner thank yellow";
++const SEED24: &str = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon art";
++/// The constellation `ms1` `argv_secret_guard.rs` uses (all-zero 16-byte entropy, 50 characters).
++const MS1: &str = "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f";
++/// `text:` of "Hello, World!" (13 bytes).
++const TEXT: &str = "text:48656c6c6f2c20576f726c6421";
++const MD1: &str = "md1fv9wjpqpqpm6jzzqqvqpdqnf4ztqq4gy99tzyzyzdv7xh9vpdwu3t7dhhesk2tl3";
++const MK1_A: &str = "mk1qpswajpqqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3k25gsrttm4zzk4z4";
++const MK1_B: &str =
++    "mk1qpswajppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dh520sknslwyt0";
++/// The BIP-39 vector `abandon … about`'s account xpub, as `sysw_composer_cli.rs` uses it.
++const KEY0_TEXT: &str = "[73c5da0a/48'/0'/0'/2']xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf";
++const MT_EVEN: [&str; 6] = [
++    "mt1p9h8jqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023skwkeud2229sax",
++    "mt1p9h8jqq9qqphgdqqqqqqqq0mllllupyqj6vqqqqqqqqzcqpfsw7ph2rt5w54kt768636cls8zxg0najlzunp",
++    "mt1p9h8jqq9qqzj8yqpnzw4vl2rwffqyqqqqqkqq282yyhc2vavd20hvk94pz39hts3u5s9a0qd8pwskxfl7ju5",
++    "mt1p9h8jqq9qqrqfrnq3qzyp77h37cnxzvwutegzmzy5zrrrfvrpykdfsckvk03dcq6rcjtvlsfcglv7zx43yaz",
++    "mt1p9h8jqq9qqylgpzqmhcwhuupdvnrc82rncvzzdahpgjsdwgu52jd7vmxsve9x3w5ujeqyssuvddxvwqze4ve",
++    "mt1p9h8jqq9qq9qdcc7h75twfxyf340c4sgqzhfdq6xtgt7zhxngpwa049l0z59l6jqcqqqqqq5k5y2ye5nv8yf",
++];
++/// The raw transaction `MT_EVEN` carries (222 bytes, every input signed).
++const MT_EVEN_RAW_HEX: &str = "020000000001017c8da925af70e49a12b0cea7b639df5037c87b7fa61f262b86ac32c47aa3ba1a0000000000fdffffff02404b4c0000000000160014c1de0dd435d1d4ad97ed1f51d63f91c800cc4eab3ea1b92901000000160014751097c299d6354fbb2c5a84512dd708f2902f5e0247304402207debc7d89984c7717940b622504318d2c184966a618b32cf8b700d0f125b3ffa02206ef875f9c0b5931e0ea1cf0c109bdb8512835c8e51526f99b3419929a2ea7259012103718f5fd45b926226357e2b0400574b41a32d0bf0ae69a02eebea5fbc542ff52060000000";
++/// `sysw_pack_preimage.rs`'s kind-0x03 plate.
++const PLATE: &str = "ms10hashsqw46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46kzv2ncy60u7z9c";
++const ANCHOR: &str = "correct horse battery staple";
++const MR_VECTORS: &str = "../../design/vectors/sysw_mr_v1_vectors.json";
++const DESCRIPTOR_VECTORS: &str = "testdata/descriptor_seam_vectors.json";
++
++const SEALED_NOTE: &str = "records:  1 in the clear; the sealed section's records cannot be counted or named without the passphrase\n";
++
++fn me() -> Command {
++    Command::cargo_bin("me").unwrap()
++}
++
++fn hex(s: &str) -> String {
++    use std::fmt::Write as _;
++    s.bytes().fold(String::new(), |mut o, b| {
++        let _ = write!(o, "{b:02x}");
++        o
++    })
++}
++
++fn mr1_single_card() -> String {
++    let raw = std::fs::read(MR_VECTORS).unwrap();
++    let d: serde_json::Value = serde_json::from_slice(&raw).unwrap();
++    d["string_vectors"]
++        .as_array()
++        .unwrap()
++        .iter()
++        .find(|v| v["name"] == "single-card")
++        .unwrap()["record"]
++        .as_str()
++        .unwrap()
++        .to_string()
++}
++
++fn descriptor_input(name: &str) -> String {
++    let raw = std::fs::read(DESCRIPTOR_VECTORS).unwrap();
++    let d: serde_json::Value = serde_json::from_slice(&raw).unwrap();
++    d["vectors"]
++        .as_array()
++        .unwrap()
++        .iter()
++        .find(|v| v["name"] == name)
++        .unwrap()["input"]
++        .as_str()
++        .unwrap()
++        .to_string()
++}
++
++struct Run {
++    code: i32,
++    stdout: Vec<u8>,
++    stderr: String,
++}
++
++/// `me sysw pack <args> --in <file of lines> [--out <dir>/p.bin]`.
++fn pack(dir: &Path, args: &[&str], lines: &[&str], out: bool) -> (Run, PathBuf) {
++    let inp = dir.join("records.txt");
++    std::fs::write(&inp, lines.join("\n") + "\n").unwrap();
++    let bin = dir.join("p.bin");
++    let mut c = me();
++    c.args(["sysw", "pack"]).args(args).arg("--in").arg(&inp);
++    if out {
++        c.arg("--out").arg(&bin);
++    }
++    let o = c.output().unwrap();
++    (
++        Run {
++            code: o.status.code().unwrap_or(-1),
++            stdout: o.stdout,
++            stderr: String::from_utf8_lossy(&o.stderr).into_owned(),
++        },
++        bin,
++    )
++}
++
++fn show(bin: &Path) -> Run {
++    let o = me().args(["sysw", "show"]).arg(bin).output().unwrap();
++    Run {
++        code: o.status.code().unwrap_or(-1),
++        stdout: o.stdout,
++        stderr: String::from_utf8_lossy(&o.stderr).into_owned(),
++    }
++}
++
++#[test]
++fn pack_lists_one_24_word_phrase_as_one_record() {
++    let dir = tempfile::tempdir().unwrap();
++    let (r, _) = pack(dir.path(), &[], &[SEED24], true);
++    assert_eq!(r.code, 0, "{}", r.stderr);
++    let want =
++        "packed:   1 record\n          record 0: BIP-39 seed phrase, 24 words — sealed\ndigest:   ";
++    assert!(r.stderr.contains(want), "want {want:?} in:\n{}", r.stderr);
++    assert!(!r.stderr.contains(SEED24), "{}", r.stderr);
++}
++
++#[test]
++fn pack_lists_two_12_word_phrases_as_two_records() {
++    let dir = tempfile::tempdir().unwrap();
++    let (r, _) = pack(dir.path(), &[], &[SEED12, SEED12_B], true);
++    assert_eq!(r.code, 0, "{}", r.stderr);
++    let want = "packed:   2 records\n          record 0: BIP-39 seed phrase, 12 words — sealed\n          record 1: BIP-39 seed phrase, 12 words — sealed\ndigest:   ";
++    assert!(r.stderr.contains(want), "want {want:?} in:\n{}", r.stderr);
++    assert!(!r.stderr.contains(SEED12), "{}", r.stderr);
++    assert!(!r.stderr.contains(SEED12_B), "{}", r.stderr);
++}
++
++#[test]
++fn pack_lists_every_record_kind_without_its_secret() {
++    let dir = tempfile::tempdir().unwrap();
++    let pass = format!("pass:{}", hex("signet test passphrase"));
++    let key = format!("key:{}", hex(KEY0_TEXT));
++    let sha = format!("hash:{}", "a8".repeat(32));
++    let h160 = format!("hash:hash160:{}", "b9".repeat(20));
++    let tx = format!("tx:{MT_EVEN_RAW_HEX}");
++    let mr1 = mr1_single_card();
++    let mut lines: Vec<&str> = vec![
++        SEED12, MS1, &pass, TEXT, MD1, MK1_A, MK1_B, &key, &sha, &h160, &tx, &mr1,
++    ];
++    lines.extend(MT_EVEN);
++    let (r, bin) = pack(dir.path(), &[], &lines, true);
++    assert_eq!(r.code, 0, "{}", r.stderr);
++    let want = "packed:   19 records\n\
++\x20         record 0: BIP-39 seed phrase, 12 words — sealed\n\
++\x20         record 1: codex32 secret (ms1), 50 characters — sealed\n\
++\x20         record 2: passphrase (pass:) — sealed\n\
++\x20         record 3: free text (text:), 13 bytes — in the clear\n\
++\x20         record 4: md1 string — in the clear\n\
++\x20         record 5: mk1 string — in the clear\n\
++\x20         record 6: mk1 string — in the clear\n\
++\x20         record 7: cosigner key (key:) — in the clear\n\
++\x20         record 8: sha256 hashlock (hash:) — in the clear\n\
++\x20         record 9: hash160 hashlock (hash:) — in the clear\n\
++\x20         record 10: raw transaction (tx:), 222 bytes — in the clear\n\
++\x20         record 11: mr1 string — in the clear\n\
++\x20         record 12: mt1 chunk — in the clear\n\
++\x20         record 13: mt1 chunk — in the clear\n\
++\x20         record 14: mt1 chunk — in the clear\n\
++\x20         record 15: mt1 chunk — in the clear\n\
++\x20         record 16: mt1 chunk — in the clear\n\
++\x20         record 17: mt1 chunk — in the clear\n\
++\x20         record 18: pack time (now:) — in the clear\n\
++digest:   ";
++    assert!(r.stderr.contains(want), "want {want:?} in:\n{}", r.stderr);
++    for secret in [SEED12, MS1, pass.as_str(), "7369676e6574"] {
++        assert!(!r.stderr.contains(secret), "{secret} leaked:\n{}", r.stderr);
++    }
++    let s = show(&bin);
++    assert_eq!(s.code, 0, "{}", s.stderr);
++    let out = String::from_utf8_lossy(&s.stdout);
++    let want_show = "records:  16 in the clear; the sealed section's records cannot be counted or named without the passphrase\n";
++    assert!(out.contains(want_show), "want {want_show:?} in:\n{out}");
++}
++
++#[test]
++fn pack_lists_preimage_records_without_their_secret() {
++    let dir = tempfile::tempdir().unwrap();
++    let phrase = format!("phrase:{}", hex(&format!("hardened,{ANCHOR}")));
++    let (r, _) = pack(dir.path(), &["--pack-preimage"], &[PLATE, &phrase], true);
++    assert_eq!(r.code, 0, "{}", r.stderr);
++    let want = "packed:   2 records\n          record 0: hashlock preimage plate (ms1) — sealed\n          record 1: hashlock phrase (phrase:) — sealed\ndigest:   ";
++    assert!(r.stderr.contains(want), "want {want:?} in:\n{}", r.stderr);
++    for secret in [PLATE, phrase.as_str(), ANCHOR] {
++        assert!(!r.stderr.contains(secret), "{secret} leaked:\n{}", r.stderr);
++    }
++}
++
++#[test]
++fn pack_lists_a_descriptor_record_and_the_md1_strings_it_became() {
++    let dir = tempfile::tempdir().unwrap();
++    let doc = descriptor_input("promotion/01-bare-xpub");
++    let (r, _) = pack(
++        dir.path(),
++        &["--as", "descriptor", "--no-passphrase"],
++        &[&doc],
++        true,
++    );
++    assert_eq!(r.code, 0, "{}", r.stderr);
++    let want = "packed:   1 record\n          record 0: descriptor — in the clear\ndigest:   ";
++    assert!(r.stderr.contains(want), "want {want:?} in:\n{}", r.stderr);
++
++    let dir = tempfile::tempdir().unwrap();
++    let (r, _) = pack(
++        dir.path(),
++        &["--as", "md1", "--no-passphrase"],
++        &[&doc],
++        true,
++    );
++    assert_eq!(r.code, 0, "{}", r.stderr);
++    let n = r.stderr.matches(": md1 string — in the clear\n").count();
++    assert!(n >= 1, "no md1 line in:\n{}", r.stderr);
++    let head = if n == 1 {
++        "packed:   1 record\n".to_string()
++    } else {
++        format!("packed:   {n} records\n")
++    };
++    assert!(r.stderr.contains(&head), "want {head:?} in:\n{}", r.stderr);
++}
++
++#[test]
++fn pack_contents_go_to_stderr_and_stdout_stays_the_blob() {
++    let dir = tempfile::tempdir().unwrap();
++    let (r, _) = pack(dir.path(), &["--no-passphrase"], &[TEXT], false);
++    assert_eq!(r.code, 0, "{}", r.stderr);
++    let want = "packed:   1 record\n          record 0: free text (text:), 13 bytes — in the clear\ndigest:   ";
++    assert!(r.stderr.contains(want), "want {want:?} in:\n{}", r.stderr);
++    let blob = dir.path().join("stdout.bin");
++    std::fs::write(&blob, &r.stdout).unwrap();
++    let s = show(&blob);
++    assert_eq!(s.code, 0, "stdout is not a container: {}", s.stderr);
++    assert!(
++        !String::from_utf8_lossy(&r.stdout).contains("packed:"),
++        "the list reached stdout"
++    );
++}
++
++#[test]
++fn show_counts_and_names_records_without_the_secret() {
++    let dir = tempfile::tempdir().unwrap();
++    let (r, bin) = pack(dir.path(), &["--no-passphrase"], &[SEED24, SEED12], true);
++    assert_eq!(r.code, 0, "{}", r.stderr);
++    let want = "packed:   2 records\n          record 0: BIP-39 seed phrase, 24 words — in the clear\n          record 1: BIP-39 seed phrase, 12 words — in the clear\ndigest:   ";
++    assert!(r.stderr.contains(want), "want {want:?} in:\n{}", r.stderr);
++    assert!(!r.stderr.contains("abandon"), "{}", r.stderr);
++    let s = show(&bin);
++    assert_eq!(s.code, 0, "{}", s.stderr);
++    let out = String::from_utf8_lossy(&s.stdout);
++    let want = "records:  2\nsecret record 0: BIP-39 seed phrase, 24 words — not shown\nsecret record 1: BIP-39 seed phrase, 12 words — not shown\n";
++    assert!(out.ends_with(want), "want {want:?} at the end of:\n{out}");
++    assert!(!out.contains("abandon") && !s.stderr.contains("abandon"));
++}
++
++#[test]
++fn show_on_a_sealed_container_says_what_it_cannot_list() {
++    let dir = tempfile::tempdir().unwrap();
++    let (r, bin) = pack(dir.path(), &[], &[SEED24, TEXT], true);
++    assert_eq!(r.code, 0, "{}", r.stderr);
++    let s = show(&bin);
++    assert_eq!(s.code, 0, "{}", s.stderr);
++    let out = String::from_utf8_lossy(&s.stdout);
++    let want = format!("{SEALED_NOTE}public record 0: free text\n");
++    assert!(out.ends_with(&want), "want {want:?} at the end of:\n{out}");
++}
++
++#[test]
++fn the_contents_list_prints_only_after_a_successful_write() {
++    let dir = tempfile::tempdir().unwrap();
++    let inp = dir.path().join("records.txt");
++    std::fs::write(&inp, format!("{TEXT}\n")).unwrap();
++    let o = me()
++        .args(["sysw", "pack", "--no-passphrase", "--in"])
++        .arg(&inp)
++        .arg("--out")
++        .arg(dir.path().join("no-such-dir").join("p.bin"))
++        .output()
++        .unwrap();
++    let err = String::from_utf8_lossy(&o.stderr);
++    assert_ne!(o.status.code(), Some(0), "{err}");
++    assert!(!err.contains("packed:"), "{err}");
++}
