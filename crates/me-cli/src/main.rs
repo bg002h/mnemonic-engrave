@@ -786,6 +786,51 @@ fn argv_refusal_ms1_shaped(argv: &[String], i: usize) -> String {
     )
 }
 
+/// The refusal for a token whose material `classify` places only after
+/// [`argv_candidates`] normalised it (MBG-W3, architect-me-bip93-r2-1208 Q1):
+/// grouped, labelled, quoted, punctuated, padded, mis-spaced or uppercase.
+/// `sysw pack` stores a record exactly as given and reads `--in` lines the same way, so
+/// `argv_refusal`'s remedies fail as printed for it, and `--allow-argv-secret`
+/// does not lift it.
+fn argv_refusal_unplaced(argv: &[String], i: usize, what: &str) -> String {
+    let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
+    format!(
+        "argument {i} on ARGV (arguments count from 0, and 0 is `me` itself) is {what}.\n      \
+         Refused BEFORE the command line was parsed; nothing was read and \
+         nothing was written.\n      \
+         argv is public: /proc, `ps` and your shell history all keep a \
+         copy, so the argument parser must not be allowed to echo it \
+         back in an error message.\n      \
+         As written it is not a record `me sysw pack` takes, so `--allow-argv-secret` \
+         does not lift this refusal. Write the record alone on a line of a \
+         file, in lowercase, with nothing added around it (no label, quotes \
+         or punctuation) and no spaces or hyphens inside it (a BIP-39 phrase \
+         keeps one space between words), and pass the file:\n      \
+         \x20   me sysw pack --in records.txt --out p.bin\n\n      \
+         {purge}"
+    )
+}
+
+/// What a refusal names a forbidden class as. NAME THE CLASS, NEVER THE BODY.
+fn argv_forbidden_what(class: mnemonic_engrave::sysw::record::Class) -> &'static str {
+    // H6: the two hashlock carriers are BOTH secret AND bearer, so they
+    // reach this guard and the transaction wording would be FALSE for
+    // them -- a refusal that names the wrong material is a defect in
+    // what the tool claims to have found, not a nicety.
+    use mnemonic_engrave::sysw::record::Class as GC;
+    match class {
+        GC::Preimage | GC::Phrase => {
+            "a HASHLOCK PREIMAGE -- the plate string, or the phrase a `phrase:` \
+             record carries. For a key-less hashlock path it alone spends the coins"
+        }
+        _ if class.is_bearer() => {
+            "BEARER material -- a signed transaction, or the mt1 set carrying one. \
+             Anyone who can read it can broadcast it"
+        }
+        _ => "SECRET key material. It can spend everything derived from it, forever",
+    }
+}
+
 /// The shortest run of consecutive argv tokens taken as an unquoted phrase.
 const ARGV_PHRASE_RUN: usize = 12;
 
@@ -840,11 +885,14 @@ fn argv_word_run(argv: &[String]) -> Option<(usize, usize)> {
 /// [`Class::is_argv_forbidden`], the union of `is_secret()` and `is_bearer()`,
 /// **five** classes with `pass:` among them. Two earlier drafts of this work
 /// enumerated first surfaces and then shapes, and both lists came up short; the
-/// classifier defines the set. **One shape is added on top** (architect Q6 and
-/// r1 Q2, me-argv-guard-misses-bip93-v1): the classifier decodes only the `ms1`
-/// profile, so a BIP-93 secret or share outside it, or a grouped or damaged
-/// copy, would reach clap; [`argv_ms1_shaped`] refuses those by shape, even
-/// under `--allow-argv-secret`.
+/// classifier defines the set. It sees the token as written and every
+/// [`argv_candidates`] form, so a grouped or labelled constellation card is
+/// still placed; one placed only that way gets its own remedy (MBG-W3). **One
+/// shape is added on top** (architect Q6 and r1 Q2,
+/// me-argv-guard-misses-bip93-v1): the classifier decodes only the `ms1`
+/// profile, so a BIP-93 secret or share outside it, or a damaged copy, would
+/// reach clap; [`argv_ms1_shaped`] refuses those by shape (MBG-W2).
+/// `--allow-argv-secret` lifts only a record `sysw pack` admits as written.
 ///
 /// **Granularity is the classifier's, and one direction is traded away
 /// knowingly.** A classifier DECODES rather than prefix-matches, so
@@ -863,26 +911,17 @@ fn argv_word_run(argv: &[String]) -> Option<(usize, usize)> {
 /// is a reproduced `error: cyclic package dependency`, and it would break the
 /// crate's rule that nothing in it ever names a `Class` variant.
 fn argv_secret_guard(argv: &[String]) -> Option<String> {
-    // The override lifts the classifier's arm and the word run, never the
-    // ms1-shape arm: no `me` channel takes what only the shape catches, and
-    // with the guard lifted, clap or a reader echoes it from a flag's slot
-    // (architect-me-bip93-r1-1208 Q1).
+    // The override lifts the word run and a token placed AS WRITTEN (the
+    // exact argv bytes, which `sysw pack` and `seal` receive), and nothing else: no `me` channel takes a token placed only
+    // after normalising (MBG-W3) or caught only by the ms1 shape (MBG-W2),
+    // and with the guard lifted, clap or a reader echoes it from a flag's
+    // slot (architect-me-bip93-r1-1208 Q1, r2-1208 Q1).
     let overridden = argv_override_applies(argv);
-    if overridden {
-        return argv.iter().enumerate().find_map(|(i, token)| {
-            let cands = argv_candidates(token);
-            let placed = cands
-                .iter()
-                .any(|c| mnemonic_engrave::sysw::classify(c).is_argv_forbidden());
-            (!placed && cands.iter().any(|c| argv_ms1_shaped(c)))
-                .then(|| argv_refusal_ms1_shaped(argv, i))
-        });
-    }
     // E6: twelve or more consecutive tokens that are each a word of the shipped
     // BIP-39 list (the same trim + lowercase as `argv_candidates`) are an
     // unquoted phrase. A window, never a single word, so `bundle` and `help`
     // are untouched. Positions are named; no word ever is.
-    if let Some((first, last)) = argv_word_run(argv) {
+    if let Some((first, last)) = argv_word_run(argv).filter(|_| !overridden) {
         return Some(argv_refusal(
             argv,
             &format!(
@@ -893,41 +932,38 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
         ));
     }
     for (i, token) in argv.iter().enumerate() {
-        let cands = argv_candidates(token);
-        for cand in &cands {
-            let class = mnemonic_engrave::sysw::classify(cand);
-            if !class.is_argv_forbidden() {
+        // NAME THE CLASS, NEVER THE BODY. Printing it back would put the
+        // material in a SECOND public place -- the defect this refusal
+        // exists to name. The POSITION is named instead: it is derived
+        // from the argv we were handed and tells the operator which
+        // argument to stop passing.
+        // As written: the exact argv bytes, classified and spelled as `sysw
+        // pack` admits a record (SPEC §5.3.3: no padding, no line break, a
+        // phrase's words one space apart), so the remedies `argv_refusal`
+        // prints work for it.
+        let as_written = mnemonic_engrave::sysw::classify(token);
+        if as_written.is_argv_forbidden()
+            && mnemonic_engrave::sysw::spelling_fault(token, as_written).is_none()
+        {
+            if overridden {
                 continue;
             }
-            // NAME THE CLASS, NEVER THE BODY. Printing it back would put the
-            // material in a SECOND public place -- the defect this refusal
-            // exists to name. The POSITION is named instead: it is derived
-            // from the argv we were handed and tells the operator which
-            // argument to stop passing.
-            // H6: the two hashlock carriers are BOTH secret AND bearer, so they
-            // reach this guard and the transaction wording would be FALSE for
-            // them -- a refusal that names the wrong material is a defect in
-            // what the tool claims to have found, not a nicety.
-            use mnemonic_engrave::sysw::record::Class as GC;
-            let what = match class {
-                GC::Preimage | GC::Phrase => {
-                    "a HASHLOCK PREIMAGE -- the plate string, or the phrase a `phrase:` \
-                     record carries. For a key-less hashlock path it alone spends the coins"
-                }
-                _ if class.is_bearer() => {
-                    "BEARER material -- a signed transaction, or the mt1 set carrying one. \
-                     Anyone who can read it can broadcast it"
-                }
-                _ => "SECRET key material. It can spend everything derived from it, forever",
-            };
             return Some(argv_refusal(
                 argv,
                 &format!("argument {i} on ARGV (arguments count from 0, and 0 is `me` itself) is"),
-                what,
+                argv_forbidden_what(as_written),
             ));
         }
+        let cands = argv_candidates(token);
+        if let Some(class) = cands
+            .iter()
+            .map(|c| mnemonic_engrave::sysw::classify(c))
+            .find(|c| c.is_argv_forbidden())
+        {
+            return Some(argv_refusal_unplaced(argv, i, argv_forbidden_what(class)));
+        }
         // Only for a token no candidate of which `classify` forbids, so every
-        // ms-codec card keeps its own wording.
+        // ms-codec card keeps its class wording (`argv_refusal` or MBG-W3).
         if cands.iter().any(|c| argv_ms1_shaped(c)) {
             return Some(argv_refusal_ms1_shaped(argv, i));
         }

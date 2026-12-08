@@ -675,7 +675,9 @@ pub fn pack_deterministic_with(
 }
 
 /// SPEC §5.3.3 spelling rules for one record that classified; see [`admit_check`].
-fn spelling_fault(r: &str, class: record::Class) -> Option<Spelling> {
+/// Public for `me`'s argv guard, which lifts `--allow-argv-secret` only for a
+/// record `sysw pack` would admit as written (architect-me-bip93-r2-1208 Q1).
+pub fn spelling_fault(r: &str, class: record::Class) -> Option<Spelling> {
     if r.contains(['\n', '\r']) {
         return Some(Spelling::LineBreak);
     }
