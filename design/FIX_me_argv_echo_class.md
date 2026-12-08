@@ -68,6 +68,7 @@ not argv.
     value of `Cli::command()`.
   - New `argv_position(argv, removed, text, flag)` (patch `:86-122`): the position, on the command line as typed
     (`me` is 0, the `ndef` word counted), of the token clap quoted.
+    - When more than one token matches, `argv_position` names the first one at which the argv cut just after it fails to parse with the error's own kind (`Cli::command().try_get_matches_from(&argv[..=i])`), so a text that was accepted earlier on the line is not named (reviewer I1: `me sysw show c.bin c.bin` names position 4). Code and rows: `design/FIX_me_argv_echo_class.I1.patch` (applied after `me-clapecho.patch`).
   - New `clap_error_text(e, argv, removed)` (patch `:124-250`): a kind with no user text whose every context is a
     declared name keeps clap's render byte for byte; anything else is rebuilt from the kind, declared names, numbers
     and clap's usage line (§4 MBG-W7). Suggestions and possible values are filtered to declared names.
@@ -312,6 +313,8 @@ Plants (architect, `logs/plants.log`, 9 test binaries): 20 plants, 18 killed, 2 
 filter on InvalidArg; P4 no filter on suggestions or possible values; clap_builder 4.6.0 sets those from grammar
 only, and both filters are kept so a later clap change fails closed).
 
+Reviewer I1 rows (added to `a_parse_error_names_the_position_and_never_the_text` in `no_argv_echo.rs` by `FIX_me_argv_echo_class.I1.patch`): `me sysw show c.bin c.bin` expects `error: unexpected argument at position 4 (not echoed)` and `me ndef --hex --in a.txt a.txt` expects `error: unexpected argument at position 5 (not echoed)`. RED on `me-clapecho.patch` alone: positions 3 and 4 (coordinator agent-reports/review-fixdoc-me-clapecho-1208.md, /scratch/cache/rv-me-clapecho/fix-I1-red.log); GREEN with the I1 patch: 1035 passed, 2 skipped.
+
 ### 6.1 GREEN (architect)
 
 `logs/green-ws.log`: `Summary [ 34.553s] 1035 tests run: 1035 passed, 2 skipped` (pre-existing `#[ignore]`).
@@ -351,7 +354,7 @@ oracle, OTP e2e, macOS/Windows legs.
 
 1. Start from the residue PR's **final** head (after its fold and after any change by architect-me-residue-w3w4-1208),
    with its four patches applied as its own FIX doc says.
-2. This PR's hunks are the whole of `me-clapecho.patch` plus the three §5.1a edits (the SPEC_systemwide_payloads
+2. This PR's hunks are the whole of `me-clapecho.patch` plus `FIX_me_argv_echo_class.I1.patch` (reviewer I1) plus the three §5.1a edits (the SPEC_systemwide_payloads
    sentence, the SPEC_constellation_cli_uniformity sub-bullet, the CHANGELOG entry) and nothing else: README.md, `crates/me-cli/src/main.rs`
    (`apply_root_options`, `clap_exit` and the three new functions, `run`, `run_bundle_cli`, `run_seal_cli`,
    `refuse_manifest_is_plate`, `wire_previews`, `write_out`, `run_sysw`, `read_records`, `emit`),
