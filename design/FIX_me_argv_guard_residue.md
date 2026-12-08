@@ -107,7 +107,7 @@
    the override W1 printed "`me sysw pack --allow-argv-secret` proceeds" for `sysw pack --in <ms1>`, which echoed the
    card at rc 32: a printed remedy that fails as printed. Source: § flag slot.
 
-## 2. Fix shape (transcribe the seven patches in order: `me-residue`, `me-phrasesum`, `me-phraseres`, `me-flagslot`, `me-w3w4`, `me-indel`, `me-24word`)
+## 2. Fix shape (transcribe the eight patches in order: `me-residue`, `me-phrasesum`, `me-phraseres`, `me-flagslot`, `me-w3w4`, `me-indel`, `me-24word`, `me90-i1`)
 
 - New `argv_ms1_inside(cand)` (patch `:29-47`): true when the candidate with every non-ASCII-alphanumeric dropped
   starts `ms1` and verifies, or when for some `ms1` at index j>0 with only ASCII letters and digits before it,
@@ -141,6 +141,15 @@
   cross-token arms give MBG-W11 for it; three comments name MBG-W11. Tests: 3 added (§ 6 patch 7 table), helpers
   `synthetic`, `twelve_and_twelve_that_verify_as_24`, `twenty_four_with_one_half_verifying`, consts `MBG_W11_WHAT`,
   `MBG_W11`; no existing test changed.
+- Patch 8 (§ w3/w4 window Rows, coordinator `agent-reports/architect-me90-i1-1208.md`) adds `argv_rows` (Q1): the
+  guard's lifted test, as-written arm, per-token cover and word window skip a row; `argv_near_phrases` names a
+  stretch from its first to its last run that names a word. It adds `argv_foreign_run` and
+  `argv_refusal_foreign_phrase` (Q2, MBG-W12), run after the cross-token arm; bip39 gains the `all-languages`
+  feature (Cargo.lock unchanged) and every parse names `bip39::Language::English` (`sysw/mod.rs:489`,
+  `sysw/passphrase.rs:76`, four test sites). Tests: 6 added (§ 6 patch 8 table), helpers `pack_as_printed`,
+  `run_in_a_tempdir`, const `FOREIGN_WORDS`; one row of
+  `the_as_written_refusal_says_proceeds_only_when_the_override_proceeds` changed (MBG-W3 "argument 4" becomes
+  MBG-W10 "arguments 3 through 4": the two are rows of one text).
 
 ## 3. Spec delta (`design/SPEC_constellation_cli_uniformity.md` §6d, layer 2)
 
@@ -163,7 +172,8 @@ w3/w4 Q1 (T8, one sentence changed), indel Q1 and 24word Q1 (the phrase sentence
     read on a token's runs of ASCII letters: 12, 15, 18, 21 or 24 consecutive
     wordlist words, one space apart, that are every wordlist word of the text
     read, a run that is no wordlist word standing anywhere outside them (words
-    typed as separate tokens are read with the runs beside them, up to a flag,
+    typed as separate tokens, or as quoted rows that are not all such phrases,
+    are read with the runs beside them, up to a flag,
     `me`'s own subcommand words or a record the override lifts); two or more
     such phrases side by side that together are every wordlist word of the text
     are refused as separate phrases, and 24 words that are one such phrase and
@@ -175,9 +185,13 @@ w3/w4 Q1 (T8, one sentence changed), indel Q1 and 24word Q1 (the phrase sentence
     a wordlist word or its first four or more letters, but for at most one, are
     refused as a phrase or a shortened or mistyped copy of one.
     `--allow-argv-secret` lifts only a record `sysw pack` admits as written, so
-    never this shape, a phrase typed as separate words, nor a damaged, shortened
+    never this shape, a phrase typed as separate words or rows, nor a damaged, shortened
     or mistyped phrase. It never lifts a record given as an option's value on
     `sysw pack` or `seal` (`--in <record>`); that is refused with or without it.
+    Twelve or more consecutive words of one BIP-39 word list other than English
+    (lowercased and NFKD-normalised, in one token or across tokens) are refused
+    as a phrase in another language, with or without `--allow-argv-secret`; no
+    `me` command takes one.
 
 No other spec sentence changes. No CHANGELOG exists in this repo.
 
@@ -241,7 +255,13 @@ All refusals exit 8 (EXIT_REFUSED), unchanged code.
    (`me sysw pack --out p.bin` and 24 such words unquoted, so "arguments 5 through 28 ... are"):
    > "<subject> SECRET key material -- 24 BIP-39 words that read two ways, and both verify: as one 24-word phrase, and as two 12-word phrases, one after the other. Each can spend everything derived from it, forever." then the shared "Refused BEFORE ..." and "argv is public: ..." lines, then: "Check your backup: the words cannot tell which you hold, and written the other way they pack a different seed. If it is one 24-word phrase, write the 24 words alone on one line of a file; if it is two 12-word phrases, write the first 12 alone on one line and the last 12 alone on the next. Write them in lowercase, with nothing added around them (no label, quotes or punctuation; a BIP-39 phrase is its words alone, one space apart), and pass the file:" and "    me sysw pack --in records.txt --out p.bin" and "`--allow-argv-secret` does not lift this refusal." then the purge block. The one command runs as printed for both files (rc 0: one record, or two).
 
-### 4.1 Proposed WORDING_REVIEW rows (listed, not committed; master list mnemonic-refugium `design/WORDING_REVIEW.md`; six entries, direct-pushed
+11. **MBG-W12** (patch 8, `argv_refusal_foreign_phrase`; exit 8; with or without `--allow-argv-secret`). Used where
+   `argv_foreign_run` finds twelve or more consecutive words of one BIP-39 list other than English, after the
+   English arms. Exact stderr: `/scratch/cache/arch-me90-i1/logs/w12-exact.txt` (`me sysw pack --out p.bin` and
+   twelve French words quoted, so "argument 5 ... is"):
+   > "<subject> SECRET key material -- twelve or more words of a BIP-39 word list other than English (a phrase in another language, or a copy of one). Such a phrase can spend everything derived from it, forever." then the shared "Refused BEFORE ..." and "argv is public ..." lines, then "No `me` command takes these words, by any channel: `me sysw pack` and `me seal` place only an English BIP-39 phrase, and `me`, `me ndef` and `me bundle` take no phrase. `--allow-argv-secret` does not lift this refusal. Keep them off argv." and the purge recipe.
+
+### 4.1 Proposed WORDING_REVIEW rows (listed, not committed; master list mnemonic-refugium `design/WORDING_REVIEW.md`; seven entries, direct-pushed
 in this order after the MBG-W1..W3 entry at `:3024-3027`)
 
     ### FIX_me_argv_guard_residue, me (1 wording changed, MBG-W3; one line; Claude Opus 5.5 claude-opus-5-5, 2026-12-08)
@@ -295,6 +315,9 @@ me: arguments 5 through 28 on ARGV (arguments count from 0, and 0 is `me` itself
           and `shred -u` any file you pasted it from.
       (On zsh, `history -d` does NOT delete -- -d prints timestamps. It would report success and purge nothing. Editing the file on its own is the SAME trap, measured on stock zsh 5.9.2 and bash 5: the entry is only in memory, sed exits 0 having changed a file that never held it, and the shell saves it at exit anyway.)
 ```
+
+    ### architect-me90-i1-1208, me (1 wording added, MBG-W12; one line; Claude Opus 5.5 claude-opus-5-5, 2026-12-08)
+    - **MBG-W12** (new; me pre-parser argv guard, twelve or more consecutive words of one BIP-39 word list other than English, lowercased and NFKD-normalised, in one token or across tokens; exit 8, not lifted by `--allow-argv-secret`; source: coordinator agent-reports/architect-me90-i1-1208.md Q2; status: DECIDED by the architect, 2026-12-08): > "me: <position(s)> SECRET key material -- twelve or more words of a BIP-39 word list other than English (a phrase in another language, or a copy of one). Such a phrase can spend everything derived from it, forever. … No `me` command takes these words, by any channel: `me sysw pack` and `me seal` place only an English BIP-39 phrase, and `me`, `me ndef` and `me bundle` take no phrase. `--allow-argv-secret` does not lift this refusal. Keep them off argv."
 
 The W5, W6 and W10 entries sit under their architect headings (the architects' own); DECIDED: keep each heading as the
 architect wrote it (reason: the rows are the architects' texts; no renaming).
@@ -436,6 +459,26 @@ Plants (`/scratch/cache/arch-me-24w/logs/plants.log`, each rc 100, main.rs resto
 P1 no OneOrTwo (2 fail), P2 first half suffices (11), P3 second half suffices (1: row 3), P4 run arm gives W3 (2),
 P5 one-token arm gives W10 (1), P6 cross-token arm gives W10 (1), P7 W11 drops the two-line reading (2), P8 W11
 prints no command (2).
+
+### RED rows, patch 8 (§ w3/w4 window Rows, MBG-W12; coordinator `agent-reports/architect-me90-i1-1208.md`)
+
+Run on `5c487697` + `/scratch/cache/rv-me90-s2/added-tests.diff`, the tests of patch 8 added (and review-build-me90-s1's
+RED2 row verbatim): `58 tests run: 51 passed, 7 failed` (`/scratch/cache/arch-me90-i1/logs/red-head-v8.log`); with
+patch 8: `58 tests run: 58 passed` (`green-mine-v8.log`); toolchain 1.85.0.
+
+| # | test | base | patch 8 |
+|---|---|---|---|
+| 1 | `a_phrase_typed_as_quoted_rows_is_judged_with_the_rows_beside_it` | MBG-W4 or a one-row MBG-W3 | MBG-W3/W10 naming both rows |
+| 2 | `every_split_of_a_phrase_into_two_rows_names_both_rows` (rows >= 300) | MBG-W4 or a wrong-seed MBG-W3 | MBG-W3 "arguments 5 through 6"; the printed command packs, rc 0 |
+| 3 | `phrases_as_written_beside_others_stay_records` | a mixed pair gets MBG-W1 naming one row | records stay records (rc 0 under the override); a mixed pair MBG-W10 |
+| 4 | `a_verifying_row_and_the_rest_of_its_phrase_are_one_phrase` | MBG-W1 naming the 12-word row alone (argument 5) | MBG-W3 naming both rows; the 15 words pack |
+| 5 | `a_phrase_in_another_bip39_list_is_refused` | no refusal; clap echoes | MBG-W12 on 6 surfaces × 6 shapes, no word echoed |
+| 6 | `the_as_written_refusal_says_proceeds_only_when_the_override_proceeds` (row changed) | MBG-W3 argument 4 | MBG-W10 arguments 3 through 4 |
+| 7 | `reviewer_s1_red2_verbatim` (scratch only, not in the patch) | fails | passes |
+
+Control `eleven_words_of_another_list_pass_and_a_file_does_not_place_one` passes on both. Plants
+(`/scratch/cache/arch-me90-i1/logs/plants.tsv`): 20 of 23 killed; the three survivors are graded in the architect
+report (one-candidate rows, English read by the foreign arm, review-build-me90-s2's S4).
 
 ### 6.1 Scratch GREEN (architect's fix added, then tests and fix removed)
 
@@ -669,7 +712,7 @@ the owner of the flag-name layer (this is not that layer).
   shape). **Several** (MBG-W10): otherwise, windows side by side that do not
   overlap hold every list-word run between them. **None**: otherwise (MBG-W4 if twelve list words in a row, else
   MBG-W6 in the cross-token arm).
-- **Text judged.** Per token: the token. Card candidates no longer place a BIP-39 phrase, and no phrase window is
+- **Text judged.** Per token: the token, unless it is a row (below). Card candidates no longer place a BIP-39 phrase, and no phrase window is
   a candidate (`argv_candidates` loses `argv_phrase_windows`). The unquoted run and cross-token arms
   (`argv_judged`): every run of the segment holding the run's last token (the first stretch's last token,
   cross-token), a segment being the arguments after the subcommand words between flags and lifted tokens, a
@@ -677,6 +720,14 @@ the owner of the flag-name layer (this is not that layer).
   off the list (a path such as `--out /home/seed/card.bin`). If the segment is empty, the run's own tokens joined
   (trimmed, lowercased). The subject names from the first to the last argument of the text that holds a list
   word, the run's own range included (Q2).
+- **Rows** (patch 8, architect-me90-i1-1208 Q1, `argv_rows`). In each segment (`argv_segments`; a record the
+  override lifts ends one), the candidates are the arguments that hold a list word, are of class Unknown or Mnemonic
+  and are no declared option's value (`argv_option_slot`). When there are two or more candidates and they are not
+  all phrases as written (`as_written`), each candidate is a row: the per-token cover, the word window and the
+  as-written arm skip it, the override never lifts it, and the cross-token arm judges the rows whole with the runs
+  beside them (One MBG-W3, Several MBG-W10, OneOrTwo MBG-W11, None MBG-W4 or MBG-W6), naming every row. Phrases as
+  written side by side stay records (MBG-W1; the override packs them). A stretch is named from its first to its
+  last run that names a word, so `--out p.bin`'s `bin` is not named.
 - **Why every list word.** MBG-W3 tells the holder to write the record alone, with nothing added around it; its
   command packs exactly the list words the window holds. Every word of a BIP-39 phrase is a list word, so a run off
   the list is never one of them and may be dropped; a list word outside the window cannot be told from a word of

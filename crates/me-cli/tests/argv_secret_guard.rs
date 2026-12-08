@@ -240,7 +240,7 @@ fn the_guard_refuses_nothing_it_should_not() {
     // mnemonic, because a classifier DECODES rather than prefix-matches.
     for word in ["bundle", "help"] {
         assert!(
-            bip39::Mnemonic::parse_normalized(word).is_err(),
+            bip39::Mnemonic::parse_in_normalized(bip39::Language::English, word).is_err(),
             "{word} must not classify as a mnemonic on its own"
         );
     }
@@ -1342,7 +1342,10 @@ fn broken_phrase_forms() -> Vec<(String, String)> {
 #[test]
 fn a_phrase_whose_checksum_fails_is_refused_as_not_a_phrase() {
     for p in broken_phrases() {
-        assert!(bip39::Mnemonic::parse_normalized(&p).is_err(), "{p}");
+        assert!(
+            bip39::Mnemonic::parse_in_normalized(bip39::Language::English, &p).is_err(),
+            "{p}"
+        );
     }
     let dir = tempfile::tempdir().unwrap();
     let out = dir.path().join("p.bin");
@@ -1618,7 +1621,10 @@ fn a_phrase_cut_to_four_letters_or_with_one_word_off_is_refused() {
         ),
     ];
     for (_, f) in &one_token {
-        assert!(bip39::Mnemonic::parse_normalized(f).is_err(), "{f}");
+        assert!(
+            bip39::Mnemonic::parse_in_normalized(bip39::Language::English, f).is_err(),
+            "{f}"
+        );
     }
     let needles = ["aban", "abnad", "abuot", "bitcoin", "abnd"];
     let dir = tempfile::tempdir().unwrap();
@@ -1723,7 +1729,7 @@ const MBG_W10: &str = "If they are one longer phrase, a word is wrong: check the
                        against your backup.";
 
 fn verifies(ws: &[&str]) -> bool {
-    bip39::Mnemonic::parse_normalized(&ws.join(" ")).is_ok()
+    bip39::Mnemonic::parse_in_normalized(bip39::Language::English, &ws.join(" ")).is_ok()
 }
 
 /// One-word-damaged copies of the public 24-word vectors that still hold a
@@ -1944,10 +1950,11 @@ fn the_as_written_refusal_says_proceeds_only_when_the_override_proceeds() {
             MBG_W5,
             "argument 5 on ARGV",
         ),
+        // The two are rows of one text, read whole (architect-me90-i1-1208 Q1).
         (
             vec!["sysw", "pack", MNEMONIC, &marked],
-            MBG_W3,
-            "argument 4 on ARGV",
+            MBG_W10_WHAT,
+            "arguments 3 through 4 on ARGV",
         ),
         (
             vec!["seal", "--seal-secret", MS1, "--plaintext", MNEMONIC],
@@ -2540,4 +2547,509 @@ fn a_24_word_phrase_without_two_verifying_halves_keeps_its_refusal() {
     }
     assert_eq!(texts.len(), 7);
     assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// A verifying 15-, 18- or 21-word phrase (all-zero entropy, public) is read
+/// as a phrase in both shapes that reach the cover: as separate words and with
+/// a mark on every word (written as one token it is a record `pack` places). The 12- and 24-word lengths are pinned elsewhere; a window
+/// size left out of `argv_phrase_cover` would give such a phrase MBG-W4, "not
+/// a phrase", which tells the holder to check a checksum that verifies.
+#[test]
+fn a_verifying_15_18_or_21_word_phrase_gets_the_unplaced_remedy_in_every_shape() {
+    let mut bad = Vec::new();
+    let mut rows = 0;
+    for (filler, last) in [(14, "address"), (17, "agent"), (20, "admit")] {
+        let phrase = format!("{}{last}", "abandon ".repeat(filler));
+        let marked: Vec<String> = phrase.split(' ').map(|w| format!("{w},")).collect();
+        let mut shapes: Vec<Vec<&str>> = vec![
+            phrase.split(' ').collect(),
+            marked.iter().map(String::as_str).collect(),
+        ];
+        for shape in shapes.drain(..) {
+            for lead in [
+                &["sysw", "pack", "--out", "p.bin"][..],
+                &["sysw", "pack", "--allow-argv-secret", "--out", "p.bin"][..],
+                &["bundle"][..],
+            ] {
+                let mut args = lead.to_vec();
+                args.extend(&shape);
+                let o = run(&args);
+                let err = stderr_of(&o);
+                rows += 1;
+                if !is_guard_refusal(&o)
+                    || !err.contains(MBG_W3)
+                    || err.contains(MBG_W4_WHAT)
+                    || err.contains(MBG_W10_WHAT)
+                    || err.contains(MBG_W6_WHAT)
+                {
+                    bad.push(format!(
+                        "{last} {lead:?}: {}",
+                        err.lines().next().unwrap_or("")
+                    ));
+                }
+            }
+        }
+    }
+    assert_eq!(rows, 18);
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// A phrase cut to four letters in ONE token is one argument: the refusal says
+/// "argument N ... is", not "arguments N through N ... are".
+#[test]
+fn a_one_token_stretch_is_named_as_one_argument() {
+    let four = "aban aban aban aban aban aban aban aban aban aban aban abou";
+    let mut bad = Vec::new();
+    for (args, subject) in [
+        (
+            vec![four],
+            "argument 1 on ARGV (arguments count from 0, and 0 is `me` itself) is SECRET",
+        ),
+        (
+            vec!["bundle", four],
+            "argument 2 on ARGV (arguments count from 0, and 0 is `me` itself) is SECRET",
+        ),
+    ] {
+        let o = run(&args);
+        let err = stderr_of(&o);
+        if !is_guard_refusal(&o)
+            || !err.contains(subject)
+            || !err.contains(MBG_W6_WHAT)
+            || err.contains(" through ")
+        {
+            bad.push(format!("{args:?}: {}", err.lines().next().unwrap_or("")));
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// Under the override a token ends a stretch only when `pack` would place it
+/// as written. A phrase typed with two spaces is not placed (SPEC §5.3.3), so
+/// it does not end the run before it: twelve loose words beside it are two
+/// phrases, MBG-W10, and the first line names them both.
+#[test]
+fn a_phrase_the_override_does_not_place_does_not_end_a_stretch() {
+    let spaced = MNEMONIC.replacen(' ', "  ", 1);
+    let mut bad = Vec::new();
+    for lead in [
+        &["sysw", "pack", "--allow-argv-secret", "--out", "p.bin"][..],
+        &[
+            "seal",
+            "--allow-argv-secret",
+            "--seal-secret",
+            "--out",
+            "p.bin",
+        ][..],
+    ] {
+        let mut args = lead.to_vec();
+        args.extend(MNEMONIC.split(' '));
+        args.push(&spaced);
+        let o = run(&args);
+        let err = stderr_of(&o);
+        let first = lead.len() + 1;
+        let subject = format!("arguments {first} through {} on ARGV", first + 12);
+        if !is_guard_refusal(&o) || !err.contains(MBG_W10_WHAT) || !err.contains(&subject) {
+            bad.push(format!("{lead:?}: {}", err.lines().next().unwrap_or("")));
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// Two phrases side by side whose words each carry a mark are no twelve
+/// consecutive list words and no one token: only the cross-token arm reads
+/// them, and it gives MBG-W10 (review me90 s2, the survivor of the builder's
+/// plant on that arm's `Several` result).
+#[test]
+fn two_marked_phrases_across_tokens_get_the_side_by_side_refusal() {
+    let mut bad = Vec::new();
+    let marked: Vec<String> = format!("{MNEMONIC} {LEGAL12}")
+        .split(' ')
+        .map(|w| format!("{w},"))
+        .collect();
+    let mut rows = 0;
+    for lead in [
+        &["sysw", "pack", "--out", "p.bin"][..],
+        &["sysw", "pack", "--allow-argv-secret", "--out", "p.bin"][..],
+        &[
+            "seal",
+            "--allow-argv-secret",
+            "--seal-secret",
+            "--out",
+            "p.bin",
+        ][..],
+        &["bundle"][..],
+        &[][..],
+    ] {
+        let mut args = lead.to_vec();
+        args.extend(marked.iter().map(String::as_str));
+        let o = run(&args);
+        let err = stderr_of(&o);
+        rows += 1;
+        if !is_guard_refusal(&o)
+            || !err.contains(MBG_W10_WHAT)
+            || !err.contains(MBG_W10)
+            || err.contains(MBG_W3)
+            || err.contains(MBG_W4_WHAT)
+            || err.contains("abandon")
+        {
+            bad.push(format!("{lead:?}: {}", err.lines().next().unwrap_or("")));
+        }
+    }
+    assert_eq!(rows, 5);
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// review-build-me90-s1 I-1 (architect-me90-i1-1208 Q1): a phrase typed as
+/// quoted rows is judged whole, with the rows beside it, and every row is
+/// named. Rows that are each a phrase as written, in lowercase, are records
+/// (MBG-W1; the override packs them, me-sysw-24-word-two-readings-notice).
+#[test]
+fn a_phrase_typed_as_quoted_rows_is_judged_with_the_rows_beside_it() {
+    let mut texts: Vec<(String, &str)> = vec![
+        (twenty_four_with_one_half_verifying(true), MBG_W3),
+        (twenty_four_with_one_half_verifying(false), MBG_W3),
+        (format!("{MNEMONIC} {LEGAL12}"), MBG_W10_WHAT),
+    ];
+    texts.extend(VECTORS_24.iter().map(|v| (v.to_string(), MBG_W3)));
+    let mut bad = Vec::new();
+    for (text, want) in &texts {
+        let w: Vec<&str> = text.split(' ').collect();
+        for case in [str::to_string, str::to_uppercase] {
+            let (a, b) = (case(&w[..12].join(" ")), case(&w[12..].join(" ")));
+            let records = a == w[..12].join(" ") && verifies(&w[..12]) && verifies(&w[12..]);
+            let want = if records {
+                "Use a private channel"
+            } else {
+                want
+            };
+            for (args, subject) in [
+                (
+                    vec!["sysw", "pack", "--out", "p.bin", &a, &b],
+                    if records {
+                        "argument 5 on ARGV"
+                    } else {
+                        "arguments 5 through 6 on ARGV"
+                    },
+                ),
+                (
+                    vec!["ndef", &a, &b],
+                    if records {
+                        "argument 2 on ARGV"
+                    } else {
+                        "arguments 2 through 3 on ARGV"
+                    },
+                ),
+                (
+                    vec![&a[..], &b],
+                    if records {
+                        "argument 1 on ARGV"
+                    } else {
+                        "arguments 1 through 2 on ARGV"
+                    },
+                ),
+            ] {
+                let o = run(&args);
+                let err = stderr_of(&o);
+                if !is_guard_refusal(&o) || !err.contains(want) || !err.contains(subject) {
+                    bad.push(format!(
+                        "want {want} {subject}: {}",
+                        err.lines().next().unwrap_or("")
+                    ));
+                }
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// `run`, in a directory of its own: a command the guard should refuse may
+/// pack when it does not, and must not write into the source tree.
+fn run_in_a_tempdir(args: &[&str]) -> Output {
+    let dir = tempfile::tempdir().unwrap();
+    Command::new(me())
+        .args(args)
+        .current_dir(dir.path())
+        .stdin(std::process::Stdio::null())
+        .output()
+        .unwrap()
+}
+
+/// Writes `words` alone on a line of `records.txt` and runs `me sysw pack` as
+/// MBG-W3 prints it; returns its exit code and stderr.
+fn pack_as_printed(words: &str) -> (Option<i32>, String) {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("records.txt"), format!("{words}\n")).unwrap();
+    let o = Command::new(me())
+        .args(["sysw", "pack", "--in", "records.txt", "--out", "p.bin"])
+        .current_dir(dir.path())
+        .stdin(std::process::Stdio::null())
+        .output()
+        .unwrap();
+    (o.status.code(), stderr_of(&o))
+}
+
+/// Architect-me90-i1-1208 Q1, every split point: a 12- to 24-word phrase cut
+/// into two quoted rows anywhere, in lowercase or uppercase, gets MBG-W3
+/// naming both rows, and the phrase written on one line packs as it prints.
+/// Only the cut at 12 of a 24-word phrase whose halves both verify, in
+/// lowercase, is two records.
+#[test]
+fn every_split_of_a_phrase_into_two_rows_names_both_rows() {
+    let mut phrases: Vec<String> = VECTORS_24.iter().map(|v| v.to_string()).collect();
+    for bytes in [16, 20, 24, 28] {
+        phrases.push(synthetic(bytes).next().unwrap());
+    }
+    phrases.push(twenty_four_with_one_half_verifying(true));
+    let mut bad = Vec::new();
+    let mut rows = 0;
+    for p in &phrases {
+        let w: Vec<&str> = p.split(' ').collect();
+        let (code, err) = pack_as_printed(p);
+        assert!(
+            code == Some(0) && err.contains("(record 0 (BIP-39 mnemonic))"),
+            "{err}"
+        );
+        for k in 1..w.len() {
+            for case in [str::to_string, str::to_uppercase] {
+                let (a, b) = (case(&w[..k].join(" ")), case(&w[k..].join(" ")));
+                if a == w[..k].join(" ") && verifies(&w[..k]) && verifies(&w[k..]) {
+                    continue;
+                }
+                rows += 1;
+                let o = run(&["sysw", "pack", "--out", "p.bin", &a, &b]);
+                let err = stderr_of(&o);
+                if !is_guard_refusal(&o)
+                    || !err.contains(MBG_W3)
+                    || !err.contains("arguments 5 through 6 on ARGV")
+                {
+                    bad.push(format!(
+                        "{} words cut at {k}: {}",
+                        w.len(),
+                        err.lines().next().unwrap_or("")
+                    ));
+                }
+            }
+        }
+    }
+    assert!(rows >= 300, "{rows}");
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// Architect-me90-i1-1208 Q1, controls: rows are read together only when they
+/// are not all phrases as written. Two phrases as written stay two records
+/// under the override; so does a phrase beside `--out`'s value; a record of
+/// another class ends the rows and is none; and a phrase as written beside
+/// one that is not is two phrases (MBG-W10), whichever case each row is in.
+#[test]
+fn phrases_as_written_beside_others_stay_records() {
+    let ov = ["sysw", "pack", "--allow-argv-secret", "--out", "p.bin"];
+    let up = LEGAL12.to_uppercase();
+    let mut bad = Vec::new();
+    for (args, want_code, want) in [
+        (
+            [&ov[..], &[MNEMONIC, LEGAL12][..]].concat(),
+            0,
+            "record 1 (BIP-39 mnemonic)",
+        ),
+        (
+            vec![
+                "sysw",
+                "pack",
+                "--allow-argv-secret",
+                "--out",
+                "seed",
+                MNEMONIC,
+            ],
+            0,
+            "record 0 (BIP-39 mnemonic)",
+        ),
+        (
+            [&ov[..], &[MNEMONIC, PASS, up.as_str()][..]].concat(),
+            8,
+            "argument 8 on ARGV",
+        ),
+        (
+            [&ov[..], &[MNEMONIC, up.as_str()][..]].concat(),
+            8,
+            MBG_W10_WHAT,
+        ),
+        (
+            vec!["sysw", "pack", "--out", "p.bin", up.as_str(), MNEMONIC],
+            8,
+            MBG_W10_WHAT,
+        ),
+        // `pass` is a list word, and a `pass:` record is no row.
+        (
+            vec!["sysw", "pack", "--out", "p.bin", up.as_str(), PASS],
+            8,
+            "argument 5 on ARGV (arguments count from 0, and 0 is `me` itself) is SECRET key material. It",
+        ),
+    ] {
+        let dir = tempfile::tempdir().unwrap();
+        let o = Command::new(me())
+            .args(&args)
+            .current_dir(dir.path())
+            .stdin(std::process::Stdio::null())
+            .output()
+            .unwrap();
+        let err = stderr_of(&o);
+        if o.status.code() != Some(want_code) || !err.contains(want) {
+            bad.push(format!(
+                "{args:?}: want {want_code} {want}: {}",
+                err.lines().next().unwrap_or("")
+            ));
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// Architect-me90-i1-1208 Q1: a row ends nowhere but where `argv_segments`
+/// ends a segment, so a 15-word phrase typed as 12 lowercase words that verify
+/// and 3 more is judged whole, never as a record and three loose words: MBG-W3
+/// naming both rows, and the 15 words on one line pack.
+#[test]
+fn a_verifying_row_and_the_rest_of_its_phrase_are_one_phrase() {
+    let p = synthetic(20)
+        .find(|p| {
+            let w: Vec<&str> = p.split(' ').collect();
+            verifies(&w[..12])
+        })
+        .expect("a 15-word phrase whose first 12 words verify");
+    let w: Vec<&str> = p.split(' ').collect();
+    let (a, b) = (w[..12].join(" "), w[12..].join(" "));
+    for args in [
+        vec!["sysw", "pack", "--out", "p.bin", &a, &b],
+        vec![
+            "sysw",
+            "pack",
+            "--allow-argv-secret",
+            "--out",
+            "p.bin",
+            &a,
+            &b,
+        ],
+    ] {
+        let o = run_in_a_tempdir(&args);
+        let err = stderr_of(&o);
+        let first = args.len() - 1;
+        let subject = format!("arguments {first} through {} on ARGV", first + 1);
+        assert!(
+            is_guard_refusal(&o) && err.contains(MBG_W3) && err.contains(&subject),
+            "{err}"
+        );
+    }
+    let (code, err) = pack_as_printed(&p);
+    assert!(
+        code == Some(0) && err.contains("(record 0 (BIP-39 mnemonic))"),
+        "{err}"
+    );
+}
+
+/// A word of each BIP-39 list other than English, as the list holds it (NFKD)
+/// and, where that differs, as typed precomposed (NFC), with the separator
+/// the holder types between words.
+const FOREIGN_WORDS: [(&str, &str); 12] = [
+    ("a\u{301}baco", " "),                             // spanish
+    ("acci\u{f3}n", " "),                              // spanish, NFC
+    ("abaisser", " "),                                 // french
+    ("abaco", " "),                                    // italian
+    ("abdikace", " "),                                 // czech
+    ("abacate", " "),                                  // portuguese
+    ("\u{3042}\u{3044}\u{305f}\u{3099}", "\u{3000}"),  // japanese
+    ("\u{3042}\u{3044}\u{3060}", "\u{3000}"),          // japanese, NFC
+    ("\u{1100}\u{1161}\u{1100}\u{1167}\u{11a8}", " "), // korean
+    ("\u{ac00}\u{aca9}", " "),                         // korean, NFC
+    ("\u{7684}", " "),                                 // chinese
+    ("\u{7684}", "\u{3000}"),                          // chinese
+];
+
+/// review-build-me90-s1 SM-1 (architect-me90-i1-1208 Q2): twelve words of a
+/// BIP-39 list other than English are refused (MBG-W12, exit 8) quoted or
+/// not, in capitals, with marks, as rows, in a flag's value and under the
+/// override, on every surface, and no word is echoed.
+#[test]
+fn a_phrase_in_another_bip39_list_is_refused() {
+    let mut bad = Vec::new();
+    let mut rows = 0;
+    let mut phrases: Vec<String> = FOREIGN_WORDS
+        .iter()
+        .map(|(w, sep)| [*w; 12].join(sep))
+        .collect();
+    for lang in bip39::Language::ALL {
+        if *lang != bip39::Language::English {
+            phrases.push(
+                bip39::Mnemonic::from_entropy_in(*lang, &[7u8; 16])
+                    .unwrap()
+                    .to_string(),
+            );
+        }
+    }
+    for p in &phrases {
+        let w: Vec<&str> = p.split([' ', '\u{3000}']).collect();
+        let (upper, commas) = (p.to_uppercase(), w.join(", "));
+        let (a, b) = (w[..6].join(" "), w[6..].join(" "));
+        let inval = format!("--in={p}");
+        for lead in [
+            &[][..],
+            &["ndef"][..],
+            &["bundle"][..],
+            &["sysw", "pack", "--out", "p.bin"][..],
+            &["sysw", "pack", "--allow-argv-secret", "--out", "p.bin"][..],
+            &[
+                "seal",
+                "--allow-argv-secret",
+                "--seal-secret",
+                "--out",
+                "p.uf2",
+            ][..],
+        ] {
+            for tail in [
+                vec![&p[..]],
+                w.clone(),
+                vec![&upper[..]],
+                vec![&commas[..]],
+                vec![&a[..], &b[..]],
+                vec![&inval[..]],
+            ] {
+                let mut args = lead.to_vec();
+                args.extend(tail);
+                let o = run_in_a_tempdir(&args);
+                let err = stderr_of(&o);
+                rows += 1;
+                if !is_guard_refusal(&o)
+                    || !err
+                        .contains("twelve or more words of a BIP-39 word list other than English")
+                    || !err.contains("`--allow-argv-secret` does not lift this refusal")
+                    || err.contains(w[1])
+                {
+                    bad.push(format!("{args:?}: {}", err.lines().next().unwrap_or("")));
+                }
+            }
+        }
+    }
+    assert_eq!(rows, phrases.len() * 36);
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// Architect-me90-i1-1208 Q2, controls: eleven words of another list are no
+/// phrase, and `sysw pack` places only an English phrase, so one in another
+/// list is refused from a file too (MBG-W12 says no channel takes it).
+#[test]
+fn eleven_words_of_another_list_pass_and_a_file_does_not_place_one() {
+    let eleven = ["abaisser"; 11].join(" ");
+    let o = run(&["bundle", &eleven]);
+    assert!(!is_guard_refusal(&o), "{}", stderr_of(&o));
+    for lang in bip39::Language::ALL {
+        if *lang == bip39::Language::English {
+            continue;
+        }
+        let p = bip39::Mnemonic::from_entropy_in(*lang, &[7u8; 16])
+            .unwrap()
+            .to_string();
+        let (code, err) = pack_as_printed(&p);
+        assert!(
+            code != Some(0) && !err.contains("BIP-39 mnemonic)"),
+            "{lang:?}: {err}"
+        );
+    }
 }

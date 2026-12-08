@@ -486,7 +486,7 @@ pub fn classify_with(record: &str, adm: Admission) -> record::Class {
             Err(_) => Class::Unknown,
         };
     }
-    if bip39::Mnemonic::parse_normalized(record).is_ok() {
+    if bip39::Mnemonic::parse_in_normalized(bip39::Language::English, record).is_ok() {
         return Class::Mnemonic;
     }
     // Before validate_record: mt1's HRP is unknown to seal's validator, and

@@ -658,7 +658,7 @@ enum ArgvPhrases {
 /// (architect-me-argv-residue-1208 Q1, me-residue-w3w4-1208 Q1,
 /// me-residue-indel-1208 Q1). Its runs of ASCII letters, lowercased, are read,
 /// and every 12, 15, 18, 21 or 24 consecutive runs that are each a word of the
-/// shipped list, joined by one space, go to `classify`. So `"<phrase>"`,
+/// English list, joined by one space, go to `classify`. So `"<phrase>"`,
 /// `(<phrase>).`, a comma list, a numbered list and a label off the list all
 /// reach it; [`argv_card_form`] cannot carry a phrase, because it drops the
 /// spaces. A window that verifies counts only when it, or windows side by
@@ -718,7 +718,7 @@ fn argv_phrase_cover(text: &str) -> ArgvPhrases {
 }
 
 /// A text's runs of ASCII letters, lowercased, and whether each is a word of
-/// the shipped list.
+/// the English list.
 fn argv_letter_runs(text: &str) -> (Vec<String>, Vec<bool>) {
     let runs: Vec<String> = text
         .split(|c: char| !c.is_ascii_alphabetic())
@@ -733,7 +733,7 @@ fn argv_letter_runs(text: &str) -> (Vec<String>, Vec<bool>) {
 }
 
 /// Does a token hold [`ARGV_PHRASE_RUN`] or more consecutive runs of ASCII
-/// letters that are each a word of the shipped list, whatever their checksum
+/// letters that are each a word of the English list, whatever their checksum
 /// (architect-me-phrase-checksum-1208 Q1)? The runs are
 /// [`argv_phrase_cover`]'s, so every form it reads is read here too. A
 /// mistyped or damaged phrase (twelve `abandon`, one word swapped) is placed by
@@ -759,7 +759,7 @@ fn argv_word_window(token: &str) -> bool {
     false
 }
 
-/// Does a run of lowercase ASCII letters name a word of the shipped list: the
+/// Does a run of lowercase ASCII letters name a word of the English list: the
 /// word itself, or four or more of its first letters, as a metal backup keeps
 /// it (BIP-39: "it's enough to type the first four letters to unambiguously
 /// identify the word")? Architect-me-phrase-residue-1208 Q1.
@@ -786,7 +786,7 @@ fn argv_names_word(run: &str) -> bool {
 /// The runs are [`argv_segments`]'s: a stretch lies inside one segment.
 fn argv_near_phrases(
     argv: &[String],
-    lifted: impl Fn(&str) -> bool,
+    lifted: impl Fn(usize) -> bool,
 ) -> Vec<(usize, usize, String)> {
     let n = ARGV_PHRASE_RUN;
     let mut found = Vec::new();
@@ -817,7 +817,15 @@ fn argv_near_phrases(
                 .map(|(_, w)| w.as_str())
                 .collect::<Vec<_>>()
                 .join(" ");
-            found.push((s[a].0, s[b + n - 1].0, joined));
+            // A run that names no word at either end is no word of the
+            // phrase (`--out p.bin`'s `bin`): the positions named start and
+            // end at a run that names one.
+            let named: Vec<usize> = s[a..b + n]
+                .iter()
+                .filter(|(_, w)| argv_names_word(w))
+                .map(|(i, _)| *i)
+                .collect();
+            found.push((named[0], named[named.len() - 1], joined));
         }
     }
     found
@@ -830,7 +838,7 @@ fn argv_near_phrases(
 /// flag's first `=` is read, as for `--in=<v>`) and at a token `lifted` says
 /// the override lets through as written: a phrase `sysw pack` places, beside
 /// another, is two records and no segment.
-fn argv_segments(argv: &[String], lifted: impl Fn(&str) -> bool) -> Vec<Vec<(usize, String)>> {
+fn argv_segments(argv: &[String], lifted: impl Fn(usize) -> bool) -> Vec<Vec<(usize, String)>> {
     let lead = argv_surface(argv).split(' ').count();
     let mut segments: Vec<Vec<(usize, String)>> = vec![Vec::new()];
     for (i, t) in argv.iter().enumerate().skip(lead) {
@@ -840,7 +848,7 @@ fn argv_segments(argv: &[String], lifted: impl Fn(&str) -> bool) -> Vec<Vec<(usi
                 segments.push(Vec::new());
                 continue;
             }
-            (false, _) if lifted(t) => {
+            (false, _) if lifted(i) => {
                 segments.push(Vec::new());
                 continue;
             }
@@ -855,6 +863,51 @@ fn argv_segments(argv: &[String], lifted: impl Fn(&str) -> bool) -> Vec<Vec<(usi
     segments
 }
 
+/// Which arguments are rows of one text (architect-me90-i1-1208 Q1): a phrase
+/// typed as quoted rows is judged as the holder typed it, whole. In each
+/// [`argv_segments`] segment the candidates are the arguments holding a list
+/// word that are neither a record `classify` places as another class than a
+/// BIP-39 phrase (an md1 card, a `text:` note) nor a declared option's value
+/// ([`argv_option_slot`]). When there are two or more and they are not all
+/// phrases `sysw pack` takes as written, each is a row: its words are judged
+/// with its segment's (`argv_judged`, by the cross-token arm), never alone, and
+/// it is no record (no `argv_refusal`, and the override does not lift it).
+/// Phrases as written side by side stay records. A segment here ends, too,
+/// where the override lifts a record of another class.
+fn argv_rows(argv: &[String], overridden: bool) -> Vec<bool> {
+    use mnemonic_engrave::sysw::{record::Class, spelling_fault};
+    let class: Vec<Class> = argv
+        .iter()
+        .map(|t| mnemonic_engrave::sysw::classify(t))
+        .collect();
+    let written = |i: usize| spelling_fault(&argv[i], class[i]).is_none();
+    let apart = |i: usize| {
+        overridden && class[i].is_argv_forbidden() && class[i] != Class::Mnemonic && written(i)
+    };
+    let mut rows = vec![false; argv.len()];
+    for s in argv_segments(argv, apart) {
+        let mut cands: Vec<usize> = s
+            .iter()
+            .filter(|(_, w)| bip39::Language::English.find_word(w).is_some())
+            .map(|(i, _)| *i)
+            .collect();
+        cands.dedup();
+        cands.retain(|&i| {
+            matches!(class[i], Class::Unknown | Class::Mnemonic)
+                && argv_option_slot(argv, i).is_none()
+        });
+        let records = cands
+            .iter()
+            .all(|&i| class[i] == Class::Mnemonic && written(i));
+        if cands.len() >= 2 && !records {
+            for i in cands {
+                rows[i] = true;
+            }
+        }
+    }
+    rows
+}
+
 /// The text the word-run and cross-token arms judge for argv positions
 /// `first..=last` (architect-me-residue-indel-1208 Q1): every run of the
 /// [`argv_segments`] segment that holds `last`, one space apart, so a word of
@@ -866,7 +919,7 @@ fn argv_segments(argv: &[String], lifted: impl Fn(&str) -> bool) -> Vec<Vec<(usi
 /// holding a list word (Q2).
 fn argv_judged(
     argv: &[String],
-    lifted: impl Fn(&str) -> bool,
+    lifted: impl Fn(usize) -> bool,
     first: usize,
     last: usize,
 ) -> (usize, usize, String) {
@@ -1286,7 +1339,7 @@ fn argv_forbidden_what(class: mnemonic_engrave::sysw::record::Class) -> &'static
 const ARGV_PHRASE_RUN: usize = 12;
 
 /// The first run of at least [`ARGV_PHRASE_RUN`] consecutive tokens that are each
-/// a word of the English BIP-39 list (the only list this build ships), after
+/// a word of the English BIP-39 list (the one list `sysw pack` places), after
 /// the guard's trim and lowercase. Returns the first and last argv positions.
 fn argv_word_run(argv: &[String]) -> Option<(usize, usize)> {
     let mut start = 0usize;
@@ -1322,6 +1375,87 @@ fn argv_word_run(argv: &[String]) -> Option<(usize, usize)> {
     None
 }
 
+/// Twelve or more consecutive words of one BIP-39 list other than English
+/// (architect-me90-i1-1208 Q2, MBG-W12), as the toolkit's and `ms`'s guards
+/// read them: each argument after `me`'s leading subcommand words, lowercased
+/// and NFKD-normalised (the lists' own form), split at every character no
+/// list's words use, so the runs continue from one argument to the next. A
+/// flag is read like any argument, the value after its `=` too; its name
+/// joins a stretch only as a word of that list (`phrase` is French), and the
+/// stretch still needs twelve. Returns the first and last argv positions of
+/// the first such stretch. A token `lifted` says the override lets through
+/// is not read.
+fn argv_foreign_run(argv: &[String], lifted: impl Fn(usize) -> bool) -> Option<(usize, usize)> {
+    use bip39::Language;
+    let langs: Vec<Language> = Language::ALL
+        .iter()
+        .copied()
+        .filter(|l| *l != Language::English)
+        .collect();
+    let chars: std::collections::HashSet<char> = langs
+        .iter()
+        .flat_map(|l| l.word_list().iter())
+        .flat_map(|w| w.chars())
+        .collect();
+    let lead = argv_surface(argv).split(' ').count();
+    // (argv position, run)
+    let mut runs: Vec<(usize, String)> = Vec::new();
+    for (i, t) in argv.iter().enumerate().skip(lead) {
+        // A record the override lets through is an English phrase as written,
+        // and `abandon` is French too: it is no run and ends a stretch.
+        if lifted(i) {
+            runs.push((i, String::new()));
+            continue;
+        }
+        let mut text = std::borrow::Cow::Owned(t.to_lowercase());
+        bip39::Mnemonic::normalize_utf8_cow(&mut text);
+        runs.extend(
+            text.split(|c: char| !chars.contains(&c))
+                .filter(|w| !w.is_empty())
+                .map(|w| (i, w.to_owned())),
+        );
+    }
+    for lang in langs {
+        let mut start = None;
+        for k in 0..=runs.len() {
+            if runs
+                .get(k)
+                .is_some_and(|(_, w)| lang.find_word(w).is_some())
+            {
+                start.get_or_insert(k);
+            } else if let Some(s) = start.take() {
+                if k - s >= ARGV_PHRASE_RUN {
+                    return Some((runs[s].0, runs[k - 1].0));
+                }
+            }
+        }
+    }
+    None
+}
+
+/// The refusal for [`argv_foreign_run`]'s words (MBG-W12, architect-me90-i1-1208
+/// Q2). `classify` places an English phrase alone, so no `me` channel takes
+/// them, it prints no command, and `--allow-argv-secret` does not lift it.
+/// `subject` names the position(s) and ends in the verb.
+fn argv_refusal_foreign_phrase(argv: &[String], subject: &str) -> String {
+    let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
+    format!(
+        "{subject} SECRET key material -- twelve or more words of a BIP-39 word list \
+         other than English (a phrase in another language, or a copy of one). Such a \
+         phrase can spend everything derived from it, forever.\n      \
+         Refused BEFORE the command line was parsed; nothing was read and \
+         nothing was written.\n      \
+         argv is public: /proc, `ps` and your shell history all keep a \
+         copy, so the argument parser must not be allowed to echo it \
+         back in an error message.\n      \
+         No `me` command takes these words, by any channel: `me sysw pack` and \
+         `me seal` place only an English BIP-39 phrase, and `me`, `me ndef` and \
+         `me bundle` take no phrase. `--allow-argv-secret` does not lift this \
+         refusal. Keep them off argv.\n\n      \
+         {purge}"
+    )
+}
+
 /// **THE PRE-PARSER argv GUARD (§6d, F-266).** Returns the refusal, or `None`.
 ///
 /// **It runs before `Cli::parse()`, and that ordering is NORMATIVE.** A guard
@@ -1351,6 +1485,8 @@ fn argv_word_run(argv: &[String]) -> Option<(usize, usize)> {
 /// Last, [`argv_near_phrases`] reads the letter runs across tokens, a word's
 /// first four letters as the word, and one run off the list in every twelve
 /// (MBG-W3, -W10, -W4 or -W6).
+/// Every arm so far reads the English list alone; [`argv_foreign_run`] reads
+/// the other BIP-39 lists (MBG-W12).
 /// `--allow-argv-secret` lifts only a record `sysw pack` admits as written.
 ///
 /// **Granularity is the classifier's, and one direction is traded away
@@ -1378,15 +1514,19 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
     // reader echoes it from a flag's slot (architect-me-bip93-r1-1208 Q1,
     // r2-1208 Q1, me-argv-residue-1208 Q3).
     let overridden = argv_override_applies(argv);
+    // A row of a phrase typed as quoted rows is judged with its segment, never
+    // alone, and is no record (`argv_rows`, architect-me90-i1-1208 Q1).
+    let rows = argv_rows(argv, overridden);
     // A token the override lets through as written ends a cross-token stretch:
     // two phrases written as records side by side are two records.
-    let lifted = |t: &str| {
-        overridden && {
+    let lifted = |i: usize| {
+        overridden && !rows[i] && {
+            let t = &argv[i];
             let c = mnemonic_engrave::sysw::classify(t);
             c.is_argv_forbidden() && mnemonic_engrave::sysw::spelling_fault(t, c).is_none()
         }
     };
-    // E6: twelve or more consecutive tokens that are each a word of the shipped
+    // E6: twelve or more consecutive tokens that are each a word of the English
     // BIP-39 list (the same trim + lowercase as `argv_candidates`) are an
     // unquoted phrase. A window, never a single word, so `bundle` and `help`
     // are untouched. Positions are named; no word ever is. Separate words are
@@ -1423,9 +1563,11 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
         // As written: the exact argv bytes, classified and spelled as `sysw
         // pack` admits a record (SPEC §5.3.3: no padding, no line break, a
         // phrase's words one space apart), so the remedies `argv_refusal`
-        // prints work for it.
+        // prints work for it. A row (`argv_rows`) is no record: its words are
+        // judged with its segment's, after this loop.
         let as_written = mnemonic_engrave::sysw::classify(token);
-        if as_written.is_argv_forbidden()
+        if !rows[i]
+            && as_written.is_argv_forbidden()
             && mnemonic_engrave::sysw::spelling_fault(token, as_written).is_none()
         {
             // A record as an option's value: MBG-W5, override or not.
@@ -1479,8 +1621,13 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
                 argv_forbidden_what(class),
             ));
         }
-        // A phrase in the token, read on all its letter runs.
-        match argv_phrase_cover(token) {
+        // A phrase in the token, read on all its letter runs; a row's are read
+        // with its segment's, after this loop.
+        match if rows[i] {
+            ArgvPhrases::None
+        } else {
+            argv_phrase_cover(token)
+        } {
             ArgvPhrases::One(class) => {
                 return Some(argv_refusal_unplaced(
                     argv,
@@ -1506,7 +1653,7 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
         // Last: BIP-39 words no candidate places, whatever their checksum
         // (MBG-W4, architect-me-phrase-checksum-1208 Q1). After the as-written
         // arm, so a `phrase:` record the override lifts is never reached here.
-        if argv_word_window(token) {
+        if !rows[i] && argv_word_window(token) {
             return Some(argv_refusal_not_a_phrase(argv, &subject));
         }
     }
@@ -1545,6 +1692,19 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
             return Some(argv_refusal_not_a_phrase(argv, &subject));
         }
         return Some(argv_refusal_near_phrase(argv, &subject));
+    }
+    // Last: a phrase in another BIP-39 list (MBG-W12, architect-me90-i1-1208
+    // Q2). Every arm above reads English words alone; the override lifts none.
+    if let Some((first, last)) = argv_foreign_run(argv, lifted) {
+        let subject = if first == last {
+            format!("argument {first} on ARGV (arguments count from 0, and 0 is `me` itself) is")
+        } else {
+            format!(
+                "arguments {first} through {last} on ARGV (arguments count from 0, and 0 \
+                 is `me` itself) are"
+            )
+        };
+        return Some(argv_refusal_foreign_phrase(argv, &subject));
     }
     None
 }

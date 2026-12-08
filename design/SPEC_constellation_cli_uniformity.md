@@ -899,7 +899,8 @@ does not exist in either source; it must build the union.**
    read on a token's runs of ASCII letters: 12, 15, 18, 21 or 24 consecutive
    wordlist words, one space apart, that are every wordlist word of the text
    read, a run that is no wordlist word standing anywhere outside them (words
-   typed as separate tokens are read with the runs beside them, up to a flag,
+   typed as separate tokens, or as quoted rows that are not all such phrases,
+   are read with the runs beside them, up to a flag,
    `me`'s own subcommand words or a record the override lifts); two or more such
    phrases side by side that together are every wordlist word of the text are
    refused as separate phrases, and 24 words that are one such phrase and also
@@ -912,10 +913,14 @@ does not exist in either source; it must build the union.**
    consecutive runs that are each a wordlist word or its first four or more
    letters, but for at most one, are refused as a phrase or a shortened or
    mistyped copy of one. `--allow-argv-secret` lifts only a record `sysw pack`
-   admits as written, so never this shape, a phrase typed as separate words, nor
+   admits as written, so never this shape, a phrase typed as separate words or
+   rows, nor
    a damaged, shortened or mistyped phrase. It never lifts a record given as an
    option's value on `sysw pack` or `seal` (`--in <record>`); that is refused
-   with or without it.
+   with or without it. Twelve or more consecutive words of one BIP-39 word list
+   other than English (lowercased and NFKD-normalised, in one token or across
+   tokens) are refused as a phrase in another language, with or without
+   `--allow-argv-secret`; no `me` command takes one.
    `mt` has this layer today for its own material (a PSBT, an `mt1` string or
    chunk, hex) and `me` for the classes above; it stays — it catches what
    layer 1 cannot, namely a bearer artifact pasted where no flag named it.
