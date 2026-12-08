@@ -371,3 +371,329 @@ fn a_run_shorter_than_twelve_words_is_not_refused() {
     assert!(!is_guard_refusal(&run(&["bundle"])));
     assert!(!is_guard_refusal(&run(&["help"])));
 }
+
+/// me-argv-guard-misses-bip93-v1 (architect-secret-rest-1208 Q6): every
+/// ms1-shaped token -- a BIP-93 secret or share outside the constellation
+/// profile, a share `mnemonic ms-shares split` makes, or a damaged card -- is
+/// refused by the guard (exit 8) on every surface and every shape, and never
+/// reaches stderr. BIP-93 vectors 1-4 verbatim (bip-0093.mediawiki:497, 515,
+/// 533, 559); the split share and the damaged card are of the public
+/// `abandon x11 about` seed.
+const MS1_SHAPED: [(&str, &str); 6] = [
+    (
+        "BIP-93 vector 1 secret",
+        "ms10testsxxxxxxxxxxxxxxxxxxxxxxxxxx4nzvca9cmczlw",
+    ),
+    (
+        "BIP-93 vector 2 share A",
+        "MS12NAMEA320ZYXWVUTSRQPNMLKJHGFEDCAXRPP870HKKQRM",
+    ),
+    (
+        "BIP-93 vector 3 share a",
+        "ms13casha320zyxwvutsrqpnmlkjhgfedca2a8d0zehn8a0t",
+    ),
+    (
+        "BIP-93 vector 4 secret",
+        "ms10leetsllhdmn9m42vcsamx24zrxgs3qrl7ahwvhw4fnzrhve25gvezzyqqtum9pgv99ycma",
+    ),
+    (
+        "ms-shares split share",
+        "ms1282dwqjml279lm3qejaj3e4n8thsquwcyjw84vva0n6numm",
+    ),
+    (
+        "damaged card (last char)",
+        "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7g",
+    ),
+];
+
+#[test]
+fn every_ms1_shaped_token_is_refused_by_the_guard_on_every_surface() {
+    let surfaces: [&[&str]; 10] = [
+        &[],
+        &["ndef"],
+        &["bundle"],
+        &["sysw"],
+        &["sysw", "show"],
+        &["sysw", "wipe"],
+        &["help"],
+        &["seal"],
+        &["hash"],
+        &["sysw", "help"],
+    ];
+    let mut bad = Vec::new();
+    let mut rows = 0usize;
+    for surface in surfaces {
+        for (name, v) in MS1_SHAPED {
+            for argv in [
+                vec![v.to_string()],
+                vec!["--in".to_string(), v.to_string()],
+                vec![format!("--in={v}")],
+            ] {
+                let mut args: Vec<&str> = surface.to_vec();
+                args.extend(argv.iter().map(String::as_str));
+                let o = run(&args);
+                rows += 1;
+                let err = stderr_of(&o);
+                if !is_guard_refusal(&o) || err.contains(v) {
+                    bad.push(format!(
+                        "me {} {:?} / {name}: rc {:?}, echoed {}",
+                        surface.join(" "),
+                        argv.len(),
+                        o.status.code(),
+                        err.contains(v)
+                    ));
+                }
+            }
+        }
+    }
+    assert_eq!(rows, 180);
+    assert!(
+        bad.is_empty(),
+        "{} of {rows} rows:\n{}",
+        bad.len(),
+        bad.join("\n")
+    );
+}
+
+#[test]
+fn an_ms1_shaped_token_is_named_as_a_secret_or_share() {
+    let o = run(&["ndef", MS1_SHAPED[0].1]);
+    assert_eq!(o.status.code(), Some(8), "{}", stderr_of(&o));
+    assert!(
+        stderr_of(&o).starts_with(
+            "me: argument 2 on ARGV (arguments count from 0, and 0 is `me` itself) is SECRET \
+             key material -- an ms1 string (a codex32 secret or share, or a damaged copy of \
+             one). A secret, or enough of its shares, can spend everything derived from it, \
+             forever.\n"
+        ),
+        "{}",
+        stderr_of(&o)
+    );
+    // MBG-W2 (architect-me-bip93-r1-1208 Q1): no remedy that fails as printed.
+    let err = stderr_of(&o);
+    assert!(
+        err.contains(
+            "No `me` command takes this string, by any channel: `me sysw pack` and \
+             `me seal` place only constellation `ms1` records, and `me`, `me ndef` and \
+             `me bundle` refuse every `ms1`. `--allow-argv-secret` does not lift this \
+             refusal. Keep it off argv."
+        ),
+        "{err}"
+    );
+    assert!(
+        !err.contains("records.txt") && !err.contains("proceeds"),
+        "{err}"
+    );
+    // An ms-codec card keeps its own, existing wording.
+    let o = run(&["ndef", MS1]);
+    assert!(
+        stderr_of(&o)
+            .contains("is SECRET key material. It can spend everything derived from it, forever."),
+        "{}",
+        stderr_of(&o)
+    );
+}
+
+/// architect-me-bip93-r1-1208 Q2: BIP-93 vector 1 (bip-0093.mediawiki:497) as a
+/// holder may hold it -- grouped as the toolkit prints it, damaged in ways
+/// BIP-93 repairs (:157-158 `b`/`i`/`o` and `?`, :421 deletions), or with
+/// punctuation or a label attached. Each is refused by the guard on every
+/// surface and shape, and neither it nor the clean card reaches stderr.
+const V1: &str = "ms10testsxxxxxxxxxxxxxxxxxxxxxxxxxx4nzvca9cmczlw";
+const MS1_COPIES: [(&str, &str); 16] = [
+    (
+        "space-grouped",
+        "ms10t estsx xxxxx xxxxx xxxxx xxxxx xxxxx 4nzvc a9cmc zlw",
+    ),
+    (
+        "hyphen-grouped",
+        "ms10t-estsx-xxxxx-xxxxx-xxxxx-xxxxx-xxxxx-4nzvc-a9cmc-zlw",
+    ),
+    (
+        "o for 0",
+        "ms1otestsxxxxxxxxxxxxxxxxxxxxxxxxxx4nzvca9cmczlw",
+    ),
+    (
+        "i for l",
+        "ms10testsxxxxxxxxxxxxxxxxxxxxxxxxxx4nzvca9cmcziw",
+    ),
+    (
+        "b for 8 (vector 2)",
+        "MS12NAMEA320ZYXWVUTSRQPNMLKJHGFEDCAXRPPB70HKKQRM",
+    ),
+    (
+        "1 for l",
+        "ms10testsxxxxxxxxxxxxxxxxxxxxxxxxxx4nzvca9cmcz1w",
+    ),
+    (
+        "? erasure",
+        "ms10testsxxxxxxxxx?xxxxxxxxxxxxxxxx4nzvca9cmczlw",
+    ),
+    (
+        "one deletion (47)",
+        "ms10testsxxxxxxxxxxxxxxxxxxxxxxxxx4nzvca9cmczlw",
+    ),
+    (
+        "three deletions (45)",
+        "ms10testsxxxxxxxxxxxxxxxxxxxxxxx4nzvca9cmczlw",
+    ),
+    (
+        "trailing period",
+        "ms10testsxxxxxxxxxxxxxxxxxxxxxxxxxx4nzvca9cmczlw.",
+    ),
+    (
+        "quoted",
+        "\"ms10testsxxxxxxxxxxxxxxxxxxxxxxxxxx4nzvca9cmczlw\"",
+    ),
+    (
+        "labelled",
+        "share:ms10testsxxxxxxxxxxxxxxxxxxxxxxxxxx4nzvca9cmczlw",
+    ),
+    (
+        "--in:",
+        "--in:ms10testsxxxxxxxxxxxxxxxxxxxxxxxxxx4nzvca9cmczlw",
+    ),
+    (
+        "zero-width space",
+        "ms10testsxxxxxxxxxxxxxxxxxxxxxxxxxx4nzvca9cmczlw\u{200b}",
+    ),
+    (
+        "trailing word",
+        "ms10testsxxxxxxxxxxxxxxxxxxxxxxxxxx4nzvca9cmczlw extra",
+    ),
+    (
+        "leading label",
+        "share a ms10testsxxxxxxxxxxxxxxxxxxxxxxxxxx4nzvca9cmczlw",
+    ),
+];
+
+#[test]
+fn every_grouped_damaged_or_punctuated_ms1_copy_is_refused_on_every_surface() {
+    let surfaces: [&[&str]; 10] = [
+        &[],
+        &["ndef"],
+        &["bundle"],
+        &["sysw"],
+        &["sysw", "show"],
+        &["sysw", "wipe"],
+        &["help"],
+        &["seal"],
+        &["hash"],
+        &["sysw", "help"],
+    ];
+    let mut bad = Vec::new();
+    let mut rows = 0usize;
+    for surface in surfaces {
+        for (name, v) in MS1_COPIES {
+            for argv in [
+                vec![v.to_string()],
+                vec!["--in".to_string(), v.to_string()],
+                vec![format!("--in={v}")],
+            ] {
+                let mut args: Vec<&str> = surface.to_vec();
+                args.extend(argv.iter().map(String::as_str));
+                let o = run(&args);
+                rows += 1;
+                let err = stderr_of(&o);
+                let echoed = err.contains(v) || err.contains(V1);
+                if !is_guard_refusal(&o) || echoed {
+                    bad.push(format!(
+                        "me {} {:?} / {name}: rc {:?}, echoed {echoed}",
+                        surface.join(" "),
+                        argv.len(),
+                        o.status.code(),
+                    ));
+                }
+            }
+        }
+    }
+    assert_eq!(rows, 480);
+    assert!(
+        bad.is_empty(),
+        "{} of {rows} rows:\n{}",
+        bad.len(),
+        bad.join("\n")
+    );
+}
+
+/// A grouped ms-codec card reaches `classify` whole, so it keeps the
+/// classifier's wording and its working remedy, not MBG-W2.
+#[test]
+fn a_grouped_ms_codec_card_keeps_the_classifier_wording() {
+    let grouped = "ms10e ntrsq qqqqq qqqqq qqqqq qqqqq qqqqq qqcj9 sxraq 34v7f";
+    assert_eq!(grouped.replace(' ', ""), MS1);
+    let o = run(&["ndef", grouped]);
+    let err = stderr_of(&o);
+    assert!(is_guard_refusal(&o), "{err}");
+    assert!(
+        err.contains("is SECRET key material. It can spend everything derived from it, forever."),
+        "{err}"
+    );
+    assert!(!err.contains(grouped) && !err.contains(MS1), "{err}");
+}
+
+/// architect-me-bip93-r1-1208 Q1: `--allow-argv-secret` lifts the guard for
+/// records `sysw pack` and `seal` can place, never for a token only the ms1
+/// shape catches. Without the guard, each of these reached a reader or clap,
+/// which echoed it (rc 32 or 64) or refused it as a record (rc 2).
+#[test]
+fn the_override_does_not_lift_the_ms1_shape_refusal() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("p.bin");
+    let out = out.to_str().unwrap();
+    let pack = ["sysw", "pack", "--allow-argv-secret", "--out", out];
+    let seal = ["seal", "--allow-argv-secret", "--seal-secret", "--out", out];
+    let mut bad = Vec::new();
+    for (lead, tail) in [
+        (&pack[..], vec![V1]),
+        (&pack[..], vec!["--in", V1]),
+        (&pack[..], vec!["--expect", V1]),
+        (&pack[..], vec!["--as", V1]),
+        (&pack[..], vec!["--passphrase-words", V1]),
+        (&seal[..], vec![V1]),
+        (&seal[..], vec!["--in", V1]),
+        (&seal[..], vec!["--iterations", V1]),
+        (
+            &["seal", "--allow-argv-secret"][..],
+            vec!["--seal-secret=ms10testsxxxxxxxxxxxxxxxxxxxxxxxxxx4nzvca9cmczlw"],
+        ),
+    ] {
+        let mut args = lead.to_vec();
+        args.extend(tail);
+        let o = run(&args);
+        let err = stderr_of(&o);
+        if !is_guard_refusal(&o) || !err.contains("an ms1 string") || err.contains(V1) {
+            bad.push(format!(
+                "me {}: rc {:?}, echoed {}",
+                args.len(),
+                o.status.code(),
+                err.contains(V1)
+            ));
+        }
+    }
+    assert!(bad.is_empty(), "{} rows:\n{}", bad.len(), bad.join("\n"));
+    assert!(!std::path::Path::new(out).exists());
+}
+
+/// The shape rule's length and character clauses, pinned from the other side:
+/// a short `ms1` token, one character under 45, and `ms1`-named files are not
+/// refused (M-1 of review-fixdoc-me-bip93-guard-1208, widened for r1 Q2).
+#[test]
+fn an_ms1_prefixed_path_or_short_token_is_not_refused_by_the_shape_rule() {
+    let short44 = &V1[..44];
+    for v in [
+        "ms1qqqqqqq",
+        short44,
+        "ms1-2026-08-23-share-export-backup-list-for-the-safe.txt",
+        "ms1_2026_08_23_share_export_backup_list_for_the_safe_copy",
+        "ms10testsxxxxxxxxxxxxxxxxxxxxxxxxxx4nzvca9cmczlw/notes",
+    ] {
+        for args in [vec!["ndef", "--in", v], vec!["bundle", "--in", v]] {
+            assert!(
+                !is_guard_refusal(&run(&args)),
+                "me {} must not meet the shape rule",
+                args.join(" ")
+            );
+        }
+    }
+}
