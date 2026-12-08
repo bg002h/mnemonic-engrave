@@ -493,4 +493,17 @@ exit=2
 --- stdout
 --- stderr
 me: no input given (pipe an md1/mk1 string in, or --in FILE)
+### R23
+$ set -o pipefail; printf 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\n' | me sysw pack --out s.bin >/dev/null 2>&1; me sysw show - < s.bin > r.txt && me sysw show ./s.bin | cmp - r.txt && head -1 r.txt
+exit=32
+--- stdout
+--- stderr
+me: cannot read the FILE argument: No such file or directory (os error 2)
+### R24
+$ set -o pipefail; me sysw show 2>&1 | head -2
+exit=64
+--- stdout
+error: the following required arguments were not provided:
+  <FILE>
+--- stderr
 ```
