@@ -422,3 +422,53 @@ fn a_preview_directory_me_cannot_use_is_named_by_its_flag() {
         "me: cannot scan the --preview directory: Permission denied (os error 13)\n"
     );
 }
+
+/// Review I1 (me#91): a preview sidecar that fails after `me` handed it the
+/// `--out` path must not make `me` print the typed `--preview` text, either in
+/// `me`'s own error or in the sidecar's stderr that `me` relays. A fake sidecar
+/// (version matches) takes the two failure paths: a render that exits non-zero
+/// after echoing its arguments, and a render that exits 0 with an empty file.
+#[test]
+fn a_failing_preview_sidecar_never_prints_the_preview_directory() {
+    use std::os::unix::fs::PermissionsExt;
+    const T: &str = "zqhunter2d";
+    let version = env!("CARGO_PKG_VERSION");
+    let echoing_fail = format!(
+        "#!/bin/sh\nif [ \"$1\" = \"--version\" ]; then echo 'me-preview {version}'; exit 0; fi\n\
+         if [ \"$1\" = \"render\" ]; then cat >/dev/null; echo \"bad $*\" >&2; exit 3; fi\nexit 1\n"
+    );
+    let empty_out = format!(
+        "#!/bin/sh\nif [ \"$1\" = \"--version\" ]; then echo 'me-preview {version}'; exit 0; fi\n\
+         if [ \"$1\" = \"render\" ]; then out=\"\"; while [ \"$#\" -gt 0 ]; do \
+         if [ \"$1\" = \"--out\" ]; then out=\"$2\"; fi; shift; done; cat >/dev/null; : > \"$out\"; exit 0; fi\nexit 1\n"
+    );
+    let rows = [
+        (
+            echoing_fail,
+            "me: me-preview render failed (exit 3): bad render --format svg --out plate-1.svg\n",
+        ),
+        (
+            empty_out,
+            "me: me-preview produced no usable render for plate-1.svg in the --preview directory: output is empty\n",
+        ),
+    ];
+    for (script, want) in rows {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("good.txt"), format!("{MD1}\n")).unwrap();
+        std::fs::create_dir(dir.path().join(T)).unwrap();
+        let bin = dir.path().join("me-preview");
+        std::fs::write(&bin, script).unwrap();
+        std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let o = Command::new(me())
+            .args(["bundle", "--in", "good.txt", "--preview", T])
+            .current_dir(dir.path())
+            .env("ME_PREVIEW_BIN", &bin)
+            .stdin(Stdio::null())
+            .output()
+            .unwrap();
+        let err = String::from_utf8_lossy(&o.stderr);
+        assert_eq!(o.status.code(), Some(32), "{err}");
+        assert_eq!(err, want);
+        assert!(!echoes(&err, T), "{err}");
+    }
+}

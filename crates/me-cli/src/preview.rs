@@ -21,7 +21,7 @@ pub enum PreviewError {
     Render { code: Option<i32>, stderr: String },
     /// The sidecar exited 0 but the `--out` file is missing, empty, or lacks the
     /// expected SVG/PNG signature — i.e. it produced no usable render (F9).
-    EmptyOutput { path: String, reason: String },
+    EmptyOutput { file: String, reason: String },
     /// The sidecar's `--version` output could not be parsed.
     VersionParse(String),
 }
@@ -52,10 +52,10 @@ impl std::fmt::Display for PreviewError {
                     .unwrap_or_else(|| "signal".into());
                 write!(f, "me-preview render failed (exit {c}): {}", stderr.trim())
             }
-            PreviewError::EmptyOutput { path, reason } => {
+            PreviewError::EmptyOutput { file, reason } => {
                 write!(
                     f,
-                    "me-preview produced no usable render at {path}: {reason}"
+                    "me-preview produced no usable render for {file} in the --preview directory: {reason}"
                 )
             }
             PreviewError::VersionParse(s) => {
@@ -157,8 +157,14 @@ pub fn sidecar_version(path: &Path) -> io::Result<String> {
 /// (`.png` under `png`). The one place the name is built, so the manifest check
 /// in `me bundle` (bh-me-I10) plans exactly the paths the render loop writes.
 pub fn plate_path(dir: &Path, idx: usize, png: bool) -> PathBuf {
+    dir.join(plate_file_name(idx, png))
+}
+
+/// The plate's file name (`plate-N.svg` or `plate-N.png`), the part of its path
+/// `me` itself chose.
+fn plate_file_name(idx: usize, png: bool) -> String {
     let ext = if png { "png" } else { "svg" };
-    dir.join(format!("plate-{idx}.{ext}"))
+    format!("plate-{idx}.{ext}")
 }
 
 /// Render one plate via the sidecar.
@@ -220,9 +226,21 @@ pub fn render_plate(
 
     let out = child.wait_with_output().map_err(PreviewError::Spawn)?;
     if !out.status.success() {
+        // The sidecar's own error may quote the `--out` path (the typed
+        // `--preview` text): name the file by its plate name, the directory by
+        // its flag (FIX_me_argv_echo_class, review I1). Longest text first.
+        let mut stderr = String::from_utf8_lossy(&out.stderr).into_owned();
+        let file = plate_file_name(idx, png);
+        let normalized: PathBuf = out_path.components().collect();
+        for quoted in [out_path.as_path(), normalized.as_path()] {
+            let q = quoted.to_string_lossy();
+            if !q.is_empty() {
+                stderr = stderr.replace(q.as_ref(), &file);
+            }
+        }
         return Err(PreviewError::Render {
             code: out.status.code(),
-            stderr: String::from_utf8_lossy(&out.stderr).into_owned(),
+            stderr,
         });
     }
 
@@ -241,7 +259,10 @@ pub fn render_plate(
 /// a fixed buffer.
 fn validate_render_output(out_path: &Path, png: bool) -> Result<(), PreviewError> {
     let empty = |reason: String| PreviewError::EmptyOutput {
-        path: out_path.to_string_lossy().into_owned(),
+        file: out_path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default(),
         reason,
     };
     let meta =
@@ -301,7 +322,7 @@ mod tests {
                 stderr: String::new(),
             },
             PreviewError::EmptyOutput {
-                path: "p".into(),
+                file: "p".into(),
                 reason: "r".into(),
             },
             PreviewError::VersionParse("v".into()),

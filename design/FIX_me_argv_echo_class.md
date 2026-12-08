@@ -213,6 +213,8 @@ Usability lost (architect, `logs/usability.log`): the typed text of a typo. `me 
 | `:1922-1925` | `me: preview directory <dir> is not a writable directory` | `me: the --preview directory is not a writable directory` |
 | `:1939-1942` | `me: preview directory <dir> already contains plate artifacts (e.g. <name>); use an empty/clean directory` | `me: the --preview directory already contains plate artifacts (e.g. <name>); use an empty/clean directory` |
 | `:1950` | `me: cannot scan preview directory <dir>: <err>` | `me: cannot scan the --preview directory: <err>` |
+| `preview.rs` `EmptyOutput` (review I1) | `me: me-preview produced no usable render at <dir>/plate-N.ext: <reason>` | `me: me-preview produced no usable render for plate-N.ext in the --preview directory: <reason>` |
+| `preview.rs` `Render` (review I1) | `me: me-preview render failed (exit <c>): <sidecar stderr>` | the same, with the sidecar's stderr having each quote of the `--out` path replaced by `plate-N.ext` |
 
 `<plate-N.ext>` and `<name>` are file names `me` itself gave or found, not argv text.
 
