@@ -1261,21 +1261,265 @@ fn an_unquoted_run_whose_checksum_fails_gets_the_not_a_phrase_refusal() {
     assert!(!std::path::Path::new(out).exists());
 }
 
-/// The negative pin for MBG-W4: eleven wordlist words, or twelve with one
-/// that is off the list, are no window; a path holding eleven is read.
+/// The negative pin for MBG-W4 and MBG-W6: eleven wordlist words alone are
+/// no window, nor are eleven after a flag, ten with two runs off the list, or
+/// twelve three-letter starts. (Twelve with one off the list, and a path
+/// holding eleven, are now refused: architect-me-phrase-residue-1208 Q1, in
+/// `a_phrase_cut_to_four_letters_or_with_one_word_off_is_refused`.)
 #[test]
 fn eleven_wordlist_words_in_a_token_are_not_refused_as_a_phrase() {
     let eleven = ["abandon"; 11].join(" ");
-    let off_list = format!("{eleven} abandn");
-    let path = format!("/nonexistent/{}.txt", ["abandon"; 11].join("-"));
+    let ten_two_off = format!("{} x y", ["abandon"; 10].join(" "));
+    let three = ["aba"; 12].join(" ");
     for tail in [
         vec![eleven.as_str()],
-        vec![off_list.as_str()],
-        vec!["--in", &path],
+        vec!["--in", &eleven],
+        vec![ten_two_off.as_str()],
+        vec![three.as_str()],
     ] {
         let mut args = vec!["bundle"];
         args.extend(tail);
         let o = run(&args);
         assert!(!is_guard_refusal(&o), "{args:?}: {}", stderr_of(&o));
+    }
+}
+
+/// MBG-W6's first line, after the position(s).
+const MBG_W6_WHAT: &str = "SECRET key material -- twelve or more words, each a BIP-39 word \
+                           or its first four or more letters, but for at most one";
+
+/// MBG-W6's remedy.
+const MBG_W6: &str = "No `me` command takes these words, by any channel: `me sysw pack` and \
+                      `me seal` place only a BIP-39 phrase whose words are written in full";
+
+/// The surfaces the phrase-residue rows run on (with and without the override).
+fn residue_surfaces(out: &str) -> [Vec<&str>; 7] {
+    [
+        vec![],
+        vec!["ndef"],
+        vec!["bundle"],
+        vec!["sysw", "pack", "--out", out],
+        vec!["sysw", "pack", "--allow-argv-secret", "--out", out],
+        vec!["seal", "--seal-secret", "--out", out],
+        vec!["seal", "--allow-argv-secret", "--seal-secret", "--out", out],
+    ]
+}
+
+/// architect-me-phrase-residue-1208 Q1 (a): a phrase spread over several
+/// tokens with marks is read across them. A window of whole words that
+/// verifies gets MBG-W3 (written on one line, it packs); twelve whole words
+/// that do not get MBG-W4. Positions are named, never a word.
+#[test]
+fn a_phrase_spread_over_several_tokens_is_refused() {
+    let mn: Vec<String> = MNEMONIC.split(' ').map(String::from).collect();
+    let z12: Vec<String> = vec!["abandon".to_string(); 12];
+    let comma = |ws: &[String]| -> Vec<String> {
+        ws.iter()
+            .enumerate()
+            .map(|(i, w)| {
+                if i + 1 < ws.len() {
+                    format!("{w},")
+                } else {
+                    w.clone()
+                }
+            })
+            .collect()
+    };
+    let halves = |ws: &[String]| vec![ws[..6].join(" "), ws[6..].join(" ")];
+    let forms: Vec<(&str, Vec<String>, bool)> = vec![
+        ("unquoted comma list", comma(&mn), true),
+        ("two quoted halves", halves(&mn), true),
+        (
+            "four comma-glued quarters",
+            mn.chunks(3).map(|c| c.join(",")).collect(),
+            true,
+        ),
+        (
+            "numbered, unquoted",
+            mn.iter()
+                .enumerate()
+                .flat_map(|(i, w)| [format!("{}.", i + 1), w.clone()])
+                .collect(),
+            true,
+        ),
+        (
+            "quote marks on the end words",
+            mn.iter()
+                .enumerate()
+                .map(|(i, w)| match i {
+                    0 => format!("\"{w}"),
+                    11 => format!("{w}\""),
+                    _ => w.clone(),
+                })
+                .collect(),
+            true,
+        ),
+        ("unquoted comma list, checksum fails", comma(&z12), false),
+        ("two quoted halves, checksum fails", halves(&z12), false),
+    ];
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("p.bin");
+    let out = out.to_str().unwrap();
+    let mut rows = 0usize;
+    let mut bad = Vec::new();
+    for surface in residue_surfaces(out) {
+        for (name, tokens, verifies) in &forms {
+            let mut args = surface.clone();
+            args.extend(tokens.iter().map(String::as_str));
+            let o = run(&args);
+            rows += 1;
+            let err = stderr_of(&o);
+            let wording = if *verifies {
+                err.contains("is SECRET key material.") || err.contains("are SECRET key material.")
+            } else {
+                err.contains(MBG_W4_WHAT) && err.contains(MBG_W4)
+            };
+            if !is_guard_refusal(&o)
+                || !wording
+                || err.contains(MBG_W3) != *verifies
+                || !err.contains(&format!(" through {} on ARGV", args.len()))
+                || err.contains("proceeds")
+                || err.to_ascii_lowercase().contains("abandon")
+            {
+                bad.push(format!(
+                    "me {} / {name}: rc {:?}: {}",
+                    surface.join(" "),
+                    o.status.code(),
+                    err.lines().next().unwrap_or("")
+                ));
+            }
+        }
+    }
+    assert_eq!(rows, 49);
+    assert!(
+        bad.is_empty(),
+        "{} of {rows} rows:\n{}",
+        bad.len(),
+        bad.join("\n")
+    );
+    assert!(!std::path::Path::new(out).exists());
+}
+
+/// architect-me-phrase-residue-1208 Q1 (b), (c): a phrase cut to its words'
+/// first four letters (BIP-39: they identify the word), or with one word off
+/// the list (misspelt at the start, in the middle or at the end, or replaced),
+/// in one token or several, gets MBG-W6 on every surface and shape, with or
+/// without the override; nothing is echoed and nothing is written.
+#[test]
+fn a_phrase_cut_to_four_letters_or_with_one_word_off_is_refused() {
+    let four = |ws: &[&str]| -> Vec<String> {
+        ws.iter()
+            .map(|w| w.chars().take(4).collect::<String>())
+            .collect()
+    };
+    let mn: Vec<&str> = MNEMONIC.split(' ').collect();
+    let off = |k: usize, w: &str| {
+        let mut v: Vec<String> = mn.iter().map(|s| s.to_string()).collect();
+        v[k] = w.to_string();
+        v
+    };
+    let mut mn24 = vec!["abandon"; 23];
+    mn24.push("art");
+    let mut four_one_off = four(&mn);
+    four_one_off[10] = "abnd".to_string();
+    let one_token: Vec<(&str, String)> = vec![
+        ("four letters", four(&mn).join(" ")),
+        (
+            "four letters, upper, comma-glued",
+            four(&mn).join(",").to_uppercase(),
+        ),
+        ("first word misspelt", off(0, "abnadon").join(" ")),
+        ("sixth word misspelt", off(5, "abandn").join(" ")),
+        ("last word misspelt", off(11, "abuot").join(" ")),
+        ("seventh word replaced", off(6, "bitcoin").join(" ")),
+        ("twenty-four, four letters", four(&mn24).join(" ")),
+        ("four letters, one off", four_one_off.join(" ")),
+    ];
+    let several: Vec<(&str, Vec<String>)> = vec![
+        ("four letters, unquoted", four(&mn)),
+        ("sixth word misspelt, unquoted", off(5, "abandn")),
+        (
+            "an eleven-word path",
+            vec![
+                "--in".to_string(),
+                format!("/nonexistent/{}.txt", ["abandon"; 11].join("-")),
+            ],
+        ),
+    ];
+    for (_, f) in &one_token {
+        assert!(bip39::Mnemonic::parse_normalized(f).is_err(), "{f}");
+    }
+    let needles = ["aban", "abnad", "abuot", "bitcoin", "abnd"];
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("p.bin");
+    let out = out.to_str().unwrap();
+    let mut rows = 0usize;
+    let mut bad = Vec::new();
+    let mut check = |args: &[&str], name: &str| {
+        let o = run(args);
+        rows += 1;
+        let err = stderr_of(&o);
+        let low = err.to_ascii_lowercase();
+        if !is_guard_refusal(&o)
+            || !err.contains(MBG_W6_WHAT)
+            || !err.contains(MBG_W6)
+            || err.contains(MBG_W3)
+            || err.contains(MBG_W4_WHAT)
+            || err.contains("proceeds")
+            || needles.iter().any(|n| low.contains(n))
+        {
+            bad.push(format!(
+                "me {args:?} / {name}: rc {:?}: {}",
+                o.status.code(),
+                err.lines().next().unwrap_or("")
+            ));
+        }
+    };
+    for surface in residue_surfaces(out) {
+        for (name, form) in &one_token {
+            let eq = format!("--in={form}");
+            for tail in [vec![form.as_str()], vec![eq.as_str()], vec!["--in", form]] {
+                let mut args = surface.clone();
+                args.extend(tail);
+                check(&args, name);
+            }
+        }
+        for (name, tokens) in &several {
+            let mut args = surface.clone();
+            args.extend(tokens.iter().map(String::as_str));
+            check(&args, name);
+        }
+    }
+    assert_eq!(rows, 189);
+    assert!(
+        bad.is_empty(),
+        "{} of {rows} rows:\n{}",
+        bad.len(),
+        bad.join("\n")
+    );
+    assert!(!std::path::Path::new(out).exists());
+}
+
+/// architect-me-phrase-residue-1208 Q1: under the override, phrases written
+/// as records side by side are records, not one stretch: each is lifted as
+/// before and the container takes both.
+#[test]
+fn the_override_keeps_phrases_written_as_records_apart() {
+    let mn24 = format!("{} art", ["abandon"; 23].join(" "));
+    let dir = tempfile::tempdir().unwrap();
+    for (n, lead) in [
+        &["sysw", "pack", "--allow-argv-secret", "--no-passphrase"][..],
+        &["seal", "--allow-argv-secret", "--seal-secret"][..],
+    ]
+    .iter()
+    .enumerate()
+    {
+        let out = dir.path().join(format!("p{n}.bin"));
+        let mut args = lead.to_vec();
+        args.extend(["--out", out.to_str().unwrap(), MNEMONIC, &mn24]);
+        let o = run(&args);
+        assert!(!is_guard_refusal(&o), "{lead:?}: {}", stderr_of(&o));
+        assert_eq!(o.status.code(), Some(0), "{lead:?}: {}", stderr_of(&o));
+        assert!(out.exists(), "{lead:?}");
     }
 }
