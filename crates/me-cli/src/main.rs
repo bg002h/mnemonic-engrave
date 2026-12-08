@@ -648,6 +648,10 @@ enum ArgvPhrases {
     /// separate phrases, or one longer phrase with a word wrong whose parts
     /// verify.
     Several,
+    /// One 24-word phrase holds every list word, and its halves are two
+    /// 12-word phrases `classify` places too (MBG-W11): the words read both
+    /// ways, and only the holder's backup tells which they are.
+    OneOrTwo,
 }
 
 /// The BIP-39 phrases a text holds with marks around or between its words
@@ -686,7 +690,16 @@ fn argv_phrase_cover(text: &str) -> ArgvPhrases {
     }
     // A window's runs are all list words, so it holds them all when its
     // length is their count.
-    if let Some(&(_, _, class)) = placed.iter().find(|(_, n, _)| *n == words) {
+    if let Some(&(i, _, class)) = placed.iter().find(|(_, n, _)| *n == words) {
+        // Windows side by side holding the same words would be two or more,
+        // so 24 or more words, and a window is at most 24: the only text read
+        // both ways is 24 words whose halves are placed 12-word phrases
+        // (architect-me-residue-24word-1208 Q1). A 12-word window at i + 12
+        // lies inside this one, every list word being in it, so it is 24 long.
+        let half = |at: usize| placed.iter().any(|&(j, m, _)| j == at && m == 12);
+        if half(i) && half(i + 12) {
+            return ArgvPhrases::OneOrTwo;
+        }
         return ArgvPhrases::One(class);
     }
     // tiled[j]: windows side by side hold every list word of the first j runs.
@@ -1191,6 +1204,38 @@ fn argv_refusal_phrases(argv: &[String], subject: &str) -> String {
     )
 }
 
+/// The refusal for 24 BIP-39 words that [`argv_phrase_cover`] reads both as
+/// one phrase and as two 12-word phrases (MBG-W11,
+/// architect-me-residue-24word-1208 Q1). Both checksums verify, so the words
+/// cannot tell a 24-word phrase from two 12-word phrases typed together, and
+/// the file written the wrong way packs a different seed: the refusal gives
+/// the file for each reading and sends the holder to the backup. One command
+/// runs for both. `--allow-argv-secret` does not lift it. `subject` names the
+/// position(s) and ends in the verb.
+fn argv_refusal_one_or_two(argv: &[String], subject: &str) -> String {
+    let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
+    format!(
+        "{subject} SECRET key material -- 24 BIP-39 words that read two ways, and \
+         both verify: as one 24-word phrase, and as two 12-word phrases, one after \
+         the other. Each can spend everything derived from it, forever.\n      \
+         Refused BEFORE the command line was parsed; nothing was read and \
+         nothing was written.\n      \
+         argv is public: /proc, `ps` and your shell history all keep a \
+         copy, so the argument parser must not be allowed to echo it \
+         back in an error message.\n      \
+         Check your backup: the words cannot tell which you hold, and written \
+         the other way they pack a different seed. If it is one 24-word phrase, \
+         write the 24 words alone on one line of a file; if it is two 12-word \
+         phrases, write the first 12 alone on one line and the last 12 alone on \
+         the next. Write them in lowercase, with nothing added around them (no \
+         label, quotes or punctuation; a BIP-39 phrase is its words alone, one \
+         space apart), and pass the file:\n      \
+         \x20   me sysw pack --in records.txt --out p.bin\n      \
+         `--allow-argv-secret` does not lift this refusal.\n\n      \
+         {purge}"
+    )
+}
+
 /// The refusal for a stretch [`argv_near_phrases`] finds that holds no twelve
 /// whole list words: words cut to their first letters, or one off the list
 /// (MBG-W6, architect-me-phrase-residue-1208 Q1). No `me` channel takes it,
@@ -1300,8 +1345,8 @@ fn argv_word_run(argv: &[String]) -> Option<(usize, usize)> {
 /// reach clap; [`argv_ms1_shaped`] refuses those by shape and
 /// [`argv_ms1_inside`] a card glued to a word or split by marks by its
 /// checksum (MBG-W2). A phrase with marks around or between its words reaches
-/// `classify` through [`argv_phrase_cover`] (MBG-W3, or MBG-W10 for phrases
-/// side by side); twelve or more wordlist words it does not read as phrases,
+/// `classify` through [`argv_phrase_cover`] (MBG-W3, MBG-W10 for phrases
+/// side by side, or MBG-W11 for 24 words that read both ways); twelve or more wordlist words it does not read as phrases,
 /// whatever their checksum, are refused by [`argv_word_window`] (MBG-W4).
 /// Last, [`argv_near_phrases`] reads the letter runs across tokens, a word's
 /// first four letters as the word, and one run off the list in every twelve
@@ -1347,8 +1392,9 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
     // are untouched. Positions are named; no word ever is. Separate words are
     // no record, so the override does not lift it: MBG-W3 when it is one
     // phrase whose checksum verifies (written on one line, it packs), MBG-W10
-    // for phrases side by side, MBG-W4 otherwise (no channel takes it;
-    // architect-me-phrase-checksum-1208 Q1, me-residue-w3w4-1208 Q1). The run
+    // for phrases side by side, MBG-W11 for 24 words that are one phrase and
+    // two, MBG-W4 otherwise (no channel takes it; architect-me-phrase-checksum-1208
+    // Q1, me-residue-w3w4-1208 Q1, me-residue-24word-1208 Q1). The run
     // is read with every letter run of its segment (`argv_judged`,
     // me-residue-indel-1208 Q1), so a word of the phrase beside it counts.
     if let Some((first, last)) = argv_word_run(argv) {
@@ -1364,6 +1410,7 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
                 "SECRET key material. It can spend everything derived from it, forever",
             ),
             ArgvPhrases::Several => argv_refusal_phrases(argv, &subject),
+            ArgvPhrases::OneOrTwo => argv_refusal_one_or_two(argv, &subject),
             ArgvPhrases::None => argv_refusal_not_a_phrase(argv, &subject),
         });
     }
@@ -1442,6 +1489,7 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
                 ))
             }
             ArgvPhrases::Several => return Some(argv_refusal_phrases(argv, &subject)),
+            ArgvPhrases::OneOrTwo => return Some(argv_refusal_one_or_two(argv, &subject)),
             ArgvPhrases::None => {}
         }
         // Only for a token no candidate of which `classify` forbids, so every
@@ -1469,7 +1517,7 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
     // side by side are two records. Its segment is judged (`argv_judged`):
     // MBG-W3 when one phrase of whole words that verifies holds its list words
     // (written on one line, it packs), MBG-W10 for phrases side by side,
-    // MBG-W4 for twelve whole words that are neither, MBG-W6 otherwise; the
+    // MBG-W11 for 24 words that are one phrase and two, MBG-W4 for twelve whole words that are neither, MBG-W6 otherwise; the
     // override lifts none of them.
     if let Some((first, last, _)) = argv_near_phrases(argv, lifted).into_iter().next() {
         let (first, last, text) = argv_judged(argv, lifted, first, last);
@@ -1490,6 +1538,7 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
                 ))
             }
             ArgvPhrases::Several => return Some(argv_refusal_phrases(argv, &subject)),
+            ArgvPhrases::OneOrTwo => return Some(argv_refusal_one_or_two(argv, &subject)),
             ArgvPhrases::None => {}
         }
         if argv_word_window(&text) {
