@@ -1466,7 +1466,10 @@ reads one, J4). A test that names `s`, `s5` or `s6` first runs `cp p.txt
 <name>`, so its records are valid. A `me` row that gives `--no-passphrase`
 gives `--no-payload-passphrase` once the passphrase convention's `me` unit
 has renamed it (J12). Run the rows with the system `grep`: a wrapper that
-skips binary-looking input prints no count on `me`'s stderr. "today" is
+skips binary-looking input prints no count on `me`'s stderr. Run them in
+`bash` or `sh`, not `zsh`: zsh's MULTIOS sends stdout down the pipe as
+well in `2>&1 >/dev/null |`, so a row that counts stderr lines also
+counts stdout. "today" is
 the installed release on 2026-12-08.
 
 - **J1. `-` is stdin for every input-file flag and input positional.** A file
@@ -1547,7 +1550,10 @@ the installed release on 2026-12-08.
   one <thing> (its lines are joined)`. A passphrase is not a record: an inner
   line break in one follows the passphrase convention (2026-11-23).
   **A BIP-39 passphrase** (the unqualified "passphrase" of the passphrase
-  convention, 2026-11-23, rule 1) is read the same way from every channel:
+  convention, 2026-11-23, rule 1), and the SLIP-39 passphrase of `mnemonic
+  slip39 split` and `mnemonic slip39 combine` (ruled 2026-12-08: "Same
+  rule, also obeys password exact flag"), is read the same way from every
+  channel:
   stdin (`--passphrase-stdin`, `--passphrase -`), `--passphrase-file`,
   `--passphrase @env:VAR`, a prompt at a terminal, and argv under
   `--allow-argv-secret` (ruled 2026-12-08: the same keystrokes always give
@@ -1556,7 +1562,10 @@ the installed release on 2026-12-08.
   character whose NFKD form is exactly U+0020 is removed (U+0020, U+00A0,
   U+2000 to U+200A, U+202F, U+205F, U+3000), judged on the characters as
   given, before NFKD, so a leading spacing accent such as U+00B4 (NFKD U+0020
-  U+0301) is kept; (4) NFKD is applied at derivation, as before. The
+  U+0301) is kept; (4) NFKD is applied at derivation, as before, to a
+  BIP-39 passphrase only (SLIP-39 encrypts with the bytes as kept and
+  applies no NFKD; today `mnemonic slip39 combine` gets two different
+  secrets from a leading U+00B4 and a leading U+0020 U+0301). The
   characters between are kept exact. If (2) or (3) removed anything and
   something is left, the tool prints one stderr line and goes on (exit 0):
   `<tool>: the passphrase from <source> began or ended with spaces, tabs or
@@ -1577,11 +1586,17 @@ the installed release on 2026-12-08.
   `me sysw pack` it is `remove the pass: line from the record`. <source> is `stdin`, `the
   --passphrase-file file`, `environment variable <VAR>`, `the prompt`, `the
   command line` or `the pass: record`. No line shows the passphrase, its
-  length, or which characters were removed.
+  length, or which characters were removed. The verbs that read a
+  passphrase this way include `mnemonic restore` and `mnemonic slip39
+  combine`: `combine` strips the SLIP-39 passphrase by steps (1) to (3),
+  prints the removal line, and refuses one that the strip leaves empty
+  with the `held only` line, exit 8, so the passphrase that `mnemonic
+  slip39 split` made is read back by the same rule.
   **A verb that makes or engraves a passphrase** (its output is a kit, a
   card, a plate, a share or a `pass:` record made with it: the passphrase
   convention's create/engrave scope, 2026-11-23) does not strip. The verbs
-  are `mnemonic bundle`, `mnemonic slip39 split`, `me sysw pack` (a `pass:`
+  are `mnemonic bundle`, `mnemonic slip39 split` (the SLIP-39 passphrase
+  of its shares), `me sysw pack` (a `pass:`
   record), `mr create`, `mr upgrade`, `mr root`, `mr child` (not `mr child
   --check`) and `mr-sitting`'s `sit`, `root` and `child`. If (2) or (3)
   would remove anything, the verb refuses before it makes anything, exit 8
@@ -1594,14 +1609,19 @@ the installed release on 2026-12-08.
   child`, `mr create --root -`, `mr-sitting`) the same line is printed;
   `mr` then exits 8, and `mr-sitting` asks again.
   `--passphrase-exact` (a boolean on every verb that reads, makes or
-  engraves a passphrase; in `mr` and `mr-sitting`, for every passphrase of
+  engraves a passphrase, `mnemonic slip39 split` and `mnemonic slip39
+  combine` included; in `mr` and `mr-sitting`, for every passphrase of
   the command; `me sysw pack` gains it with the passphrase convention's
   `me` unit, which frees `--passphrase-*` for the BIP-39 passphrase, J12)
-  skips steps (2) and (3) and both refusals; step (1) and NFKD still apply,
-  and what is kept is used as given (2026-11-23: reading accepts any
-  BIP-39 passphrase). On a making verb the convention's create/engrave
-  limit (1 to 100 printable ASCII characters, U+0020 to U+007E) still
-  applies and has no override, so only an edge U+0020 gets through. One
+  skips steps (2) and (3) and both refusals; step (1) and, for a BIP-39
+  passphrase, NFKD still apply, and what is kept is used as given
+  (2026-11-23: reading accepts any BIP-39 passphrase). On a making verb
+  the convention's create/engrave limit (1 to 100 printable ASCII
+  characters, U+0020 to U+007E) still applies and has no override, so
+  only an edge U+0020 gets through; for `mnemonic slip39 split` the
+  character part of that limit is also SLIP-39's own rule (the passphrase
+  "MUST be a string containing only printable ASCII characters (code
+  points 32-126)"). One
   flag serves both kinds of verb because it means one thing, "these
   characters are the passphrase", and a passphrase made with an edge space
   then needs that same flag at every later step on the computer. The device
@@ -1653,7 +1673,49 @@ the installed release on 2026-12-08.
   --passphrase-stdin >/dev/null` exits 8 (today rc 0); `printf
   '%s\npass:%s\n' "$PH" "$(printf '%s ' "$PW" | xxd -p -c 256)" > rec.txt;
   me sysw pack --in rec.txt --no-passphrase --out e.bin` exits 8 and
-  writes no `e.bin` (today rc 0, `e.bin` written).
+  writes no `e.bin` (today rc 0, `e.bin` written). SLIP-39 (`mnemonic
+  slip39`, the same rule): the rows also set `export S1='duckling enlarge
+  academic academic agency result length solution fridge kidney coal piece
+  deal husband erode duke ajar critical decision keyboard'` (SLIP-39 test
+  vector 1, trezor/python-shamir-mnemonic `vectors.json`: one share, master
+  secret `bb54aac4b89dc868ba37d9cc21b2cece` under the vectors' passphrase
+  `TREZOR`), `combine() { mnemonic slip39 combine --share @env:S1 "$@"
+  2>&1; }`, which prints the secret and stderr together, and `s39split() {
+  mnemonic slip39 split --from phrase=@env:PH --group-threshold 1 --group
+  2,2 "$@"; }` (`split` refuses a 1-of-1 group). Reading (`combine`):
+  `printf '%s\n' "$PW" | combine --passphrase-stdin | grep -c
+  '^bb54aac4b89dc868ba37d9cc21b2cece$'` prints 1 (passes today: the
+  vector); each of `printf '\xef\xbb\xbf%s \n' "$PW"`, `printf
+  '%s\xc2\xa0\n' "$PW"` and `printf '\t%s\n' "$PW"` piped into `combine
+  --passphrase-stdin | grep -c -e '^bb54aac4b89dc868ba37d9cc21b2cece$' -e
+  "$RM"` prints 2, the removal line and the secret the vector was split
+  with (today 0 each: secrets b9855f2f…, 706fe215… and 9de2cfd2…, no
+  line); `PW2="$PW " combine --passphrase @env:PW2 | grep -c -e
+  '^bb54aac4b89dc868ba37d9cc21b2cece$' -e "$RM"` prints 2 (today 0:
+  973b47f1…); `printf '%s \n' "$PW" | combine --passphrase-stdin
+  --passphrase-exact | grep -c -e '^973b47f132905be7baef615423fdc1a3$' -e
+  "$RM"` prints 1 (today 0: rc 64, no such flag); `printf '   \n' |
+  combine --passphrase-stdin` exits 8 (today rc 0, secret 422749f9…), and
+  `printf '   \n' | combine --passphrase-stdin | grep -c "$HO"` prints 1
+  (today 0); `printf '   \n' | combine --passphrase-stdin
+  --passphrase-exact | grep -c '^422749f917d49e55cee9d1a9d1b3bf73$'` prints
+  1 (today 0: rc 64). Making (`split`; the `mnemonic slip39 split` row
+  above is the first): `printf '%s \n' "$PW" | s39split --passphrase-stdin
+  2>&1 >/dev/null | grep -c "$BE"` prints 1 (today 0); `printf '%s \n'
+  "$PW" | s39split --passphrase-stdin 2>/dev/null | wc -l` prints 0, no
+  share made (today 2); `PW2="$PW " s39split --passphrase @env:PW2 2>&1
+  >/dev/null | grep -c "$BE"` prints 1 (today 0); `printf '   \n' |
+  s39split --passphrase-stdin 2>&1 >/dev/null | grep -c "$HO"` prints 1
+  (today 0). The override on both verbs: after `printf '%s \n' "$PW" |
+  s39split --passphrase-stdin --passphrase-exact > sx.txt; export
+  SX1="$(sed -n 1p sx.txt)" SX2="$(sed -n 2p sx.txt)"`, `printf '%s \n'
+  "$PW" | mnemonic slip39 combine --share @env:SX1 --share @env:SX2
+  --passphrase-stdin --passphrase-exact 2>&1 | grep -c -e '^0\{32\}$' -e
+  "$RM"` prints 1, the all-zero secret of `p.txt` and no removal line
+  (today 0: `split` rc 64, no shares), and `printf '%s \n' "$PW" |
+  mnemonic slip39 combine --share @env:SX1 --share @env:SX2
+  --passphrase-stdin 2>&1 | grep -c -e '^0\{32\}$' -e "$RM"` prints 1, the
+  removal line and another secret (today 0).
 - **J5. stdout carries data only.** On any non-zero exit stdout is empty,
   except an exit with bit 16 (REPAIRED) or bit 4 (UNVERIFIED) set: a verb
   that used a corrected value, or could confirm only part of its result,
