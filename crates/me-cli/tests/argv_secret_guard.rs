@@ -344,6 +344,12 @@ fn an_unquoted_run_of_twelve_words_is_refused() {
             "positions only: {err}"
         );
         assert!(!err.contains("abandon"), "a word was echoed: {err}");
+        // architect-me-argv-residue-1208 Q3: separate words are no record, so
+        // the run gets MBG-W3's remedy, never "`--allow-argv-secret` proceeds".
+        assert!(
+            err.contains(MBG_W3) && !err.contains("proceeds"),
+            "{surface:?}: {err}"
+        );
     }
     // Normalisation is the guard's own: case and surrounding space do not hide a word.
     let mut args = vec!["sysw", "pack", "--no-passphrase"];
@@ -872,4 +878,239 @@ fn the_printed_unplaced_remedy_command_runs_as_printed() {
         .unwrap();
     assert_eq!(o.status.code(), Some(0), "{line}: {}", stderr_of(&o));
     assert!(dir.path().join("p.bin").exists());
+}
+
+/// The suite's BIP-39 phrase with marks around or between its words, as one
+/// argv token (architect-me-argv-residue-1208 Q1).
+fn marked_phrases() -> Vec<(&'static str, String)> {
+    let words: Vec<&str> = MNEMONIC.split(' ').collect();
+    vec![
+        ("trailing period", format!("{MNEMONIC}.")),
+        ("trailing comma", format!("{MNEMONIC},")),
+        ("double-quoted", format!("\"{MNEMONIC}\"")),
+        ("single-quoted", format!("'{MNEMONIC}'")),
+        ("parenthesised", format!("({MNEMONIC})")),
+        ("bracketed", format!("[{MNEMONIC}]")),
+        ("smart quotes", format!("\u{201c}{MNEMONIC}\u{201d}")),
+        ("guillemets", format!("\u{ab}{MNEMONIC}\u{bb}")),
+        ("padded quotes", format!(" \"{MNEMONIC}\" ")),
+        ("quoted, period inside", format!("\"{MNEMONIC}.\"")),
+        (
+            "upper, parenthesised",
+            format!("({}).", MNEMONIC.to_uppercase()),
+        ),
+        ("zero-width space", format!("{MNEMONIC}\u{200b}")),
+        ("comma-separated", words.join(", ")),
+        ("comma-glued", words.join(",")),
+        (
+            "numbered",
+            words
+                .iter()
+                .enumerate()
+                .map(|(i, w)| format!("{}. {w}", i + 1))
+                .collect::<Vec<_>>()
+                .join(" "),
+        ),
+        ("label, no colon", format!("phrase {MNEMONIC}")),
+    ]
+}
+
+/// architect-me-argv-residue-1208 Q1 (me-argv-guard-phrase-edge-punct-echo):
+/// each marked phrase is placed through its phrase window, so on every surface,
+/// with or without the override, it is a guard refusal with the class wording
+/// and MBG-W3, nothing is echoed and nothing is written.
+#[test]
+fn a_phrase_with_marks_around_or_between_its_words_gets_the_unplaced_remedy() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("p.bin");
+    let out = out.to_str().unwrap();
+    let surfaces: [&[&str]; 7] = [
+        &[],
+        &["ndef"],
+        &["bundle"],
+        &["sysw", "pack", "--out", out],
+        &["sysw", "pack", "--allow-argv-secret", "--out", out],
+        &["seal", "--seal-secret", "--out", out],
+        &["seal", "--allow-argv-secret", "--seal-secret", "--out", out],
+    ];
+    let mut rows = 0usize;
+    let mut bad = Vec::new();
+    for surface in surfaces {
+        for (name, form) in marked_phrases() {
+            for tail in [form.clone(), format!("--in={form}")] {
+                let mut args = surface.to_vec();
+                args.push(&tail);
+                let o = run(&args);
+                rows += 1;
+                let err = stderr_of(&o);
+                if !is_guard_refusal(&o)
+                    || !err.contains("is SECRET key material.")
+                    || !err.contains(MBG_W3)
+                    || !err.contains("a BIP-39 phrase is its words alone, one space apart")
+                    || err.contains("proceeds")
+                    || err.to_ascii_lowercase().contains("abandon")
+                {
+                    bad.push(format!(
+                        "me {} / {name}: rc {:?}: {}",
+                        surface.join(" "),
+                        o.status.code(),
+                        err.lines().next().unwrap_or("")
+                    ));
+                }
+            }
+        }
+    }
+    assert_eq!(rows, 224);
+    assert!(
+        bad.is_empty(),
+        "{} of {rows} rows:\n{}",
+        bad.len(),
+        bad.join("\n")
+    );
+    assert!(!std::path::Path::new(out).exists());
+}
+
+/// architect-me-argv-residue-1208 Q2 (me-argv-guard-ms1-residue): an ms1
+/// string with text glued to its front, or with marks between its groups,
+/// is found by its BIP-93 checksum and refused with MBG-W2 on every surface
+/// and shape, with or without the override; nothing is echoed.
+#[test]
+fn an_ms1_string_glued_to_a_word_or_split_by_marks_is_refused_by_its_checksum() {
+    let grouped = |s: &str, mark: &str| {
+        s.as_bytes()
+            .chunks(5)
+            .map(|c| std::str::from_utf8(c).unwrap())
+            .collect::<Vec<_>>()
+            .join(mark)
+    };
+    let forms = vec![
+        format!("x{V1}"),
+        format!("seed{V1}"),
+        format!("share1{V1}"),
+        format!("X{}", V1.to_uppercase()),
+        format!("seed{MS1}"),
+        grouped(V1, "."),
+        grouped(V1, "_"),
+        grouped(V1, "/"),
+        grouped(V1, "*"),
+        grouped(MS1, "."),
+    ];
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("p.bin");
+    let out = out.to_str().unwrap();
+    let surfaces: [&[&str]; 8] = [
+        &[],
+        &["ndef"],
+        &["bundle"],
+        &["sysw", "show"],
+        &["seal"],
+        &["hash"],
+        &["sysw", "pack", "--allow-argv-secret", "--out", out],
+        &["seal", "--allow-argv-secret", "--seal-secret", "--out", out],
+    ];
+    let mut rows = 0usize;
+    let mut bad = Vec::new();
+    for surface in surfaces {
+        for f in &forms {
+            for argv in [
+                vec![f.clone()],
+                vec!["--in".to_string(), f.clone()],
+                vec![format!("--in={f}")],
+            ] {
+                let mut args: Vec<&str> = surface.to_vec();
+                args.extend(argv.iter().map(String::as_str));
+                let o = run(&args);
+                rows += 1;
+                let err = stderr_of(&o);
+                let low = err.to_ascii_lowercase();
+                if !is_guard_refusal(&o)
+                    || !err.contains("an ms1 string")
+                    || low.contains(&f.to_ascii_lowercase())
+                    || low.contains("4nzvca9")
+                    || low.contains("cj9sxraq")
+                {
+                    bad.push(format!(
+                        "me {} {f:?} ({} args): rc {:?}",
+                        surface.join(" "),
+                        argv.len(),
+                        o.status.code()
+                    ));
+                }
+            }
+        }
+    }
+    assert_eq!(rows, 240);
+    assert!(
+        bad.is_empty(),
+        "{} of {rows} rows:\n{}",
+        bad.len(),
+        bad.join("\n")
+    );
+    assert!(!std::path::Path::new(out).exists());
+}
+
+/// The checksum rule from the other side (F-267 and r1's path pins): a path
+/// or name that carries a card behind a `/` or before an extension, or text
+/// that only looks like one, is not refused.
+#[test]
+fn a_path_holding_a_card_or_a_near_miss_is_not_refused_by_the_checksum_rule() {
+    for v in [
+        format!("/x/{V1}"),
+        format!("x/{V1}"),
+        format!("{V1}.txt"),
+        format!("notes.{V1}"),
+        format!("{V1}/notes"),
+        // A glued card with one character changed fails its checksum.
+        format!("x{}", V1.replacen("4nzvca9", "4nzvca8", 1)),
+    ] {
+        for args in [vec!["ndef", "--in", &v], vec!["bundle", "--in", &v]] {
+            assert!(
+                !is_guard_refusal(&run(&args)),
+                "me {} must not meet the guard",
+                args.join(" ")
+            );
+        }
+    }
+}
+
+/// architect-me-argv-residue-1208 Q3 (me-argv-word-run-override-remedy): the
+/// override does not lift an unquoted run, because each word would be its own
+/// record and both declaring verbs refuse that (rc 2 on 5def8520). The
+/// refusal prints MBG-W3, whose command works for the phrase written as it
+/// says (`the_unplaced_remedy_works_as_printed_and_the_override_still_lifts`).
+#[test]
+fn the_override_does_not_lift_an_unquoted_run() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("p.bin");
+    let out = out.to_str().unwrap();
+    for lead in [
+        &["sysw", "pack", "--allow-argv-secret", "--out", out][..],
+        &["seal", "--allow-argv-secret", "--seal-secret", "--out", out][..],
+    ] {
+        let mut args = lead.to_vec();
+        args.extend(MNEMONIC.split(' '));
+        let o = run(&args);
+        let err = stderr_of(&o);
+        assert!(
+            is_guard_refusal(&o),
+            "{lead:?}: rc {:?}: {err}",
+            o.status.code()
+        );
+        assert!(
+            err.contains(MBG_W3) && !err.contains("proceeds") && !err.contains("abandon"),
+            "{err}"
+        );
+    }
+    assert!(!std::path::Path::new(out).exists());
+}
+
+/// me-argv-refusal-allow-flag-sysw-alone: the as-written refusal names both
+/// verbs that declare the override.
+#[test]
+fn the_as_written_refusal_names_both_verbs_that_declare_the_override() {
+    let err = stderr_of(&run(&["ndef", MS1]));
+    assert!(
+        err.contains("That flag is declared on `sysw pack` and `seal` alone"),
+        "{err}"
+    );
 }
