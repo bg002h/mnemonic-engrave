@@ -2359,3 +2359,185 @@ fn an_option_value_beside_a_phrase_is_not_read_as_its_words() {
     }
     assert!(bad.is_empty(), "{}", bad.join("\n"));
 }
+
+/// MBG-W11's first line, after the position(s) (architect-me-residue-24word-1208 Q1).
+const MBG_W11_WHAT: &str = "SECRET key material -- 24 BIP-39 words that read two ways, and both \
+                            verify: as one 24-word phrase, and as two 12-word phrases, one after \
+                            the other.";
+
+/// MBG-W11's file for each reading.
+const MBG_W11: &str = "If it is one 24-word phrase, write the 24 words alone on one line of a \
+                       file; if it is two 12-word phrases, write the first 12 alone on one line \
+                       and the last 12 alone on the next.";
+
+/// Synthetic signet-only phrases from fixed entropy (checksums by the bip39
+/// crate), `bytes` long, in a fixed order.
+fn synthetic(bytes: usize) -> impl Iterator<Item = String> {
+    (0u32..4096).map(move |k| {
+        let ent: Vec<u8> = (0..bytes as u32)
+            .map(|i| (i * 29 + k * 131 + (k >> 8) * 17) as u8)
+            .collect();
+        bip39::Mnemonic::from_entropy(&ent).unwrap().to_string()
+    })
+}
+
+/// `MNEMONIC` and the first synthetic 12-word phrase after which the 24
+/// words verify as one phrase too (about 1 in 256 pairs).
+fn twelve_and_twelve_that_verify_as_24() -> (String, String) {
+    let b = synthetic(16)
+        .find(|b| verifies(&format!("{MNEMONIC} {b}").split(' ').collect::<Vec<_>>()))
+        .expect("a 12-word phrase that completes a 24-word one");
+    (MNEMONIC.to_string(), b)
+}
+
+/// The first synthetic 24-word phrase of which only the first 12 words
+/// (`first`) or only the last 12 (`!first`) verify as a phrase.
+fn twenty_four_with_one_half_verifying(first: bool) -> String {
+    synthetic(32)
+        .find(|p| {
+            let w: Vec<&str> = p.split(' ').collect();
+            verifies(&w[..12]) == first && verifies(&w[12..]) != first
+        })
+        .expect("a 24-word phrase with one half verifying")
+}
+
+/// architect-me-residue-24word-1208 Q1 (review I-3): 24 words that verify as
+/// one phrase and whose halves verify as two 12-word phrases get MBG-W11,
+/// which gives the file for each reading, in every arm that reads a phrase
+/// (one token, the unquoted run, across tokens) and with or without the
+/// override; MBG-W3 alone would tell a holder of two phrases to write one.
+#[test]
+fn a_24_word_text_that_is_also_two_12_word_phrases_gets_both_readings() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("x.bin");
+    let out = out.to_str().unwrap();
+    let (a, b) = twelve_and_twelve_that_verify_as_24();
+    let both = format!("{a} {b}");
+    let words: Vec<&str> = both.split(' ').collect();
+    assert!(verifies(&words) && verifies(&words[..12]) && verifies(&words[12..]));
+    let quoted = format!("\"{both}\"");
+    let labelled = format!("my wallet: {both}");
+    let two_lines = format!("{a}\n{b}");
+    let commas: Vec<String> = words.iter().map(|w| format!("{w},")).collect();
+    let mut rows: Vec<Vec<&str>> = Vec::new();
+    for lead in [
+        &["sysw", "pack", "--out", out][..],
+        &["sysw", "pack", "--allow-argv-secret", "--out", out][..],
+        &["seal", "--allow-argv-secret", "--seal-secret", "--out", out][..],
+        &["bundle"][..],
+        &[][..],
+    ] {
+        let mut args = lead.to_vec();
+        args.extend(&words);
+        rows.push(args);
+        for one in [quoted.as_str(), labelled.as_str(), two_lines.as_str()] {
+            let mut args = lead.to_vec();
+            args.push(one);
+            rows.push(args);
+        }
+        let mut args = lead.to_vec();
+        args.extend(commas.iter().map(String::as_str));
+        rows.push(args);
+    }
+    let mut bad = Vec::new();
+    for args in &rows {
+        let o = run(args);
+        let err = stderr_of(&o);
+        if !is_guard_refusal(&o)
+            || !err.contains(MBG_W11_WHAT)
+            || !err.contains(MBG_W11)
+            || !err.contains("    me sysw pack --in records.txt --out p.bin\n")
+            || err.contains(MBG_W3)
+            || err.contains(MBG_W10_WHAT)
+            || err.contains(MBG_W4_WHAT)
+            || err.contains("proceeds")
+            || echoes(&err, &both)
+            || !o.stdout.is_empty()
+        {
+            bad.push(format!(
+                "me {:?}: rc {:?}: {}",
+                &args[..args.len().min(5)],
+                o.status.code(),
+                err.lines().next().unwrap_or("")
+            ));
+        }
+    }
+    assert_eq!(rows.len(), 25);
+    assert!(
+        bad.is_empty(),
+        "{} of 25 rows:\n{}",
+        bad.len(),
+        bad.join("\n")
+    );
+    assert!(!std::path::Path::new(out).exists());
+}
+
+/// architect-me-residue-24word-1208 Q1: MBG-W11's one command runs as printed
+/// for both readings, and they pack different records: the 24 words on one
+/// line are one record, the halves on two lines are two.
+#[test]
+fn both_readings_of_a_24_word_text_pack_as_the_refusal_prints() {
+    let (a, b) = twelve_and_twelve_that_verify_as_24();
+    let mut args = vec!["sysw", "pack", "--out", "p.bin"];
+    args.extend(a.split(' '));
+    args.extend(b.split(' '));
+    let o = run(&args);
+    let err = stderr_of(&o);
+    assert!(is_guard_refusal(&o) && err.contains(MBG_W11), "{err}");
+    let line = err
+        .lines()
+        .map(str::trim)
+        .find(|l| l.starts_with("me sysw pack --in"))
+        .expect("MBG-W11 prints the file command")
+        .to_string();
+    for (file, records) in [
+        (format!("{a} {b}\n"), "(record 0 (BIP-39 mnemonic))"),
+        (
+            format!("{a}\n{b}\n"),
+            "(record 0 (BIP-39 mnemonic), record 1 (BIP-39 mnemonic))",
+        ),
+    ] {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("records.txt"), file).unwrap();
+        let mut it = line.split_whitespace();
+        assert_eq!(it.next(), Some("me"));
+        let o = Command::new(me())
+            .args(it)
+            .current_dir(dir.path())
+            .stdin(std::process::Stdio::null())
+            .output()
+            .unwrap();
+        let err = stderr_of(&o);
+        assert_eq!(o.status.code(), Some(0), "{line}: {err}");
+        assert!(dir.path().join("p.bin").exists());
+        assert!(err.contains(records), "want {records}: {err}");
+    }
+}
+
+/// architect-me-residue-24word-1208 Q1, controls: a 24-word phrase of which
+/// only one half verifies, or neither (the public vectors), keeps MBG-W3; two
+/// 12-word phrases whose 24 words do not verify keep MBG-W10.
+#[test]
+fn a_24_word_phrase_without_two_verifying_halves_keeps_its_refusal() {
+    let mut texts: Vec<(String, &str)> = vec![
+        (twenty_four_with_one_half_verifying(true), MBG_W3),
+        (twenty_four_with_one_half_verifying(false), MBG_W3),
+        (format!("{MNEMONIC} {LEGAL12}"), MBG_W10_WHAT),
+    ];
+    texts.extend(VECTORS_24.iter().map(|v| (v.to_string(), MBG_W3)));
+    let mut bad = Vec::new();
+    for (text, want) in &texts {
+        let quoted = format!("\"{text}\"");
+        let mut run_args = vec!["sysw", "pack", "--out", "p.bin"];
+        run_args.extend(text.split(' '));
+        for args in [run_args, vec!["sysw", "pack", "--out", "p.bin", &quoted]] {
+            let o = run(&args);
+            let err = stderr_of(&o);
+            if !is_guard_refusal(&o) || !err.contains(want) || err.contains(MBG_W11_WHAT) {
+                bad.push(format!("want {want}: {}", err.lines().next().unwrap_or("")));
+            }
+        }
+    }
+    assert_eq!(texts.len(), 7);
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
