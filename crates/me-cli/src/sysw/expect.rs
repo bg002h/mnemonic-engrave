@@ -206,7 +206,7 @@ pub fn parse_kinds(spec: &str) -> Result<Vec<Kind>, String> {
                     _ => "",
                 };
                 return Err(format!(
-                    "unknown --expect kind {word:?}; want one or more of {}{extra}",
+                    "unknown --expect kind (not echoed); want one or more of {}{extra}",
                     vocab.join(", ")
                 ));
             }

@@ -58,7 +58,8 @@ The sidecar **replicates these exact constants** in a host-side `params.go`, wit
 - **The manifest is never a plate preview (bh-me-I10, 2026-11-24).** With `--preview DIR` and `--manifest M`,
   M that is the same file as a plate preview this run would write (the same path, a symlink to it, a path through a
   symlinked directory, or a hard link) is refused (before anything is rendered or written when the names show it; otherwise after the plates are rendered and before the manifest is written), also when no sidecar is
-  installed: `me: --manifest <M> is the same file as the plate preview <P>; write the manifest to a new name`,
+  installed: `me: --manifest names the same file as the plate preview <plate-N.ext> in the --preview directory; write the manifest to a new name`
+  (neither typed path is printed: MBG-W8, architect-me-clap-echo-1208),
   exit 2.
 
 ## 7. File structure

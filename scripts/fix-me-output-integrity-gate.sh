@@ -87,15 +87,16 @@ newrow w14; go w14 "(sleep 0.5; exec \"\$ME\" sysw show c.bin) | true; exit \${P
 rcis w14 0; grep -q panicked "$D/err" && bad "w14: a panic"; grep -q 'cannot write' "$D/err" && bad "w14: a cannot-write line"; done_row w14
 
 newrow o1; printf 'OLD BACKUP\n' >"$D/F.bin"; go o1 "${F0}\"\$ME\" sysw pack --no-passphrase text:6869 --out F.bin"
-rcis o1 32; lastis o1 'me: cannot write the output: F.bin: File too large (os error 27). F.bin is unchanged.'
+rcis o1 32; lastis o1 'me: cannot write the output: the --out file: File too large (os error 27). It is unchanged.'
 [ "$(cat "$D/F.bin")" = 'OLD BACKUP' ] || bad "o1: F.bin changed"; done_row o1
 newrow o2; go o2 "\"\$ME\" sysw pack --no-passphrase text:6869 --out nodir/x.bin"
-rcis o2 32; lastis o2 'me: cannot write the output: nodir/x.bin: No such file or directory (os error 2). Nothing was written.'; nocard o2; done_row o2
+rcis o2 32; lastis o2 'me: cannot write the output: the --out file: No such file or directory (os error 2). Nothing was written.'; nocard o2; done_row o2
 newrow o7; printf 'OLD BACKUP\n' >"$D/s.txt"; go o7 "${F0}\"\$ME\" sysw pack --no-passphrase text:6869 --out /dev/stdout >> s.txt"
-rcis o7 32; lastis o7 'me: cannot write the output: /dev/stdout: File too large (os error 27)'
+rcis o7 32; lastis o7 'me: cannot write the output: the --out file: File too large (os error 27)'
 [ "$(stat -c %s "$D/s.txt")" = 11 ] || bad "o7: s.txt is $(stat -c %s "$D/s.txt") bytes, want 11"; done_row o7
 
-p1text() { echo "me: --manifest $1 is the same file as the plate preview $2; write the manifest to a new name"; }
+# MBG-W8 (architect-me-clap-echo-1208): neither typed path is printed; $1 stays so each row reads as before.
+p1text() { echo "me: --manifest names the same file as the plate preview ${2##*/} in the --preview directory; write the manifest to a new name"; }
 prow() { # prow <name> <args> <M> <P> <mkdir-dir>
     newrow "$1"; mkdir "$D/$5"
     [ "$1" = p4 ] && ln -s p/plate-2.svg "$D/L"

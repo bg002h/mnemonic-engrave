@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Usage and file errors no longer print argument text** (MBG-W7..W9). A usage error names the position
+  of the argument, not its text (`error: unrecognized subcommand at position 1 (not echoed)`); a file error
+  names the file by its flag (`me: cannot read the --in file: <error>`). Exit codes are unchanged.
+
 ## [0.15.0] - 2026-12-02
 
 ### Added

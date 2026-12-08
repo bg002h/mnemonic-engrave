@@ -134,7 +134,7 @@ echo "mk1..."                   | me --out wallet.ndef   # raw NDEF to a file
 echo "ms1..."                   | me --stdout
 ```
 
-Input is read from **stdin** (or `--in <file>`) — never a positional argument, so a secret can't leak into `ps`/shell history. A file name is not covered: it is saved in shell history and printed in messages like any other argument, so never put key material in a file's name. NDEF bytes go to stdout (`--stdout` / `--hex` / `--base64`) or `--out <file>`; all human-readable text goes to **stderr**. If an output cannot be written (a full disk), `me` prints `me: cannot write the output: ...` and exits 32, and an existing `--out` file is left as it was; a reader that closes the pipe early only stops the output.
+Input is read from **stdin** (or `--in <file>`) — never a positional argument, so a secret can't leak into `ps`/shell history. A file name is not covered: it is saved in shell history, and an output file's name is printed when it is written (an error names a file by its flag), so never put key material in a file's name. NDEF bytes go to stdout (`--stdout` / `--hex` / `--base64`) or `--out <file>`; all human-readable text goes to **stderr**. If an output cannot be written (a full disk), `me` prints `me: cannot write the output: ...` and exits 32, and an existing `--out` file is left as it was; a reader that closes the pipe early only stops the output.
 
 Exit status follows the constellation's shared scheme (the legend ends `me --help`):
 0 done; 64 bad command line, nothing ran; 101 internal error; otherwise a sum of
