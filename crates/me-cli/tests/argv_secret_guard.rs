@@ -848,3 +848,28 @@ fn an_ms1_prefixed_path_or_short_token_is_not_refused_by_the_shape_rule() {
         }
     }
 }
+
+/// review-me89-r2fold M/I fix: run MBG-W3's remedy command exactly as the refusal prints it.
+#[test]
+fn the_printed_unplaced_remedy_command_runs_as_printed() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("records.txt"), format!("{MS1}\n")).unwrap();
+    let o = run(&["ndef", &format!("share:{MS1}")]);
+    let err = stderr_of(&o);
+    let line = err
+        .lines()
+        .map(str::trim)
+        .find(|l| l.starts_with("me sysw pack --in"))
+        .expect("the refusal prints the file command")
+        .to_string();
+    let mut words = line.split_whitespace();
+    assert_eq!(words.next(), Some("me"));
+    let o = Command::new(me())
+        .args(words)
+        .current_dir(dir.path())
+        .stdin(std::process::Stdio::null())
+        .output()
+        .unwrap();
+    assert_eq!(o.status.code(), Some(0), "{line}: {}", stderr_of(&o));
+    assert!(dir.path().join("p.bin").exists());
+}
