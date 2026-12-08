@@ -637,37 +637,37 @@ fn argv_ms1_inside(cand: &str) -> bool {
     })
 }
 
-/// How many of a text's letter runs a phrase reading may leave outside its
-/// windows: a label (`seed:`, `phrase`, `--in=`, `bundle`). Two, because BIP-39
-/// lengths are three words apart, so a one-word-damaged phrase of 15, 18, 21
-/// or 24 words leaves three or more outside any window that verifies by
-/// chance (architect-me-residue-w3w4-1208 Q1).
-const ARGV_PHRASE_SLACK: usize = 2;
-
 /// What [`argv_phrase_cover`] reads a text as.
 enum ArgvPhrases {
-    /// No phrase `sysw pack` places holds the text.
+    /// No phrase `sysw pack` places holds the text's list words.
     None,
-    /// One phrase does, with at most [`ARGV_PHRASE_SLACK`] runs around it;
-    /// the class `classify` gives it (MBG-W3).
+    /// One phrase holds every list word of the text; the class `classify`
+    /// gives it (MBG-W3).
     One(mnemonic_engrave::sysw::record::Class),
-    /// No one phrase does, but phrases side by side do (MBG-W10): separate
-    /// phrases, or one longer phrase with a word wrong whose parts verify.
+    /// No one phrase does, but two or more side by side do (MBG-W10):
+    /// separate phrases, or one longer phrase with a word wrong whose parts
+    /// verify.
     Several,
 }
 
 /// The BIP-39 phrases a text holds with marks around or between its words
-/// (architect-me-argv-residue-1208 Q1, me-residue-w3w4-1208 Q1). Its runs of
-/// ASCII letters, lowercased, are read, and every 12, 15, 18, 21 or 24
-/// consecutive runs that are each a word of the shipped list, joined by one
-/// space, go to `classify`. So `"<phrase>"`, `(<phrase>).`, a comma list, a
-/// numbered list and a label all reach it; [`argv_card_form`] cannot carry a
-/// phrase, because it drops the spaces. A window that verifies counts only when
-/// it holds every run of the text but at most [`ARGV_PHRASE_SLACK`], or when
-/// windows side by side do: a damaged 24-word phrase holds a 12-word window that
-/// verifies by chance about one time in two.
+/// (architect-me-argv-residue-1208 Q1, me-residue-w3w4-1208 Q1,
+/// me-residue-indel-1208 Q1). Its runs of ASCII letters, lowercased, are read,
+/// and every 12, 15, 18, 21 or 24 consecutive runs that are each a word of the
+/// shipped list, joined by one space, go to `classify`. So `"<phrase>"`,
+/// `(<phrase>).`, a comma list, a numbered list and a label off the list all
+/// reach it; [`argv_card_form`] cannot carry a phrase, because it drops the
+/// spaces. A window that verifies counts only when it, or windows side by
+/// side, hold every run of the text that is a list word. A run off the list
+/// is in no BIP-39 phrase, so it is a label MBG-W3 tells the holder to leave
+/// out; a list word outside the windows may be a word of the phrase (one left
+/// out, one added, a label such as `seed`), and the file MBG-W3 asks for could
+/// not hold the phrase. A phrase with a word left out, added, or swapped for a
+/// word off the list keeps 1 or 2 list words more or fewer than its length,
+/// and lengths are 3 apart, so no window or windows side by side hold them all.
 fn argv_phrase_cover(text: &str) -> ArgvPhrases {
     let (runs, listed) = argv_letter_runs(text);
+    let words = listed.iter().filter(|b| **b).count();
     // Each distinct window is classified once (me-argv-candidates-cubic).
     let mut seen = std::collections::HashMap::new();
     // (start, length, class) of every window `classify` places.
@@ -684,21 +684,21 @@ fn argv_phrase_cover(text: &str) -> ArgvPhrases {
             }
         }
     }
-    if let Some(&(_, _, class)) = placed
-        .iter()
-        .find(|(_, n, _)| runs.len() - n <= ARGV_PHRASE_SLACK)
-    {
+    // A window's runs are all list words, so it holds them all when its
+    // length is their count.
+    if let Some(&(_, _, class)) = placed.iter().find(|(_, n, _)| *n == words) {
         return ArgvPhrases::One(class);
     }
-    // covered[j]: the most runs of the first j that windows side by side hold.
-    let mut covered = vec![0usize; runs.len() + 1];
+    // tiled[j]: windows side by side hold every list word of the first j runs.
+    // One window holding them all was read above, so a tiling here has two
+    // or more.
+    let mut tiled = vec![false; runs.len() + 1];
+    tiled[0] = true;
     for j in 1..=runs.len() {
-        covered[j] = covered[j - 1];
-        for &(i, n, _) in placed.iter().filter(|(i, n, _)| i + n == j) {
-            covered[j] = covered[j].max(covered[i] + n);
-        }
+        tiled[j] = (tiled[j - 1] && !listed[j - 1])
+            || placed.iter().any(|&(i, n, _)| i + n == j && tiled[i]);
     }
-    if !placed.is_empty() && covered[runs.len()] + ARGV_PHRASE_SLACK >= runs.len() {
+    if !placed.is_empty() && tiled[runs.len()] {
         return ArgvPhrases::Several;
     }
     ArgvPhrases::None
@@ -770,41 +770,14 @@ fn argv_names_word(run: &str) -> bool {
 /// [`argv_names_word`] does not name, in argv order. Returns, for each, the
 /// first and last argv positions and its runs, lowercased, one space apart.
 ///
-/// The runs are each token's runs of ASCII letters, as
-/// [`argv_phrase_cover`] reads them, and they continue from one token to
-/// the next. A stretch ends at `me`'s leading subcommand words (`bundle` and
-/// `help` are list words), at a flag (only the value after a flag's first `=`
-/// is read, as for `--in=<v>`) and at a token `lifted` says the override
-/// lets through as written: a phrase `sysw pack` places, beside another, is
-/// two records and no stretch.
+/// The runs are [`argv_segments`]'s: a stretch lies inside one segment.
 fn argv_near_phrases(
     argv: &[String],
     lifted: impl Fn(&str) -> bool,
 ) -> Vec<(usize, usize, String)> {
-    let lead = argv_surface(argv).split(' ').count();
-    let mut stretches: Vec<Vec<(usize, String)>> = vec![Vec::new()];
-    for (i, t) in argv.iter().enumerate().skip(lead) {
-        let text = match (t.starts_with('-'), t.split_once('=')) {
-            (true, Some((_, value))) => value,
-            (true, None) => {
-                stretches.push(Vec::new());
-                continue;
-            }
-            (false, _) if lifted(t) => {
-                stretches.push(Vec::new());
-                continue;
-            }
-            (false, _) => t.as_str(),
-        };
-        let runs = text
-            .split(|c: char| !c.is_ascii_alphabetic())
-            .filter(|w| !w.is_empty())
-            .map(|w| (i, w.to_ascii_lowercase()));
-        stretches.last_mut().expect("never empty").extend(runs);
-    }
     let n = ARGV_PHRASE_RUN;
     let mut found = Vec::new();
-    for s in &stretches {
+    for s in &argv_segments(argv, lifted) {
         // off[k] = runs before k that name no word.
         let mut off = vec![0usize];
         for (_, w) in s {
@@ -835,6 +808,84 @@ fn argv_near_phrases(
         }
     }
     found
+}
+
+/// argv's runs of ASCII letters, as [`argv_phrase_cover`] reads them,
+/// lowercased, each with its argv position, in segments; the runs continue from
+/// one token to the next. A segment ends at `me`'s leading subcommand words
+/// (`bundle` and `help` are list words), at a flag (only the value after a
+/// flag's first `=` is read, as for `--in=<v>`) and at a token `lifted` says
+/// the override lets through as written: a phrase `sysw pack` places, beside
+/// another, is two records and no segment.
+fn argv_segments(argv: &[String], lifted: impl Fn(&str) -> bool) -> Vec<Vec<(usize, String)>> {
+    let lead = argv_surface(argv).split(' ').count();
+    let mut segments: Vec<Vec<(usize, String)>> = vec![Vec::new()];
+    for (i, t) in argv.iter().enumerate().skip(lead) {
+        let text = match (t.starts_with('-'), t.split_once('=')) {
+            (true, Some((_, value))) => value,
+            (true, None) => {
+                segments.push(Vec::new());
+                continue;
+            }
+            (false, _) if lifted(t) => {
+                segments.push(Vec::new());
+                continue;
+            }
+            (false, _) => t.as_str(),
+        };
+        let runs = text
+            .split(|c: char| !c.is_ascii_alphabetic())
+            .filter(|w| !w.is_empty())
+            .map(|w| (i, w.to_ascii_lowercase()));
+        segments.last_mut().expect("never empty").extend(runs);
+    }
+    segments
+}
+
+/// The text the word-run and cross-token arms judge for argv positions
+/// `first..=last` (architect-me-residue-indel-1208 Q1): every run of the
+/// [`argv_segments`] segment that holds `last`, one space apart, so a word of
+/// the phrase the holder typed beside the positions counts, as it does inside
+/// one token. A flag's value written as the next token (`--out
+/// /home/me/p.bin`) is left out when one of its runs is off the list: it is a
+/// path or a name, not words of the phrase. With the text, the first and last
+/// positions to name: `first..=last` widened to every argument of the text
+/// holding a list word (Q2).
+fn argv_judged(
+    argv: &[String],
+    lifted: impl Fn(&str) -> bool,
+    first: usize,
+    last: usize,
+) -> (usize, usize, String) {
+    let value = |i: usize| {
+        i > 0
+            && argv[i - 1].starts_with('-')
+            && !argv[i - 1].contains('=')
+            && argv_letter_runs(&argv[i]).1.contains(&false)
+    };
+    let mut segment = argv_segments(argv, lifted)
+        .into_iter()
+        .find(|s| s.iter().any(|(i, _)| *i == last))
+        .unwrap_or_default();
+    segment.retain(|(i, _)| !value(*i));
+    let listed = |w: &str| bip39::Language::English.find_word(w).is_some();
+    let named = segment.iter().filter(|(_, w)| listed(w)).map(|(i, _)| *i);
+    let lo = named.clone().min().map_or(first, |i| i.min(first));
+    let hi = named.max().map_or(last, |i| i.max(last));
+    let text = if segment.is_empty() {
+        argv[first..=last]
+            .iter()
+            .map(|t| t.trim().to_ascii_lowercase())
+            .collect::<Vec<_>>()
+            .join(" ")
+    } else {
+        segment
+            .iter()
+            .map(|(_, w)| w.as_str())
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    (lo, hi, text)
 }
 
 /// A candidate as a card reader would see it: whitespace, `-`, `,` and every
@@ -1298,24 +1349,14 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
     // phrase whose checksum verifies (written on one line, it packs), MBG-W10
     // for phrases side by side, MBG-W4 otherwise (no channel takes it;
     // architect-me-phrase-checksum-1208 Q1, me-residue-w3w4-1208 Q1). The run
-    // is read with the letter runs the cross-token reading puts around it, so
-    // a word typed off the list beside it counts against it.
+    // is read with every letter run of its segment (`argv_judged`,
+    // me-residue-indel-1208 Q1), so a word of the phrase beside it counts.
     if let Some((first, last)) = argv_word_run(argv) {
+        let (first, last, text) = argv_judged(argv, lifted, first, last);
         let subject = format!(
             "arguments {first} through {last} on ARGV (arguments count from 0, and 0 is \
              `me` itself) are"
         );
-        let text = argv_near_phrases(argv, lifted)
-            .into_iter()
-            .find(|(a, b, _)| *a <= last && last <= *b)
-            .map(|(_, _, joined)| joined)
-            .unwrap_or_else(|| {
-                argv[first..=last]
-                    .iter()
-                    .map(|t| t.trim().to_ascii_lowercase())
-                    .collect::<Vec<_>>()
-                    .join(" ")
-            });
         return Some(match argv_phrase_cover(&text) {
             ArgvPhrases::One(_) => argv_refusal_unplaced(
                 argv,
@@ -1425,11 +1466,13 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
     // first letters, or with one word off the list (architect-me-phrase-residue-1208
     // Q1). After every per-token arm, so each token keeps its own wording, and
     // a token the override lifts ends a stretch: two phrases written as records
-    // side by side are two records. MBG-W3 when it is one phrase of whole words
-    // that verifies (written on one line, it packs), MBG-W10 for phrases side
-    // by side, MBG-W4 for twelve whole words that are neither, MBG-W6
-    // otherwise; the override lifts none of them.
-    if let Some((first, last, joined)) = argv_near_phrases(argv, lifted).into_iter().next() {
+    // side by side are two records. Its segment is judged (`argv_judged`):
+    // MBG-W3 when one phrase of whole words that verifies holds its list words
+    // (written on one line, it packs), MBG-W10 for phrases side by side,
+    // MBG-W4 for twelve whole words that are neither, MBG-W6 otherwise; the
+    // override lifts none of them.
+    if let Some((first, last, _)) = argv_near_phrases(argv, lifted).into_iter().next() {
+        let (first, last, text) = argv_judged(argv, lifted, first, last);
         let subject = if first == last {
             format!("argument {first} on ARGV (arguments count from 0, and 0 is `me` itself) is")
         } else {
@@ -1438,7 +1481,7 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
                  is `me` itself) are"
             )
         };
-        match argv_phrase_cover(&joined) {
+        match argv_phrase_cover(&text) {
             ArgvPhrases::One(class) => {
                 return Some(argv_refusal_unplaced(
                     argv,
@@ -1449,7 +1492,7 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
             ArgvPhrases::Several => return Some(argv_refusal_phrases(argv, &subject)),
             ArgvPhrases::None => {}
         }
-        if argv_word_window(&joined) {
+        if argv_word_window(&text) {
             return Some(argv_refusal_not_a_phrase(argv, &subject));
         }
         return Some(argv_refusal_near_phrase(argv, &subject));
