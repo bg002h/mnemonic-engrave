@@ -10,6 +10,7 @@ use zeroize::Zeroizing;
 
 mod gui_schema;
 mod stdout_out;
+mod tty_echo;
 mod zero_free;
 
 /// `println!` for stdout, through the one checked writer (FIX_me_output_integrity
@@ -5227,15 +5228,28 @@ fn read_stdin_raw() -> Result<Zeroizing<String>, (String, i32)> {
     // `me sysw pack` and pressed Enter with nothing piped in otherwise sees a
     // blank line forever. Say what is being waited for, on stderr, before
     // blocking. (`mt` was measured doing exactly this and reading as a hang.)
-    {
+    //
+    // The records typed here may be secret (a phrase, an ms1), so echo goes
+    // off for the read (secret `me-sysw-pack-tty-echo`); the guard restores it
+    // on every exit path, signals included. When echo cannot be turned off the
+    // read goes on, with a warning (display only; the record is never printed).
+    let _echo_guard = {
         use std::io::IsTerminal;
         if std::io::stdin().is_terminal() {
+            let (guard, hidden) = tty_echo::EchoOff::new_on(0);
+            if !hidden {
+                eprintln!("{}", tty_echo::ECHO_SHOWN_WARNING);
+            }
             eprintln!(
                 "me: reading records from stdin, one per line — end with Ctrl-D. \
-                 (Or pass them with --in FILE, or on argv.)"
+                 (Or pass them with --in FILE, or on argv.){}",
+                if hidden { " (typing is hidden)" } else { "" }
             );
+            Some(guard)
+        } else {
+            None
         }
-    }
+    };
     let raw = read_to_zeroizing(&mut std::io::stdin().lock())
         .map_err(|e| (format!("stdin: {e}"), read_err_code(&e)))?;
     Ok(strip_leading_bom(raw))
