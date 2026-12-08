@@ -10,7 +10,7 @@
 - Prototype: `design/FIX_me_pack_contents.proto.patch` (code, tests, golden; `cargo fmt` clean). It was applied to
   `c7a1fd62`, measured (§7, §8) and removed. The builder may transcribe it; this document, not the patch, is
   normative.
-- Open for Brian: **BRIAN?-1** (§3.3: what `show` can say about a SEALED section) and **BRIAN?-2** (§2.4: record
+- Ruled by Brian 2026-12-08 (defaults kept): **BRIAN?-1** (§3.3: what `show` can say about a SEALED section) and **BRIAN?-2** (§2.4: record
   order in pack's list). Each has a stated default; the build may proceed on the defaults.
 
 ## 1. The defect (measured on `c7a1fd62`)
@@ -184,7 +184,7 @@ Insert after the paragraph that ends "stdout may be a redirected blob." (`:951-9
 
 ## 6. Toolkit manual lockstep (mnemonic-toolkit `docs/manual/src/40-cli-reference/48-me.md`, read at tk `d5920241`)
 
-The brief names `745-sysw-pack.md` and a show page; neither exists at `d5920241` (measured:
+The brief names `745-sysw-pack.md` and a show page; they exist only in the GUI manual (`docs/manual-gui/src/74-me/745-sysw-pack.md`, `746-sysw-show.md`), which describes form fields and output masking, not printed text, so they need no edit (measured:
 `git ls-tree -r origin/master docs/manual/src/` holds only `40-cli-reference/48-me.md` for `me`). Every edit is in
 `48-me.md`:
 
@@ -202,11 +202,11 @@ The brief names `745-sysw-pack.md` and a show page; neither exists at `d5920241`
    `          record 0: BIP-39 seed phrase, 12 words — sealed`.
 4. `:282-283`, old: "Print what a container holds, and its digest. Secret records are named / by class, never
    shown." New: "Print what a container holds, and its digest. It counts the records it can read and names each
-   by kind and size (a seed phrase's word count), never the secret. The records of a SEALED container are inside
+   by kind (a secret record also by its size, such as a seed phrase's word count), never the secret. The records of a SEALED container are inside
    its ciphertext: `show` takes no passphrase, so it cannot count or name them and says so."
 5. `:298` (after `identity: 637c...`), insert `records:  9`.
 6. After the worked example's closing fence (`:304`), add a second example:
-   `$ me sysw show seed.bin` / `sealed:   true` / `pub_len:  0` / `ct_len:   93` /
+   `$ me sysw show seed.bin` / `sealed:   true` / `pub_len:  0` / `ct_len:   <the sealed bytes>` /
    `identity: <64 hex digits; the salt makes it differ on every pack>` /
    `records:  0 in the clear; the sealed section's records cannot be counted or named without the passphrase` /
    `digest:   none — this payload has no public section` (measured on `c7a1fd62` for the first four lines with the
@@ -217,7 +217,7 @@ The toolkit PR lands after the me PR. If BRIAN?-1 rules B, item 4's last sentenc
 
 ## 7. RED rows (run on `c7a1fd62`, the new test file as a scratch change, then removed)
 
-Environment: `PATH=$HOME/.cargo/bin:$PATH` (`cargo 1.85.0 (d73d2caf9 2024-12-31)`, no `rust-toolchain.toml`),
+Environment: `PATH=$HOME/.local/go/bin:$HOME/.cargo/bin:$PATH` (`cargo 1.97.0-nightly (eb9b60f1f 2026-04-24)`, no `rust-toolchain.toml`),
 `CARGO_BUILD_JOBS=6 CARGO_PROFILE_DEV_DEBUG=line-tables-only CARGO_PROFILE_TEST_DEBUG=line-tables-only`,
 `TMPDIR=/scratch/cache/tmp/fix-me-pack-contents`, `. ~/bin/jobserver-env && env -u DISPLAY -u WAYLAND_DISPLAY
 build-at-const-path`. Scratch change: `crates/me-cli/tests/sysw_pack_contents.rs` from the proto patch only.
@@ -280,7 +280,7 @@ this branch carries a document and a patch file only.
     `crates/me-cli/testdata/show_public_records_pre_s2.txt` moves a second time, deliberately: one `records:  <n>`
     line after each `identity:` (n = 2, 3, 2, 6, 1) and `secret record 0: BIP-39 mnemonic — not shown` becomes
     `secret record 0: BIP-39 seed phrase, 12 words — not shown`. Its doc comment (`:2722-2746`, "The capture moved
-    once, deliberately, for F-598") gains one sentence: "It moved again for FIX_me_pack_contents (2026-12-08): a
+    once, deliberately, for F-598") gains one paragraph, after the one ending "Every future perturbation still goes red.": "It moved again for FIX_me_pack_contents (2026-12-08), so the F-598 paragraph's "stayed byte-identical" no longer holds: a
     `records:` line after each `identity:`, and the mnemonic line names its word count."
 - Unchanged and passing: every other test of the workspace (1065 of 1065 with the fix).
 - Order: RED commit = the new test file (after `cargo fmt`); GREEN commit = §4 code, the two §9 test changes and the
@@ -307,7 +307,7 @@ Section heading: `### FIX_me_pack_contents, me (6 wordings, MPC-W1..W6; Claude O
 ## 12. FOLLOWUPS (listed here; direct-pushed after the PR merges)
 
     - [me-sysw-24-word-two-readings-notice] status=wontfix@brian-2026-12-08 grade=I kind=funds owner=me-release filed=2026-12-08 src=coordinator/agent-reports/architect-me-residue-24word-1208.md#open-questions repo=mnemonic-engrave :: a 24-word phrase record whose 12-word halves are both valid phrases is packed as one record with no notice (2026-12-08: no notice; Brian chose listing the pack's contents instead, so pack's stderr shows one 24-word seed phrase or two 12-word seed phrases; design/FIX_me_pack_contents.md)
-    - [me-sysw-show-sealed-contents] status=open grade=M kind=ux owner=me-release filed=2026-12-08 src=design/FIX_me_pack_contents.md#33 repo=mnemonic-engrave :: me sysw show cannot count or name a sealed container's sealed records (they are inside the ciphertext and show takes no passphrase); the 12-08 ruling asked for count and kinds; options A (say so, built), B (show --passphrase-ask) and C (public manifest) await BRIAN?-1
+    - [me-sysw-show-sealed-contents] status=open grade=M kind=ux owner=me-release filed=2026-12-08 src=design/FIX_me_pack_contents.md#33 repo=mnemonic-engrave :: me sysw show cannot count or name a sealed container's sealed records (they are inside the ciphertext and show takes no passphrase); the 12-08 ruling asked for count and kinds; Brian 2026-12-08 chose A (say so, built) and will revisit; B (show --passphrase-ask) and C (public manifest) are the open alternatives
     - [me-sysw-ct-len-discloses-secret-length] status=open grade=M kind=secret owner=none filed=2026-12-08 src=design/FIX_me_pack_contents.md#33 repo=mnemonic-engrave :: a sealed container's header ct_len equals the sealed plaintext's exact byte length (93 for one 12-word BIP-39 phrase), so anyone holding the file learns the joined length of its secret records, a few bits about the words; padding the plaintext is a wire and device change
 
 The first line closes the open item by ruling; the second exists only if BRIAN?-1 keeps the default (drop it if B or

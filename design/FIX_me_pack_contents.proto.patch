@@ -203,8 +203,8 @@ index 00000000..380c84c7
 +//! `me sysw pack` lists what it packed; `me sysw show` counts and names what a
 +//! container holds (design/FIX_me_pack_contents.md; ruling Brian 2026-12-08).
 +//!
-+//! Test data: BIP-39 public vectors (Trezor `vectors.json`), the BIP-93 vector 1
-+//! secret, and fixtures already used by this crate's other tests.
++//! Test data: BIP-39 public vectors (Trezor `vectors.json`), the constellation `ms1` `argv_secret_guard.rs` uses,
++//! and fixtures already used by this crate's other tests.
 +
 +use assert_cmd::Command;
 +use std::path::{Path, PathBuf};
