@@ -665,6 +665,33 @@ fn argv_phrase_windows(cand: &str) -> Vec<String> {
     v
 }
 
+/// Does a token hold [`ARGV_PHRASE_RUN`] or more consecutive runs of ASCII
+/// letters that are each a word of the shipped list, whatever their checksum
+/// (architect-me-phrase-checksum-1208 Q1)? The runs are
+/// [`argv_phrase_windows`]'s, so every form it reads is read here too. A
+/// mistyped or damaged phrase (twelve `abandon`, one word swapped) is placed by
+/// no `classify` candidate, and clap or a reader would echo it whole.
+fn argv_word_window(token: &str) -> bool {
+    let mut run = 0usize;
+    for w in token
+        .split(|c: char| !c.is_ascii_alphabetic())
+        .filter(|w| !w.is_empty())
+    {
+        if bip39::Language::English
+            .find_word(&w.to_ascii_lowercase())
+            .is_some()
+        {
+            run += 1;
+            if run >= ARGV_PHRASE_RUN {
+                return true;
+            }
+        } else {
+            run = 0;
+        }
+    }
+    false
+}
+
 /// A candidate as a card reader would see it: whitespace, `-`, `,` and every
 /// non-ASCII character (a zero-width space, NBSP) dropped, as the toolkit's
 /// intake strips its group separators, then ASCII punctuation other than `?`
@@ -869,6 +896,33 @@ fn argv_refusal_unplaced(argv: &[String], subject: &str, what: &str) -> String {
     )
 }
 
+/// The refusal for BIP-39 words that no candidate places as a phrase: a token
+/// [`argv_word_window`] holds, or an unquoted run none of whose windows
+/// verifies (MBG-W4, architect-me-phrase-checksum-1208 Q1). No `me` channel
+/// takes it, so MBG-W3's file remedy would fail as printed (rc 2), and
+/// `--allow-argv-secret` does not lift it. `subject` names the position(s)
+/// and ends in the verb.
+fn argv_refusal_not_a_phrase(argv: &[String], subject: &str) -> String {
+    let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
+    format!(
+        "{subject} SECRET key material -- twelve or more BIP-39 words that are not a \
+         phrase whose checksum verifies (a damaged or mistyped copy of one). A phrase \
+         with a word wrong is easy to repair, and then it can spend everything derived \
+         from it, forever.\n      \
+         Refused BEFORE the command line was parsed; nothing was read and \
+         nothing was written.\n      \
+         argv is public: /proc, `ps` and your shell history all keep a \
+         copy, so the argument parser must not be allowed to echo it \
+         back in an error message.\n      \
+         No `me` command takes these words, by any channel: `me sysw pack` and \
+         `me seal` place only a BIP-39 phrase whose checksum verifies, and `me`, \
+         `me ndef` and `me bundle` take no phrase. Check the words against your \
+         backup. `--allow-argv-secret` does not lift this refusal. Keep them off \
+         argv.\n\n      \
+         {purge}"
+    )
+}
+
 /// What a refusal names a forbidden class as. NAME THE CLASS, NEVER THE BODY.
 fn argv_forbidden_what(class: mnemonic_engrave::sysw::record::Class) -> &'static str {
     // H6: the two hashlock carriers are BOTH secret AND bearer, so they
@@ -952,7 +1006,9 @@ fn argv_word_run(argv: &[String]) -> Option<(usize, usize)> {
 /// reach clap; [`argv_ms1_shaped`] refuses those by shape and
 /// [`argv_ms1_inside`] a card glued to a word or split by marks by its
 /// checksum (MBG-W2). A phrase with marks around or between its words reaches
-/// `classify` through [`argv_phrase_windows`] (MBG-W3).
+/// `classify` through [`argv_phrase_windows`] (MBG-W3); twelve or more
+/// wordlist words no window places, whatever their checksum, are refused by
+/// [`argv_word_window`] (MBG-W4).
 /// `--allow-argv-secret` lifts only a record `sysw pack` admits as written.
 ///
 /// **Granularity is the classifier's, and one direction is traded away
@@ -984,14 +1040,28 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
     // BIP-39 list (the same trim + lowercase as `argv_candidates`) are an
     // unquoted phrase. A window, never a single word, so `bundle` and `help`
     // are untouched. Positions are named; no word ever is. Separate words are
-    // no record, so it gets MBG-W3 and the override does not lift it.
+    // no record, so the override does not lift it: MBG-W3 when one of its
+    // windows is a phrase whose checksum verifies (written on one line, it
+    // packs), MBG-W4 otherwise (no channel takes it; architect-me-phrase-checksum-1208 Q1).
     if let Some((first, last)) = argv_word_run(argv) {
+        let subject = format!(
+            "arguments {first} through {last} on ARGV (arguments count from 0, and 0 is \
+             `me` itself) are"
+        );
+        let joined = argv[first..=last]
+            .iter()
+            .map(|t| t.trim().to_ascii_lowercase())
+            .collect::<Vec<_>>()
+            .join(" ");
+        let placed = argv_phrase_windows(&joined)
+            .iter()
+            .any(|w| mnemonic_engrave::sysw::classify(w).is_argv_forbidden());
+        if !placed {
+            return Some(argv_refusal_not_a_phrase(argv, &subject));
+        }
         return Some(argv_refusal_unplaced(
             argv,
-            &format!(
-                "arguments {first} through {last} on ARGV (arguments count from 0, and 0 is \
-                 `me` itself) are"
-            ),
+            &subject,
             "SECRET key material. It can spend everything derived from it, forever",
         ));
     }
@@ -1040,6 +1110,15 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
             .any(|c| argv_ms1_shaped(c) || argv_ms1_inside(c))
         {
             return Some(argv_refusal_ms1_shaped(argv, i));
+        }
+        // Last: BIP-39 words no candidate places, whatever their checksum
+        // (MBG-W4, architect-me-phrase-checksum-1208 Q1). After the as-written
+        // arm, so a `phrase:` record the override lifts is never reached here.
+        if argv_word_window(token) {
+            return Some(argv_refusal_not_a_phrase(
+                argv,
+                &format!("argument {i} on ARGV (arguments count from 0, and 0 is `me` itself) is"),
+            ));
         }
     }
     None
