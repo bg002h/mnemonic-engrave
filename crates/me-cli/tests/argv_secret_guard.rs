@@ -617,7 +617,8 @@ fn every_grouped_damaged_or_punctuated_ms1_copy_is_refused_on_every_surface() {
 }
 
 /// A grouped ms-codec card reaches `classify` whole, so it keeps the
-/// classifier's wording and its working remedy, not MBG-W2.
+/// classifier's class wording, not MBG-W2; as written it is no record, so it
+/// gets MBG-W3's remedy (architect-me-bip93-r2-1208 Q3).
 #[test]
 fn a_grouped_ms_codec_card_keeps_the_classifier_wording() {
     let grouped = "ms10e ntrsq qqqqq qqqqq qqqqq qqqqq qqqqq qqcj9 sxraq 34v7f";
@@ -629,7 +630,157 @@ fn a_grouped_ms_codec_card_keeps_the_classifier_wording() {
         err.contains("is SECRET key material. It can spend everything derived from it, forever."),
         "{err}"
     );
+    assert!(err.contains(MBG_W3) && !err.contains("proceeds"), "{err}");
     assert!(!err.contains(grouped) && !err.contains(MS1), "{err}");
+}
+
+/// MBG-W3's remedy sentence (architect-me-bip93-r2-1208 Q1).
+const MBG_W3: &str =
+    "As written it is not a record `me sysw pack` takes, so `--allow-argv-secret` \
+                      does not lift this refusal.";
+
+/// Forms placed only after normalising, with the class each names: the
+/// suite's card, mnemonic and mt1 fixtures written as no record `sysw pack`
+/// admits (grouped, labelled, quoted, punctuated, padded, mis-spaced or
+/// uppercase).
+fn unplaced_forms() -> Vec<(String, &'static str)> {
+    let secret = "is SECRET key material.";
+    vec![
+        (
+            "ms10e ntrsq qqqqq qqqqq qqqqq qqqqq qqqqq qqcj9 sxraq 34v7f".to_string(),
+            secret,
+        ),
+        (
+            "ms10e-ntrsq-qqqqq-qqqqq-qqqqq-qqqqq-qqqqq-qqcj9-sxraq-34v7f".to_string(),
+            secret,
+        ),
+        (format!("{MS1}."), secret),
+        (format!("\"{MS1}\""), secret),
+        (format!("share:{MS1}"), secret),
+        (format!("share a {MS1}"), secret),
+        (format!("{MS1}\u{200b}"), secret),
+        (format!("--in:{MS1}"), secret),
+        (format!("--in={MS1}"), secret),
+        (MS1.to_ascii_uppercase(), secret),
+        (format!(" {MS1}"), secret),
+        (format!("seed: {MNEMONIC}"), secret),
+        (MNEMONIC.to_ascii_uppercase(), secret),
+        (MNEMONIC.replacen(' ', "  ", 1), secret),
+        (MNEMONIC.replacen(' ', "\n", 1), secret),
+        (format!("{MT1}."), "is BEARER material"),
+    ]
+}
+
+/// architect-me-bip93-r2-1208 Q1 (review-me89-s1 I-1): a record placed only
+/// after normalising gets MBG-W3, never `argv_refusal`'s two remedies, which
+/// fail for it as printed (rc 2 from the container on the override and on the
+/// file as held).
+#[test]
+fn a_record_placed_only_after_normalising_gets_its_own_remedy() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("p.bin");
+    let out = out.to_str().unwrap();
+    let mut bad = Vec::new();
+    for (form, what) in unplaced_forms() {
+        for lead in [vec!["sysw", "pack", "--out", out], vec!["ndef"]] {
+            let mut args = lead.clone();
+            args.push(&form);
+            let o = run(&args);
+            let err = stderr_of(&o);
+            if !is_guard_refusal(&o)
+                || !err.contains(what)
+                || !err.contains(MBG_W3)
+                || err.contains("proceeds")
+                || err.contains("cj9sxraq")
+                || err.contains("CJ9SXRAQ")
+                || err.to_ascii_lowercase().contains("abandon")
+                || err.contains("wr2cvky")
+            {
+                bad.push(format!("me {} {form:?}: {err}", lead.join(" ")));
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{} rows:\n{}", bad.len(), bad.join("\n"));
+}
+
+/// architect-me-bip93-r2-1208 Q1: `--allow-argv-secret` lifts only a token
+/// `classify` places as written; the same forms are refused with MBG-W3 on
+/// both surfaces that declare it, nothing is echoed and nothing is written.
+#[test]
+fn the_override_lifts_only_a_record_placed_as_written() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("p.bin");
+    let out = out.to_str().unwrap();
+    let pack = ["sysw", "pack", "--allow-argv-secret", "--out", out];
+    let seal = ["seal", "--allow-argv-secret", "--seal-secret", "--out", out];
+    let mut bad = Vec::new();
+    for (form, _) in unplaced_forms() {
+        for lead in [&pack[..], &seal[..]] {
+            let mut args = lead.to_vec();
+            args.push(&form);
+            let o = run(&args);
+            let err = stderr_of(&o);
+            if !is_guard_refusal(&o)
+                || !err.contains(MBG_W3)
+                || err.contains("cj9sxraq")
+                || err.contains("CJ9SXRAQ")
+                || err.to_ascii_lowercase().contains("abandon")
+                || err.contains("wr2cvky")
+            {
+                bad.push(format!(
+                    "me {} {form:?}: rc {:?}: {err}",
+                    lead[..2].join(" "),
+                    o.status.code()
+                ));
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{} rows:\n{}", bad.len(), bad.join("\n"));
+    assert!(!std::path::Path::new(out).exists());
+}
+
+/// The control for the two rows above: MBG-W3's printed command works for
+/// each record written as it says, and the override still lifts a record
+/// placed as written (`sysw pack` and `seal`).
+#[test]
+fn the_unplaced_remedy_works_as_printed_and_the_override_still_lifts() {
+    let dir = tempfile::tempdir().unwrap();
+    for (n, record) in [MS1, MNEMONIC, MT1].into_iter().enumerate() {
+        let recs = dir.path().join(format!("records{n}.txt"));
+        std::fs::write(&recs, format!("{record}\n")).unwrap();
+        let out = dir.path().join(format!("p{n}.bin"));
+        let o = run(&[
+            "sysw",
+            "pack",
+            "--no-passphrase",
+            "--in",
+            recs.to_str().unwrap(),
+            "--out",
+            out.to_str().unwrap(),
+        ]);
+        assert_eq!(o.status.code(), Some(0), "file {n}: {}", stderr_of(&o));
+        let out = dir.path().join(format!("q{n}.bin"));
+        let o = run(&[
+            "sysw",
+            "pack",
+            "--allow-argv-secret",
+            "--no-passphrase",
+            "--out",
+            out.to_str().unwrap(),
+            record,
+        ]);
+        assert_eq!(o.status.code(), Some(0), "override {n}: {}", stderr_of(&o));
+    }
+    let uf2 = dir.path().join("p.uf2");
+    let o = run(&[
+        "seal",
+        "--allow-argv-secret",
+        "--seal-secret",
+        "--out",
+        uf2.to_str().unwrap(),
+        MS1,
+    ]);
+    assert_eq!(o.status.code(), Some(0), "seal: {}", stderr_of(&o));
 }
 
 /// architect-me-bip93-r1-1208 Q1: `--allow-argv-secret` lifts the guard for
@@ -665,7 +816,7 @@ fn the_override_does_not_lift_the_ms1_shape_refusal() {
         if !is_guard_refusal(&o) || !err.contains("an ms1 string") || err.contains(V1) {
             bad.push(format!(
                 "me {}: rc {:?}, echoed {}",
-                args.len(),
+                args.join(" "),
                 o.status.code(),
                 err.contains(V1)
             ));

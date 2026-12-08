@@ -3310,8 +3310,16 @@ fn pack_refuses_a_mnemonic_without_single_space_separators() {
 #[test]
 fn pack_refuses_a_wrapped_mnemonic_on_argv() {
     let w6 = format!("{}\n{}", &ADM_M[..47], &ADM_M[48..]);
-    let got = adm_pack(b"", &["--allow-argv-secret", "--expect", "mnemonic", &w6]);
-    assert_refused("R4", got, T_LF);
+    // architect-me-bip93-r2-1208 Q3: a secret `sysw pack` would not admit as
+    // written is refused by the argv guard (MBG-W3), even under the override.
+    let (rc, err, wire) = adm_pack(b"", &["--allow-argv-secret", "--expect", "mnemonic", &w6]);
+    assert_eq!(rc, 8, "R4: exit; stderr:\n{err}");
+    assert!(
+        err.contains("As written it is not a record `me sysw pack` takes"),
+        "R4: {err}"
+    );
+    assert!(!err.contains("abandon"), "R4 echoed: {err}");
+    assert!(wire.is_none());
     let (rc, err, wire) = adm_pack(b"", &["--expect", "mnemonic", &w6]);
     assert_eq!(rc, 8, "without --allow-argv-secret: exit; stderr:\n{err}");
     assert!(err.contains("SECRET"), "{err}");
