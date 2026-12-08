@@ -3725,6 +3725,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             // engraves such a payload through its other doors.
             report_kit(&recs, &unconfirmed);
 
+            let contents = pack_contents(&recs, passphrase.is_some(), admission);
             let blob = match sysw::pack_with(
                 take(recs),
                 passphrase.as_ref().map(|p| p.as_str()),
@@ -3796,7 +3797,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                     *allow_world_readable,
                 );
                 if code == EXIT_OK {
-                    print_pack_card(&blob, out.as_ref());
+                    print_pack_card(&blob, out.as_ref(), &contents);
                 }
                 return code;
             }
@@ -3807,7 +3808,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                 *allow_world_readable,
             );
             if code == EXIT_OK {
-                print_pack_card(&blob, out.as_ref());
+                print_pack_card(&blob, out.as_ref(), &contents);
             }
             code
         }
@@ -3907,6 +3908,19 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                 "identity: {}",
                 hex(&sysw::identity::identity(&blob[..h.total_len()]))
             );
+            let n = if public.is_empty() {
+                0
+            } else {
+                public.split('\n').count()
+            };
+            if h.sealed() {
+                outln!(
+                    "records:  {n} in the clear; the sealed section's records cannot be counted \
+                     or named without the passphrase"
+                );
+            } else {
+                outln!("records:  {n}");
+            }
             print_digest(&blob);
             print_records(public);
             EXIT_OK
@@ -3919,6 +3933,65 @@ fn hex(b: &[u8]) -> String {
         let _ = write!(acc, "{x:02x}");
         acc
     })
+}
+
+/// FIX_me_pack_contents: what one record is, for a holder, never its secret.
+fn record_summary(r: &str, class: mnemonic_engrave::sysw::record::Class) -> String {
+    use mnemonic_engrave::sysw::composer_records::{parse, ComposerRecord};
+    use mnemonic_engrave::sysw::record::{decode_body, Class as C};
+    let body_len = || decode_body(r).map(|b| b.len()).unwrap_or(0);
+    match class {
+        C::Mnemonic => format!("BIP-39 seed phrase, {} words", r.split_whitespace().count()),
+        C::Codex32Secret => format!("codex32 secret (ms1), {} characters", r.chars().count()),
+        C::Passphrase => "passphrase (pass:)".into(),
+        C::FreeText => format!("free text (text:), {} bytes", body_len()),
+        C::Descriptor => "descriptor".into(),
+        C::MdMk => {
+            if r.get(..3).is_some_and(|p| p.eq_ignore_ascii_case("mk1")) {
+                "mk1 string".into()
+            } else {
+                "md1 string".into()
+            }
+        }
+        C::Mt => "mt1 chunk".into(),
+        C::Mr => "mr1 string".into(),
+        C::Tx => format!("raw transaction (tx:), {} bytes", body_len()),
+        C::Key => "cosigner key (key:)".into(),
+        C::Hash => match parse(r) {
+            Some(Ok(ComposerRecord::Hash(h))) => format!("{} hashlock (hash:)", h.kind().token()),
+            _ => class_name(class).into(),
+        },
+        C::Now => "pack time (now:)".into(),
+        C::Preimage => "hashlock preimage plate (ms1)".into(),
+        C::Phrase => "hashlock phrase (phrase:)".into(),
+        C::Address | C::Unknown => class_name(class).into(),
+    }
+}
+
+/// FIX_me_pack_contents: `packed:` and one line per record, in the order given.
+fn pack_contents(
+    records: &[String],
+    sealed: bool,
+    adm: mnemonic_engrave::sysw::Admission,
+) -> Vec<String> {
+    let n = records.len();
+    let mut v = vec![format!(
+        "packed:   {n} {}",
+        if n == 1 { "record" } else { "records" }
+    )];
+    for (i, r) in records.iter().enumerate() {
+        let class = mnemonic_engrave::sysw::classify_with(r, adm);
+        let place = if sealed && class.is_secret() {
+            "sealed"
+        } else {
+            "in the clear"
+        };
+        v.push(format!(
+            "          record {i}: {} — {place}",
+            record_summary(r, class)
+        ));
+    }
+    v
 }
 
 /// `pack`'s success card: the container digest and how to re-print it (F-605).
@@ -3935,7 +4008,10 @@ fn hex(b: &[u8]) -> String {
 /// WRITE path -- re-running it needs every record again and, on the sealed
 /// path, mints a fresh passphrase. The operator standing at the machine has the
 /// file.
-fn print_pack_card(blob: &[u8], out: Option<&std::path::PathBuf>) {
+fn print_pack_card(blob: &[u8], out: Option<&std::path::PathBuf>, contents: &[String]) {
+    for l in contents {
+        eprintln!("{l}");
+    }
     print_digest(blob);
     match out {
         Some(p) => eprintln!("          re-print it with: me sysw show {}", shell_word(p)),
@@ -4375,7 +4451,10 @@ fn print_classified_line(i: usize, r: &str, class: mnemonic_engrave::sysw::recor
             }
         }
         C::Mnemonic | C::Codex32Secret | C::Passphrase | C::Preimage => {
-            outln!("secret record {i}: {} — not shown", class_name(class));
+            outln!(
+                "secret record {i}: {} — not shown",
+                record_summary(r, class)
+            );
         }
         C::FreeText | C::Mr | C::Tx | C::Address | C::Unknown => {
             outln!("public record {i}: {}", class_name(class));
