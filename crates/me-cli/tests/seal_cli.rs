@@ -151,10 +151,14 @@ fn refuses_an_ms1_too_long_for_the_seed_plate() {
     assert_eq!(MS1_91.chars().count(), 91, "vector is not 91 characters");
     let dir = tempfile::tempdir().unwrap();
     let out = dir.path().join("p.uf2");
+    // From a file: on argv the guard's ms1-shape arm refuses it first, even
+    // under --allow-argv-secret (architect-me-bip93-r1-1208 Q1).
+    let src = dir.path().join("r.txt");
+    std::fs::write(&src, format!("{MS1_91}\n")).unwrap();
     me().args([
         "seal",
-        ARGV_OK,
-        MS1_91,
+        "--in",
+        src.to_str().unwrap(),
         "--seal-secret",
         "--out",
         out.to_str().unwrap(),

@@ -886,9 +886,18 @@ does not exist in either source; it must build the union.**
    `NodeType::is_argv_secret_bearing` with a lockstep parity test. P0 adopts
    that shape rather than inventing one.
 2. **VALUE-SHAPE, additive.** For material arriving positionally, where no flag
-   declares it: `tx:` by prefix, `mt1`/`ms1` by HRP, a BIP-39 mnemonic by
-   wordlist. This is what `mt` and `me` have today, and it stays — it catches
-   what layer 1 cannot, namely a bearer artifact pasted where no flag named it.
+   declares it: `tx:` by prefix, `mt1` by HRP, `ms1` by shape, a BIP-39 mnemonic
+   by wordlist. The `ms1` shape is read on each `=`- or `:`-separated piece of a
+   token and on its tail from each later word, trimmed and lowercased, with
+   whitespace, `-`, `,` and non-ASCII characters dropped and ASCII punctuation
+   other than `?` trimmed from its ends: `ms1`, then only ASCII letters, digits
+   and `?`, 45 or more in all. That is every BIP-93 secret and share, grouped or
+   not, and a copy damaged by misreads, `?` erasures or up to three dropped
+   characters; text glued to its front, other punctuation inside it and shorter
+   copies are not caught (me-argv-guard-ms1-residue). `--allow-argv-secret`
+   never lifts this shape for a token the classifier does not place. This is
+   what `mt` and `me` have today, and it stays — it catches what layer 1
+   cannot, namely a bearer artifact pasted where no flag named it.
 
 **Both layers run pre-parser (C-4).** Layer 1 needs the flag *names*, which are
 static and known without parsing — matching `--phrase` in raw argv is a string
