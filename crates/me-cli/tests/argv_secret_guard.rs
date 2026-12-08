@@ -1694,3 +1694,440 @@ fn the_override_keeps_phrases_written_as_records_apart() {
         assert!(out.exists(), "{lead:?}");
     }
 }
+
+/// The four public 24-word BIP-39 vectors (trezor `vectors.json`, english).
+const VECTORS_24: [&str; 4] = [
+    "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon \
+     abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon \
+     abandon art",
+    "legal winner thank year wave sausage worth useful legal winner thank year wave sausage \
+     worth useful legal winner thank year wave sausage worth title",
+    "letter advice cage absurd amount doctor acoustic avoid letter advice cage absurd amount \
+     doctor acoustic avoid letter advice cage absurd amount doctor acoustic bless",
+    "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo \
+     zoo vote",
+];
+
+/// Words of the public vectors a refusal must never print.
+const VECTOR_NEEDLES: [&str; 7] = [
+    "abandon", "winner", "sausage", "acoustic", "absurd", "zoo zoo", "yellow",
+];
+
+/// MBG-W10's first line, after the position(s) (architect-me-residue-w3w4-1208 Q1).
+const MBG_W10_WHAT: &str = "SECRET key material -- BIP-39 words that hold two or more phrases \
+                            whose checksums verify, one after another, and no one phrase \
+                            across them all.";
+
+/// MBG-W10's remedy for the other reading.
+const MBG_W10: &str = "If they are one longer phrase, a word is wrong: check the words \
+                       against your backup.";
+
+fn verifies(ws: &[&str]) -> bool {
+    bip39::Mnemonic::parse_normalized(&ws.join(" ")).is_ok()
+}
+
+/// One-word-damaged copies of the public 24-word vectors that still hold a
+/// 12-, 15-, 18- or 21-word window whose checksum verifies (the review's I-1
+/// case): for each vector, the first such substitution (every seventh list
+/// word) at its first, twelfth and last word; and the review's own row, the
+/// legal-winner vector with `worth` (word 7) swapped for `abandon`.
+fn damaged_with_a_verifying_window() -> Vec<String> {
+    let list = bip39::Language::English.word_list();
+    let mut v = Vec::new();
+    for p in VECTORS_24 {
+        let words: Vec<&str> = p.split(' ').collect();
+        assert!(verifies(&words), "{p}");
+        for pos in [0usize, 11, 23] {
+            let hit = list.iter().step_by(7).find_map(|w| {
+                let mut d = words.clone();
+                d[pos] = w;
+                let sub = [12usize, 15, 18, 21]
+                    .iter()
+                    .any(|&n| (0..=24 - n).any(|i| verifies(&d[i..i + n])));
+                (*w != words[pos] && !verifies(&d) && sub).then(|| d.join(" "))
+            });
+            v.push(hit.expect("a damaged copy with a verifying window"));
+        }
+    }
+    let mut review: Vec<&str> = VECTORS_24[1].split(' ').collect();
+    assert_eq!(review[6], "worth");
+    review[6] = "abandon";
+    assert!(!verifies(&review) && verifies(&review[6..18]));
+    v.push(review.join(" "));
+    v
+}
+
+/// architect-me-residue-w3w4-1208 Q1 (a): a one-word-damaged 24-word phrase
+/// gets MBG-W4 in one token and as separate words, with or without the
+/// override, though a shorter window of it verifies by chance; MBG-W3's file
+/// command fails for it as printed (rc 2).
+#[test]
+fn a_damaged_long_phrase_is_refused_as_not_a_phrase_though_a_window_verifies() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("p.bin");
+    let out = out.to_str().unwrap();
+    let mut rows = 0usize;
+    let mut bad = Vec::new();
+    for d in damaged_with_a_verifying_window() {
+        for lead in [
+            &["sysw", "pack", "--out", out][..],
+            &["sysw", "pack", "--allow-argv-secret", "--out", out][..],
+            &[][..],
+        ] {
+            for unquoted in [false, true] {
+                let mut args = lead.to_vec();
+                if unquoted {
+                    args.extend(d.split(' '));
+                } else {
+                    args.push(&d);
+                }
+                let o = run(&args);
+                rows += 1;
+                let err = stderr_of(&o);
+                if !is_guard_refusal(&o)
+                    || !err.contains(MBG_W4_WHAT)
+                    || !err.contains(MBG_W4)
+                    || err.contains(MBG_W3)
+                    || err.contains(MBG_W10_WHAT)
+                    || err.contains("proceeds")
+                    || VECTOR_NEEDLES.iter().any(|n| err.contains(n))
+                {
+                    bad.push(format!(
+                        "me {lead:?} unquoted={unquoted}: rc {:?}: {}",
+                        o.status.code(),
+                        err.lines().next().unwrap_or("")
+                    ));
+                }
+            }
+        }
+    }
+    assert_eq!(rows, 78);
+    assert!(
+        bad.is_empty(),
+        "{} of {rows} rows:\n{}",
+        bad.len(),
+        bad.join("\n")
+    );
+    assert!(!std::path::Path::new(out).exists());
+}
+
+/// architect-me-residue-w3w4-1208 Q1: a word off the list beside an unquoted
+/// run counts against it. The public 18-word legal-winner vector with `year`
+/// (word 4) typed as `bitcoin` leaves a run of 14 words whose first 12 verify;
+/// read with its neighbours it is a damaged phrase (MBG-W4), not a phrase
+/// with a label (MBG-W3, whose file command fails for it).
+#[test]
+fn a_word_off_the_list_beside_a_run_counts_against_it() {
+    let mut d: Vec<&str> = "legal winner thank year wave sausage worth useful legal winner thank \
+                            year wave sausage worth useful legal will"
+        .split(' ')
+        .collect();
+    assert!(verifies(&d));
+    d[3] = "bitcoin";
+    assert!(verifies(&d[4..16]));
+    let one = d.join(" ");
+    let mut bad = Vec::new();
+    for lead in [&["sysw", "pack", "--out", "p.bin"][..], &[][..]] {
+        for tail in [d.clone(), vec![one.as_str()]] {
+            let mut args = lead.to_vec();
+            args.extend(tail);
+            let o = run(&args);
+            let err = stderr_of(&o);
+            if !is_guard_refusal(&o)
+                || !err.contains(MBG_W4_WHAT)
+                || err.contains(MBG_W3)
+                || err.contains("winner")
+                || err.contains("bitcoin")
+            {
+                bad.push(format!("me {args:?}: rc {:?}: {err}", o.status.code()));
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// The public 12-word vectors `abandon … about` and `legal … yellow`.
+const LEGAL12: &str = "legal winner thank year wave sausage worth useful legal winner thank yellow";
+
+/// architect-me-residue-w3w4-1208 Q1 (b): two phrases typed together, as
+/// separate words or in one token, get MBG-W10, which gives the remedy for
+/// both readings; its file command, with each phrase on its own line, runs as
+/// printed.
+#[test]
+fn phrases_side_by_side_get_their_own_refusal_whose_command_runs() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("x.bin");
+    let out = out.to_str().unwrap();
+    let both = format!("{MNEMONIC} {LEGAL12}");
+    // Labels off the list, so no window crosses them. (With list-word labels,
+    // `first: <a> second: <b>`, a 24-word window across the label verifies by
+    // chance about one time in a hundred; that reading gets MBG-W3, whose
+    // command also runs for each phrase on its own line.)
+    let labelled = format!("x: {MNEMONIC} y: {LEGAL12}");
+    let words: Vec<&str> = both.split(' ').collect();
+    assert!(!verifies(&words));
+    let mut rows: Vec<Vec<&str>> = Vec::new();
+    for lead in [
+        &["sysw", "pack", "--out", out][..],
+        &["sysw", "pack", "--allow-argv-secret", "--out", out][..],
+        &["seal", "--allow-argv-secret", "--seal-secret", "--out", out][..],
+        &["bundle"][..],
+        &[][..],
+    ] {
+        let mut args = lead.to_vec();
+        args.extend(&words);
+        rows.push(args);
+        for one in [both.as_str(), labelled.as_str()] {
+            let mut args = lead.to_vec();
+            args.push(one);
+            rows.push(args);
+        }
+    }
+    let mut bad = Vec::new();
+    let mut printed = None;
+    for args in &rows {
+        let o = run(args);
+        let err = stderr_of(&o);
+        if !is_guard_refusal(&o)
+            || !err.contains(MBG_W10_WHAT)
+            || !err.contains(MBG_W10)
+            || err.contains(MBG_W3)
+            || err.contains(MBG_W4_WHAT)
+            || err.contains("proceeds")
+            || VECTOR_NEEDLES.iter().any(|n| err.contains(n))
+        {
+            bad.push(format!(
+                "me {:?}: rc {:?}: {}",
+                &args[..args.len().min(5)],
+                o.status.code(),
+                err.lines().next().unwrap_or("")
+            ));
+        }
+        printed = err
+            .lines()
+            .map(str::trim)
+            .find(|l| l.starts_with("me sysw pack --in"))
+            .map(String::from);
+    }
+    assert_eq!(rows.len(), 15);
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+    assert!(!std::path::Path::new(out).exists());
+    // Run what it prints, each phrase alone on its own line.
+    let line = printed.expect("the refusal prints the file command");
+    std::fs::write(
+        dir.path().join("records.txt"),
+        format!("{MNEMONIC}\n{LEGAL12}\n"),
+    )
+    .unwrap();
+    let mut it = line.split_whitespace();
+    assert_eq!(it.next(), Some("me"));
+    let o = Command::new(me())
+        .args(it)
+        .current_dir(dir.path())
+        .stdin(std::process::Stdio::null())
+        .output()
+        .unwrap();
+    assert_eq!(o.status.code(), Some(0), "{line}: {}", stderr_of(&o));
+    assert!(dir.path().join("p.bin").exists());
+}
+
+/// architect-me-residue-w3w4-1208 Q2 (review I-2): the as-written refusal says
+/// `--allow-argv-secret` proceeds only when it would. When a later token would
+/// still be refused under it, that refusal is given at once.
+#[test]
+fn the_as_written_refusal_says_proceeds_only_when_the_override_proceeds() {
+    let dir = tempfile::tempdir().unwrap();
+    let marked = format!("{MNEMONIC}.");
+    let mut bad = Vec::new();
+    for (args, want, at) in [
+        (
+            vec!["sysw", "pack", MNEMONIC, "--in", MNEMONIC],
+            MBG_W5,
+            "argument 5 on ARGV",
+        ),
+        (
+            vec!["sysw", "pack", MNEMONIC, &marked],
+            MBG_W3,
+            "argument 4 on ARGV",
+        ),
+        (
+            vec!["seal", "--seal-secret", MS1, "--plaintext", MNEMONIC],
+            MBG_W5,
+            "argument 5 on ARGV",
+        ),
+    ] {
+        let o = run(&args);
+        let err = stderr_of(&o);
+        if !is_guard_refusal(&o)
+            || !err.contains(want)
+            || !err.contains(at)
+            || err.contains("proceeds")
+        {
+            bad.push(format!("me {args:?}: rc {:?}: {err}", o.status.code()));
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+    // Control: alone, the record gets "proceeds", and the override proceeds.
+    let o = run(&[
+        "sysw",
+        "pack",
+        "--no-passphrase",
+        "--out",
+        "p.bin",
+        MNEMONIC,
+    ]);
+    let err = stderr_of(&o);
+    assert!(
+        is_guard_refusal(&o) && err.contains("argument 6 on ARGV"),
+        "{err}"
+    );
+    assert!(
+        err.contains("`me sysw pack --allow-argv-secret` proceeds"),
+        "{err}"
+    );
+    let o = Command::new(me())
+        .args([
+            "sysw",
+            "pack",
+            "--allow-argv-secret",
+            "--no-passphrase",
+            "--out",
+            "p.bin",
+            MNEMONIC,
+        ])
+        .current_dir(dir.path())
+        .stdin(std::process::Stdio::null())
+        .output()
+        .unwrap();
+    assert_eq!(o.status.code(), Some(0), "{}", stderr_of(&o));
+    assert!(dir.path().join("p.bin").exists());
+}
+
+/// architect-me-residue-w3w4-1208 Q3 (review M-1): a damaged phrase glued to
+/// a leading `-` is refused by the per-token MBG-W4 arm alone (the cross-token
+/// reading skips flags), so nothing is echoed.
+#[test]
+fn a_dash_prefixed_damaged_phrase_is_refused_by_its_own_token() {
+    let z12 = ["abandon"; 12].join(" ");
+    let mut bad = Vec::new();
+    for form in [
+        format!("--{z12}"),
+        format!("-{z12}"),
+        format!("--x,{}", ["abandon"; 12].join(",")),
+    ] {
+        for lead in [
+            &[][..],
+            &["sysw", "pack", "--out", "p.bin"][..],
+            &["sysw", "pack", "--allow-argv-secret", "--out", "p.bin"][..],
+        ] {
+            let mut args = lead.to_vec();
+            args.push(&form);
+            let o = run(&args);
+            let err = stderr_of(&o);
+            if !is_guard_refusal(&o)
+                || !err.contains(MBG_W4_WHAT)
+                || !err.contains(MBG_W4)
+                || err.contains("abandon")
+            {
+                bad.push(format!(
+                    "me {lead:?} {form:.12}: rc {:?}: {err}",
+                    o.status.code()
+                ));
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// architect-me-residue-w3w4-1208 Q3 (review M-1): the override does not lift
+/// an unquoted run, so the run is refused before a later token is read.
+#[test]
+fn the_override_does_not_lift_a_run_before_a_later_secret() {
+    let mut bad = Vec::new();
+    for lead in [
+        &["sysw", "pack", "--allow-argv-secret", "--out", "p.bin"][..],
+        &[
+            "seal",
+            "--allow-argv-secret",
+            "--seal-secret",
+            "--out",
+            "p.uf2",
+        ][..],
+    ] {
+        let mut args = lead.to_vec();
+        args.extend(MNEMONIC.split(' '));
+        args.push(V1);
+        let o = run(&args);
+        let err = stderr_of(&o);
+        if !is_guard_refusal(&o)
+            || !err.contains("arguments 6 through 17 on ARGV")
+            || !err.contains(MBG_W3)
+            || err.contains("an ms1 string")
+            || err.contains("abandon")
+        {
+            bad.push(format!("me {lead:?}: rc {:?}: {err}", o.status.code()));
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// architect-me-residue-w3w4-1208 Q1: a phrase after a `:` is read with the
+/// rest of its token. The public 24-word legal-winner vector with its last
+/// word swapped so that its second half verifies, written `<first half>:
+/// <second half>`, is a damaged phrase (MBG-W4), not a labelled record
+/// (MBG-W3, whose file command fails for it).
+#[test]
+fn a_damaged_phrase_split_by_a_colon_is_refused_as_not_a_phrase() {
+    let words: Vec<&str> = VECTORS_24[1].split(' ').collect();
+    let list = bip39::Language::English.word_list();
+    let d = list
+        .iter()
+        .find_map(|w| {
+            let mut d = words.clone();
+            d[23] = w;
+            (!verifies(&d) && verifies(&d[12..])).then_some(d)
+        })
+        .expect("a substitution whose second half verifies");
+    let form = format!("{}: {}", d[..12].join(" "), d[12..].join(" "));
+    let mut bad = Vec::new();
+    for lead in [&["sysw", "pack", "--out", "p.bin"][..], &["ndef"][..]] {
+        let mut args = lead.to_vec();
+        args.push(&form);
+        let o = run(&args);
+        let err = stderr_of(&o);
+        if !is_guard_refusal(&o)
+            || !err.contains(MBG_W4_WHAT)
+            || err.contains(MBG_W3)
+            || err.contains("winner")
+        {
+            bad.push(format!("me {lead:?}: rc {:?}: {err}", o.status.code()));
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// architect-me-residue-w3w4-1208 Q1: every letter run of the token counts,
+/// and a phrase keeps MBG-W3 when at most two runs (`ARGV_PHRASE_SLACK`) are
+/// left around it: a label of one or two words, before or after.
+#[test]
+fn a_phrase_with_a_label_of_two_words_keeps_the_unplaced_remedy() {
+    let mut bad = Vec::new();
+    for form in [
+        format!("seed phrase: {MNEMONIC}"),
+        format!("my seed: {LEGAL12}"),
+        format!("my words={MNEMONIC}"),
+        format!("{LEGAL12} (old wallet)"),
+    ] {
+        let o = run(&["sysw", "pack", "--out", "p.bin", &form]);
+        let err = stderr_of(&o);
+        if !is_guard_refusal(&o)
+            || !err.contains(MBG_W3)
+            || err.contains(MBG_W4_WHAT)
+            || err.contains("abandon")
+            || err.contains("winner")
+        {
+            bad.push(format!("{form:.20}: rc {:?}: {err}", o.status.code()));
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
