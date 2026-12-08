@@ -880,6 +880,177 @@ fn the_printed_unplaced_remedy_command_runs_as_printed() {
     assert!(dir.path().join("p.bin").exists());
 }
 
+/// MBG-W5's remedy sentence (architect-me-flag-slot-1208 Q1), without the option.
+const MBG_W5: &str = "`--allow-argv-secret` lifts only a record given on its own, never an \
+                      option's value, so it does not lift this refusal.";
+
+/// `me <surface> --help`'s long options that take a value (`--name <VALUE>`),
+/// so an option added later joins the cross-product below by itself.
+fn value_options(surface: &[&str]) -> Vec<String> {
+    let mut args = surface.to_vec();
+    args.push("--help");
+    let help = String::from_utf8_lossy(&run(&args).stdout).into_owned();
+    help.lines()
+        .filter_map(|l| {
+            let l = l.trim_start();
+            let (name, rest) = l.split_once(' ')?;
+            (name.starts_with("--") && rest.starts_with('<')).then(|| name.to_string())
+        })
+        .collect()
+}
+
+/// architect-me-flag-slot-1208 Q1 (me-argv-override-flag-slot-echo): on the
+/// two surfaces that declare `--allow-argv-secret`, a record `classify` places
+/// as written but given as an option's value is refused with MBG-W5, with or
+/// without the override. With it lifted, `--in` echoed it in the read error
+/// (rc 32), `--expect`, `--iterations`, `--passphrase-words` and `--as` in
+/// clap's error (rc 64), and `--out` named a file after it (rc 0).
+#[test]
+fn a_record_given_as_an_options_value_is_refused_with_or_without_the_override() {
+    let classes = [
+        (MS1, "cj9sxraq"),
+        (MNEMONIC, "abandon"),
+        (PASS, "6869"),
+        (MT1, "herdfykhh"),
+        (TX, "7c8da925af70"),
+    ];
+    let mut rows = 0usize;
+    let mut bad = Vec::new();
+    for (surface, must) in [
+        (&["sysw", "pack"][..], "--no-passphrase"),
+        (&["seal"][..], "--seal-secret"),
+    ] {
+        for flag in value_options(surface) {
+            for (body, needle) in classes {
+                let other = if body == MS1 { MNEMONIC } else { MS1 };
+                for overridden in [true, false] {
+                    let mut tails =
+                        vec![vec![flag.as_str(), body, other], vec![flag.as_str(), body]];
+                    if overridden {
+                        tails.push(vec![other, flag.as_str(), body]);
+                    }
+                    for tail in tails {
+                        let dir = tempfile::tempdir().unwrap();
+                        let mut args = surface.to_vec();
+                        if overridden {
+                            args.push("--allow-argv-secret");
+                        }
+                        args.push(must);
+                        if flag != "--out" {
+                            args.extend(["--out", "p.bin"]);
+                        }
+                        args.extend(tail);
+                        let o = Command::new(me())
+                            .args(&args)
+                            .current_dir(dir.path())
+                            .stdin(std::process::Stdio::null())
+                            .output()
+                            .unwrap();
+                        let err = stderr_of(&o);
+                        let echoed = err.contains(needle)
+                            || String::from_utf8_lossy(&o.stdout).contains(needle);
+                        let wrote = std::fs::read_dir(dir.path()).unwrap().count();
+                        rows += 1;
+                        if !is_guard_refusal(&o)
+                            || !err.contains(&format!("It was given as the value of `{flag}`"))
+                            || !err.contains(MBG_W5)
+                            || err.contains("proceeds")
+                            || echoed
+                            || wrote != 0
+                        {
+                            bad.push(format!(
+                                "me {} {flag} <{needle}> override={overridden}: rc {:?}, echoed {echoed}, wrote {wrote}: {}",
+                                surface.join(" "),
+                                o.status.code(),
+                                err.lines().next().unwrap_or("")
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert_eq!(rows, 250, "the two surfaces declare 6 + 4 value options");
+    assert!(
+        bad.is_empty(),
+        "{} of {rows} rows:\n{}",
+        bad.len(),
+        bad.join("\n")
+    );
+}
+
+/// The control: a record given on its own is still lifted after a boolean
+/// option or `--`, and after `--` an option's name is a record, not a slot.
+#[test]
+fn a_record_given_on_its_own_after_a_flag_or_dashdash_is_still_lifted() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("p.bin");
+    let out = out.to_str().unwrap();
+    for tail in [
+        &["--no-passphrase", "--now", MS1][..],
+        &["--no-passphrase", "--allow-weak", MS1][..],
+        &["--now", "--no-passphrase", MS1][..],
+        &["--no-passphrase", "--", MS1][..],
+    ] {
+        let mut args = vec!["sysw", "pack", "--allow-argv-secret", "--out", out];
+        args.extend(tail);
+        let o = run(&args);
+        assert_eq!(o.status.code(), Some(0), "{tail:?}: {}", stderr_of(&o));
+    }
+    for tail in [
+        &["--seal-secret", MS1][..],
+        &["--seal-secret", "--", MS1][..],
+    ] {
+        let mut args = vec!["seal", "--allow-argv-secret", "--out", out];
+        args.extend(tail);
+        let o = run(&args);
+        assert_eq!(o.status.code(), Some(0), "{tail:?}: {}", stderr_of(&o));
+    }
+    let o = run(&[
+        "sysw",
+        "pack",
+        "--allow-argv-secret",
+        "--no-passphrase",
+        "--out",
+        out,
+        "--",
+        "--in",
+        MS1,
+    ]);
+    let err = stderr_of(&o);
+    assert!(
+        !err.contains("given as the value of") && !err.contains("cj9sxraq"),
+        "after `--`, `--in` is a record: rc {:?}: {err}",
+        o.status.code()
+    );
+}
+
+/// MBG-W5's printed command runs as printed.
+#[test]
+fn the_printed_option_value_remedy_command_runs_as_printed() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("records.txt"), format!("{MS1}\n")).unwrap();
+    let o = run(&["sysw", "pack", "--allow-argv-secret", "--expect", MS1]);
+    let err = stderr_of(&o);
+    assert!(err.contains(MBG_W5), "rc {:?}: {err}", o.status.code());
+    let line = err
+        .lines()
+        .map(str::trim)
+        .find(|l| l.starts_with("me sysw pack --in"))
+        .expect("the refusal prints the file command")
+        .to_string();
+    let mut words = line.split_whitespace();
+    assert_eq!(words.next(), Some("me"));
+    let o = Command::new(me())
+        .args(words)
+        .current_dir(dir.path())
+        .stdin(std::process::Stdio::null())
+        .output()
+        .unwrap();
+    assert_eq!(o.status.code(), Some(0), "{line}: {}", stderr_of(&o));
+    assert!(dir.path().join("p.bin").exists());
+}
+
 /// The suite's BIP-39 phrase with marks around or between its words, as one
 /// argv token (architect-me-argv-residue-1208 Q1).
 fn marked_phrases() -> Vec<(&'static str, String)> {
