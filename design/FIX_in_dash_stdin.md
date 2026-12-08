@@ -39,7 +39,9 @@ D3. Two stdin readers (J2's case) until `FIX_stdio_contract`: D2 covers every `-
     plus a `-` record, plus argv records). `sysw show` reads one input. No value is made from an empty read: an
     empty stdin is refused as an empty input (R7, R17, R22).
 D4. `me sysw show -` reads the container's bytes from stdin and prints what `me sysw show FILE` prints for the same
-    bytes (R8 = O8). An empty stdin is an empty container: `me: not a systemwide container: TooShort(0)`, exit 2
+    bytes (R8 = O8). The bytes are read with `std::io::Read::read_to_end` into a `Vec<u8>`, as `std::fs::read` reads FILE: not
+    `read_to_zeroizing` or `read_stdin_raw`, which refuse bytes that are not UTF-8, and a sealed container's
+    ciphertext is not UTF-8 (R23). An empty stdin is an empty container: `me: not a systemwide container: TooShort(0)`, exit 2
     (R17 = O17). A failed stdin read prints `me: cannot read stdin: <error>` (the text the other verbs print). The
     texts that say "this file" (truncated, non-UTF-8 public section) are unchanged for stdin. `./-` is the file
     (R16).
@@ -74,6 +76,11 @@ D9. `me -`, `me bundle -` and `me sysw wipe -` stay clap errors, exit 64: none o
   `no_records_guard(…, None)`); the argv branch is unchanged (D2).
 - `SyswCmd::Show` (`:496`, `:3854`): `file: Option<PathBuf>` (required unless `--path-stdin`) and `path_stdin:
   bool` (conflicts with `file`); D4-D8.
+- `me_grammar` (`:2013`): after `names.insert(a.to_string());` add
+  `if a.is_positional() { for v in a.get_value_names().unwrap_or_default() { names.insert(format!("<{v}>")); } }`.
+  FILE is no longer clap-required, so `a.to_string()` is `[FILE]` while clap's missing-argument context names
+  `<FILE>`; without this line `me sysw show` with neither input prints `one or more required arguments were not
+  provided (not echoed)` in place of today's text (D8, R24).
 - The comment at `:5203-5208` ("`sysw show`'s positional is a container FILE path … so `-` stays a clap or ENOENT
   error on all four") is rewritten to name three surfaces (`me`, `bundle`, `sysw wipe`) and say that `sysw show -`
   reads the container from stdin (§6j J1).
@@ -115,7 +122,7 @@ apply here first and then re-sync to mnemonic-tx. Each old matches once in this 
   **stdin** when absent |".
 - old "| `--transaction <psbt\|hex>` | on `verify` |" -> new "| `--transaction <psbt\|hex>` | on `verify`; a path,
   or `-` for stdin |".
-They land in this repo's GREEN commit of this fix, whichever of the two fixes builds first.
+They land in this repo's GREEN commit of this fix; mt's copy re-syncs after it.
 
 ### 3.5 CHANGELOG (`crates/me-cli/CHANGELOG.md`, `## [Unreleased]`: new `### Fixed` and `### Added` headings after `### Changed`)
 
@@ -171,8 +178,10 @@ fix.
 | R20 | `me --in ./- --hex` (a file `./-`) | 0 (pin) | unchanged |
 | R21 | `… \| me seal --in - --out s.bin <md1>` | 64, `pass records on argv OR via --in, not both` | unchanged (D2) |
 | R22 | `me --in - --hex < /dev/null` | 32 | = O22 (2, `me: no input given …`) |
+| R23 | `printf '<the BIP-39 all-zero phrase>\n' \| me sysw pack --out s.bin …; me sysw show - < s.bin > r.txt && me sysw show ./s.bin \| cmp - r.txt && head -1 r.txt` | 32, `cannot read the FILE argument` | 0, `sealed:   true` (a sealed container: its ciphertext is not UTF-8) |
+| R24 | `me sysw show 2>&1 \| head -2` | 64, `error: the following required arguments were not provided:` / `  <FILE>` (pin) | unchanged |
 
-RED rows run: 22 R rows plus 10 O rows (32), as printed, on 4c3a7cd4. Output in the appendix.
+RED rows run: 24 R rows plus 10 O rows (34), as printed, on 4c3a7cd4. Output in the appendix.
 
 ## 6. Tests
 
@@ -181,15 +190,19 @@ New file `crates/me-cli/tests/in_dash_stdin.rs`, one test per row, named `in_das
 `r8_show_dash`, `r9_path_stdin`, `r10_path_stdin_empty`, `r11_path_stdin_two_lines`, `r12_path_stdin_conflicts_file`,
 `r13_path_stdin_conflicts_dash`, `r14_path_stdin_name_dash`, `r15_path_stdin_missing_file_not_named`,
 `r16_show_dot_slash_dash`, `r17_show_dash_empty`, `r18_path_stdin_spaces_crlf`, `r19_bundle_dash_unchanged`,
-`r20_in_dot_slash_dash`, `r21_seal_argv_and_in_dash_refused`, `r22_converter_empty_stdin` (each prefixed
+`r20_in_dot_slash_dash`, `r21_seal_argv_and_in_dash_refused`, `r22_converter_empty_stdin`, `r23_show_dash_sealed_container`, `r24_show_neither_input_unchanged` (each prefixed
 `in_dash_`). R12/R13 assert exit 64, stderr holding `--path-stdin` and `cannot be used with`, and not the name.
 R15 asserts stderr does not hold `nope.bin`. A unit test `path_stdin_name_from_bytes` covers D5's split (LF, CR
 before LF, empty lines) and D7's Windows conversion (`cfg(windows)` refusal; `cfg(unix)` bytes kept).
 
 Tests that change: `crates/me-cli/tests/dash_stdin.rs:195-224`
 `the_four_surfaces_a_dash_cannot_occupy_are_unchanged` is renamed
-`the_three_surfaces_a_dash_cannot_occupy_are_unchanged`; its `sysw show -` block (`:218-223`) and the doc
-comment's "four" go; `sysw show -` is `in_dash_r17_show_dash_empty`.
+`the_three_surfaces_a_dash_cannot_occupy_are_unchanged`; its `sysw show -` block (`:220-225`), the doc
+comment's "four" and the module doc's :18-22 sentence, which drops `sysw
+show` (three surfaces; `sysw show -` reads stdin, §6j J1) go; `sysw show -` is `in_dash_r17_show_dash_empty`.
+`crates/me-cli/tests/no_argv_echo.rs:258` (`a_parse_error_names_the_position_and_never_the_text`, the
+`sysw show c.bin c.bin` case): its `Usage: me sysw show <FILE>` becomes `Usage: me sysw show [OPTIONS] [FILE]`
+(clap's usage once FILE is optional and `--path-stdin` exists; measured on the §3.1 definition).
 
 ## 7. Manual lockstep
 
@@ -198,13 +211,14 @@ comment's "four" go; `sysw show -` is `in_dash_r17_show_dash_empty`.
 ## 8. Records
 
 FOLLOWUPS: none new. SECRET none: `seal --in -` and `sysw pack --in -` read records (which may be secret) through
-the existing stdin reader (`read_to_zeroizing`, and `read_stdin_raw`'s echo-off at a terminal), so `-` adds no
-copy, echo or output; `--path-stdin` reads a file name, and D7 keeps it out of every message.
+the existing stdin reader; `sysw pack --in -` reads through `read_stdin_raw` (echo off at a terminal); `seal --in -`
+reads through `read_to_zeroizing`, echo ON at a terminal, as `me seal` with no `--in` does today (secret row
+arch6j-r2-s1-me-seal-echo, fixed by the §6j J3 FIX, which covers `--in -` too), so `-` adds no copy or output; `--path-stdin` reads a file name, and D7 keeps it out of every message.
 
 ## 9. Gate
 
 The coordinator gate `scripts/build-gate.sh` section `[mnemonic-engrave]` (the shared CI jobs pinned by
-`ci/shared-ci.sha256`, `ci/code-docs-check.sh` included) on the GREEN head, plus the 22 rows re-run on the GREEN
+`ci/shared-ci.sha256`, `ci/code-docs-check.sh` included) on the GREEN head, plus the 24 R rows re-run on the GREEN
 binary.
 
 ## Appendix: RED run at 4c3a7cd4 (verbatim runner output; each stream capped at 12 lines)
