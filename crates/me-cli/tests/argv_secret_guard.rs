@@ -3053,3 +3053,13 @@ fn eleven_words_of_another_list_pass_and_a_file_does_not_place_one() {
         );
     }
 }
+
+/// A flag's `=` value that names a list word is no row: the override still
+/// lifts a phrase beside `--out=bundle.bin` (rereview-me90-i1 I-1).
+#[test]
+fn an_equals_flag_value_with_a_list_word_does_not_defeat_the_override() {
+    for out in ["--out=bundle.bin", "--out=legal.bin"] {
+        let o = run_in_a_tempdir(&["sysw", "pack", "--allow-argv-secret", out, MNEMONIC]);
+        assert!(!is_guard_refusal(&o), "{out}: {}", stderr_of(&o));
+    }
+}

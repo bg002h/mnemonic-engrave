@@ -722,7 +722,7 @@ the owner of the flag-name layer (this is not that layer).
   word, the run's own range included (Q2).
 - **Rows** (patch 8, architect-me90-i1-1208 Q1, `argv_rows`). In each segment (`argv_segments`; a record the
   override lifts ends one), the candidates are the arguments that hold a list word, are of class Unknown or Mnemonic
-  and are no declared option's value (`argv_option_slot`). When there are two or more candidates and they are not
+  and are no declared option's value (`argv_option_slot`) and are no flag token (`--name=value`). When there are two or more candidates and they are not
   all phrases as written (`as_written`), each candidate is a row: the per-token cover, the word window and the
   as-written arm skip it, the override never lifts it, and the cross-token arm judges the rows whole with the runs
   beside them (One MBG-W3, Several MBG-W10, OneOrTwo MBG-W11, None MBG-W4 or MBG-W6), naming every row. Phrases as

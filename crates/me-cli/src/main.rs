@@ -868,7 +868,7 @@ fn argv_segments(argv: &[String], lifted: impl Fn(usize) -> bool) -> Vec<Vec<(us
 /// [`argv_segments`] segment the candidates are the arguments holding a list
 /// word that are neither a record `classify` places as another class than a
 /// BIP-39 phrase (an md1 card, a `text:` note) nor a declared option's value
-/// ([`argv_option_slot`]). When there are two or more and they are not all
+/// ([`argv_option_slot`]) nor a flag token (`--name=value`). When there are two or more and they are not all
 /// phrases `sysw pack` takes as written, each is a row: its words are judged
 /// with its segment's (`argv_judged`, by the cross-token arm), never alone, and
 /// it is no record (no `argv_refusal`, and the override does not lift it).
@@ -894,6 +894,7 @@ fn argv_rows(argv: &[String], overridden: bool) -> Vec<bool> {
         cands.dedup();
         cands.retain(|&i| {
             matches!(class[i], Class::Unknown | Class::Mnemonic)
+                && !argv[i].starts_with('-')
                 && argv_option_slot(argv, i).is_none()
         });
         let records = cands
