@@ -895,9 +895,10 @@ does not exist in either source; it must build the union.**
    not, and a copy damaged by misreads, `?` erasures or up to three dropped
    characters; text glued to its front, other punctuation inside it and shorter
    copies are not caught (me-argv-guard-ms1-residue). `--allow-argv-secret`
-   never lifts this shape for a token the classifier does not place. This is
-   what `mt` and `me` have today, and it stays — it catches what layer 1
-   cannot, namely a bearer artifact pasted where no flag named it.
+   lifts only a record `sysw pack` admits as written, so never this shape.
+   `mt` has this layer today for its own material (a PSBT, an `mt1` string or
+   chunk, hex) and `me` for the classes above; it stays — it catches what
+   layer 1 cannot, namely a bearer artifact pasted where no flag named it.
 
 **Both layers run pre-parser (C-4).** Layer 1 needs the flag *names*, which are
 static and known without parsing — matching `--phrase` in raw argv is a string
