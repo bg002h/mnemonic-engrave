@@ -210,7 +210,7 @@ show` (three surfaces; `sysw show -` reads stdin, §6j J1) go; `sysw show -` is 
 
 ## 8. Records
 
-FOLLOWUPS: none new. SECRET none: `seal --in -` and `sysw pack --in -` read records (which may be secret) through
+FOLLOWUPS: none new. SECRET: no new row (the echo below is the open row arch6j-r2-s1-me-seal-echo): `seal --in -` and `sysw pack --in -` read records (which may be secret) through
 the existing stdin reader; `sysw pack --in -` reads through `read_stdin_raw` (echo off at a terminal); `seal --in -`
 reads through `read_to_zeroizing`, echo ON at a terminal, as `me seal` with no `--in` does today (secret row
 arch6j-r2-s1-me-seal-echo, fixed by the §6j J3 FIX, which covers `--in -` too), so `-` adds no copy or output; `--path-stdin` reads a file name, and D7 keeps it out of every message.
