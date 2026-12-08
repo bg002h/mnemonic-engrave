@@ -2,7 +2,7 @@
 
 - Source that binds: coordinator `agent-reports/architect-me-clap-echo-1208.md` Q1-Q3 (persisted at coordinator
   `38ccac71d`). The ruling is the fix: its texts, exit codes, RED rows, tests that change, lockstep and patch. Its
-  wording row is `/scratch/cache/arch-me-clapecho/logs/wording-row.md` (§4.1, verbatim).
+  wording row is `/scratch/cache/arch-me-clapecho/logs/wording-row.md` (§4.1, verbatim, plus the STOP-5 addition).
 - Rows closed by this PR (coordinator `status/secret-criticals.md`):
   - `me-argv-guard-phrase-residue-2` (I, secret; `:685`): the forms the four residue patches still leave to clap
     (two or more words off the list, words cut below four letters, glued words) are no longer echoed at rc 64.
@@ -19,6 +19,9 @@
 - Base: me origin/master `f4882be1` (= `5def8520`, which the architect measured, plus one records commit touching
   `design/FOLLOWUPS.md` only). Cites are `@f4882be1` unless marked "patch".
 - Author: Claude Opus 5.5 (claude-opus-5-5), 2026-12-08.
+- Fold 1: coordinator rulings STOP-1..6 (process and placement; no new holder text beyond the texts the patch
+  prints), folded by Claude Sonnet 5.5 (claude-sonnet-5-5), 2026-12-08, from
+  the coordinator brief `briefs/fold-me-clapecho-stops-1208.md`. No STOP is open in this document.
 - Track: small fix, text only. No new flag, command or exit code. Every exit code is unchanged (64 usage, 32 IO,
   2 invalid input, 8 refused). Three new wording ids: MBG-W7 (clap usage errors), MBG-W8 (files named by their flag),
   MBG-W9 (value checks after the parse).
@@ -91,34 +94,72 @@ New (two lines):
 
 The next line, `exit 2.`, is unchanged by the patch (the code exits 8; see the proposed FOLLOWUPS line in §10).
 
-### 3.2 `design/SPEC_constellation_cli_uniformity.md` §6d (not in the patch)
+### 3.2 `design/SPEC_constellation_cli_uniformity.md` §6d (not in the patch) (coordinator ruling STOP-2)
 
 The architect gives one sentence "for the builder" (Q1, last bullet), verbatim:
 
 > "Never echo the argument" covers every error path, clap's included; a file is named by its flag.
 
-**OPEN (STOP-2, reported to the coordinator):** the architect does not say where it goes or whether it is quoted
-as written. The two places that already carry the phrase are the bullet `:851@f4882be1` ("- **Never echo the
-argument.** Report the CLASS and the LENGTH, not the value.") and the bullet `:928-930@f4882be1` ("- *"Never echo the
-argument"* is a property of **where the check sits in the process** …"). This document does not choose. The
-residue PR changes §6d too, at `:896-898` (a different paragraph); neither of the two places above overlaps it.
+It goes as a new sub-bullet (two-space indent) directly under the `:851@f4882be1` bullet "**Never echo the
+argument.** ...", quoted as written. Anchor: the line `- **Never echo the argument.** Report the CLASS and the
+LENGTH, not the value.` and the next line `- Name the private channels: ...`.
 
-### 3.3 `design/SPEC_systemwide_payloads.md:982-984@f4882be1` (not in the patch, not in the ruling)
+Old (`:851-852`):
 
-This normative sentence quotes the write line this PR changes:
+    - **Never echo the argument.** Report the CLASS and the LENGTH, not the value.
+    - Name the private channels: `--in FILE`, `-` for stdin.
 
-    `--manifest`) write that fails prints `me: cannot write the output: <path>: <error>` and exits 1. `me` then
-    looks at the path again: if a regular file was there and is still the same file with the same size and
-    modification time, the line ends `. <path> is unchanged.`; if nothing was there and nothing is there now, it
+New (`:851-853`):
 
-**OPEN (STOP-1):** after MBG-W8 it is false (`the <--out|--manifest> file`, `. It is unchanged.`). The architect's
-lockstep list does not name it and gives no new text. This document does not write one.
+    - **Never echo the argument.** Report the CLASS and the LENGTH, not the value.
+      - "Never echo the argument" covers every error path, clap's included; a file is named by its flag.
+    - Name the private channels: `--in FILE`, `-` for stdin.
+
+The residue PR changes §6d too, at `:896-898` (a different paragraph); this sub-bullet does not overlap it. The
+bullet at `:928-930` is not changed.
+
+### 3.3 `design/SPEC_systemwide_payloads.md:982,984@f4882be1` (not in the patch; coordinator ruling STOP-1)
+
+This normative sentence quotes the write line this PR changes (`:982-984`; `:983` is unchanged). The new text is
+the MBG-W8 write text exactly as the patch prints it (patch `:418-427`: `me: cannot write the output: the {flag}
+file: {e}{tail}` with `. It is unchanged.` and `. Nothing was written.`), with `{flag}` = `--out` or `--manifest`.
+Two substitutions, nothing else (the `exits 1` stays: it is stale, filed as `me-spec-file-error-exit-codes-stale`
+in §10).
+
+Old `:982`:
+
+      `--manifest`) write that fails prints `me: cannot write the output: <path>: <error>` and exits 1. `me` then
+
+New `:982`:
+
+      `--manifest`) write that fails prints `me: cannot write the output: the <--out|--manifest> file: <error>` and exits 1. `me` then
+
+Old `:984`:
+
+      modification time, the line ends `. <path> is unchanged.`; if nothing was there and nothing is there now, it
+
+New `:984`:
+
+      modification time, the line ends `. It is unchanged.`; if nothing was there and nothing is there now, it
+
+(`:983`, "looks at the path again: ...", and `:985`, "ends `. Nothing was written.`; ...", are unchanged.)
 
 ### 3.4 Other
 
 - README (`README.md:137@f4882be1`): §5.1.
-- `crates/me-cli/CHANGELOG.md` exists (`## [Unreleased]` is empty at `f4882be1`, `:8`). The patch adds no entry, and
-  the ruling says nothing about one. **OPEN (STOP-4).**
+- `crates/me-cli/CHANGELOG.md` (`## [Unreleased]` is empty at `f4882be1`, `:8`; coordinator ruling STOP-4). Add
+  under it, in the file's existing style (a `###` section, a bold lead, one entry; the 0.14.0 and 0.15.0 sections
+  use `### Changed`, `### Added`, `### Fixed`):
+
+      ## [Unreleased]
+
+      ### Changed
+
+      - **Usage and file errors no longer print argument text** (MBG-W7..W9). A usage error names the position
+        of the argument, not its text (`error: unrecognized subcommand at position 1 (not echoed)`); a file error
+        names the file by its flag (`me: cannot read the --in file: <error>`). Exit codes are unchanged.
+
+  The `## [Unreleased]` line stays; the new lines follow it with one blank line between.
 
 ## 4. Printed texts and exit codes
 
@@ -149,8 +190,10 @@ The patch also prints three forms the architect's Q1 text and wording row do not
   declared arg), for an empty invalid value;
 - `error: <clap's kind text> (not echoed)` (or `the command line is not valid (not echoed)`), for any other kind with
   user text.
-These are the architect's code and are transcribed as is. **OPEN (STOP-5):** whether the WORDING_REVIEW row lists
-them.
+These are the architect's code and are transcribed as is. Coordinator ruling STOP-5: the WORDING_REVIEW row lists
+every error text the patch prints, so these three are added to the MBG-W7 line of §4.1, as printed. The `for '<arg>'`
+part of the invalid-value and unexpected-value texts (all forms, with or without a position) is left out when clap's
+argument is not a declared name (patch `:169-175`, `:178-181`, `:215-222`).
 
 Usability lost (architect, `logs/usability.log`): the typed text of a typo. `me bundel` now prints
 `error: unrecognized subcommand at position 1 (not echoed)` with the same `tip: some similar subcommands exist:
@@ -191,10 +234,11 @@ characters)"; patching `mnemonic-io-lib`.
 ### 4.1 Proposed WORDING_REVIEW entry (listed, not committed)
 
 Master list: mnemonic-refugium `design/WORDING_REVIEW.md` (origin/master `2d53af0a5`; the MBG-W1..W3 entry is at
-`:3024-3027`). Direct-pushed after this PR merges, after the residue PR's entries. The architect's row, verbatim:
+`:3024-3027`). Direct-pushed after this PR merges, after the residue PR's entries. The architect's row, verbatim, with one addition to the MBG-W7 line (the second sentence from the end; coordinator
+ruling STOP-5: the three printed forms the architect's row left out, marked `[STOP-5 addition]`):
 
     ### architect-me-clap-echo-1208, me (3 wording families added, MBG-W7..W9; 1 changed: the T6 write-error line and the P1c manifest line name the file by its flag; one line each; Claude Opus 5.5 claude-opus-5-5, 2026-12-08)
-    - **MBG-W7** (new; me clap usage errors, every kind whose context holds argument text: unknown argument, unknown subcommand, invalid value, unexpected value; exit 64; wording is mr's, errata E47; source: coordinator agent-reports/architect-me-clap-echo-1208.md Q1; status: DECIDED by the architect, 2026-12-08): > "error: unexpected argument at position <n> (not echoed)" / "error: unrecognized subcommand at position <n> (not echoed)" / "error: invalid value for '<declared arg>' at position <n> (not echoed)[: <std integer parse reason>]" / "error: unexpected value for '<declared flag>' at position <n> (not echoed); no more were expected"; then clap's possible values and tips when they name only declared names, clap's usage line, and "For more information, try '--help'." A declared --flag given where it is not taken keeps "error: unexpected argument '<flag>' found"; a kind whose contexts are all declared names keeps clap's text byte for byte.
+    - **MBG-W7** (new; me clap usage errors, every kind whose context holds argument text: unknown argument, unknown subcommand, invalid value, unexpected value; exit 64; wording is mr's, errata E47; source: coordinator agent-reports/architect-me-clap-echo-1208.md Q1; status: DECIDED by the architect, 2026-12-08): > "error: unexpected argument at position <n> (not echoed)" / "error: unrecognized subcommand at position <n> (not echoed)" / "error: invalid value for '<declared arg>' at position <n> (not echoed)[: <std integer parse reason>]" / "error: unexpected value for '<declared flag>' at position <n> (not echoed); no more were expected"; then clap's possible values and tips when they name only declared names, clap's usage line, and "For more information, try '--help'." A declared --flag given where it is not taken keeps "error: unexpected argument '<flag>' found"; a kind whose contexts are all declared names keeps clap's text byte for byte. [STOP-5 addition] When the quoted token is not found in the argv, the position is left out and the text ends "(not echoed)": "error: unexpected argument (not echoed)" / "error: unrecognized subcommand (not echoed)" / "error: invalid value for '<declared arg>' (not echoed)[: <std integer parse reason>]" / "error: unexpected value for '<declared flag>' (not echoed); no more were expected" (the "for '<arg>'" part is left out where clap's argument is not a declared name). An empty invalid value prints "error: a value is required for '<declared arg>' but none was supplied" (or "error: a value is required but none was supplied"). Any other kind with user text prints "error: <clap's kind text> (not echoed)" (or "error: the command line is not valid (not echoed)"), then the same possible values, tips, usage line and "For more information, try '--help'."
     - **MBG-W8** (new, and CHANGES FIX_me_output_integrity T6/P1c lines; me file errors; source: as above; status: DECIDED by the architect, 2026-12-08): > "me: cannot read the --in file: <error>" / "me: cannot read the FILE argument: <error>" (sysw show) / "me: no records in the --in file: pass them …" / "me: cannot write the output: the <--out|--manifest> file: <error>[. It is unchanged.|. Nothing was written.]" / "me: --manifest names the same file as the plate preview <plate-N.ext> in the --preview directory; write the manifest to a new name" / "me: the --preview directory is not a writable directory" / "me: the --preview directory already contains plate artifacts (e.g. <name>); use an empty/clean directory" / "me: cannot scan the --preview directory: <error>"
     - **MBG-W9** (new; me value checks after the parse; source: as above; status: DECIDED by the architect, 2026-12-08): > "me: unknown --fill value (not echoed); want random, zeros or ones" / "me: unknown --expect kind (not echoed); want one or more of <vocabulary>[<the existing address/passphrase/text notes>]"
 
@@ -207,6 +251,12 @@ Master list: mnemonic-refugium `design/WORDING_REVIEW.md` (origin/master `2d53af
   saved in shell history, and an output file's name is printed when it is written (an error names a file by its
   flag), so never put key material in a file's name. …" (patch `:9-10`; the rest of the paragraph is unchanged).
 - `design/SPEC_me_bundle_phaseB_preview.md:61`: §3.1.
+
+### 5.1a Lockstep edits that are NOT in the patch (coordinator rulings STOP-1, -2, -4; the builder makes them)
+
+- `design/SPEC_systemwide_payloads.md:982`, `:984`: §3.3 (STOP-1).
+- `design/SPEC_constellation_cli_uniformity.md:851`: the new sub-bullet of §3.2 (STOP-2).
+- `crates/me-cli/CHANGELOG.md` `[Unreleased]`: §3.4 (STOP-4).
 - `scripts/fix-me-output-integrity-gate.sh` (patch `:1145-1169`):
   - o1 (`:90`). Old `lastis o1 'me: cannot write the output: F.bin: File too large (os error 27). F.bin is unchanged.'`;
     new `lastis o1 'me: cannot write the output: the --out file: File too large (os error 27). It is unchanged.'`.
@@ -294,14 +344,15 @@ oracle, OTP e2e, macOS/Windows legs.
   with each "at position N" of the `ndef` run read as N-1 (new helper `one_position_back`).
 - Unchanged and passing: `cli_arg_contract.rs:325` (MissingRequired), `seal_cli`, `dash_stdin`, `sysw_cli`
   (`:55` contains "unknown --fill", still a substring), `expect_kinds`, `argv_secret_guard`.
-- Order: one RED commit (the patch's test hunks, `cargo fmt`), then one GREEN commit (its `src`, README, spec and
+- Order (the three §5.1a edits go in the GREEN commit): one RED commit (the patch's test hunks, `cargo fmt`), then one GREEN commit (its `src`, README, spec and
   gate-script hunks, `cargo fmt`).
 
 ## 8. Build order
 
 1. Start from the residue PR's **final** head (after its fold and after any change by architect-me-residue-w3w4-1208),
    with its four patches applied as its own FIX doc says.
-2. This PR's hunks are the whole of `me-clapecho.patch` and nothing else: README.md, `crates/me-cli/src/main.rs`
+2. This PR's hunks are the whole of `me-clapecho.patch` plus the three §5.1a edits (the SPEC_systemwide_payloads
+   sentence, the SPEC_constellation_cli_uniformity sub-bullet, the CHANGELOG entry) and nothing else: README.md, `crates/me-cli/src/main.rs`
    (`apply_root_options`, `clap_exit` and the three new functions, `run`, `run_bundle_cli`, `run_seal_cli`,
    `refuse_manifest_is_plate`, `wire_previews`, `write_out`, `run_sysw`, `read_records`, `emit`),
    `crates/me-cli/src/sysw/expect.rs`, the five changed test files, the new `no_argv_echo.rs`,
@@ -326,8 +377,9 @@ ndef` and `--name=value`), plus a Sonnet static read of the MBG-W8/W9 sites and 
 
 ## 9a. Prior rulings this changes (record; nothing edited in place)
 
-The architect counts "3 prior rulings changed" and names, as superseded texts: `FIX_me_output_integrity` T6 and its
-o-rows, and the P1c manifest text. Every overlap found by grep at `f4882be1`:
+4 prior rulings changed (the architect counted 3; coordinator ruling STOP-3). The architect names, as superseded
+texts: `FIX_me_output_integrity` T6 and its o-rows, and the P1c manifest text. All four overlaps found by grep at
+`f4882be1`, recorded here as prior texts this PR changes:
 
 1. `design/FIX_me_output_integrity.md` **S1f** (`:105`): "clap usage errors keep clap's stderr text and exit 2."
    MBG-W7 replaces the text for every kind with user text (the exit code is 64 since the exit-digit change).
@@ -339,8 +391,9 @@ o-rows, and the P1c manifest text. Every overlap found by grep at `f4882be1`:
 4. `design/SPEC_me_preview_hardening.md` A1 (`:37-38`): "with a message naming the directory". MBG-W8 names it by
    its flag.
 
-**OPEN (STOP-3):** four found against the architect's count of three; which three it means (or whether item 4
-counts) is the coordinator's. `SPEC_systemwide_payloads.md:982-984` is STOP-1.
+The four are recorded as found (S1f, T6, P1c, preview-hardening A1). `SPEC_systemwide_payloads.md:982-984` is a
+fifth quoted text, changed by the spec delta of §3.3 (STOP-1), not a ruling. Nothing is edited in place in the four
+prior documents.
 
 ## 10. FOLLOWUPS (proposed, listed, not committed in this PR)
 
@@ -359,15 +412,20 @@ One more, from this document (lint rc 0):
 
     - [me-spec-file-error-exit-codes-stale] status=open grade=N kind=docs owner=none filed=2026-12-08 src=coordinator/agent-reports/author-fix-me-clapecho-1208.md repo=mnemonic-engrave :: three me specs still give the pre-exit-digit codes for file errors: design/SPEC_systemwide_payloads.md:980-982@f4882be1 says a failed write exits 1 (me exits 32), design/SPEC_me_bundle_phaseB_preview.md:62@f4882be1 says the manifest-is-a-plate refusal exits 2 and design/SPEC_me_preview_hardening.md:37@f4882be1 says a dirty --preview directory is EXIT_USAGE (2) (both exit 8, EXIT_REFUSED); the code and tests are right, the sentences are stale.
 
-**OPEN (STOP-6):** the architect does not say which repo's `design/FOLLOWUPS.md` takes the ms, mk and md lines (each
-carries its `repo=` key; me's file, or each tool's own). The rows are already routed to
-architect-tools-clap-echo-1208.
+Target files (coordinator ruling STOP-6; direct-pushed by the coordinator, not in this PR). Each line goes to the
+`design/FOLLOWUPS.md` of the repo its own `repo=` key names:
 
-## 11. Open points (STOP; reported, not decided)
+| line | target repo (`repo=`) |
+| --- | --- |
+| `ms-clap-error-argv-echo-class` | `mnemonic-secret` |
+| `mk-clap-error-argv-echo-class` | `mnemonic-key` |
+| `md-clap-error-argv-echo-class` | `descriptor-mnemonic` |
+| `me-write-error-wording-constellation-split` | `mnemonic-engrave` (this repo) |
+| `me-spec-file-error-exit-codes-stale` | `mnemonic-engrave` (this repo) |
 
-1. STOP-1: `SPEC_systemwide_payloads.md:982-984` quotes the old write line; no new text is ruled (§3.3).
-2. STOP-2: where the §6d sentence goes in `SPEC_constellation_cli_uniformity.md` (§3.2).
-3. STOP-3: which three prior rulings the architect counts; four overlaps found (§9a).
-4. STOP-4: a `crates/me-cli/CHANGELOG.md` `[Unreleased]` entry, or none (§3.4).
-5. STOP-5: whether the WORDING_REVIEW row lists the three extra MBG-W7 forms the patch prints (§4).
-6. STOP-6: the target FOLLOWUPS file of the ms, mk and md lines (§10).
+The rows are already routed to architect-tools-clap-echo-1208.
+
+## 11. Open points
+
+None. The six points the author reported as STOP-1..6 were ruled by the coordinator and folded: STOP-1 (§3.3, §5.1a),
+STOP-2 (§3.2, §5.1a), STOP-3 (§9a), STOP-4 (§3.4, §5.1a), STOP-5 (§4, §4.1), STOP-6 (§10).
