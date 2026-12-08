@@ -360,7 +360,7 @@ fn o1_pack_failed_overwrite_says_unchanged() {
     assert_eq!(r.rc, Some(32), "{}", r.dump());
     assert_eq!(
         r.last(),
-        "me: cannot write the output: F.bin: File too large (os error 27). F.bin is unchanged.",
+        "me: cannot write the output: the --out file: File too large (os error 27). It is unchanged.",
         "{}",
         r.dump()
     );
@@ -379,7 +379,7 @@ fn o2_pack_missing_dir_says_nothing_was_written() {
     assert_eq!(r.rc, Some(32), "{}", r.dump());
     assert_eq!(
         r.last(),
-        "me: cannot write the output: nodir/x.bin: No such file or directory (os error 2). Nothing was written.",
+        "me: cannot write the output: the --out file: No such file or directory (os error 2). Nothing was written.",
         "{}",
         r.dump()
     );
@@ -397,7 +397,7 @@ fn o3_pack_failed_new_file_leaves_nothing() {
     assert_eq!(r.rc, Some(32), "{}", r.dump());
     assert_eq!(
         r.last(),
-        "me: cannot write the output: N.bin: File too large (os error 27). Nothing was written.",
+        "me: cannot write the output: the --out file: File too large (os error 27). Nothing was written.",
         "{}",
         r.dump()
     );
@@ -424,7 +424,7 @@ fn o4_pack_read_only_dir_says_unchanged() {
     assert_eq!(r.rc, Some(32), "{}", r.dump());
     assert_eq!(
         r.last(),
-        "me: cannot write the output: ro/F: Permission denied (os error 13). ro/F is unchanged.",
+        "me: cannot write the output: the --out file: Permission denied (os error 13). It is unchanged.",
         "{}",
         r.dump()
     );
@@ -438,7 +438,7 @@ fn o5_converter_out_missing_dir() {
     assert_eq!(r.rc, Some(32), "{}", r.dump());
     assert_eq!(
         r.stderr,
-        "me: cannot write the output: nodir/x.ndef: No such file or directory (os error 2). Nothing was written.\n",
+        "me: cannot write the output: the --out file: No such file or directory (os error 2). Nothing was written.\n",
         "{}",
         r.dump()
     );
@@ -451,7 +451,7 @@ fn o6_bundle_manifest_missing_dir() {
     assert_eq!(r.rc, Some(32), "{}", r.dump());
     assert_eq!(
         r.last(),
-        "me: cannot write the output: nodir/x.json: No such file or directory (os error 2). Nothing was written.",
+        "me: cannot write the output: the --manifest file: No such file or directory (os error 2). Nothing was written.",
         "{}",
         r.dump()
     );
@@ -470,7 +470,7 @@ fn o7_stdio_alias_onto_a_file_names_no_state() {
     assert_eq!(r.rc, Some(32), "{}", r.dump());
     assert_eq!(
         r.last(),
-        "me: cannot write the output: /dev/stdout: File too large (os error 27)",
+        "me: cannot write the output: the --out file: File too large (os error 27)",
         "{}",
         r.dump()
     );
@@ -487,7 +487,7 @@ fn o8_seal_out_missing_dir() {
     assert_eq!(r.rc, Some(32), "{}", r.dump());
     assert_eq!(
         r.last(),
-        "me: cannot write the output: nodir/x.uf2: No such file or directory (os error 2). Nothing was written.",
+        "me: cannot write the output: the --out file: No such file or directory (os error 2). Nothing was written.",
         "{}",
         r.dump()
     );
@@ -507,7 +507,7 @@ fn o9_pack_out_device_names_no_state() {
     assert_eq!(r.rc, Some(32), "{}", r.dump());
     assert!(
         r.last()
-            .starts_with("me: cannot write the output: /dev/full: ")
+            .starts_with("me: cannot write the output: the --out file: ")
             && r.last().ends_with(')'),
         "{}",
         r.dump()
@@ -520,8 +520,15 @@ fn o9_pack_out_device_names_no_state() {
 // p rows: the manifest is never a plate preview
 // ---------------------------------------------------------------------------
 
-fn p1_text(m: &str, p: &str) -> String {
-    format!("me: --manifest {m} is the same file as the plate preview {p}; write the manifest to a new name")
+/// MBG-W8 (architect-me-clap-echo-1208 Q1): neither path typed is printed; the
+/// plate is named by the file name `me` gave it. `_m` stays so each row still
+/// says which manifest path it typed.
+fn p1_text(_m: &str, p: &str) -> String {
+    let name = p.rsplit('/').next().unwrap_or(p);
+    format!(
+        "me: --manifest names the same file as the plate preview {name} in the --preview \
+         directory; write the manifest to a new name"
+    )
 }
 
 /// The shared refusal assertions of p1-p7.
