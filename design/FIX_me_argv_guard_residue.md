@@ -20,6 +20,11 @@
      is read by `argv_phrase_cover` alone, One gives MBG-W3, Several MBG-W10, else MBG-W4); (b) ruling 3's wording
      order (the same One, Several, None, then W4 or W6); (c) ruling 4's "50 stay W1" (all 115 probe rows give W5, and
      the as-written arm says "proceeds" only when the override proceeds).
+  6. coordinator `agent-reports/architect-me-residue-indel-1208.md` (patch 6; § w3/w4 window). It changes ruling 5:
+     One holds every list word of the text (no slack; a run off the list is never a phrase word, so it may stand
+     anywhere outside); Several tiles every list word; the run and cross-token arms judge the whole segment, not
+     the nearest stretch, leaving out a flag's value token that has a run off the list; the subject names every
+     argument of the text judged that holds a list word.
   The ids W4, W5, W6 and W10 stay as ruled (W5 was taken before W4's patch landed; a gap or an order that differs
   from landing order is harmless; W10 follows clap-echo's W7..W9 and the coordinator may renumber).
 - Rows (coordinator `status/secret-criticals.md`): `me-argv-guard-phrase-edge-punct-echo` (I, closed by this fix),
@@ -42,7 +47,7 @@
   mistyped copy of a phrase), MBG-W10 (two or more phrases side by side). Changed printed texts: MBG-W3's
   parenthetical, the word-run refusal (MBG-W3's block when `argv_phrase_cover` reads One phrase, MBG-W10 for Several,
   else MBG-W4), one W1 clause, two `--help` strings (final text in §5.1).
-- Code shape: five architect scratch patches, applied in this order (coordinator-checked: each applies in turn on
+- Code shape: six architect scratch patches, applied in this order (coordinator-checked: each applies in turn on
   `5def8520`; combined on `f4882be1` re-checked in § combined GREEN, patch 5 included):
   1. `/scratch/cache/arch-me-residue/logs/me-residue.patch` (462 lines, sha256
      `4467272549b72d8756f5c36e7e56afbf605b23ab94451af1523304f4ef17c0c0`; `git apply --check` on `f4882be1` rc 0;
@@ -55,7 +60,10 @@
      `79339459921cc076b2e8824e78371ad7604cb1a9cb0ba110b84ac0bea587b5b6`);
   5. `/scratch/cache/arch-me-w3w4/logs/me-w3w4.patch` (908 lines, sha256
      `8928b51c4b33e3a0e6de005d0c18651064de3103dc43972930104f333723750a`; `git apply --check` on `f4882be1` after
-     patches 1-4 rc 0; `cargo fmt --all -- --check` rc 0 with all five applied).
+     patches 1-4 rc 0; `cargo fmt --all -- --check` rc 0 with all five applied);
+  6. `/scratch/cache/arch-me-indel/logs/me-indel.patch` (582 lines, sha256
+     `9a438bdbaf7a8c2dc1f2f767be8aa227a007d71cfd1f267740ddcd19a135885f`; `git apply --check` on `f4882be1` after
+     patches 1-5 rc 0; `cargo fmt --all -- --check` rc 0 with all six applied).
   Transcribe them in that order (each patch touches `crates/me-cli/src/main.rs` and
   `crates/me-cli/tests/argv_secret_guard.rs` only; none adds a file).
 
@@ -90,7 +98,7 @@
    the override W1 printed "`me sysw pack --allow-argv-secret` proceeds" for `sysw pack --in <ms1>`, which echoed the
    card at rc 32: a printed remedy that fails as printed. Source: § flag slot.
 
-## 2. Fix shape (transcribe the five patches in order: `me-residue`, `me-phrasesum`, `me-phraseres`, `me-flagslot`, `me-w3w4`)
+## 2. Fix shape (transcribe the six patches in order: `me-residue`, `me-phrasesum`, `me-phraseres`, `me-flagslot`, `me-w3w4`, `me-indel`)
 
 - New `argv_ms1_inside(cand)` (patch `:29-47`): true when the candidate with every non-ASCII-alphanumeric dropped
   starts `ms1` and verifies, or when for some `ms1` at index j>0 with only ASCII letters and digits before it,
@@ -113,6 +121,12 @@
   (it returns every stretch, in argv order); changes `argv_candidates` and `argv_secret_guard` (the one-token, run and
   cross-token arms read `argv_phrase_cover`; the as-written arm prints "proceeds" only when the override proceeds); doc
   comments only on `argv_word_window` and `argv_refusal_not_a_phrase`.
+- Patch 6 (§ w3/w4 window, architect-me-residue-indel-1208) removes `ARGV_PHRASE_SLACK`; changes `argv_phrase_cover`
+  (One: a window of every list word; Several: windows tiling every list word); adds `argv_segments` (the segments
+  `argv_near_phrases` already built, now shared) and `argv_judged` (the run and cross-token arms' text and subject
+  range); the run and cross-token arms call `argv_judged`. Tests: 5 added, 1 renamed and reworked
+  (`a_phrase_with_a_label_off_the_list_keeps_the_unplaced_remedy`), 2 rows and 1 comment changed to labels off the
+  list (`my wallet: `, `mnemonic `).
 
 ## 3. Spec delta (`design/SPEC_constellation_cli_uniformity.md` §6d, layer 2)
 
@@ -229,7 +243,7 @@ Four more entries (the architects' rows, verbatim; the ids W4, W5, W6, W10 are k
 
     ### architect-me-residue-w3w4-1208, me (1 wording added, MBG-W10; one line; Claude Opus 5.5 claude-opus-5-5, 2026-12-08)
     - **MBG-W10** (me pre-parser argv guard, BIP-39 words holding two or more phrases whose checksums verify side by side and no one phrase, in one token, as an unquoted run or across tokens; source: coordinator agent-reports/architect-me-residue-w3w4-1208.md Q1; status: DECIDED by the architect, 2026-12-08): > "me: <position(s)> SECRET key material -- BIP-39 words that hold two or more phrases whose checksums verify, one after another, and no one phrase across them all. Each can spend everything derived from it, forever. … If they are separate phrases, write each alone on its own line of a file, in lowercase, with nothing added around it (a BIP-39 phrase is its words alone, one space apart), and pass the file: me sysw pack --in records.txt --out p.bin If they are one longer phrase, a word is wrong: check the words against your backup. `--allow-argv-secret` does not lift this refusal."
-    - (MBG-W3 note, no text change; source: architect-me-residue-w3w4-1208 Q1, changing architect-me-phrase-checksum-1208 Q1; DECIDED by the architect): a phrase gets MBG-W3 only when it leaves at most two letter runs of the text around it; otherwise MBG-W10 or MBG-W4.
+    - (MBG-W3 note, no text change; source: architect-me-residue-indel-1208 Q1, changing architect-me-residue-w3w4-1208 Q1 and architect-me-bip93-r2-1208 Q1's labelled rows; DECIDED by the architect): a phrase gets MBG-W3 only when one placed phrase holds every BIP-39 word of the text judged, so its printed command packs what the holder typed; a label off the list (`my wallet:`) keeps W3, a label holding a list word (`seed:`, `phrase`) gets MBG-W4; otherwise MBG-W10 or MBG-W4. The subject names every argument of the text judged that holds a BIP-39 word.
     - (W1 note, no text change; source: architect-me-residue-w3w4-1208 Q2; DECIDED by the architect): W1's "proceeds" is printed only when the guard would pass with the override; otherwise the refusal the override reaches is printed instead.
 
 The id W10 follows clap-echo's W7..W9; the coordinator may renumber. --help and tk manual: no change (`48-me.md:43@3c0d2abe` names no refusal wording).
@@ -353,10 +367,29 @@ pins that pass on base); GREEN `green-guard.log` (`39 tests run: 39 passed`).
 | 5 | `a_damaged_phrase_split_by_a_colon_is_refused_as_not_a_phrase` | `rc Some(8): me: argument 5 on ARGV ... It can spend everything derived from it, forever.` (W3) | pass |
 | 6 | `a_dash_prefixed_damaged_phrase_is_refused_by_its_own_token` (Q3 pin A) | pass (pin) | pass; killed by plant P5 |
 | 7 | `the_override_does_not_lift_a_run_before_a_later_secret` (Q3 pin B) | pass (pin) | pass; killed by plant P3 |
-| 8 | `a_phrase_with_a_label_of_two_words_keeps_the_unplaced_remedy` | pass (pin) | pass; killed by slack 1 |
+| 8 | `a_phrase_with_a_label_of_two_words_keeps_the_unplaced_remedy` (renamed and reworked by patch 6: row 6 of the patch-6 table) | pass (pin) | pass; killed by slack 1 |
 
 Plants (`plants.log`, each rc 100): 8 of 8 killed (P3-run-lifted, P5-no-token-W4, run-alone, slack-large, slack-1,
 no-W10, no-I2, cands-mnemonic).
+
+### RED rows, patch 6 (§ w3/w4 window; coordinator `agent-reports/architect-me-residue-indel-1208.md`)
+
+Run on base = `f4882be1` + patches 1-5 (architect's scratch commit `4cf86b7d`), tests of patch 6 added; GREEN on
+patch 6 (scratch commit `31a25edf`). RED log `/scratch/cache/arch-me-indel/logs/red-base.log` (`44 tests run: 38
+passed, 6 failed`: rows 1 to 6); GREEN `guard-fix-final.log` (`44 tests run: 44 passed, 0 skipped`).
+
+| # | test | base (patches 1-5) | patch 6 |
+|---|---|---|---|
+| 1 | `a_phrase_with_a_word_left_out_or_added_is_refused_as_not_a_phrase` (new; 133 copies, 532 rows) | `502 of 532 rows`, each MBG-W3 | every row MBG-W4, no W3, no W10, nothing echoed |
+| 2 | `a_phrase_with_a_label_on_the_list_is_refused_as_not_a_phrase` (new) | `seed: abandon abando unquoted=false: rc Some(8)` (MBG-W3) | MBG-W4, one token and unquoted |
+| 3 | `a_run_judged_whole_is_refused_as_not_a_phrase` (new) | `fem ale`: `arguments 12 through 23 ... are SECRET key material.` (W3); `M L abandon`: W10 | MBG-W4 for all three |
+| 4 | `two_phrases_are_named_from_first_to_last_argument` (new; Q2) | `me: arguments 6 through 17` and `arguments 5 through 16` | `arguments 5 through 17` and `arguments 5 through 29` |
+| 5 | `an_option_value_beside_a_phrase_is_not_read_as_its_words` (new) | `/home/seed/card.bin: ... twelve or more BIP-39 words that are not` (W4) | MBG-W3 |
+| 6 | `a_phrase_with_a_label_off_the_list_keeps_the_unplaced_remedy` (renamed from `..._of_two_words_...`; `my cold storage backup words:` added) | `my bitcoin wallet: l: ... twelve or more BIP-39 words that are not` (W4) | MBG-W3 for every label |
+
+Plants (`/scratch/cache/arch-me-indel/logs/plants.log`, each rc 100, main.rs restored byte for byte): 7 of 7 killed:
+P1 old slack (4 fail), P2 tiling skips list words (6), P3 no `placed` guard (33), P4 One counts every run (5),
+P5 text judged = near stretch (6), P6 subject not widened (1: row 4), P7 no option-value drop (4).
 
 ### 6.1 Scratch GREEN (architect's fix added, then tests and fix removed)
 
@@ -570,23 +603,43 @@ the owner of the flag-name layer (this is not that layer).
 
 ## § w3/w4 window (MBG-W10; coordinator `agent-reports/architect-me-residue-w3w4-1208.md`, patch 5)
 
-- **Rule** (`argv_phrase_cover`, `ARGV_PHRASE_SLACK` = 2). The text's runs of ASCII letters, lowercased; every run
-  counts, on the list or off it. A window is 12, 15, 18, 21 or 24 consecutive runs that are each a list word and
-  that `classify` places as argv-forbidden. **One** (MBG-W3): some window leaves at most 2 runs of the text outside
-  it. **Several** (MBG-W10): otherwise, windows side by side that do not overlap leave at most 2 runs outside them.
-  **None**: otherwise (MBG-W4 if twelve list words in a row, else MBG-W6 in the cross-token arm).
+- **Rule** (`argv_phrase_cover`; changed by architect-me-residue-indel-1208 Q1, patch 6). The text's runs of ASCII
+  letters, lowercased. A window is 12, 15, 18, 21 or 24 consecutive runs that are each a list word and that
+  `classify` places as argv-forbidden. **One** (MBG-W3): some window holds every list-word run of the text (runs
+  off the list may stand anywhere outside it). **Several** (MBG-W10): otherwise, windows side by side that do not
+  overlap hold every list-word run between them. **None**: otherwise (MBG-W4 if twelve list words in a row, else
+  MBG-W6 in the cross-token arm).
 - **Text judged.** Per token: the token. Card candidates no longer place a BIP-39 phrase, and no phrase window is
-  a candidate (`argv_candidates` loses `argv_phrase_windows`). The unquoted run: the `argv_near_phrases` stretch
-  holding the run's last token, else the run's own tokens joined (trimmed, lowercased); the subject still names
-  the run. Cross-token: the first stretch `argv_near_phrases` returns.
-- **Why 2.** BIP-39 lengths are 3 apart, so a window inside a phrase with one word substituted (on the list or off
-  it) leaves at least 3 runs: such a phrase never gets W3. Two runs is room for a label of one or two words. A
-  24-word text whose halves are two valid 12-word phrases is both readings at once, so it gets W10, which gives the
-  remedy for each.
+  a candidate (`argv_candidates` loses `argv_phrase_windows`). The unquoted run and cross-token arms
+  (`argv_judged`): every run of the segment holding the run's last token (the first stretch's last token,
+  cross-token), a segment being the arguments after the subcommand words between flags and lifted tokens, a
+  flag's `=` value included; a token that follows a flag written without `=` is left out when one of its runs is
+  off the list (a path such as `--out /home/seed/card.bin`). If the segment is empty, the run's own tokens joined
+  (trimmed, lowercased). The subject names from the first to the last argument of the text that holds a list
+  word, the run's own range included (Q2).
+- **Why every list word.** MBG-W3 tells the holder to write the record alone, with nothing added around it; its
+  command packs exactly the list words the window holds. Every word of a BIP-39 phrase is a list word, so a run off
+  the list is never one of them and may be dropped; a list word outside the window cannot be told from a word of
+  the phrase, so it may not. W3 is therefore printed only when the list words the holder typed are one placed
+  phrase, and its command then runs (rc 0). For one damaged word of an L-word phrase this closes the class: a word
+  left out (L-1 list words), a list word added or a word typed twice (L+1), an off-list substitute (L-1), a word
+  split into two pieces off the list (L-1) or into two list words (L+1), and two words glued (L-2, or L-1 when the
+  glued word is on the list) all leave a count that is not a multiple of 3, and every window or tiling holds a
+  multiple of 3 (12, 15, ..., 24, 27, ...); a list-word substitute, a swap, a split leaving one list piece, or an
+  off-list word added keep the count at L and reach W3 only when the typed list words themselves verify, for which
+  the command packs them. A label on the list (`seed:`,
+  `phrase`, `my seed:`) therefore gets MBG-W4; a label off the list, of any length, keeps W3. A 24-word text whose
+  halves are two valid 12-word phrases is both readings at once, so it gets W10, which gives the remedy for each.
 - **Text:** MBG-W10 (§4.1 row). Exit 8; the override does not lift it.
 - **Measured** (four public 24-word vectors, every 7th substitute, checksum-valid copies skipped, as
   `subwin.py`): base W3 3238/5699/5696/3380, after the rule W4 6980/7000/7004/7011, W3 0, W10 0, on one token,
   unquoted run, bare `me` and `<words 1-12>: <words 13-24>`; rc 8, nothing echoed, nothing written.
+  Patch 6 (`/scratch/cache/arch-me-indel/scripts/indel_sweep.py`; 24 public english vectors and 75 synthetic valid
+  phrases of 12-24 words; every word left out, a list word added at each position, each word doubled, `xyzzy`
+  added, adjacent swaps, splits, glues; one token, unquoted, bare `me`, comma per word; 49512 rows): base W3 2702
+  rows whose printed command fails rc 2, W10 12 rows with no tiling; patch 6 W3 848 rows and W10 8 rows, every
+  printed command run as printed rc 0. The review's shape (one word left out, synthetic 15/18/21/24, one token,
+  1170 rows): base W3 46/20/12/3, patch 6 W3 0.
 
 ## § combined GREEN (this fold; all four patches applied in order to the worktree on `7b754de1`, then reverted)
 
