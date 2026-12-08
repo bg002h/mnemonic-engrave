@@ -953,6 +953,15 @@ because that is the value the operator writes down and compares on the machine.
 Stderr, not stdout, for the reason `me seal` already prints its passphrase
 there: stdout may be a redirected blob.
 
+**AMENDED (FIX_me_pack_contents, ruling Brian 2026-12-08):** after a successful write and before the digest,
+`pack` lists what it packed on stderr: `packed:   <n> record` (or `records`), then one line per record in the
+order given, `          record <i>: <summary> — sealed` or `— in the clear`, with the summaries of
+FIX_me_pack_contents §2.2 (for example `BIP-39 seed phrase, 24 words`). No line carries a word, character, hash
+or byte of a record. `show` prints `records:  <n>` after `identity:`, where `<n>` counts the public section's
+records; for a sealed container the line goes on `in the clear; the sealed section's records cannot be counted or
+named without the passphrase`. A secret record in a cleartext container is shown as `secret record <i>:
+<summary> — not shown`.
+
 **`me sysw show` exists so the operator can re-derive the digest from a file
 they still hold** without a machine, which is what makes the comparison a real
 control rather than a number they must have transcribed correctly the first

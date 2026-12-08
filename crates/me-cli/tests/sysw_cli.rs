@@ -513,7 +513,7 @@ fn show_names_every_record_it_holds_including_the_ones_it_will_not_print() {
 
     // The secret is NAMED, so an operator sees that the container carries one.
     assert!(
-        stdout.contains("BIP-39 mnemonic"),
+        stdout.contains("secret record 1: BIP-39 seed phrase, 12 words — not shown"),
         "show does not name the seed this container holds:\n{stdout}"
     );
     // The public record is named too -- "zero record lines" was the defect.
@@ -2744,6 +2744,10 @@ fn pack_then_show(dir: &std::path::Path, tag: &str, document: &str, extra: &[&st
 /// three containers whose records are all `MdMk` or `Mt` stayed byte-identical,
 /// which is what proved the coverage pass claims only what no other printer
 /// does. Every future perturbation still goes red.
+///
+/// It moved again for FIX_me_pack_contents (2026-12-08), so the F-598
+/// paragraph's "stayed byte-identical" no longer holds: a `records:` line after
+/// each `identity:`, and the mnemonic line names its word count.
 #[test]
 fn the_descriptor_show_block_leaves_every_other_container_byte_identical() {
     let dir = tempfile::tempdir().unwrap();
