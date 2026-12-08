@@ -208,7 +208,8 @@ enum Command {
         seal_secret: bool,
 
         /// Proceed even though a secret or bearer record was passed on argv, if it
-        /// is written exactly as `sysw pack` takes it.
+        /// is written exactly as `sysw pack` takes it and given on its own, not as an
+        /// option's value.
         ///
         /// **Declared here because the pre-parser argv guard covers `seal`
         /// too**, and the `payload` positional above is a DELIBERATELY retained
@@ -439,7 +440,8 @@ enum SyswCmd {
         #[arg(long)]
         allow_world_readable: bool,
         /// Proceed even though a secret or bearer record was passed on argv, if it
-        /// is written exactly as `sysw pack` takes it (ruling 2026-08-26).
+        /// is written exactly as `sysw pack` takes it and given on its own, not as an
+        /// option's value (ruling 2026-08-26).
         ///
         /// argv is public — `/proc`, `ps`, and a shell history file that
         /// outlives the machine — so secret and bearer records are refused
@@ -877,6 +879,55 @@ fn argv_override_applies(argv: &[String]) -> bool {
         || (words.len() >= 2 && words[0] == "sysw" && words[1] == "pack")
 }
 
+/// The option whose value argument `i` is, on the two surfaces that declare
+/// `--allow-argv-secret` (the literal leading words, as in
+/// [`argv_override_applies`]): the token before it is, exactly, a long option of
+/// that subcommand which takes a value, and no `--` came first. Read from the
+/// declared command, so an option added later is covered. Its declared name.
+fn argv_option_slot(argv: &[String], i: usize) -> Option<String> {
+    let cmd = Cli::command();
+    let (leaf, start) = match argv.get(1..).unwrap_or_default() {
+        [s, ..] if s == "seal" => (cmd.find_subcommand("seal")?, 2),
+        [s, p, ..] if s == "sysw" && p == "pack" => {
+            (cmd.find_subcommand("sysw")?.find_subcommand("pack")?, 3)
+        }
+        _ => return None,
+    };
+    if i <= start || argv[start..i].iter().any(|t| t == "--") {
+        return None;
+    }
+    let name = argv[i - 1].strip_prefix("--")?;
+    let declared = leaf
+        .get_arguments()
+        .find(|a| a.get_long() == Some(name) && a.get_action().takes_values())?
+        .get_long()?;
+    Some(format!("--{declared}"))
+}
+
+/// The refusal for a record `classify` places as written, given as an option's
+/// value on a surface that declares `--allow-argv-secret` (MBG-W5,
+/// architect-me-flag-slot-1208 Q1), with or without the override. The override
+/// lifts only a record given on its own: lifted, the value reached a reader or
+/// clap, which echoed it, or named a file after it; and `argv_refusal`'s
+/// "proceeds" would not hold for it. `flag` is the declared name, never argv.
+fn argv_refusal_option_value(argv: &[String], subject: &str, what: &str, flag: &str) -> String {
+    let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
+    format!(
+        "{subject} {what}.\n      \
+         Refused BEFORE the command line was parsed; nothing was read and \
+         nothing was written.\n      \
+         argv is public: /proc, `ps` and your shell history all keep a \
+         copy, so the argument parser must not be allowed to echo it \
+         back in an error message.\n      \
+         It was given as the value of `{flag}`, and `--allow-argv-secret` lifts \
+         only a record given on its own, never an option's value, so it does not \
+         lift this refusal. Write the record alone on a line of a file and pass \
+         the file:\n      \
+         \x20   me sysw pack --in records.txt --out p.bin\n\n      \
+         {purge}"
+    )
+}
+
 /// The invocation as a `sed`-safe pattern: `me`, plus the subcommand words that
 /// led it.
 ///
@@ -1193,6 +1244,17 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
         if as_written.is_argv_forbidden()
             && mnemonic_engrave::sysw::spelling_fault(token, as_written).is_none()
         {
+            // A record as an option's value: MBG-W5, override or not.
+            if let Some(flag) = argv_option_slot(argv, i) {
+                return Some(argv_refusal_option_value(
+                    argv,
+                    &format!(
+                        "argument {i} on ARGV (arguments count from 0, and 0 is `me` itself) is"
+                    ),
+                    argv_forbidden_what(as_written),
+                    &flag,
+                ));
+            }
             if overridden {
                 continue;
             }
