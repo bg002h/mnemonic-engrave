@@ -1570,7 +1570,11 @@ the installed release on 2026-12-08.
   give --passphrase-exact; for no passphrase, <remedy>.` <remedy> is `leave
   out <flag>`, <flag> being the flag that named the source, as given
   (`--passphrase-stdin`, `--passphrase-file`, `--passphrase`), or `answer
-  with an empty line` at a prompt. <source> is `stdin`, `the
+  with an empty line` at a prompt. Two sources have no such flag: for `mr`'s
+  per-seat `--passphrase <n>=-` the remedy is `leave out --passphrase <n>=-`
+  with that seat's own `<n>` or letter as given (the other seats keep
+  theirs), judged on the first of the two entries; for a `pass:` record of
+  `me sysw pack` it is `remove the pass: line from the record`. <source> is `stdin`, `the
   --passphrase-file file`, `environment variable <VAR>`, `the prompt`, `the
   command line` or `the pass: record`. No line shows the passphrase, its
   length, or which characters were removed.
@@ -1600,7 +1604,18 @@ the installed release on 2026-12-08.
   applies and has no override, so only an edge U+0020 gets through. One
   flag serves both kinds of verb because it means one thing, "these
   characters are the passphrase", and a passphrase made with an edge space
-  then needs that same flag at every later step. Other secrets (the
+  then needs that same flag at every later step on the computer. The device
+  and the GUI follow Brian's ruling of 2026-12-08: the SeedHammer keypad
+  refuses an edge space when a passphrase is first made, with the `begins
+  or ends with` line above and no override; a `pass:` record loaded on the
+  device is taken as recorded (no strip, no refusal, no flag), so a record
+  made under `--passphrase-exact` gives on the device the wallet it gives
+  under `--passphrase-exact` on the computer; `mnemonic-gui` shows a
+  checkbox, off by default, labelled `--passphrase-exact`, on every verb
+  form that has the flag, and passes `--passphrase-exact` when it is
+  ticked (its schema mirror gains the flag in the same change, and the
+  mirror drift test covers it). The fork and `mnemonic-gui` each carry
+  their own test row for this. Other secrets (the
   payload passphrase of `me sysw pack`, a BIP-38 passphrase, an Electrum
   file password, a wallet-file password, `ms hashlock`'s phrase) keep
   their bytes after step (1).
@@ -1666,7 +1681,8 @@ the installed release on 2026-12-08.
   encode --phrase - --json
   --out - < p.txt` exits 64 (today rc 0); `ms hashlock --kind sha256
   --random --out -` exits 64 (today rc 0). Each of these four writes a file
-  `./-` today.
+  `./-` today; run `rm -f ./-` before each row, since the `ms hashlock` row
+  finds the `./-` an earlier row left and exits 8 (not 0) today.
 - **J7. Output failure codes follow exit-codes R8.** EPIPE keeps the verb's
   code. A closed stdout or a full disk adds 32 with `<tool>: cannot write the
   output: <os error>.` A verb that writes nothing to stdout does not probe
@@ -1694,10 +1710,12 @@ the installed release on 2026-12-08.
   printed command that must run (clap echo rulings 2026-12-08: coordinator
   `agent-reports/architect-me-clap-echo-1208.md` and
   `agent-reports/architect-tools-clap-echo-1208.md`). Test: `md decode --in
-  /nonexistent` prints no `/nonexistent`; `md decompose --in phrase.txt`
-  prints no word of the phrase; `me sysw show /nonexistent 2>&1 | grep -c
+  /nonexistent 2>&1 | grep -c /nonexistent` prints 0 (today 1); `me sysw
+  show /nonexistent 2>&1 | grep -c
   /nonexistent` prints 0 (today 1: `me: /nonexistent: No such file or
-  directory (os error 2)`).
+  directory (os error 2)`). The `md decompose` row runs on `p.txt`, so the
+  phrase is in the file: `md decompose --in p.txt 2>&1 | grep -c abandon`
+  prints 0 (today 1: the error quotes the whole phrase).
 - **J10. A printed command quotes paths per §6h.** A clap leading-dash error
   keeps a remedy: `a value that begins with '-' is read as a flag; write it as
   <flag>=VALUE or ./VALUE`, <flag> being the flag the value was given to; for
