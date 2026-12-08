@@ -425,7 +425,7 @@ fn a_preview_directory_me_cannot_use_is_named_by_its_flag() {
 
 /// Review I1 (me#91): a preview sidecar that fails after `me` handed it the
 /// `--out` path must not make `me` print the typed `--preview` text, either in
-/// `me`'s own error or in the sidecar's stderr that `me` relays. A fake sidecar
+/// `me`'s own error or through the sidecar's stderr (`me` relays none of it). A fake sidecar
 /// (version matches) takes the two failure paths: a render that exits non-zero
 /// after echoing its arguments, and a render that exits 0 with an empty file.
 #[test]
@@ -445,7 +445,8 @@ fn a_failing_preview_sidecar_never_prints_the_preview_directory() {
     let rows = [
         (
             echoing_fail,
-            "me: me-preview render failed (exit 3): bad render --format svg --out plate-1.svg\n",
+            "me: me-preview render failed for plate-1.svg in the --preview directory (exit 3); \
+             its own message is not shown because it can name the directory\n",
         ),
         (
             empty_out,
@@ -470,5 +471,59 @@ fn a_failing_preview_sidecar_never_prints_the_preview_directory() {
         assert_eq!(o.status.code(), Some(32), "{err}");
         assert_eq!(err, want);
         assert!(!echoes(&err, T), "{err}");
+    }
+}
+
+/// Secret row me91-preview-dir-bare (architect-me91-preview-relay-1208): a
+/// failing sidecar can name the `--preview` directory in a form `me` cannot
+/// match (its dirname, its resolved path through a symlink or `..`). `me`
+/// relays none of the sidecar's stderr, so no form of the typed text is
+/// printed, whichever form was typed.
+#[test]
+fn a_failing_preview_sidecar_s_own_message_is_never_relayed() {
+    use std::os::unix::fs::PermissionsExt;
+    const T: &str = "zqhunter2d";
+    let version = env!("CARGO_PKG_VERSION");
+    let naming_fail = format!(
+        "#!/bin/sh\nif [ \"$1\" = \"--version\" ]; then echo 'me-preview {version}'; exit 0; fi\n\
+         if [ \"$1\" = \"render\" ]; then out=\"\"; while [ \"$#\" -gt 0 ]; do \
+         if [ \"$1\" = \"--out\" ]; then out=\"$2\"; fi; shift; done; cat >/dev/null; \
+         d=$(dirname \"$out\"); echo \"me-preview: cannot write in $d ($(cd \"$d\" && pwd -P))\" >&2; \
+         exit 3; fi\nexit 1\n"
+    );
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("good.txt"), format!("{MD1}\n")).unwrap();
+    std::fs::create_dir(dir.path().join(T)).unwrap();
+    std::fs::create_dir(dir.path().join("sub")).unwrap();
+    std::os::unix::fs::symlink(T, dir.path().join("lnk")).unwrap();
+    let bin = dir.path().join("me-preview");
+    std::fs::write(&bin, naming_fail).unwrap();
+    std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let absolute = dir.path().join(T).to_string_lossy().into_owned();
+    let typed = [
+        T.to_string(),
+        format!("./{T}"),
+        format!("{T}/"),
+        format!("sub/../{T}"),
+        absolute,
+        "lnk".to_string(),
+    ];
+    for preview in typed {
+        let o = Command::new(me())
+            .args(["bundle", "--in", "good.txt", "--preview", &preview])
+            .current_dir(dir.path())
+            .env("ME_PREVIEW_BIN", &bin)
+            .stdin(Stdio::null())
+            .output()
+            .unwrap();
+        let err = String::from_utf8_lossy(&o.stderr);
+        assert!(!echoes(&err, T), "--preview {preview}: {err}");
+        assert!(!err.contains(&preview), "--preview {preview}: {err}");
+        assert_eq!(o.status.code(), Some(32), "{err}");
+        assert_eq!(
+            err,
+            "me: me-preview render failed for plate-1.svg in the --preview directory (exit 3); \
+             its own message is not shown because it can name the directory\n"
+        );
     }
 }

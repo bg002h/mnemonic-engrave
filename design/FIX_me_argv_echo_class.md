@@ -214,9 +214,15 @@ Usability lost (architect, `logs/usability.log`): the typed text of a typo. `me 
 | `:1939-1942` | `me: preview directory <dir> already contains plate artifacts (e.g. <name>); use an empty/clean directory` | `me: the --preview directory already contains plate artifacts (e.g. <name>); use an empty/clean directory` |
 | `:1950` | `me: cannot scan preview directory <dir>: <err>` | `me: cannot scan the --preview directory: <err>` |
 | `preview.rs` `EmptyOutput` (review I1) | `me: me-preview produced no usable render at <dir>/plate-N.ext: <reason>` | `me: me-preview produced no usable render for plate-N.ext in the --preview directory: <reason>` |
-| `preview.rs` `Render` (review I1) | `me: me-preview render failed (exit <c>): <sidecar stderr>` | the same, with the sidecar's stderr having each quote of the `--out` path replaced by `plate-N.ext` |
+| `preview.rs` `Render` (review I1, secret row me91-preview-dir-bare) | `me: me-preview render failed (exit <c>): <sidecar stderr>` | `me: me-preview render failed for plate-N.ext in the --preview directory (exit <c>); its own message is not shown because it can name the directory` (`<c>` is the exit code or `signal`; the sidecar's stderr goes to `/dev/null`) |
 
 `<plate-N.ext>` and `<name>` are file names `me` itself gave or found, not argv text.
+
+Usability lost (architect-me91-preview-relay-1208): the sidecar's reason. With the shipped sidecar that is the
+`write output: open <path>: <errno text>` line (its only path-bearing line) and `string does not fit any plate
+mode` (measured on the built sidecar: a 603-character string renders, an 803-character one does not). A developer who needs the raw text sets `ME_PREVIEW_BIN` to a
+wrapper that runs the real sidecar with its stderr sent to a file, or runs `me-preview render` directly; `me` gets
+no flag or variable that relays it.
 
 ### MBG-W9: value checks after the parse
 
