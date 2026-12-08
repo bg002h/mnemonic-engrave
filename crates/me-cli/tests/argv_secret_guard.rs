@@ -1114,3 +1114,168 @@ fn the_as_written_refusal_names_both_verbs_that_declare_the_override() {
         "{err}"
     );
 }
+
+/// MBG-W4's remedy sentence (architect-me-phrase-checksum-1208 Q1).
+const MBG_W4: &str = "No `me` command takes these words, by any channel: `me sysw pack` and \
+                      `me seal` place only a BIP-39 phrase whose checksum verifies";
+
+/// MBG-W4's first line, after the position(s).
+const MBG_W4_WHAT: &str = "SECRET key material -- twelve or more BIP-39 words that are not a \
+                           phrase whose checksum verifies";
+
+/// The suite's phrase with its checksum broken: twelve `abandon`, and
+/// `abandon x11 about` with its sixth word swapped for `ability` (neither
+/// verifies; `a_phrase_whose_checksum_fails_is_refused_as_not_a_phrase`
+/// asserts it).
+fn broken_phrases() -> [String; 2] {
+    let mut swapped: Vec<&str> = MNEMONIC.split(' ').collect();
+    swapped[5] = "ability";
+    [["abandon"; 12].join(" "), swapped.join(" ")]
+}
+
+/// The broken phrases as one argv token, bare and with the marks the residue
+/// fix reads (architect-me-argv-residue-1208 Q1), plus twenty-four `abandon`.
+fn broken_phrase_forms() -> Vec<(String, String)> {
+    let mut v = Vec::new();
+    for (k, p) in broken_phrases().iter().enumerate() {
+        let words: Vec<&str> = p.split(' ').collect();
+        for (name, form) in [
+            ("bare", p.clone()),
+            ("double-quoted", format!("\"{p}\"")),
+            ("parenthesised, period", format!("({p}).")),
+            ("uppercase", p.to_uppercase()),
+            ("zero-width space", format!("{p}\u{200b}")),
+            ("comma-glued", words.join(",")),
+            (
+                "numbered",
+                words
+                    .iter()
+                    .enumerate()
+                    .map(|(i, w)| format!("{}. {w}", i + 1))
+                    .collect::<Vec<_>>()
+                    .join(" "),
+            ),
+            ("label", format!("phrase {p}")),
+        ] {
+            v.push((format!("broken {k}, {name}"), form));
+        }
+    }
+    v.push(("twenty-four".to_string(), vec!["abandon"; 24].join(" ")));
+    v
+}
+
+/// architect-me-phrase-checksum-1208 Q1 (me-argv-guard-phrase-checksum-residue):
+/// twelve or more wordlist words in one token that no window places as a
+/// phrase are refused with MBG-W4 on every surface and shape, with or without
+/// the override; nothing is echoed and nothing is written.
+#[test]
+fn a_phrase_whose_checksum_fails_is_refused_as_not_a_phrase() {
+    for p in broken_phrases() {
+        assert!(bip39::Mnemonic::parse_normalized(&p).is_err(), "{p}");
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("p.bin");
+    let out = out.to_str().unwrap();
+    let surfaces: [&[&str]; 7] = [
+        &[],
+        &["ndef"],
+        &["bundle"],
+        &["sysw", "pack", "--out", out],
+        &["sysw", "pack", "--allow-argv-secret", "--out", out],
+        &["seal", "--seal-secret", "--out", out],
+        &["seal", "--allow-argv-secret", "--seal-secret", "--out", out],
+    ];
+    let mut rows = 0usize;
+    let mut bad = Vec::new();
+    for surface in surfaces {
+        for (name, form) in broken_phrase_forms() {
+            let eq = format!("--in={form}");
+            for tail in [vec![form.as_str()], vec![eq.as_str()], vec!["--in", &form]] {
+                let mut args = surface.to_vec();
+                args.extend(tail);
+                let o = run(&args);
+                rows += 1;
+                let err = stderr_of(&o);
+                let low = err.to_ascii_lowercase();
+                if !is_guard_refusal(&o)
+                    || !err.contains(MBG_W4_WHAT)
+                    || !err.contains(MBG_W4)
+                    || err.contains(MBG_W3)
+                    || err.contains("proceeds")
+                    || low.contains("abandon")
+                    || low.contains("ability")
+                {
+                    bad.push(format!(
+                        "me {} / {name}: rc {:?}: {}",
+                        surface.join(" "),
+                        o.status.code(),
+                        err.lines().next().unwrap_or("")
+                    ));
+                }
+            }
+        }
+    }
+    assert_eq!(rows, 357);
+    assert!(
+        bad.is_empty(),
+        "{} of {rows} rows:\n{}",
+        bad.len(),
+        bad.join("\n")
+    );
+    assert!(!std::path::Path::new(out).exists());
+}
+
+/// architect-me-phrase-checksum-1208 Q1: an unquoted run none of whose
+/// windows verifies gets MBG-W4, not MBG-W3, whose file remedy fails for it
+/// as printed (rc 2: `sysw pack` places only a phrase whose checksum verifies).
+#[test]
+fn an_unquoted_run_whose_checksum_fails_gets_the_not_a_phrase_refusal() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("p.bin");
+    let out = out.to_str().unwrap();
+    let mut bad = Vec::new();
+    for p in broken_phrases() {
+        for lead in [
+            &["sysw", "pack", "--out", out][..],
+            &["sysw", "pack", "--allow-argv-secret", "--out", out][..],
+            &["seal", "--allow-argv-secret", "--seal-secret", "--out", out][..],
+            &["bundle"][..],
+            &[][..],
+        ] {
+            let mut args = lead.to_vec();
+            args.extend(p.split(' '));
+            let o = run(&args);
+            let err = stderr_of(&o);
+            if !is_guard_refusal(&o)
+                || !err.contains(&format!(" through {} on ARGV", args.len()))
+                || !err.contains(MBG_W4_WHAT)
+                || !err.contains(MBG_W4)
+                || err.contains(MBG_W3)
+                || err.contains("abandon")
+            {
+                bad.push(format!("me {lead:?}: rc {:?}: {err}", o.status.code()));
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+    assert!(!std::path::Path::new(out).exists());
+}
+
+/// The negative pin for MBG-W4: eleven wordlist words, or twelve with one
+/// that is off the list, are no window; a path holding eleven is read.
+#[test]
+fn eleven_wordlist_words_in_a_token_are_not_refused_as_a_phrase() {
+    let eleven = ["abandon"; 11].join(" ");
+    let off_list = format!("{eleven} abandn");
+    let path = format!("/nonexistent/{}.txt", ["abandon"; 11].join("-"));
+    for tail in [
+        vec![eleven.as_str()],
+        vec![off_list.as_str()],
+        vec!["--in", &path],
+    ] {
+        let mut args = vec!["bundle"];
+        args.extend(tail);
+        let o = run(&args);
+        assert!(!is_guard_refusal(&o), "{args:?}: {}", stderr_of(&o));
+    }
+}
