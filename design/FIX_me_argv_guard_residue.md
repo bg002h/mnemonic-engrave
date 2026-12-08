@@ -167,7 +167,7 @@ w3/w4 Q1 (T8, one sentence changed), indel Q1 and 24word Q1 (the phrase sentence
     `me`'s own subcommand words or a record the override lifts); two or more
     such phrases side by side that together are every wordlist word of the text
     are refused as separate phrases, and 24 words that are one such phrase and
-    also two 12-word ones are refused with the file for each reading. Twelve or
+    also two 12-word ones are refused with the file for each reading (a 24-word record written exactly as `sysw pack` takes it is not read here: me-sysw-24-word-two-readings-notice). Twelve or
     more consecutive wordlist words that are no such
     phrase, in one token or as separate tokens, are refused as a damaged phrase.
     The runs are also read across tokens, up to a flag, `me`'s own subcommand
@@ -501,7 +501,7 @@ later patches re-earn them: the RED rows of each are in its own section below (p
 - Order: RED commit = the tests (after `cargo fmt`), then the GREEN commit = §2 code, §3 spec sentence, §5.1 help
   strings, `cargo fmt`. DECIDED: one RED/GREEN pair per patch, in patch order (residue, phrase-checksum,
   phrase-residue, flag-slot, w3w4, indel, 24word), so each pair's RED is the architect's measured RED (reason: the architects measured
-  each on the tree its predecessors leave). The combined result is the GREEN of the last pair.
+  each on the tree its predecessors leave). The patches touch `crates/me-cli/src/main.rs` and `crates/me-cli/tests/argv_secret_guard.rs` only, so each GREEN commit is its patch's main.rs hunks (the help strings ride with patch 4). The SPEC §3 sentence is written once, in the GREEN commit of the last pair (24word), in its final form; no earlier commit changes a spec file. The combined result is the GREEN of the last pair.
 
 ## 8. Review class
 
