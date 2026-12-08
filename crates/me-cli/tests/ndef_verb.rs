@@ -32,6 +32,25 @@ fn run_in(dir: &Path, args: &[&str], stdin: &[u8]) -> Output {
 /// Run `args` as bare `me` and as `me ndef` + `args`, in two fresh directories
 /// that both hold `in.txt` (the input string) and an empty `out.ndef`-free
 /// workspace, and assert the two agree on everything observable.
+/// `ndef`'s stderr with each "at position N" read as N - 1.
+fn one_position_back(s: &str) -> String {
+    const AT: &str = "at position ";
+    let mut out = String::new();
+    let mut rest = s;
+    while let Some(i) = rest.find(AT) {
+        out.push_str(&rest[..i + AT.len()]);
+        rest = &rest[i + AT.len()..];
+        let end = rest
+            .find(|c: char| !c.is_ascii_digit())
+            .unwrap_or(rest.len());
+        let n: usize = rest[..end].parse().expect("a position number");
+        out.push_str(&(n - 1).to_string());
+        rest = &rest[end..];
+    }
+    out.push_str(rest);
+    out
+}
+
 fn assert_agree(args: &[&str], stdin: &[u8]) -> Output {
     let bare_dir = tempfile::tempdir().unwrap();
     let ndef_dir = tempfile::tempdir().unwrap();
@@ -45,9 +64,11 @@ fn assert_agree(args: &[&str], stdin: &[u8]) -> Output {
     let ndef = run_in(ndef_dir.path(), &with_verb, stdin);
     assert_eq!(bare.status.code(), ndef.status.code(), "exit: me {args:?}");
     assert_eq!(bare.stdout, ndef.stdout, "stdout: me {args:?}");
+    // MBG-W7: a parse error names the argument's place in the argv the user
+    // typed, so under `ndef` it is one further on; nothing else differs.
     assert_eq!(
         String::from_utf8_lossy(&bare.stderr),
-        String::from_utf8_lossy(&ndef.stderr),
+        one_position_back(&String::from_utf8_lossy(&ndef.stderr)),
         "stderr: me {args:?}"
     );
     let a = fs::read(bare_dir.path().join("out.ndef")).ok();
