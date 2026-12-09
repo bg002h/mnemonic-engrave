@@ -255,7 +255,7 @@ fn a_parse_error_names_the_position_and_never_the_text() {
         (
             // The same text, accepted earlier on the line, is not the one named.
             args(&["sysw", "show", "c.bin", "c.bin"]),
-            format!("error: unexpected argument at position 4 (not echoed)\n\nUsage: me sysw show <FILE>\n{FOOTER}"),
+            format!("error: unexpected argument at position 4 (not echoed)\n\nUsage: me sysw show [OPTIONS] [FILE]\n{FOOTER}"),
         ),
         (
             args(&["ndef", "--hex", "--in", "a.txt", "a.txt"]),
