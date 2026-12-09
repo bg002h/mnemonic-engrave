@@ -34,7 +34,7 @@ macro_rules! outln {
 #[derive(Parser)]
 #[command(name = "me", version, about, after_help = mnemonic_engrave::io::exit::HELP_LEGEND)]
 struct Cli {
-    /// Read the input string from this file instead of stdin.
+    /// Read the input string from this file instead of stdin. `-` reads stdin; a file named `-` is `./-`.
     #[arg(long, value_name = "FILE")]
     r#in: Option<PathBuf>,
     /// Write the NDEF bytes to this file (default: --stdout off => requires --out or an encoding flag).
@@ -97,7 +97,7 @@ enum Command {
     /// refuses secret `ms1`. Exactly one output mode is required.
     #[command(after_help = EXIT_NDEF)]
     Ndef {
-        /// Read the input string from this file instead of stdin.
+        /// Read the input string from this file instead of stdin. `-` reads stdin; a file named `-` is `./-`.
         #[arg(long, value_name = "FILE")]
         r#in: Option<PathBuf>,
         /// Write the NDEF bytes to this file (default: --stdout off => requires --out or an encoding flag).
@@ -132,7 +132,7 @@ enum Command {
     /// Validate a wallet backup's public strings and emit a plate manifest + checklist.
     #[command(after_help = EXIT_BUNDLE)]
     Bundle {
-        /// Read newline-separated public strings from this file instead of stdin.
+        /// Read newline-separated public strings from this file instead of stdin. `-` reads stdin; a file named `-` is `./-`.
         #[arg(long, value_name = "FILE")]
         r#in: Option<PathBuf>,
         /// Write the manifest JSON to this file instead of stdout.
@@ -182,7 +182,7 @@ enum Command {
         payload: Vec<String>,
 
         /// Read newline-separated records to ENCRYPT from this file, or from
-        /// stdin when neither this nor argv records are given.
+        /// stdin when neither this nor argv records are given. `-` reads stdin; a file named `-` is `./-`.
         ///
         /// This is the private channel the other subcommands already use, and
         /// the one to use for real seed material. Read into a Zeroizing buffer.
@@ -330,7 +330,7 @@ enum SyswCmd {
         ///
         /// `text:`/`pass:` bodies are lowercase hex — see the command help.
         records: Vec<String>,
-        /// Read newline-separated records from this file instead of argv.
+        /// Read newline-separated records from this file instead of argv. `-` reads stdin; a file named `-` is `./-`.
         ///
         /// Blank lines are skipped, so a record's index is its position among
         /// the NON-blank lines, not its line number.
@@ -493,7 +493,14 @@ enum SyswCmd {
     },
     /// Print what a container holds, and its digest.
     #[command(after_help = EXIT_SHOW)]
-    Show { file: std::path::PathBuf },
+    Show {
+        /// The container file. `-` reads stdin; a file named `-` is `./-`.
+        #[arg(required_unless_present = "path_stdin")]
+        file: Option<std::path::PathBuf>,
+        /// Read the container's file name from stdin instead: one line, taken byte for byte (a name `-` is the file named `-`).
+        #[arg(long, conflicts_with = "file")]
+        path_stdin: bool,
+    },
 }
 
 /// `--as`'s two values (`SPEC_descriptor_input.md` §5.1). There is no third and
@@ -580,6 +587,79 @@ const EXIT_INTERNAL: i32 = exit::INTERNAL as i32;
 /// A write the destination refused: IO (R8).
 const EXIT_WRITE: i32 = stdout_out::EXIT_WRITE;
 use mnemonic_engrave::io::exit;
+
+/// `--in -` and `sysw show -`: a lone `-` is stdin (§6j J1); a file named `-`
+/// is `./-`.
+fn is_stdin_dash(p: &std::path::Path) -> bool {
+    p.as_os_str() == "-"
+}
+
+/// `--path-stdin` (FIX_in_dash_stdin D5-D7): split at LF, remove a CR before
+/// the LF, drop empty lines; exactly one line must remain and is the name,
+/// byte for byte. `Err` is the message without `me: `.
+fn path_stdin_name_from_bytes(bytes: &[u8]) -> Result<PathBuf, String> {
+    let lines: Vec<&[u8]> = bytes
+        .split(|b| *b == b'\n')
+        .map(|l| l.strip_suffix(b"\r").unwrap_or(l))
+        .filter(|l| !l.is_empty())
+        .collect();
+    match lines.as_slice() {
+        [] => Err("--path-stdin read an empty file name.".to_string()),
+        [one] => path_from_name_bytes(one),
+        many => Err(format!(
+            "--path-stdin reads one file name; stdin held {} lines. Run one per name, for example: while IFS= read -r f; do printf '%s\\n' \"$f\" | me sysw show --path-stdin; done",
+            many.len()
+        )),
+    }
+}
+
+#[cfg(unix)]
+fn path_from_name_bytes(b: &[u8]) -> Result<PathBuf, String> {
+    use std::os::unix::ffi::OsStrExt;
+    Ok(PathBuf::from(std::ffi::OsStr::from_bytes(b)))
+}
+
+#[cfg(not(unix))]
+fn path_from_name_bytes(b: &[u8]) -> Result<PathBuf, String> {
+    std::str::from_utf8(b)
+        .map(PathBuf::from)
+        .map_err(|_| "--path-stdin read a file name that is not UTF-8.".to_string())
+}
+
+/// The container bytes `me sysw show` reads: FILE, `-` (stdin), or the file
+/// whose name is on stdin. `Err` is (message without `me: `, exit code).
+fn read_show_container(file: Option<&PathBuf>, path_stdin: bool) -> Result<Vec<u8>, (String, i32)> {
+    // Raw bytes, as `std::fs::read` reads FILE: a sealed container's
+    // ciphertext is not UTF-8, so not `read_to_zeroizing` / `read_stdin_raw`.
+    let stdin_bytes = || -> Result<Vec<u8>, (String, i32)> {
+        let mut v = Vec::new();
+        std::io::stdin()
+            .lock()
+            .read_to_end(&mut v)
+            .map_err(|e| (format!("cannot read stdin: {e}"), read_err_code(&e)))?;
+        Ok(v)
+    };
+    if path_stdin {
+        let name = path_stdin_name_from_bytes(&stdin_bytes()?).map_err(|m| (m, EXIT_INVALID))?;
+        return std::fs::read(name).map_err(|e| {
+            (
+                format!("cannot read the file named on stdin: {e}"),
+                read_err_code(&e),
+            )
+        });
+    }
+    match file {
+        Some(f) if is_stdin_dash(f) => stdin_bytes(),
+        Some(f) => std::fs::read(f).map_err(|e| {
+            (
+                format!("cannot read the FILE argument: {e}"),
+                read_err_code(&e),
+            )
+        }),
+        // clap requires FILE unless `--path-stdin`; unreachable.
+        None => Err(("no container given".to_string(), EXIT_USAGE)),
+    }
+}
 
 /// A read that failed. Bytes that are not text are an INVALID input (a binary
 /// file piped in by mistake); anything else is the system's, IO.
@@ -2004,6 +2084,11 @@ fn me_grammar() -> std::collections::BTreeSet<String> {
         names.insert(c.get_name().to_string());
         for a in c.get_arguments() {
             names.insert(a.to_string());
+            if a.is_positional() {
+                for v in a.get_value_names().unwrap_or_default() {
+                    names.insert(format!("<{v}>"));
+                }
+            }
             if let Some(l) = a.get_long() {
                 names.insert(format!("--{l}"));
             }
@@ -2346,7 +2431,7 @@ fn run() -> i32 {
     // allocation, which a secret could reach via --in) is scrubbed on drop —
     // defense-in-depth on top of the ms1 refusal.
     let mut input = Zeroizing::new(String::new());
-    if let Some(path) = &cli.r#in {
+    if let Some(path) = cli.r#in.as_ref().filter(|p| !is_stdin_dash(p)) {
         match std::fs::read_to_string(path) {
             Ok(s) => *input = s, // moves the buffer into the Zeroizing wrapper
             Err(e) => {
@@ -2485,7 +2570,7 @@ fn run_bundle_cli(
     png: bool,
 ) -> i32 {
     let mut input = Zeroizing::new(String::new());
-    if let Some(path) = in_path {
+    if let Some(path) = in_path.filter(|p| !is_stdin_dash(p)) {
         match std::fs::read_to_string(path) {
             Ok(s) => *input = s,
             Err(e) => {
@@ -2604,7 +2689,7 @@ fn run_seal_cli(
         }
         payload.to_vec()
     } else {
-        if let Some(path) = in_path {
+        if let Some(path) = in_path.filter(|p| !is_stdin_dash(p)) {
             match std::fs::read_to_string(path) {
                 Ok(s) => *input = s,
                 Err(e) => {
@@ -3851,12 +3936,12 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             )
         }
 
-        SyswCmd::Show { file } => {
-            let blob = match std::fs::read(file) {
+        SyswCmd::Show { file, path_stdin } => {
+            let blob = match read_show_container(file.as_ref(), *path_stdin) {
                 Ok(b) => b,
-                Err(e) => {
-                    eprintln!("me: cannot read the FILE argument: {e}");
-                    return read_err_code(&e);
+                Err((msg, code)) => {
+                    eprintln!("me: {msg}");
+                    return code;
                 }
             };
             let h = match sysw::wire::Header::parse(&blob) {
@@ -5155,7 +5240,7 @@ fn read_records(
     allow_argv_secret: bool,
     as_present: bool,
 ) -> Result<Records, (String, i32)> {
-    if let Some(p) = in_path.filter(|_| argv.is_empty()) {
+    if let Some(p) = in_path.filter(|p| argv.is_empty() && !is_stdin_dash(p)) {
         let raw =
             strip_leading_bom(Zeroizing::new(std::fs::read_to_string(p).map_err(|e| {
                 (format!("cannot read the --in file: {e}"), read_err_code(&e))
@@ -5202,10 +5287,11 @@ fn read_records(
         //
         // `sysw pack` is the ONLY surface that gains anything, because it is
         // the only one with a positional RECORD list. `me` and `bundle`
-        // already default to stdin with no positional at all, `sysw show`'s
-        // positional is a container FILE path, and `sysw wipe` has no
-        // positional -- so `-` stays a clap or ENOENT error on all four, and
-        // that is asserted rather than assumed.
+        // already default to stdin with no positional at all, and `sysw wipe`
+        // has no positional -- so `-` stays a clap error on all three, and
+        // that is asserted rather than assumed. (`sysw show -` reads the
+        // container from stdin, §6j J1: its positional is a FILE, not a
+        // record.)
         let dashes = argv.iter().filter(|r| r.as_str() == "-").count();
         if dashes > 1 {
             return Err((
@@ -5895,6 +5981,47 @@ mod tests {
         assert_eq!(strip("a\u{feff}bc"), "a\u{feff}bc");
         assert_eq!(strip(" \u{feff}abc"), " \u{feff}abc");
         assert_eq!(strip(""), "");
+    }
+
+    /// `--path-stdin` (FIX_in_dash_stdin D5-D7): split at LF, drop a CR before
+    /// the LF, drop empty lines, exactly one line must remain, byte for byte.
+    #[test]
+    fn path_stdin_name_from_bytes() {
+        use std::path::PathBuf;
+        let f = super::path_stdin_name_from_bytes;
+        assert_eq!(f(b"a.bin\n").unwrap(), PathBuf::from("a.bin"));
+        assert_eq!(f(b"./a.bin\n\n").unwrap(), PathBuf::from("./a.bin"));
+        assert_eq!(f(b"a b.bin\r\n").unwrap(), PathBuf::from("a b.bin"));
+        assert_eq!(f(b"a.bin").unwrap(), PathBuf::from("a.bin"));
+        assert_eq!(f(b"\n\nx\n\n").unwrap(), PathBuf::from("x"));
+        assert_eq!(
+            f(b" lead and trail \n").unwrap(),
+            PathBuf::from(" lead and trail ")
+        );
+        assert_eq!(f(b"-\n").unwrap(), PathBuf::from("-"));
+        assert_eq!(
+            f(b"\n\r\n").unwrap_err(),
+            "--path-stdin read an empty file name."
+        );
+        assert_eq!(f(b"").unwrap_err(), "--path-stdin read an empty file name.");
+        assert_eq!(
+            f(b"a\nb\n").unwrap_err(),
+            "--path-stdin reads one file name; stdin held 2 lines. Run one per name, for example: while IFS= read -r f; do printf '%s\\n' \"$f\" | me sysw show --path-stdin; done"
+        );
+        assert!(f(b"a\n\nb\nc\n")
+            .unwrap_err()
+            .contains("stdin held 3 lines"));
+        #[cfg(unix)]
+        {
+            use std::os::unix::ffi::OsStrExt;
+            let got = f(b"\xff\xfe.bin\n").unwrap();
+            assert_eq!(got.as_os_str().as_bytes(), b"\xff\xfe.bin");
+        }
+        #[cfg(windows)]
+        assert_eq!(
+            f(b"\xff.bin\n").unwrap_err(),
+            "--path-stdin read a file name that is not UTF-8."
+        );
     }
 
     /// The wiping reader returns exactly what `read_to_string` would, across

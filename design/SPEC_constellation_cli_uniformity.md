@@ -703,7 +703,7 @@ Measured stdout, per verb:
 
 ### 6b. Channels: `--in`, `-`, `--out`
 
-- `--in FILE` — read the tool's **own input material** from a file. "Own input
+- `--in FILE` — read the tool's **own input material** from a file; `--in -` reads stdin (§6j J1). "Own input
   material" is not a formality: see §10 and C-2 below, where a filename implying
   a *different* artifact is what made the previous acceptance criterion
   unsatisfiable.

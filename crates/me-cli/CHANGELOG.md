@@ -15,6 +15,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   reported by plate file name and exit code; the sidecar's own message is no longer shown, because it can
   name the `--preview` directory. Exit codes are unchanged.
 
+### Fixed
+
+- **`--in -` reads stdin** (§6j J1) on `me`, `ndef`, `bundle`, `seal` and `sysw pack`, as no `--in` does;
+  it used to open a file named `-` (exit 32). `me sysw show -` reads the container from stdin. A file named `-` is
+  `./-`.
+
+### Added
+
+- **`me sysw show --path-stdin`** reads the container's file name from stdin, one line, byte for byte.
+
 ## [0.15.0] - 2026-12-02
 
 ### Added
