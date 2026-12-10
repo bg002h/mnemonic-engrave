@@ -10,6 +10,7 @@ use zeroize::Zeroizing;
 
 mod gui_schema;
 mod stdout_out;
+mod tty_echo;
 mod zero_free;
 
 /// `println!` for stdout, through the one checked writer (FIX_me_output_integrity
@@ -33,7 +34,7 @@ macro_rules! outln {
 #[derive(Parser)]
 #[command(name = "me", version, about, after_help = mnemonic_engrave::io::exit::HELP_LEGEND)]
 struct Cli {
-    /// Read the input string from this file instead of stdin.
+    /// Read the input string from this file instead of stdin. `-` reads stdin; a file named `-` is `./-`.
     #[arg(long, value_name = "FILE")]
     r#in: Option<PathBuf>,
     /// Write the NDEF bytes to this file (default: --stdout off => requires --out or an encoding flag).
@@ -96,7 +97,7 @@ enum Command {
     /// refuses secret `ms1`. Exactly one output mode is required.
     #[command(after_help = EXIT_NDEF)]
     Ndef {
-        /// Read the input string from this file instead of stdin.
+        /// Read the input string from this file instead of stdin. `-` reads stdin; a file named `-` is `./-`.
         #[arg(long, value_name = "FILE")]
         r#in: Option<PathBuf>,
         /// Write the NDEF bytes to this file (default: --stdout off => requires --out or an encoding flag).
@@ -131,7 +132,7 @@ enum Command {
     /// Validate a wallet backup's public strings and emit a plate manifest + checklist.
     #[command(after_help = EXIT_BUNDLE)]
     Bundle {
-        /// Read newline-separated public strings from this file instead of stdin.
+        /// Read newline-separated public strings from this file instead of stdin. `-` reads stdin; a file named `-` is `./-`.
         #[arg(long, value_name = "FILE")]
         r#in: Option<PathBuf>,
         /// Write the manifest JSON to this file instead of stdout.
@@ -181,7 +182,7 @@ enum Command {
         payload: Vec<String>,
 
         /// Read newline-separated records to ENCRYPT from this file, or from
-        /// stdin when neither this nor argv records are given.
+        /// stdin when neither this nor argv records are given. `-` reads stdin; a file named `-` is `./-`.
         ///
         /// This is the private channel the other subcommands already use, and
         /// the one to use for real seed material. Read into a Zeroizing buffer.
@@ -329,7 +330,7 @@ enum SyswCmd {
         ///
         /// `text:`/`pass:` bodies are lowercase hex — see the command help.
         records: Vec<String>,
-        /// Read newline-separated records from this file instead of argv.
+        /// Read newline-separated records from this file instead of argv. `-` reads stdin; a file named `-` is `./-`.
         ///
         /// Blank lines are skipped, so a record's index is its position among
         /// the NON-blank lines, not its line number.
@@ -492,7 +493,14 @@ enum SyswCmd {
     },
     /// Print what a container holds, and its digest.
     #[command(after_help = EXIT_SHOW)]
-    Show { file: std::path::PathBuf },
+    Show {
+        /// The container file. `-` reads stdin; a file named `-` is `./-`.
+        #[arg(required_unless_present = "path_stdin")]
+        file: Option<std::path::PathBuf>,
+        /// Read the container's file name from stdin instead: one line, taken byte for byte (a name `-` is the file named `-`).
+        #[arg(long, conflicts_with = "file")]
+        path_stdin: bool,
+    },
 }
 
 /// `--as`'s two values (`SPEC_descriptor_input.md` §5.1). There is no third and
@@ -579,6 +587,79 @@ const EXIT_INTERNAL: i32 = exit::INTERNAL as i32;
 /// A write the destination refused: IO (R8).
 const EXIT_WRITE: i32 = stdout_out::EXIT_WRITE;
 use mnemonic_engrave::io::exit;
+
+/// `--in -` and `sysw show -`: a lone `-` is stdin (§6j J1); a file named `-`
+/// is `./-`.
+fn is_stdin_dash(p: &std::path::Path) -> bool {
+    p.as_os_str() == "-"
+}
+
+/// `--path-stdin` (FIX_in_dash_stdin D5-D7): split at LF, remove a CR before
+/// the LF, drop empty lines; exactly one line must remain and is the name,
+/// byte for byte. `Err` is the message without `me: `.
+fn path_stdin_name_from_bytes(bytes: &[u8]) -> Result<PathBuf, String> {
+    let lines: Vec<&[u8]> = bytes
+        .split(|b| *b == b'\n')
+        .map(|l| l.strip_suffix(b"\r").unwrap_or(l))
+        .filter(|l| !l.is_empty())
+        .collect();
+    match lines.as_slice() {
+        [] => Err("--path-stdin read an empty file name.".to_string()),
+        [one] => path_from_name_bytes(one),
+        many => Err(format!(
+            "--path-stdin reads one file name; stdin held {} lines. Run one per name, for example: while IFS= read -r f; do printf '%s\\n' \"$f\" | me sysw show --path-stdin; done",
+            many.len()
+        )),
+    }
+}
+
+#[cfg(unix)]
+fn path_from_name_bytes(b: &[u8]) -> Result<PathBuf, String> {
+    use std::os::unix::ffi::OsStrExt;
+    Ok(PathBuf::from(std::ffi::OsStr::from_bytes(b)))
+}
+
+#[cfg(not(unix))]
+fn path_from_name_bytes(b: &[u8]) -> Result<PathBuf, String> {
+    std::str::from_utf8(b)
+        .map(PathBuf::from)
+        .map_err(|_| "--path-stdin read a file name that is not UTF-8.".to_string())
+}
+
+/// The container bytes `me sysw show` reads: FILE, `-` (stdin), or the file
+/// whose name is on stdin. `Err` is (message without `me: `, exit code).
+fn read_show_container(file: Option<&PathBuf>, path_stdin: bool) -> Result<Vec<u8>, (String, i32)> {
+    // Raw bytes, as `std::fs::read` reads FILE: a sealed container's
+    // ciphertext is not UTF-8, so not `read_to_zeroizing` / `read_stdin_raw`.
+    let stdin_bytes = || -> Result<Vec<u8>, (String, i32)> {
+        let mut v = Vec::new();
+        std::io::stdin()
+            .lock()
+            .read_to_end(&mut v)
+            .map_err(|e| (format!("cannot read stdin: {e}"), read_err_code(&e)))?;
+        Ok(v)
+    };
+    if path_stdin {
+        let name = path_stdin_name_from_bytes(&stdin_bytes()?).map_err(|m| (m, EXIT_INVALID))?;
+        return std::fs::read(name).map_err(|e| {
+            (
+                format!("cannot read the file named on stdin: {e}"),
+                read_err_code(&e),
+            )
+        });
+    }
+    match file {
+        Some(f) if is_stdin_dash(f) => stdin_bytes(),
+        Some(f) => std::fs::read(f).map_err(|e| {
+            (
+                format!("cannot read the FILE argument: {e}"),
+                read_err_code(&e),
+            )
+        }),
+        // clap requires FILE unless `--path-stdin`; unreachable.
+        None => Err(("no container given".to_string(), EXIT_USAGE)),
+    }
+}
 
 /// A read that failed. Bytes that are not text are an INVALID input (a binary
 /// file piped in by mistake); anything else is the system's, IO.
@@ -1927,7 +2008,7 @@ fn apply_root_options(cli: &mut Cli, argv: &[String]) -> Result<(), i32> {
         let mut cmd =
             Cli::command().mut_subcommand("seal", |s| s.mut_arg("out", |a| a.required(true)));
         if let Err(e) = cmd.try_get_matches_from_mut(argv) {
-            return Err(clap_exit(&e));
+            return Err(clap_exit(&e, argv, None));
         }
         return Err(EXIT_USAGE);
     }
@@ -1962,13 +2043,18 @@ fn shell_word(path: &std::path::Path) -> String {
 
 /// What `Cli::parse()` did on a parse error, with the stdout case (`--help`,
 /// `<verb> --help`, `help <verb>`, `--version`) written through the checked
-/// writer (S1, S1f): usage errors keep clap's stderr text and exit 64 (every
-/// `me` argument clap judges is a setting, a path or a record list, so none of
-/// its errors is an input value's -- exit-code spec decision 2); help and
-/// version text is byte-identical when the write succeeds, at 0.
-fn clap_exit(e: &clap::Error) -> i32 {
+/// writer (S1, S1f): usage errors exit 64 (every `me` argument clap judges is
+/// a setting, a path or a record list, so none of its errors is an input
+/// value's -- exit-code spec decision 2) with [`clap_error_text`], which never
+/// prints an argument's text (MBG-W7); help and version text is
+/// byte-identical when the write succeeds, at 0. `argv` is the argv clap
+/// parsed and `removed` the index of the `ndef` verb word taken out of it
+/// before parsing, so a position is counted on the command line as typed.
+fn clap_exit(e: &clap::Error, argv: &[String], removed: Option<usize>) -> i32 {
     use std::io::IsTerminal;
-    if e.use_stderr() || std::io::stdout().is_terminal() {
+    if e.use_stderr() {
+        eprint!("{}", clap_error_text(e, argv, removed));
+    } else if std::io::stdout().is_terminal() {
         let _ = e.print();
     } else {
         // Colour exactly when clap's own `print()` would colour a pipe:
@@ -1987,6 +2073,231 @@ fn clap_exit(e: &clap::Error) -> i32 {
     } else {
         EXIT_USAGE
     }
+}
+
+/// Every name `me`'s grammar declares: each command's name, each argument as
+/// clap renders it in an error (`--iterations <ITERATIONS>`, `[RECORDS]...`),
+/// its `--long` and `-s` spellings, and each possible value. None of it can
+/// carry material, so [`clap_error_text`] may print it.
+fn me_grammar() -> std::collections::BTreeSet<String> {
+    fn walk(c: &clap::Command, names: &mut std::collections::BTreeSet<String>) {
+        names.insert(c.get_name().to_string());
+        for a in c.get_arguments() {
+            names.insert(a.to_string());
+            if a.is_positional() {
+                for v in a.get_value_names().unwrap_or_default() {
+                    names.insert(format!("<{v}>"));
+                }
+            }
+            if let Some(l) = a.get_long() {
+                names.insert(format!("--{l}"));
+            }
+            if let Some(s) = a.get_short() {
+                names.insert(format!("-{s}"));
+            }
+            for v in a.get_possible_values() {
+                names.insert(v.get_name().to_string());
+            }
+        }
+        for s in c.get_subcommands() {
+            walk(s, names);
+        }
+    }
+    let mut cmd = Cli::command();
+    cmd.build();
+    let mut names = std::collections::BTreeSet::new();
+    walk(&cmd, &mut names);
+    names
+}
+
+/// The position on the command line as typed (`me` is 0) of the token clap
+/// quoted: `text` as typed, the value after `flag` or after its `=`, a
+/// `--name=value` token whose name is `text`, or the short-option cluster
+/// holding the `-x` clap names. `removed` is the `ndef` word taken out of
+/// `argv` before parsing ([`clap_exit`]).
+fn argv_position(
+    argv: &[String],
+    removed: Option<usize>,
+    text: &str,
+    flag: Option<&str>,
+    kind: clap::error::ErrorKind,
+) -> Option<usize> {
+    // The same text can stand earlier on the line as an accepted argument
+    // (`me sysw show c.bin c.bin`): of the matching tokens, name the first
+    // one at which the command line, cut just after it, fails with this kind.
+    let pick = |c: Vec<usize>| -> Option<usize> {
+        c.iter()
+            .copied()
+            .find(|&i| {
+                Cli::command()
+                    .try_get_matches_from(&argv[..=i])
+                    .err()
+                    .is_some_and(|e| e.kind() == kind)
+            })
+            .or_else(|| c.first().copied())
+    };
+    let long = flag.and_then(|f| f.split_whitespace().next());
+    let after_flag = long.and_then(|f| {
+        pick(
+            (1..argv.len())
+                .filter(|&i| {
+                    (argv[i - 1] == f && argv[i] == text)
+                        || argv[i]
+                            .split_once('=')
+                            .is_some_and(|(n, v)| n == f && v == text)
+                })
+                .collect(),
+        )
+    });
+    let short = text
+        .strip_prefix('-')
+        .filter(|s| s.chars().count() == 1 && !s.starts_with('-'));
+    let i = after_flag.or_else(|| {
+        pick(
+            (1..argv.len())
+                .filter(|&i| {
+                    let a = argv[i].as_str();
+                    a == text
+                        || a.split_once('=').is_some_and(|(n, v)| {
+                            (n.starts_with('-') && v == text)
+                                || (n == text && text.starts_with("--"))
+                        })
+                        || short.is_some_and(|c| {
+                            a.starts_with('-') && !a.starts_with("--") && a[1..].contains(c)
+                        })
+                })
+                .collect(),
+        )
+    })?;
+    Some(i + usize::from(removed.is_some_and(|r| i >= r)))
+}
+
+/// clap's usage error as `me` prints it (MBG-W7, architect-me-clap-echo-1208
+/// Q1; the wording is `mr`'s, errata E47): built from the error's kind, the
+/// names `me`'s grammar declares ([`me_grammar`]), numbers, and clap's usage
+/// line, which clap builds from the grammar too. **An argument's text is never
+/// printed**: a value, an unknown argument or an unknown subcommand is named
+/// by its position on the command line, with "(not echoed)". This closes the
+/// class the pre-parser guard closes shape by shape: whatever the guard does
+/// not classify, clap rejects without printing it back.
+///
+/// A kind whose every context is grammar keeps clap's own text byte for byte;
+/// any other context (a typed value, a custom `tip:` that quotes one) sends the
+/// error down the built path, so a kind clap adds later fails closed.
+fn clap_error_text(e: &clap::Error, argv: &[String], removed: Option<usize>) -> String {
+    use clap::error::{ContextKind as K, ContextValue as V, ErrorKind};
+    let grammar = me_grammar();
+    let declared = |s: &str| grammar.contains(s);
+    let user_text = matches!(
+        e.kind(),
+        ErrorKind::InvalidValue
+            | ErrorKind::ValueValidation
+            | ErrorKind::UnknownArgument
+            | ErrorKind::InvalidSubcommand
+            | ErrorKind::TooManyValues
+    );
+    let clap_safe = !user_text
+        && e.context().all(|(k, v)| match v {
+            V::String(s) => declared(s),
+            V::Strings(v) => v.iter().all(|s| declared(s)),
+            V::Number(_) | V::Bool(_) | V::None => true,
+            V::StyledStr(_) => k == K::Usage,
+            V::StyledStrs(_) => false,
+            _ => false,
+        });
+    if clap_safe {
+        return e.render().to_string();
+    }
+    let s = |k: K| match e.get(k) {
+        Some(V::String(s)) => Some(s.as_str()),
+        _ => None,
+    };
+    let list = |k: K| match e.get(k) {
+        Some(V::Strings(v)) => v.iter().filter(|s| declared(s)).cloned().collect(),
+        Some(V::String(s)) if declared(s) => vec![s.clone()],
+        _ => Vec::new(),
+    };
+    let arg = s(K::InvalidArg).filter(|a| declared(a));
+    let at = |text: Option<&str>, flag: Option<&str>| -> String {
+        match text.and_then(|t| argv_position(argv, removed, t, flag, e.kind())) {
+            Some(n) => format!(" at position {n} (not echoed)"),
+            None => " (not echoed)".to_owned(),
+        }
+    };
+    let for_arg = arg.map(|a| format!(" for '{a}'")).unwrap_or_default();
+    let mut m = match e.kind() {
+        ErrorKind::InvalidValue if s(K::InvalidValue) == Some("") => match arg {
+            Some(a) => format!("a value is required for '{a}' but none was supplied"),
+            None => "a value is required but none was supplied".to_owned(),
+        },
+        ErrorKind::InvalidValue | ErrorKind::ValueValidation => {
+            let mut m = format!("invalid value{for_arg}{}", at(s(K::InvalidValue), arg));
+            // A number parser's reason is one of std's fixed sentences, or
+            // clap's "<value> is not in <a>..=<b>", said here without the
+            // value; any other reason may quote it, so it is not shown.
+            if let Some(src) = std::error::Error::source(e) {
+                if let Some(r) = src.downcast_ref::<std::num::ParseIntError>() {
+                    let _ = write!(m, ": {r}");
+                } else if let Some((head, range)) = src.to_string().split_once(" is not in ") {
+                    let number = |s: &str| {
+                        !s.is_empty() && s.chars().all(|c| matches!(c, '-' | '+' | '0'..='9'))
+                    };
+                    let bounds =
+                        |s: &str| s.chars().all(|c| matches!(c, '-' | '.' | '=' | '0'..='9'));
+                    if number(head) && bounds(range) {
+                        let _ = write!(m, ": not in {range}");
+                    }
+                }
+            }
+            m
+        }
+        ErrorKind::UnknownArgument => match s(K::InvalidArg) {
+            Some(a) if a.starts_with("--") && declared(a) => {
+                format!("unexpected argument '{a}' found")
+            }
+            t => format!("unexpected argument{}", at(t, None)),
+        },
+        ErrorKind::InvalidSubcommand => {
+            format!(
+                "unrecognized subcommand{}",
+                at(s(K::InvalidSubcommand), None)
+            )
+        }
+        ErrorKind::TooManyValues => format!(
+            "unexpected value{for_arg}{}; no more were expected",
+            at(s(K::InvalidValue), arg)
+        ),
+        k => format!(
+            "{} (not echoed)",
+            k.as_str().unwrap_or("the command line is not valid")
+        ),
+    };
+    let pv = list(K::ValidValue);
+    if !pv.is_empty() {
+        let _ = write!(m, "\n  [possible values: {}]", pv.join(", "));
+    }
+    for (k, what) in [
+        (K::SuggestedSubcommand, "subcommand"),
+        (K::SuggestedArg, "argument"),
+        (K::SuggestedValue, "value"),
+    ] {
+        let v = list(k);
+        if !v.is_empty() {
+            let q: Vec<String> = v.iter().map(|x| format!("'{x}'")).collect();
+            let (a, b, n) = if v.len() == 1 {
+                ("a similar", "exists", "")
+            } else {
+                ("some similar", "exist", "s")
+            };
+            let _ = write!(m, "\n\n  tip: {a} {what}{n} {b}: {}", q.join(", "));
+        }
+    }
+    let mut out = format!("error: {m}\n");
+    if let Some(V::StyledStr(u)) = e.get(K::Usage) {
+        let _ = write!(out, "\n{u}\n");
+    }
+    out.push_str("\nFor more information, try '--help'.\n");
+    out
 }
 
 fn run() -> i32 {
@@ -2016,7 +2327,8 @@ fn run() -> i32 {
     }
     // `me ndef ...` is bare `me ...`: drop the verb word before parsing, so the
     // two spellings cannot disagree on any converter flag.
-    let (argv_os, argv) = match ndef_alias_argv(&argv) {
+    let removed = ndef_alias_argv(&argv);
+    let (argv_os, argv) = match removed {
         Some(skip) => {
             let mut o = argv_os;
             o.remove(skip);
@@ -2028,7 +2340,7 @@ fn run() -> i32 {
     };
     let mut cli = match Cli::try_parse_from(&argv_os) {
         Ok(c) => c,
-        Err(e) => return clap_exit(&e),
+        Err(e) => return clap_exit(&e, &argv, removed),
     };
     if let Err(code) = apply_root_options(&mut cli, &argv) {
         return code;
@@ -2119,11 +2431,11 @@ fn run() -> i32 {
     // allocation, which a secret could reach via --in) is scrubbed on drop —
     // defense-in-depth on top of the ms1 refusal.
     let mut input = Zeroizing::new(String::new());
-    if let Some(path) = &cli.r#in {
+    if let Some(path) = cli.r#in.as_ref().filter(|p| !is_stdin_dash(p)) {
         match std::fs::read_to_string(path) {
             Ok(s) => *input = s, // moves the buffer into the Zeroizing wrapper
             Err(e) => {
-                eprintln!("me: cannot read {}: {e}", path.display());
+                eprintln!("me: cannot read the --in file: {e}");
                 return read_err_code(&e);
             }
         }
@@ -2224,7 +2536,7 @@ fn run() -> i32 {
     // Emit per the selected output mode (one was chosen: checked above, before
     // the input was read). Human guidance -> stderr only.
     if let Some(path) = &cli.out {
-        if let Err(code) = write_out(path, &bytes) {
+        if let Err(code) = write_out(path, "--out", &bytes) {
             return code;
         }
         eprintln!("me: wrote {} NDEF bytes to {}", bytes.len(), path.display());
@@ -2258,11 +2570,11 @@ fn run_bundle_cli(
     png: bool,
 ) -> i32 {
     let mut input = Zeroizing::new(String::new());
-    if let Some(path) = in_path {
+    if let Some(path) = in_path.filter(|p| !is_stdin_dash(p)) {
         match std::fs::read_to_string(path) {
             Ok(s) => *input = s,
             Err(e) => {
-                eprintln!("me: cannot read {}: {e}", path.display());
+                eprintln!("me: cannot read the --in file: {e}");
                 return read_err_code(&e);
             }
         }
@@ -2292,7 +2604,7 @@ fn run_bundle_cli(
                 .map(|(_, p)| Endpoint::Path(p.as_path()))
                 .collect();
             if let Some(i) = same_file(Endpoint::Path(m), &eps) {
-                refuse_manifest_is_plate(m, &planned[i].1);
+                refuse_manifest_is_plate(&planned[i].1);
                 return EXIT_REFUSED;
             }
         }
@@ -2312,7 +2624,7 @@ fn run_bundle_cli(
                 .map(|p| Endpoint::Path(p.as_path()))
                 .collect();
             if let Some(i) = same_file(Endpoint::Path(m), &eps) {
-                refuse_manifest_is_plate(m, &rendered[i]);
+                refuse_manifest_is_plate(&rendered[i]);
                 return EXIT_REFUSED;
             }
         }
@@ -2326,7 +2638,7 @@ fn run_bundle_cli(
         }
     };
     if let Some(path) = manifest_path {
-        if let Err(code) = write_out(path, json.as_bytes()) {
+        if let Err(code) = write_out(path, "--manifest", json.as_bytes()) {
             return code;
         }
         eprintln!("me: wrote manifest to {}", path.display());
@@ -2377,11 +2689,11 @@ fn run_seal_cli(
         }
         payload.to_vec()
     } else {
-        if let Some(path) = in_path {
+        if let Some(path) = in_path.filter(|p| !is_stdin_dash(p)) {
             match std::fs::read_to_string(path) {
                 Ok(s) => *input = s,
                 Err(e) => {
-                    eprintln!("me: cannot read {}: {e}", path.display());
+                    eprintln!("me: cannot read the --in file: {e}");
                     return read_err_code(&e);
                 }
             }
@@ -2457,7 +2769,7 @@ fn run_seal_cli(
     };
 
     let uf2 = seal::uf2::to_uf2(&sealed.blob);
-    if let Err(code) = write_out(out, &uf2) {
+    if let Err(code) = write_out(out, "--out", &uf2) {
         return code;
     }
 
@@ -2564,14 +2876,17 @@ fn planned_plate_paths(
         .collect()
 }
 
-/// P1c: the refusal, `M` as typed and `P` as `me: rendered plate <n> → <P>`
-/// would print it. Exit code 8 (REFUSED: a different destination waives it) is
-/// the caller's.
-fn refuse_manifest_is_plate(m: &std::path::Path, plate: &std::path::Path) {
+/// P1c: the refusal. The plate is named by the file name `me` gave it; the
+/// two paths typed are not printed (MBG-W8, architect-me-clap-echo-1208 Q1).
+/// Exit code 8 (REFUSED: a different destination waives it) is the caller's.
+fn refuse_manifest_is_plate(plate: &std::path::Path) {
+    let name = plate
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
     eprintln!(
-        "me: --manifest {} is the same file as the plate preview {}; write the manifest to a new name",
-        m.display(),
-        plate.display()
+        "me: --manifest names the same file as the plate preview {name} in the --preview \
+         directory; write the manifest to a new name"
     );
 }
 
@@ -2658,10 +2973,7 @@ fn wire_previews(
 
     // The output directory must exist and be writable.
     if !dir.is_dir() {
-        eprintln!(
-            "me: preview directory {} is not a writable directory",
-            dir.display()
-        );
+        eprintln!("me: the --preview directory is not a writable directory");
         return Some(EXIT_IO);
     }
 
@@ -2676,9 +2988,8 @@ fn wire_previews(
                 if let Some(name) = entry.file_name().to_str() {
                     if is_plate_artifact(name) {
                         eprintln!(
-                            "me: preview directory {} already contains plate artifacts \
-                             (e.g. {name}); use an empty/clean directory",
-                            dir.display()
+                            "me: the --preview directory already contains plate artifacts \
+                             (e.g. {name}); use an empty/clean directory"
                         );
                         return Some(EXIT_REFUSED);
                     }
@@ -2686,7 +2997,7 @@ fn wire_previews(
             }
         }
         Err(e) => {
-            eprintln!("me: cannot scan preview directory {}: {e}", dir.display());
+            eprintln!("me: cannot scan the --preview directory: {e}");
             return Some(EXIT_IO);
         }
     }
@@ -2823,8 +3134,9 @@ fn out_state(path: &std::path::Path) -> OutState {
 
 /// `--out`, `--manifest`, `seal --out`: `write_private`, and on failure the W2
 /// line (ruling T6 with R5 as amended): one last stderr line, exit 32 (IO). The state
-/// sentence is said only when a second look confirms it.
-fn write_out(path: &std::path::Path, bytes: &[u8]) -> Result<(), i32> {
+/// sentence is said only when a second look confirms it. The file is named by
+/// `flag`, never by the path typed (MBG-W8, architect-me-clap-echo-1208 Q1).
+fn write_out(path: &std::path::Path, flag: &str, bytes: &[u8]) -> Result<(), i32> {
     let before = out_state(path);
     let Err(e) = write_private(path, bytes) else {
         return Ok(());
@@ -2832,12 +3144,12 @@ fn write_out(path: &std::path::Path, bytes: &[u8]) -> Result<(), i32> {
     let after = out_state(path);
     let tail = match (&before, &after) {
         (OutState::Regular(..), OutState::Regular(..)) if before == after => {
-            format!(". {} is unchanged.", path.display())
+            ". It is unchanged.".to_string()
         }
         (OutState::Absent, OutState::Absent) => ". Nothing was written.".to_string(),
         _ => String::new(),
     };
-    eprintln!("me: cannot write the output: {}: {e}{tail}", path.display());
+    eprintln!("me: cannot write the output: the {flag} file: {e}{tail}");
     Err(EXIT_WRITE)
 }
 use mnemonic_engrave::io::{no_records_guard, split_record_stream, write_block, WriteBlock};
@@ -3498,6 +3810,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             // engraves such a payload through its other doors.
             report_kit(&recs, &unconfirmed);
 
+            let contents = pack_contents(&recs, passphrase.is_some(), admission);
             let blob = match sysw::pack_with(
                 take(recs),
                 passphrase.as_ref().map(|p| p.as_str()),
@@ -3569,7 +3882,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                     *allow_world_readable,
                 );
                 if code == EXIT_OK {
-                    print_pack_card(&blob, out.as_ref());
+                    print_pack_card(&blob, out.as_ref(), &contents);
                 }
                 return code;
             }
@@ -3580,7 +3893,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                 *allow_world_readable,
             );
             if code == EXIT_OK {
-                print_pack_card(&blob, out.as_ref());
+                print_pack_card(&blob, out.as_ref(), &contents);
             }
             code
         }
@@ -3590,8 +3903,8 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                 "random" => sysw::overwrite::Fill::Random,
                 "zeros" => sysw::overwrite::Fill::Zeros,
                 "ones" => sysw::overwrite::Fill::Ones,
-                other => {
-                    eprintln!("me: unknown --fill {other:?}; want random, zeros or ones");
+                _ => {
+                    eprintln!("me: unknown --fill value (not echoed); want random, zeros or ones");
                     return EXIT_USAGE;
                 }
             };
@@ -3623,12 +3936,12 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             )
         }
 
-        SyswCmd::Show { file } => {
-            let blob = match std::fs::read(file) {
+        SyswCmd::Show { file, path_stdin } => {
+            let blob = match read_show_container(file.as_ref(), *path_stdin) {
                 Ok(b) => b,
-                Err(e) => {
-                    eprintln!("me: {}: {e}", file.display());
-                    return read_err_code(&e);
+                Err((msg, code)) => {
+                    eprintln!("me: {msg}");
+                    return code;
                 }
             };
             let h = match sysw::wire::Header::parse(&blob) {
@@ -3680,6 +3993,19 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                 "identity: {}",
                 hex(&sysw::identity::identity(&blob[..h.total_len()]))
             );
+            let n = if public.is_empty() {
+                0
+            } else {
+                public.split('\n').count()
+            };
+            if h.sealed() {
+                outln!(
+                    "records:  {n} in the clear; the sealed section's records cannot be counted \
+                     or named without the passphrase"
+                );
+            } else {
+                outln!("records:  {n}");
+            }
             print_digest(&blob);
             print_records(public);
             EXIT_OK
@@ -3692,6 +4018,65 @@ fn hex(b: &[u8]) -> String {
         let _ = write!(acc, "{x:02x}");
         acc
     })
+}
+
+/// FIX_me_pack_contents: what one record is, for a holder, never its secret.
+fn record_summary(r: &str, class: mnemonic_engrave::sysw::record::Class) -> String {
+    use mnemonic_engrave::sysw::composer_records::{parse, ComposerRecord};
+    use mnemonic_engrave::sysw::record::{decode_body, Class as C};
+    let body_len = || decode_body(r).map(|b| b.len()).unwrap_or(0);
+    match class {
+        C::Mnemonic => format!("BIP-39 seed phrase, {} words", r.split_whitespace().count()),
+        C::Codex32Secret => format!("codex32 secret (ms1), {} characters", r.chars().count()),
+        C::Passphrase => "passphrase (pass:)".into(),
+        C::FreeText => format!("free text (text:), {} bytes", body_len()),
+        C::Descriptor => "descriptor".into(),
+        C::MdMk => {
+            if r.get(..3).is_some_and(|p| p.eq_ignore_ascii_case("mk1")) {
+                "mk1 string".into()
+            } else {
+                "md1 string".into()
+            }
+        }
+        C::Mt => "mt1 chunk".into(),
+        C::Mr => "mr1 string".into(),
+        C::Tx => format!("raw transaction (tx:), {} bytes", body_len()),
+        C::Key => "cosigner key (key:)".into(),
+        C::Hash => match parse(r) {
+            Some(Ok(ComposerRecord::Hash(h))) => format!("{} hashlock (hash:)", h.kind().token()),
+            _ => class_name(class).into(),
+        },
+        C::Now => "pack time (now:)".into(),
+        C::Preimage => "hashlock preimage plate (ms1)".into(),
+        C::Phrase => "hashlock phrase (phrase:)".into(),
+        C::Address | C::Unknown => class_name(class).into(),
+    }
+}
+
+/// FIX_me_pack_contents: `packed:` and one line per record, in the order given.
+fn pack_contents(
+    records: &[String],
+    sealed: bool,
+    adm: mnemonic_engrave::sysw::Admission,
+) -> Vec<String> {
+    let n = records.len();
+    let mut v = vec![format!(
+        "packed:   {n} {}",
+        if n == 1 { "record" } else { "records" }
+    )];
+    for (i, r) in records.iter().enumerate() {
+        let class = mnemonic_engrave::sysw::classify_with(r, adm);
+        let place = if sealed && class.is_secret() {
+            "sealed"
+        } else {
+            "in the clear"
+        };
+        v.push(format!(
+            "          record {i}: {} — {place}",
+            record_summary(r, class)
+        ));
+    }
+    v
 }
 
 /// `pack`'s success card: the container digest and how to re-print it (F-605).
@@ -3708,7 +4093,10 @@ fn hex(b: &[u8]) -> String {
 /// WRITE path -- re-running it needs every record again and, on the sealed
 /// path, mints a fresh passphrase. The operator standing at the machine has the
 /// file.
-fn print_pack_card(blob: &[u8], out: Option<&std::path::PathBuf>) {
+fn print_pack_card(blob: &[u8], out: Option<&std::path::PathBuf>, contents: &[String]) {
+    for l in contents {
+        eprintln!("{l}");
+    }
     print_digest(blob);
     match out {
         Some(p) => eprintln!("          re-print it with: me sysw show {}", shell_word(p)),
@@ -4148,7 +4536,10 @@ fn print_classified_line(i: usize, r: &str, class: mnemonic_engrave::sysw::recor
             }
         }
         C::Mnemonic | C::Codex32Secret | C::Passphrase | C::Preimage => {
-            outln!("secret record {i}: {} — not shown", class_name(class));
+            outln!(
+                "secret record {i}: {} — not shown",
+                record_summary(r, class)
+            );
         }
         C::FreeText | C::Mr | C::Tx | C::Address | C::Unknown => {
             outln!("public record {i}: {}", class_name(class));
@@ -4849,15 +5240,17 @@ fn read_records(
     allow_argv_secret: bool,
     as_present: bool,
 ) -> Result<Records, (String, i32)> {
-    if let Some(p) = in_path.filter(|_| argv.is_empty()) {
-        let raw = strip_leading_bom(Zeroizing::new(
-            std::fs::read_to_string(p)
-                .map_err(|e| (format!("{}: {e}", p.display()), read_err_code(&e)))?,
-        ));
+    if let Some(p) = in_path.filter(|p| argv.is_empty() && !is_stdin_dash(p)) {
+        let raw =
+            strip_leading_bom(Zeroizing::new(std::fs::read_to_string(p).map_err(|e| {
+                (format!("cannot read the --in file: {e}"), read_err_code(&e))
+            })?));
         // R7, and it applies to THIS channel too -- see `no_records`.
         let records = Zeroizing::new(split_record_stream(&raw));
         let records = Zeroizing::new(
-            no_records_guard(take(records), Some(p)).map_err(|e| (e, EXIT_INVALID))?,
+            // Named by its flag, never by the path typed (MBG-W8).
+            no_records_guard(take(records), Some(std::path::Path::new("the --in file")))
+                .map_err(|e| (e, EXIT_INVALID))?,
         );
         return Ok(Records {
             records,
@@ -4894,10 +5287,11 @@ fn read_records(
         //
         // `sysw pack` is the ONLY surface that gains anything, because it is
         // the only one with a positional RECORD list. `me` and `bundle`
-        // already default to stdin with no positional at all, `sysw show`'s
-        // positional is a container FILE path, and `sysw wipe` has no
-        // positional -- so `-` stays a clap or ENOENT error on all four, and
-        // that is asserted rather than assumed.
+        // already default to stdin with no positional at all, and `sysw wipe`
+        // has no positional -- so `-` stays a clap error on all three, and
+        // that is asserted rather than assumed. (`sysw show -` reads the
+        // container from stdin, §6j J1: its positional is a FILE, not a
+        // record.)
         let dashes = argv.iter().filter(|r| r.as_str() == "-").count();
         if dashes > 1 {
             return Err((
@@ -4999,15 +5393,28 @@ fn read_stdin_raw() -> Result<Zeroizing<String>, (String, i32)> {
     // `me sysw pack` and pressed Enter with nothing piped in otherwise sees a
     // blank line forever. Say what is being waited for, on stderr, before
     // blocking. (`mt` was measured doing exactly this and reading as a hang.)
-    {
+    //
+    // The records typed here may be secret (a phrase, an ms1), so echo goes
+    // off for the read (secret `me-sysw-pack-tty-echo`); the guard restores it
+    // on every exit path, signals included. When echo cannot be turned off the
+    // read goes on, with a warning (display only; the record is never printed).
+    let _echo_guard = {
         use std::io::IsTerminal;
         if std::io::stdin().is_terminal() {
+            let (guard, hidden) = tty_echo::EchoOff::new_on(0);
+            if !hidden {
+                eprintln!("{}", tty_echo::ECHO_SHOWN_WARNING);
+            }
             eprintln!(
                 "me: reading records from stdin, one per line — end with Ctrl-D. \
-                 (Or pass them with --in FILE, or on argv.)"
+                 (Or pass them with --in FILE, or on argv.){}",
+                if hidden { " (typing is hidden)" } else { "" }
             );
+            Some(guard)
+        } else {
+            None
         }
-    }
+    };
     let raw = read_to_zeroizing(&mut std::io::stdin().lock())
         .map_err(|e| (format!("stdin: {e}"), read_err_code(&e)))?;
     Ok(strip_leading_bom(raw))
@@ -5088,7 +5495,7 @@ fn emit(
         return code;
     }
     match out {
-        Some(p) => match write_out(p, bytes) {
+        Some(p) => match write_out(p, "--out", bytes) {
             Ok(()) => EXIT_OK,
             // A write that failed is the environment, not the artifact: a
             // read-only directory or a full disk. IO, exit 32 (R8).
@@ -5574,6 +5981,47 @@ mod tests {
         assert_eq!(strip("a\u{feff}bc"), "a\u{feff}bc");
         assert_eq!(strip(" \u{feff}abc"), " \u{feff}abc");
         assert_eq!(strip(""), "");
+    }
+
+    /// `--path-stdin` (FIX_in_dash_stdin D5-D7): split at LF, drop a CR before
+    /// the LF, drop empty lines, exactly one line must remain, byte for byte.
+    #[test]
+    fn path_stdin_name_from_bytes() {
+        use std::path::PathBuf;
+        let f = super::path_stdin_name_from_bytes;
+        assert_eq!(f(b"a.bin\n").unwrap(), PathBuf::from("a.bin"));
+        assert_eq!(f(b"./a.bin\n\n").unwrap(), PathBuf::from("./a.bin"));
+        assert_eq!(f(b"a b.bin\r\n").unwrap(), PathBuf::from("a b.bin"));
+        assert_eq!(f(b"a.bin").unwrap(), PathBuf::from("a.bin"));
+        assert_eq!(f(b"\n\nx\n\n").unwrap(), PathBuf::from("x"));
+        assert_eq!(
+            f(b" lead and trail \n").unwrap(),
+            PathBuf::from(" lead and trail ")
+        );
+        assert_eq!(f(b"-\n").unwrap(), PathBuf::from("-"));
+        assert_eq!(
+            f(b"\n\r\n").unwrap_err(),
+            "--path-stdin read an empty file name."
+        );
+        assert_eq!(f(b"").unwrap_err(), "--path-stdin read an empty file name.");
+        assert_eq!(
+            f(b"a\nb\n").unwrap_err(),
+            "--path-stdin reads one file name; stdin held 2 lines. Run one per name, for example: while IFS= read -r f; do printf '%s\\n' \"$f\" | me sysw show --path-stdin; done"
+        );
+        assert!(f(b"a\n\nb\nc\n")
+            .unwrap_err()
+            .contains("stdin held 3 lines"));
+        #[cfg(unix)]
+        {
+            use std::os::unix::ffi::OsStrExt;
+            let got = f(b"\xff\xfe.bin\n").unwrap();
+            assert_eq!(got.as_os_str().as_bytes(), b"\xff\xfe.bin");
+        }
+        #[cfg(windows)]
+        assert_eq!(
+            f(b"\xff.bin\n").unwrap_err(),
+            "--path-stdin read a file name that is not UTF-8."
+        );
     }
 
     /// The wiping reader returns exactly what `read_to_string` would, across

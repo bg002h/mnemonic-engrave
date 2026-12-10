@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Usage and file errors no longer print argument text** (MBG-W7..W9). A usage error names the position
+  of the argument, not its text (`error: unrecognized subcommand at position 1 (not echoed)`); a file error
+  names the file by its flag (`me: cannot read the --in file: <error>`). A failing `me-preview` render is
+  reported by plate file name and exit code; the sidecar's own message is no longer shown, because it can
+  name the `--preview` directory. Exit codes are unchanged.
+
+### Fixed
+
+- **`--in -` reads stdin** (§6j J1) on `me`, `ndef`, `bundle`, `seal` and `sysw pack`, as no `--in` does;
+  it used to open a file named `-` (exit 32). `me sysw show -` reads the container from stdin. A file named `-` is
+  `./-`.
+
+### Added
+
+- **`me sysw show --path-stdin`** reads the container's file name from stdin, one line, byte for byte.
+
 ## [0.15.0] - 2026-12-02
 
 ### Added

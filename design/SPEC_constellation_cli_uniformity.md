@@ -703,7 +703,7 @@ Measured stdout, per verb:
 
 ### 6b. Channels: `--in`, `-`, `--out`
 
-- `--in FILE` — read the tool's **own input material** from a file. "Own input
+- `--in FILE` — read the tool's **own input material** from a file; `--in -` reads stdin (§6j J1). "Own input
   material" is not a formality: see §10 and C-2 below, where a filename implying
   a *different* artifact is what made the previous acceptance criterion
   unsatisfiable.
@@ -855,6 +855,7 @@ lands correctly, and `me sysw pack`, which already implements the widened form:
 - **The guard runs on raw `std::env::args()` BEFORE any argument parser sees the
   material. This is NORMATIVE, not an implementation note (C-4).**
 - **Never echo the argument.** Report the CLASS and the LENGTH, not the value.
+  - "Never echo the argument" covers every error path, clap's included; a file is named by its flag.
 - Name the private channels: `--in FILE`, `-` for stdin.
 - Give the purge commands, per §6h. **The text comes from `me`, and `mt`'s is
   SUPERSEDED — P1 replaces it, and it is a gate item rather than a courtesy.**

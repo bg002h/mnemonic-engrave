@@ -714,9 +714,18 @@ mod preview {
             .assert()
             .code(8);
         let stderr = String::from_utf8(assert.get_output().stderr.clone()).unwrap();
+        // MBG-W8: the refusal names the directory by its flag, never by the
+        // path typed, and names the stale file me found in it.
         assert!(
-            stderr.contains(&outdir.display().to_string()),
-            "refusal must name the dir: {stderr}"
+            stderr.contains(
+                "me: the --preview directory already contains plate artifacts (e.g. plate-9.svg); \
+                 use an empty/clean directory"
+            ),
+            "refusal must name the dir by its flag: {stderr}"
+        );
+        assert!(
+            !stderr.contains(&outdir.display().to_string()),
+            "and never by its path: {stderr}"
         );
         // No render happened (plate-1 not written) and the stale file survives.
         assert!(

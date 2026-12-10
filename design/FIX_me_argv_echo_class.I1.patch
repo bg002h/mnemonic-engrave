@@ -1,0 +1,103 @@
+diff --git i/crates/me-cli/src/main.rs w/crates/me-cli/src/main.rs
+index 2692f556..40260bdb 100644
+--- i/crates/me-cli/src/main.rs
++++ w/crates/me-cli/src/main.rs
+@@ -1662,30 +1662,54 @@ fn argv_position(
+     removed: Option<usize>,
+     text: &str,
+     flag: Option<&str>,
++    kind: clap::error::ErrorKind,
+ ) -> Option<usize> {
++    // The same text can stand earlier on the line as an accepted argument
++    // (`me sysw show c.bin c.bin`): of the matching tokens, name the first
++    // one at which the command line, cut just after it, fails with this kind.
++    let pick = |c: Vec<usize>| -> Option<usize> {
++        c.iter()
++            .copied()
++            .find(|&i| {
++                Cli::command()
++                    .try_get_matches_from(&argv[..=i])
++                    .err()
++                    .is_some_and(|e| e.kind() == kind)
++            })
++            .or_else(|| c.first().copied())
++    };
+     let long = flag.and_then(|f| f.split_whitespace().next());
+     let after_flag = long.and_then(|f| {
+-        (1..argv.len()).find(|&i| {
+-            (argv[i - 1] == f && argv[i] == text)
+-                || argv[i]
+-                    .split_once('=')
+-                    .is_some_and(|(n, v)| n == f && v == text)
+-        })
++        pick(
++            (1..argv.len())
++                .filter(|&i| {
++                    (argv[i - 1] == f && argv[i] == text)
++                        || argv[i]
++                            .split_once('=')
++                            .is_some_and(|(n, v)| n == f && v == text)
++                })
++                .collect(),
++        )
+     });
+     let short = text
+         .strip_prefix('-')
+         .filter(|s| s.chars().count() == 1 && !s.starts_with('-'));
+     let i = after_flag.or_else(|| {
+-        (1..argv.len()).find(|&i| {
+-            let a = argv[i].as_str();
+-            a == text
+-                || a.split_once('=').is_some_and(|(n, v)| {
+-                    (n.starts_with('-') && v == text) || (n == text && text.starts_with("--"))
++        pick(
++            (1..argv.len())
++                .filter(|&i| {
++                    let a = argv[i].as_str();
++                    a == text
++                        || a.split_once('=').is_some_and(|(n, v)| {
++                            (n.starts_with('-') && v == text)
++                                || (n == text && text.starts_with("--"))
++                        })
++                        || short.is_some_and(|c| {
++                            a.starts_with('-') && !a.starts_with("--") && a[1..].contains(c)
++                        })
+                 })
+-                || short.is_some_and(|c| {
+-                    a.starts_with('-') && !a.starts_with("--") && a[1..].contains(c)
+-                })
+-        })
++                .collect(),
++        )
+     })?;
+     Some(i + usize::from(removed.is_some_and(|r| i >= r)))
+ }
+@@ -1737,7 +1761,7 @@ fn clap_error_text(e: &clap::Error, argv: &[String], removed: Option<usize>) ->
+     };
+     let arg = s(K::InvalidArg).filter(|a| declared(a));
+     let at = |text: Option<&str>, flag: Option<&str>| -> String {
+-        match text.and_then(|t| argv_position(argv, removed, t, flag)) {
++        match text.and_then(|t| argv_position(argv, removed, t, flag, e.kind())) {
+             Some(n) => format!(" at position {n} (not echoed)"),
+             None => " (not echoed)".to_owned(),
+         }
+diff --git i/crates/me-cli/tests/no_argv_echo.rs w/crates/me-cli/tests/no_argv_echo.rs
+index 5a4d0338..15b2a77b 100644
+--- i/crates/me-cli/tests/no_argv_echo.rs
++++ w/crates/me-cli/tests/no_argv_echo.rs
+@@ -252,6 +252,15 @@ fn a_parse_error_names_the_position_and_never_the_text() {
+             args(&["sysw", "pack", "--iterations", "99999999999"]),
+             format!("error: invalid value for '--iterations <ITERATIONS>' at position 4 (not echoed): not in 0..=4294967295\n{FOOTER}"),
+         ),
++        (
++            // The same text, accepted earlier on the line, is not the one named.
++            args(&["sysw", "show", "c.bin", "c.bin"]),
++            format!("error: unexpected argument at position 4 (not echoed)\n\nUsage: me sysw show <FILE>\n{FOOTER}"),
++        ),
++        (
++            args(&["ndef", "--hex", "--in", "a.txt", "a.txt"]),
++            format!("error: unexpected argument at position 5 (not echoed)\n\nUsage: me ndef [OPTIONS]\n{FOOTER}"),
++        ),
+     ];
+     let mut bad = Vec::new();
+     for (a, want) in &rows {

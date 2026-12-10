@@ -162,11 +162,17 @@ fn a_failed_write_is_io_thirty_two() {
         err_of(&o)
     );
     assert!(
-        err_of(&o).contains(&format!(
-            "me: cannot write the output: {}: No such file or directory (os error 2). Nothing was written.",
-            out.display()
-        )),
+        err_of(&o).contains(
+            "me: cannot write the output: the --out file: No such file or directory (os error 2). \
+             Nothing was written."
+        ),
         "and it must be THIS refusal: {}",
+        err_of(&o)
+    );
+    // MBG-W8: the path typed after --out is not printed back.
+    assert!(
+        !err_of(&o).contains("no-such-dir"),
+        "the --out path is never echoed: {}",
         err_of(&o)
     );
     assert!(!out.exists(), "nothing may be left behind");

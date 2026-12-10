@@ -928,7 +928,7 @@ me sysw pack   [--out FILE] [--in FILE] [--as descriptor|md1] [--region] [--iter
                [--passphrase-words N | --passphrase-ask | --no-passphrase]
                [--allow-weak] RECORD...
 me sysw wipe   [--out FILE] [--fill random|zeros|ones]
-me sysw show   FILE
+me sysw show   FILE | - | --path-stdin
 ```
 
 | flag | meaning |
@@ -937,7 +937,7 @@ me sysw show   FILE
 | `--passphrase-ask` | prompt for a user-supplied passphrase; **never** taken from argv or an env var, where it would land in shell history and `/proc`. **Since 2026-08-12 every token must be a BIP-39 English word** (`[passphrase-bounds]`, §12.5; §13 D4) — refused otherwise, naming the offending token |
 | `--no-passphrase` | plaintext container |
 | `--allow-weak` | **accepted and ignored**, kept so existing invocations keep working. §13 D3 demoted the refusal this flag once lifted: `me` warns and proceeds whatever the strength, so there is nothing left for it to gate. *(This row said "refuses with a non-zero exit" until 2026-08-12 — a stale pre-D3 sentence the code never followed; the review caught the row, not the code)* |
-| `--in FILE` | read newline-separated records from FILE instead of argv — argv is a public channel, the same reason `--passphrase-ask` never reads it. **When `--as` is present this contract changes: `--in`/stdin are read as ONE whole document — a wallet descriptor in any of its four shapes — not newline-separated records. The single-document contract is `SPEC_descriptor_input.md` §5.1's, which governs (F-416, amended 2026-08-29)** Without `--as`, records on argv together with `--in` are refused after the argv bearer/secret guard: `me: pass records on argv OR via --in, not both`, exit 2. |
+| `--in FILE` | read newline-separated records from FILE instead of argv — argv is a public channel, the same reason `--passphrase-ask` never reads it. **When `--as` is present this contract changes: `--in`/stdin are read as ONE whole document — a wallet descriptor in any of its four shapes — not newline-separated records. The single-document contract is `SPEC_descriptor_input.md` §5.1's, which governs (F-416, amended 2026-08-29)** Without `--as`, records on argv together with `--in` are refused after the argv bearer/secret guard: `me: pass records on argv OR via --in, not both`, exit 2. `--in -` reads the records from stdin (§6j J1), and still counts as `--in` for this refusal. |
 | `--as` | `descriptor` or `md1`: pack a wallet DESCRIPTOR read from `--in`/stdin instead of records — the descriptor seam, **added 2026-08-29**. Admission, refusals, the identification block and the omitted-`--as` choice block are `SPEC_descriptor_input.md`'s (NORMATIVE there). `descriptor` is S2-parked in this build (F-418) and answers with that spec's §5.1 window refusal |
 | `--iterations N` | PBKDF2 rounds, default 100,000 — mirrors `seal` |
 | `--region` | pad the container to a full `REGION_LEN` (65,536-byte) image, tail `0xFF` — the NOR erased state, so the image is byte-for-byte what the sector holds with only the container written. The only form the delivery step below can write |
@@ -953,8 +953,17 @@ because that is the value the operator writes down and compares on the machine.
 Stderr, not stdout, for the reason `me seal` already prints its passphrase
 there: stdout may be a redirected blob.
 
+**AMENDED (FIX_me_pack_contents, ruling Brian 2026-12-08):** after a successful write and before the digest,
+`pack` lists what it packed on stderr: `packed:   <n> record` (or `records`), then one line per record in the
+order given, `          record <i>: <summary> — sealed` or `— in the clear`, with the summaries of
+FIX_me_pack_contents §2.2 (for example `BIP-39 seed phrase, 24 words`). No line carries a word, character, hash
+or byte of a record. `show` prints `records:  <n>` after `identity:`, where `<n>` counts the public section's
+records; for a sealed container the line goes on `in the clear; the sealed section's records cannot be counted or
+named without the passphrase`. A secret record in a cleartext container is shown as `secret record <i>:
+<summary> — not shown`.
+
 **`me sysw show` exists so the operator can re-derive the digest from a file
-they still hold** without a machine, which is what makes the comparison a real
+they still hold** (`me sysw show -` reads it from stdin; `--path-stdin` reads its name from stdin, §6j J1) without a machine, which is what makes the comparison a real
 control rather than a number they must have transcribed correctly the first
 time.
 
@@ -979,9 +988,9 @@ without a passphrase. A container with no public section has nothing to check.
   code is the command's own. Any other stdout write error (a full disk, a read-only stdout), from a command or
   from `--help`/`--version`, prints `me: cannot write the output: <error>` as the last stderr line and exits 1;
   nothing the command would print after it is printed, so no digest card follows a failed write. An `--out` (or
-  `--manifest`) write that fails prints `me: cannot write the output: <path>: <error>` and exits 1. `me` then
+  `--manifest`) write that fails prints `me: cannot write the output: the <--out|--manifest> file: <error>` and exits 1. `me` then
   looks at the path again: if a regular file was there and is still the same file with the same size and
-  modification time, the line ends `. <path> is unchanged.`; if nothing was there and nothing is there now, it
+  modification time, the line ends `. It is unchanged.`; if nothing was there and nothing is there now, it
   ends `. Nothing was written.`; otherwise (a device, or a standard-stream name such as `/dev/stdout`, which is
   written into the open stream) it says nothing about the disk. These replace exit 2 for a failed write.
 
