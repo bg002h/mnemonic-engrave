@@ -14,7 +14,8 @@ Sources that bind:
 
 **Scope.** J6 `--out -` (architect row 31); J8 in==out (row 34) and the replace notice (row 35); J4 BOM (row 22);
 J3 terminal hint (row 16). **Dropped, already fixed on master** (measured, ruling 2 of 2026-12-09; output in §1):
-row 17 (J3 `sysw pack` echo-off, me#92 `45500058`) and row 38 (J9 `me sysw show` path, me#91). **Out of scope:**
+row 38 (J9 `me sysw show` path, me#91). **Reversed by the owner ruling of 2026-12-09:** row 17 (J3 `sysw pack`
+echo-off, me#92 `45500058`), see the ruling below. **Out of scope:**
 row 44 (J12, the `--passphrase-ask` remedy) and anything that needs `--passphrase-exact`; they move to the
 passphrase-convention `me` unit (ruling 1 of 2026-12-09). This fix never touches the payload passphrase.
 
@@ -22,8 +23,13 @@ The same rules reach further on `me` than the architect's rows, and the rows her
 D-row below and is logged in §8): J6 holds for every `--out` (the converter and `ndef`, `seal`, `sysw pack`, `sysw
 wipe`), J8 for every output file that can be an input (`--out` and `bundle --manifest`), J4's BOM for every text
 reader that refuses one today (the converter, `bundle`, `seal`), and J3 for every stdin read (the converter,
-`bundle`, `seal`, `sysw pack`, `sysw show -`, `sysw show --path-stdin`). J3's echo-off for `seal` is §6j's own
-J3 test row (`'me seal --out sealx.bin'`, today 1) and closes the registered secret `arch6j-r2-s1-me-seal-echo`.
+`bundle`, `seal`, `sysw pack`, `sysw show -`, `sysw show --path-stdin`): the hint line only.
+
+**Ruling (Brian, 2026-12-09, verbatim):** "A user must be able to see a seed they type anywhere and everywhere. Otherwise they will make a mistake." Binding memory: coordinator
+`memory/seed-input-always-visible-1209.md`. So **no `me` read turns echo off**: what is typed is shown, `sysw pack`
+included (me#92's echo-off is reversed, D10), and §6j J3's echo-off clause is amended for seeds (spec delta §3.3).
+The four secret rows that called an echo-on seed read a defect are withdrawn, `wontfix@brian-2026-12-09` (§8). Only
+a passphrase read keeps echo off, and this fix touches none (`--passphrase-ask`, `rpassword`, is unchanged).
 
 Toolchain: `$HOME/.cargo/bin` first in PATH (cargo 1.97.0-nightly as installed; the repo has no
 `rust-toolchain.toml`), `$HOME/.local/go/bin` on PATH, `git submodule update --init`, `--locked`, `cargo nextest
@@ -52,15 +58,24 @@ Rows refer to §5; full output in the appendix.
   unrecognized HRP …`, exit 2). `sysw pack` already strips it (R58, pin).
 - **J3.** At a terminal, `bundle`, the converter, `ndef`, `seal`, `sysw show -` and `sysw show --path-stdin` wait
   with no line (R60-R64, R69, R70); `seal`, the converter, `bundle` and `sysw show -` show what is typed (R65-R67,
-  R73: the marker reaches the terminal, 1). `sysw pack` prints `me: reading records from stdin, one per line — end
-  with Ctrl-D. (Or pass them with --in FILE, or on argv.) (typing is hidden)` (me#92), which does not match J3's
-  form `reading <what> from stdin — end with Ctrl-D` nor its ruled `(Or give it with --in FILE.)` (R68), and the
-  same line under `--as` names records, not the descriptor it reads (R74).
+  R73: the marker reaches the terminal, 1), which the ruling of 2026-12-09 keeps (pins). `sysw pack` prints `me:
+  reading records from stdin, one per line — end with Ctrl-D. (Or pass them with --in FILE, or on argv.) (typing is
+  hidden)` (me#92) and hides what is typed (D17 prints `0`, E4 prints `1`), against the ruling; the line does not
+  match J3's form `reading <what> from stdin — end with Ctrl-D` nor its ruled `(Or give it with --in FILE.)` (R68),
+  and the same line under `--as` names records, not the descriptor it reads (R74).
+- **J6 with an encoding flag.** On the converter, `--out -` beside `--stdout`, `--hex` or `--base64` is still a clap
+  conflict (`error: the argument '--out <FILE>' cannot be used with '--hex'`, exit 64), where §6j J6 makes it that
+  encoding to stdout (X1, X2; the oracles OX1, OX2 exit 0). The cause is `conflicts_with_all = [.., "out"]` on the
+  three flags (`main.rs:44, 47, 50`), judged inside `Cli::try_parse_from` before `apply_root_options` runs.
+- **J4 CRLF.** `seal` refuses a CRLF record file (R57: exit 2), where §6j J4 says `me` records tolerate CRLF and
+  `sysw pack` accepts it.
 
 **Re-measure (ruling 2: rows 16, 17, 22, 31, 34, 35, 38 on `me 0.15.0` built at 5b8cc898).**
 - row 16: RED (R60-R64; `me bundle` and `me --hex` at a terminal wait silently, `timeout` rc 124).
-- row 17: **fixed by me#92, dropped.** Measured (D17): `(sleep 1; printf 'zzsecretzz\n'; sleep 3) | timeout 3
-  script -qfec 'me sysw pack' /dev/null 2>/dev/null | grep -c zzsecretzz` prints `0`.
+- row 17: **reversed by the ruling, not dropped.** me#92 turned echo off; measured (D17): `(sleep 1; printf
+  'zzsecretzz\n'; sleep 3) | timeout 3 script -qfec 'me sysw pack' /dev/null 2>/dev/null | grep -c zzsecretzz`
+  prints `0` (GREEN `1`), and E4 (`… 'me sysw pack --no-passphrase --out a.bin' … | grep -c 'typing is hidden'`)
+  prints `1` (GREEN `0`).
 - row 22: RED (R50: rc 2, `me: cannot classify input: unrecognized HRP (expected md, mk, ms, or mt; the text
   before the first '1' is not shown, because it may be secret)`).
 - row 31: RED (R1: `0`, `a file ./- exists`).
@@ -79,7 +94,8 @@ or a hard link), and me does not write into a file it reads its input from. Writ
 ### J6 `--out -`
 
 D1. An `--out` whose value is exactly the one byte `-` is "no `--out`" on the converter (`me`, `me ndef`), `sysw
-    pack` and `sysw wipe`: stdout, every stderr line, every gate (world-readable, terminal) and the exit code are
+    pack` and `sysw wipe` (on the converter this includes `--out -` with `--stdout`, `--hex` or `--base64`: that
+    encoding to stdout, X1 = OX1, X2 = OX2): stdout, every stderr line, every gate (world-readable, terminal) and the exit code are
     those of the same command without `--out` (R2 = O2, R3 = O3, R4 = O4, R5 = O5, R8 = O8, R10 = O10), and the
     `sysw pack` card says `re-print it with: me sysw show <the file you just wrote>` (R1). For the converter that
     means `me --out -` alone is the existing "choose an output mode" refusal, exit 64 (R4): §6j J6 maps `--out -`
@@ -90,6 +106,18 @@ D2. The mapping runs in `apply_root_options` after the root-option merges (so `m
     -` are one case, R7) and before `seal`'s `--out` requirement; for the bare converter it runs before that
     function's early return. A root `--out -` with a different leaf `--out` stays the existing "given before and
     again after, with a different value" refusal, because the merge compares the values as typed.
+    The converter's `--out`/encoding conflict moves out of clap (X1, X2; the patch shape was built and run by the
+    reviewer, `agent-reports/review-fixdoc-me-stdio-1209.md` I-2): (i) `"out"` is removed from the three root
+    `conflicts_with_all` lists (`main.rs:44`, `:47`, `:50`); lines 107-113 stay (`ndef` is rewritten to bare `me`
+    before parsing, so only `ndef --help` parses them). (ii) In `apply_root_options`, after D1 has mapped a `-` to
+    `None` and before the `None => return Ok(())` arm: if the command is the converter, `cli.out` is `Some` and any
+    of `cli.stdout`, `cli.hex` or `cli.base64` is set, argv is re-parsed with the conflicts restored and its clap
+    error returned, exactly as the `seal` requirement does at `main.rs:2004-2013`: `Cli::command()` with
+    `.mut_arg("stdout", |a| a.conflicts_with_all(["hex", "base64", "out"]))`, `.mut_arg("hex", |a|
+    a.conflicts_with_all(["base64", "out"]))`, `.mut_arg("base64", |a| a.conflicts_with_all(["hex", "out"]))`, then
+    `try_get_matches_from_mut(argv)` and `Err(clap_exit(&e, argv, None))`. This keeps today's text and exit 64 for
+    `me --out x --hex` (X4: no file `x`, `Usage: me --out <FILE>`) and `me --hex --out x` (X5: `error: the argument
+    '--hex' cannot be used with '--out <FILE>'`, `Usage: me --hex`), and `--stdout --out x` still conflicts.
 D3. `seal` needs `--out FILE` (its UF2 never goes to stdout), so `seal` with `--out -` is refused, judged from argv
     before anything is read, exit 64 (USAGE): `me: seal needs --out FILE: the UF2 is never written to stdout (--out
     - is stdout and does not count)` (R6, R7). This is J6's "a verb … that requires `--out FILE` refuses `--out -`
@@ -135,45 +163,56 @@ D8. One leading U+FEFF is removed, by the existing `strip_leading_bom` (`main.rs
     after the read and before anything else (R50 = O50, R51 = O51, R52 = O52, R53 = O53, R54 = O54, R55 = O55).
     Only one: a second U+FEFF is kept and fails as today (R56, pin). Never: argv records, `--plaintext`, `hash`'s
     argv, `sysw show`'s container bytes. `sysw pack` already does this (R58, pin).
-D9. `seal`'s CRLF refusal (`me: record 0 contains '\r', which is the record separator`, R57, pin) is unchanged:
-    `SPEC_encrypted_payload_delivery` refuses a CR in a record, and reconciling that with J4's CRLF clause is filed
-    in §8 (`me-seal-crlf-refused`). No joined-lines line is added anywhere: `bundle`, `seal` and `sysw pack` read
+D9. `seal` accepts CRLF. **Coordinator ruling 2026-12-09: §6j J4 (ruled 2026-12-08, "`me` records tolerate CRLF")
+    wins over `SPEC_encrypted_payload_delivery` §6.4/§9** (the newer constellation contract); `sysw pack` already
+    tolerates it. `seal` removes one `\r` immediately before each `\n` of the text it read (stdin or `--in`), before
+    the record CR scan: in the `split('\n')` at `main.rs:2703-2711`, every piece except the last (the one after the
+    final `\n`) loses one trailing `\r`. So `printf '%s\r\n' MD1 | me seal --out a.uf2` is `printf '%s\n' MD1 | …`
+    (R57 = OC1: exit 0, `me: wrote 512 bytes to a.uf2`). A `\r` anywhere else (inside a record, or on a last line
+    with no LF) is refused as today (R59, pin, exit 2). The emitted bundle has no CR either way. The refusal text
+    `me: record 0 contains '\r', which is the record separator` (R57 at 5b8cc898) was false (LF is the separator)
+    and is no longer reachable by a CRLF file; no row asserts it. Spec delta §3.3 amends
+    `SPEC_encrypted_payload_delivery` lines 836 and 1262; `me-seal-crlf-refused` closes (§8). No joined-lines line is added anywhere: `bundle`, `seal` and `sysw pack` read
     many records by design, and the converter does not join lines (it refuses an interior line break with its own
     text, `non-canonical md1: interior separator '\n' at byte N`, measured), so J4's "(its lines are joined)" would
     be false.
 
 ### J3 terminal hint
 
-D10. When a stdin read finds stdin on a terminal, `me` first turns echo off where the read is a secret read (below),
-    then prints one stderr line, then reads:
+D10. When a stdin read finds stdin on a terminal, `me` prints one stderr line, then reads:
     `me: reading <what> from stdin — end with Ctrl-D.` + ` (Or give it with --in FILE.)` where `--in` reads the
-    same input from a file + ` (typing is hidden)` when echo was turned off.
+    same input from a file.
 
-    | read | <what> | `(Or give it with --in FILE.)` | echo off | row |
-    |---|---|---|---|---|
-    | converter, `ndef` | `the md1, mk1 or mt1 string` | yes | yes | R62, R63, R66 |
-    | `bundle` | `the public strings, one per line,` | yes | yes | R60, R61, R67 |
-    | `seal` | `the records to seal, one per line,` | yes | yes | R64, R65 |
-    | `sysw pack` (records; `-` among argv) | `the records, one per line,` | yes | yes (as today) | R68 |
-    | `sysw pack --as` | `the wallet descriptor` | yes | yes | R74 |
-    | `sysw show -` | `the container` | no | yes | R69, R73 |
-    | `sysw show --path-stdin` | `the container file name` | no | no | R70 |
+    | read | <what> | `(Or give it with --in FILE.)` | row |
+    |---|---|---|---|
+    | converter, `ndef` | `the md1, mk1 or mt1 string` | yes | R62, R63, R66 |
+    | `bundle` | `the public strings, one per line,` | yes | R60, R61, R67 |
+    | `seal` | `the records to seal, one per line,` | yes | R64, R65 |
+    | `sysw pack` (records; `-` among argv) | `the records, one per line,` | yes | R68, D17, E4 |
+    | `sysw pack --as` | `the wallet descriptor` | yes | R74 |
+    | `sysw show -` | `the container` | no | R69, R73 |
+    | `sysw show --path-stdin` | `the container file name` | no | R70 |
 
     So the `bundle` line is `me: reading the public strings, one per line, from stdin — end with Ctrl-D. (Or give
-    it with --in FILE.) (typing is hidden)`. Echo is off for every read whose class `me` learns only after reading
-    it (§6j J3's second clause: a typed `ms1` reaches the converter, `bundle` and `seal` before they classify it;
-    a container may be unsealed); the file name is not secret. `sysw show`'s FILE is a positional, not a flag, so
-    its two lines end after `Ctrl-D.` as J3 says for an input with no file flag. When echo cannot be turned off,
-    `tty_echo::ECHO_SHOWN_WARNING` is printed first, as `sysw pack` does today, and the line ends without ` (typing
-    is hidden)`. The `sysw pack` line replaces me#92's (`… records from stdin, one per line — … (Or pass them with
-    --in FILE, or on argv.) …`): J3 rules the `--in` form exactly, and the old line does not match J3's test
-    pattern. Not printed: off a terminal (R71, pin), for `--in <tty path>` (a path, not stdin), for the
-    `--passphrase-ask` prompt (its own label; out of scope). Order: after D6, immediately before the read.
+    it with --in FILE.)`. **No read turns echo off: what is typed is shown** (ruling of 2026-12-09, verbatim in the
+    scope above). The line never says `(typing is hidden)`, and `tty_echo::ECHO_SHOWN_WARNING` is never printed. The
+    `sysw pack` read that me#92 made echo-off is echo-on again (D17: `1`; E4: the line has no `typing is hidden`,
+    `0`). A `sysw pack` stream can hold a `pass:` record and one read cannot hide one line, so a `pass:` record typed
+    into `sysw pack` at a terminal is shown with the seeds: **provisional coordinator ruling 2026-12-09, an owner
+    item** (§8). The `--passphrase-ask` prompt (`rpassword::prompt_password`, `main.rs:3723`) is a passphrase read
+    and keeps echo off, exactly as today. `sysw show`'s FILE is a positional, not a flag, so its two lines end after
+    `Ctrl-D.` as J3 says for an input with no file flag. The `sysw pack` line replaces me#92's (`… records from
+    stdin, one per line — … (Or pass them with --in FILE, or on argv.) …`): J3 rules the `--in` form exactly, and the
+    old line does not match J3's test pattern. Not printed: off a terminal (R71, pin), for `--in <tty path>` (a path,
+    not stdin), for the `--passphrase-ask` prompt (its own label; out of scope). Order: after D6, immediately before
+    the read.
 D11. One helper does it: `read_stdin_raw`'s terminal block (`main.rs:5400-5416`) becomes `stdin_hint(what,
-    file_flag: bool, hide: bool) -> Option<tty_echo::EchoOff>`, called by `read_stdin_raw` (which gains the <what>
-    argument so `--as` passes `the wallet descriptor`), by the converter, `bundle` and `seal` readers before their
-    `read_to_zeroizing` of stdin, and by `read_show_container`'s two stdin reads. The guard lives until the read
-    returns.
+    file_flag: bool)` (returns `()`), called by `read_stdin_raw` (which gains the <what> argument so `--as` passes
+    `the wallet descriptor`), by the converter, `bundle` and `seal` readers before their `read_to_zeroizing` of
+    stdin, and by `read_show_container`'s two stdin reads. The echo-off code is deleted: `mod tty_echo;`
+    (`main.rs:13`) and `src/tty_echo.rs`. Their only user is `read_stdin_raw` (`main.rs:5404-5406`;
+    `grep -rn 'tty_echo\|EchoOff\|ECHO_SHOWN' crates` finds nothing else), no passphrase read uses them
+    (`--passphrase-ask` uses `rpassword`), and keeping them would fail clippy `-D warnings` on dead code.
 
 ## 3. Changes
 
@@ -184,8 +223,9 @@ D11. One helper does it: `read_stdin_raw`'s terminal block (`main.rs:5400-5416`)
 - `write_out` (3139): D7 on `Ok`, from the `before` it already computes.
 - Converter read (2430-2445), `run_bundle_cli` read (2572-2584), `seal` read (2692-2703): D6 before the read, D10 at
   the read, D8 after it.
-- `read_stdin_raw` (5391) and `read_show_container` (631): D10/D11. `sysw pack`'s `Records` reader: D6 before
-  `read_stdin_raw`/the `--in` read.
+- `read_stdin_raw` (5391) and `read_show_container` (631): D10/D11 (hint only; echo-off code and `src/tty_echo.rs`
+  deleted). `sysw pack`'s `Records` reader: D6 before `read_stdin_raw`/the `--in` read.
+- Root `conflicts_with_all` lists (44, 47, 50): D2's X1/X2 patch. `seal`'s split (2703-2711): D9.
 - `seal`'s `Command::Seal` doc and `EXIT_SEAL` (74): §3.2.
 
 ### 3.2 Help text (`--help`; lines at 5b8cc898)
@@ -233,18 +273,71 @@ D11. One helper does it: `read_stdin_raw`'s terminal block (`main.rs:5400-5416`)
   path as one shell word as printed commands are (\`me: replaced the <--out|--manifest> file\` where that word
   would be the placeholder). One leading U+FEFF is removed from the text the converter, \`bundle\`, \`seal\` and
   \`sysw pack\` read from \`--in\` or stdin. A stdin read at a terminal first prints \`me: reading <what> from
-  stdin — end with Ctrl-D.\`, then \` (Or give it with --in FILE.)\` where \`--in\` reads the same input, then \`
-  (typing is hidden)\` when echo was turned off; echo is off for every read but \`--path-stdin\`'s file name. The
-  <what> table is FIX_stdio_contract D10.`
+  stdin — end with Ctrl-D.\`, then \` (Or give it with --in FILE.)\` where \`--in\` reads the same input. No read turns echo off:
+  what is typed is shown (owner ruling 2026-12-09). \`me seal\` removes one CR before each LF of its input (a CRLF
+  file; §6j J4). The <what> table is FIX_stdio_contract D10.`
+
+`design/SPEC_constellation_cli_uniformity.md` §6j J3 (the owner ruling of 2026-12-09 overrides the echo-off clause
+for seeds; this PR lands the delta with the GREEN commit, as it lands the J6 delta above). Each old text matches
+once (checked by script at 5b8cc898). Old, J3 lines 1525-1531 (from `A secret is`):
+
+```
+A secret is
+  read with echo off and the line adds `(typing is hidden)`. A secret here is
+  any input whose class §6d's argv guard refuses (secret or bearer: an ms1, a
+  BIP-39 phrase, entropy hex, an xprv, a passphrase, an mt1 or a signed
+  transaction), and every read whose class the tool learns only after
+  reading it (every `me sysw pack` and `me seal` record stream).
+```
+
+New (the same place):
+
+```
+What is typed is shown (ruled 2026-12-09: "A user must be able to see a seed they type anywhere and everywhere.
+  Otherwise they will make a mistake."); only a passphrase is read with echo off.
+```
+
+Old, J3 tests, lines 1537-1541 (the `me sysw pack` and `me seal` terminal-echo expectations):
+
+```
+`(sleep 1; printf
+  'zzsecretzz\n'; sleep 3) | timeout 3 script -qfec 'me sysw pack' /dev/null
+  2>/dev/null | grep -c zzsecretzz` prints 0 (today 1; the same with `'ms
+  decode'` prints 0 today), and so does the same with `'me seal --out
+  sealx.bin'` in place of `'me sysw pack'` (today 1);
+```
+
+New:
+
+```
+`(sleep 1; printf
+  'zzsecretzz\n'; sleep 3) | timeout 3 script -qfec 'me sysw pack' /dev/null
+  2>/dev/null | grep -c zzsecretzz` prints 1 (today 0; the same with `'ms
+  decode'` prints 1, today 0), and so does the same with `'me seal --out
+  sealx.bin'` in place of `'me sysw pack'` (today 1);
+```
+
+Old, line 1502: `through one echo-off reader (J3), keeps` -> new `through one reader (J3; echo off
+only for a passphrase), keeps`.
+
+`design/SPEC_encrypted_payload_delivery.md` (ruling: §6j J4 wins, coordinator 2026-12-09; the emitted bundle still
+has no CR, only the INPUT stream of `me seal` tolerates a CRLF line ending). Each old text matches once:
+- line 836-837, old `- **No CR.** A \`0x0D\` anywhere is a malformed bundle. CRLF is rejected, not` + newline +
+  `  tolerated.` -> new `- **No CR.** A \`0x0D\` anywhere is a malformed bundle. The bundle never carries one. \`me
+  seal\` reads its input records as §6j J4 says: one CR before each LF is removed first, so a CRLF file seals; a CR
+  anywhere else in a record is refused.`
+- line 1262, old `no CR, no empty record,` -> new `no CR in the emitted bundle (a CRLF line ending of the input is
+  removed first, §6j J4), no empty record,`
 
 ### 3.4 CHANGELOG (`crates/me-cli/CHANGELOG.md`, `## [Unreleased]`, `### Fixed`, a new first item)
 
 "- **The script contract (§6j J3, J4, J6, J8).** `--out -` is stdout, as if `--out` were not given, on the converter,
 `sysw pack` and `sysw wipe` (it used to create a file named `-`); `seal` refuses it (exit 64). An `--out` or
 `--manifest` that is the `--in` file is refused (exit 8). Replacing an existing file prints `me: replaced <path>`.
-One leading UTF-8 BOM is ignored by the converter, `bundle` and `seal`. A stdin read at a terminal prints one line
-saying what it reads and how to end it, and `seal`, the converter, `bundle` and `sysw show -` read it with echo
-off."
+One leading UTF-8 BOM is ignored by the converter, `bundle` and `seal`. `--out -` beside `--stdout`, `--hex` or
+`--base64` on the converter is that encoding to stdout. `seal` accepts CRLF line endings. A stdin read at a terminal
+prints one line saying what it reads and how to end it; what is typed is shown (no read turns echo off), and `sysw
+pack` no longer hides a typed record (a holder must see the seed they type)."
 
 ## 4. Holder-visible changes
 
@@ -256,7 +349,9 @@ off."
 | `--in F --out F` (`sysw pack`, converter, `seal`), `bundle --in F --manifest F`; also a symlink or hard link | exit 0, F replaced | exit 8, `<D>`, F unchanged (D6) |
 | an existing `--out`/`--manifest` file replaced | silent | stderr `me: replaced <path>` (D7) |
 | BOM-led input to the converter, `bundle`, `seal` | exit 2 | as without the BOM (D8) |
-| stdin read at a terminal | silent wait (`sysw pack`: me#92's line) | the D10 line; echo off as D10 says |
+| stdin read at a terminal | silent wait (`sysw pack`: me#92's line, typing hidden) | the D10 line; what is typed is shown on every read (D10) |
+| `me --out - --hex` (`--stdout`, `--base64`; `ndef` too) | exit 64, clap conflict | that encoding to stdout, as without `--out` (D1, D2) |
+| `me seal` of a CRLF record file | exit 2, `me: record 0 contains '\r', which is the record separator` | seals, as the LF file does (D9) |
 | `--help` of `me`, `ndef`, `bundle`, `seal`, `sysw pack`, `sysw wipe` | §3.2 old | §3.2 new |
 
 No new exit code. New texts: D3, `<D>`, D7, the D10 lines and the §3.2 help sentences.
@@ -270,7 +365,8 @@ design/FIX_stdio_contract.rows.tsv "$PWD/target/debug" <OUT>` (ms's runner with 
 on fd 3, because on fd 0 two rows after a pty row went missing in one measured run); rows:
 `design/FIX_stdio_contract.rows.tsv` (committed here; id TAB command). R0 prints which binary ran. An `O` row is
 the oracle: today's output that its R row must equal after the fix (stdout, stderr and exit, byte for byte). A
-row marked pin passes today and must still pass. A `D` row is a dropped architect row's measurement. RED output is
+row marked pin passes today and must still pass. A `D` row is an architect row's measurement (D38 dropped; D17 is the reversed row 17, RED).
+`X` rows are the converter `--out -` with an encoding flag (D1, D2); `E4` is D10's no-`typing is hidden` check. RED output is
 in the appendix. `MD1` is `md1yqpqqxqq8xtwhw4xwn4qh` (`tests/cli.rs` `MD1_VALID`); `PH` is the BIP-39 all-zero
 phrase (`abandon` x11 `about`); `seal` rows filter the generated passphrase line with `grep -v '^    [a-z]'`.
 
@@ -288,6 +384,12 @@ phrase (`abandon` x11 `about`); `seal` rows filter the generated passphrase line
 | R9 | `--out ./-` (pin) | `re-print it with: me sysw show ./-`, file | unchanged |
 | R10 | `script … 'me sysw pack --in r.txt --no-passphrase --out -' \| head -1` | `sealing: …`, file | = O10 (`me: stdout is a TERMINAL, and this payload is BEARER.`) |
 | R11 | `me bundle --manifest -` (pin, D4) | `me: wrote manifest to -`, file | unchanged |
+| X1 | `set -o pipefail; … MD1 \| me --out - --hex \| cat` | exit 64, `error: the argument '--out <FILE>' cannot be used with '--hex'` | = OX1 (exit 0, `031dd1011954006d643179717071717871713878747768773478776e347168fe`) |
+| OX1 | the same without `--out -` | exit 0, that hex | unchanged (oracle) |
+| X2 | `set -o pipefail; … MD1 \| me ndef --out - --stdout \| od -An -tx1 \| head -1` | exit 64, `… cannot be used with '--stdout'` | = OX2 (exit 0, ` 03 1d d1 01 19 54 00 6d 64 31 79 71 70 71 71 78`) |
+| OX2 | the same without `--out -` | exit 0, that line | unchanged (oracle) |
+| X4 | `… MD1 \| me --out x --hex; … test -e x` (pin) | exit 64, `error: the argument '--out <FILE>' cannot be used with '--hex'`, `Usage: me --out <FILE>`, no file `x` | unchanged |
+| X5 | `… MD1 \| me --hex --out x; … test -e x` (pin) | exit 64, `error: the argument '--hex' cannot be used with '--out <FILE>'`, `Usage: me --hex`, no file `x` | unchanged |
 | R20 | `printf '%s\n' "$PH" > s; me sysw pack --in s --out s` (§6j J8 test) | exit 0, sealed card, `s` replaced | exit 8, `<D>` (`--out`), `s unchanged` |
 | R21 | `printf 'text:6869\n' > s; me sysw pack --in s --no-passphrase --out s` | exit 0, card | exit 8, stderr `<D>`, `s unchanged` |
 | R22 | `ln -s s l; … --in s --out l` | exit 0, `s` replaced | as R21 |
@@ -315,28 +417,33 @@ phrase (`abandon` x11 `about`); `seal` rows filter the generated passphrase line
 | R54 | BOM + MD1 `\| me seal --out a.uf2 …` | exit 2, `me: record 0 … unrecognised record: unrecognized HRP …` | = O54 |
 | R55 | the same from `--in b.txt` | exit 2, same | = O55 |
 | R56 | two BOMs + MD1 `\| me bundle` (pin) | exit 2, `me: cannot classify input: unrecognized HRP …` | unchanged |
-| R57 | MD1 + CRLF `\| me seal --out a.uf2` (pin, D9) | exit 2, `me: record 0 contains '\r', which is the record separator` | unchanged |
+| R57 | MD1 + CRLF `\| me seal --out a.uf2 2>&1 \| grep -v …` (D9) | exit 2, `me: record 0 contains '\r', which is the record separator` | = OC1 (exit 0, `me: wrote 512 bytes to a.uf2`, the passphrase notice, `load:`/`wipe:` lines) |
+| OC1 | the same with LF | exit 0, `me: wrote 512 bytes to a.uf2` … | unchanged (oracle) |
 | R58 | BOM + `text:6869` `\| me sysw pack …` (pin) | exit 0 | unchanged |
+| R59 | `printf 'MD1\rx\n' \| me seal --out a.uf2 2>&1 \| grep -v …` (a lone CR, pin, D9) | exit 2, `me: record 0 (records count from 0) in the secret section: mnemonic has a non-canonical word separator at byte 24 …` | unchanged |
 | R60 | `sleep 4 \| timeout 2 script -qfec 'me bundle' /dev/null \| grep -c 'me: reading .* from stdin — end with Ctrl-D'` (§6j J3 test form) | `0` | `1` |
-| R61 | `'me bundle'`, `grep -c -F` the D10 `bundle` line | `0` | `1` |
-| R62 | `'me --hex'`, `-F 'me: reading the md1, mk1 or mt1 string from stdin — end with Ctrl-D. (Or give it with --in FILE.) (typing is hidden)'` | `0` | `1` |
+| R61 | `'me bundle'`, `tr -d '\r' \| grep -c -x -F` the D10 `bundle` line (no suffix) | `0` | `1` |
+| R62 | `'me --hex'`, `tr -d '\r' \| grep -c -x -F 'me: reading the md1, mk1 or mt1 string from stdin — end with Ctrl-D. (Or give it with --in FILE.)'` | `0` | `1` |
 | R63 | `'me ndef --hex'`, R62's text | `0` | `1` |
-| R64 | `'me seal --out sealx.bin'`, `-F 'me: reading the records to seal, one per line, from stdin — end with Ctrl-D. (Or give it with --in FILE.) (typing is hidden)'` | `0` | `1` |
-| R65 | `(sleep 1; printf 'zzsecretzz\n'; sleep 3) \| timeout 3 script -qfec 'me seal --out sealx.bin' /dev/null 2>/dev/null \| grep -c zzsecretzz` (§6j J3 test) | `1` | `0` |
-| R66 | the same with `'me --hex'` | `1` | `0` |
-| R67 | the same with `'me bundle'` | `1` | `0` |
-| R68 | `'me sysw pack --no-passphrase --out a.bin'`, `-F 'me: reading the records, one per line, from stdin — end with Ctrl-D. (Or give it with --in FILE.) (typing is hidden)'` | `0` | `1` |
-| R69 | `'me sysw show -'`, `-F 'me: reading the container from stdin — end with Ctrl-D. (typing is hidden)'` | `0` | `1` |
+| R64 | `'me seal --out sealx.bin'`, `tr -d '\r' \| grep -c -x -F 'me: reading the records to seal, one per line, from stdin — end with Ctrl-D. (Or give it with --in FILE.)'` | `0` | `1` |
+| R65 | `(sleep 1; printf 'zzsecretzz\n'; sleep 3) \| timeout 3 script -qfec 'me seal --out sealx.bin' /dev/null 2>/dev/null \| grep -c zzsecretzz` (typed seed IS shown; the ruling, pin) | `1` | `1` |
+| R66 | the same with `'me --hex'` (pin) | `1` | `1` |
+| R67 | the same with `'me bundle'` (pin) | `1` | `1` |
+| R68 | `'me sysw pack --no-passphrase --out a.bin'`, `tr -d '\r' \| grep -c -x -F 'me: reading the records, one per line, from stdin — end with Ctrl-D. (Or give it with --in FILE.)'` | `0` | `1` |
+| R69 | `'me sysw show -'`, `tr -d '\r' \| grep -c -x -F 'me: reading the container from stdin — end with Ctrl-D.'` | `0` | `1` |
 | R70 | `'me sysw show --path-stdin'`, `tr -d '\r' \| grep -c -x -F 'me: reading the container file name from stdin — end with Ctrl-D.'` | `0` | `1` |
 | R71 | `me bundle < /dev/null 2>&1 \| grep -c 'from stdin'` (pin) | `0` | `0` |
-| R73 | the R65 form with `'me sysw show -'` | `1` | `0` |
-| R74 | `'me sysw pack --as md1 --no-passphrase --out a.bin'`, `-F 'me: reading the wallet descriptor from stdin — end with Ctrl-D. (Or give it with --in FILE.) (typing is hidden)'` | `0` | `1` |
-| D17 | the R65 form with `'me sysw pack'` (row 17, dropped) | `0` | `0` |
+| R73 | the R65 form with `'me sysw show -'` (pin) | `1` | `1` |
+| R74 | `'me sysw pack --as md1 --no-passphrase --out a.bin'`, `tr -d '\r' \| grep -c -x -F 'me: reading the wallet descriptor from stdin — end with Ctrl-D. (Or give it with --in FILE.)'` | `0` | `1` |
+| D17 | the R65 form with `'me sysw pack'` (row 17, reversed by the ruling: the typed seed IS shown) | `0` | `1` |
+| E4 | `sleep 4 \| timeout 2 script -qfec 'me sysw pack --no-passphrase --out a.bin' /dev/null \| grep -c 'typing is hidden'` | `1` | `0` |
 | D38 | `me sysw show /nonexistent 2>&1 \| grep -c /nonexistent; me sysw show /nonexistent` (row 38, dropped) | `0`, exit 32 `me: cannot read the FILE argument: …` | unchanged |
 
-RED rows run: 69 (R0, 54 R rows, 12 O rows, 2 D rows), all as printed, on `5b8cc898`; two full runs gave identical
-output. Of the 54 R rows, 46 are RED today and 8 are pins whose GREEN equals RED: R9, R11, R36, R41, R56, R57, R58,
-R71.
+RED rows run: 78 (R0, 55 R rows, 15 O rows, 2 D rows, 4 X rows, E4), all as printed, on the `me 0.15.0` built at
+`5b8cc898` (= me origin/master at the fold). Of the 55 R rows, 43 are RED today and 12 are pins whose GREEN equals
+RED: R9, R11, R36, R41, R56, R58, R59, R71 and the four typed-seed-is-shown rows R65, R66, R67, R73. Of the other
+rows, RED today: X1, X2, D17, E4 (4); pins: X4, X5, D38 (3). So 47 rows are RED and 15 are pins (R0 and the 15 O
+rows are neither).
 
 ## 6. Tests
 
@@ -355,22 +462,29 @@ New file `crates/me-cli/tests/stdio_contract.rs`, one test per R row, named `std
 `stdio_r40_replaced_symlink_named_as_given`, `stdio_r41_no_replaced_line_on_a_failed_write`,
 `stdio_r50_bom_bundle_stdin`, `stdio_r51_bom_bundle_in_file`, `stdio_r52_bom_converter_stdin`,
 `stdio_r53_bom_converter_in_file`, `stdio_r54_bom_seal_stdin`, `stdio_r55_bom_seal_in_file`,
-`stdio_r56_second_bom_kept`, `stdio_r57_seal_crlf_still_refused`, `stdio_r58_bom_pack_unchanged`,
+`stdio_r56_second_bom_kept`, `stdio_r57_seal_crlf_accepted`, `stdio_r58_bom_pack_unchanged`, `stdio_r59_seal_lone_cr_still_refused`,
 `stdio_r60_tty_hint_spec_row`, `stdio_r61_tty_hint_bundle`, `stdio_r62_tty_hint_converter`, `stdio_r63_tty_hint_ndef`,
-`stdio_r64_tty_hint_seal`, `stdio_r65_seal_typed_record_not_echoed`, `stdio_r66_converter_typed_string_not_echoed`,
-`stdio_r67_bundle_typed_string_not_echoed`, `stdio_r68_tty_hint_pack`, `stdio_r69_tty_hint_show_dash`,
-`stdio_r70_tty_hint_path_stdin`, `stdio_r71_no_hint_off_a_terminal`, `stdio_r73_show_dash_typed_not_echoed`,
-`stdio_r74_tty_hint_pack_as`.
+`stdio_r64_tty_hint_seal`, `stdio_r65_seal_typed_record_is_echoed`, `stdio_r66_converter_typed_string_is_echoed`,
+`stdio_r67_bundle_typed_string_is_echoed`, `stdio_r68_tty_hint_pack`, `stdio_r69_tty_hint_show_dash`,
+`stdio_r70_tty_hint_path_stdin`, `stdio_r71_no_hint_off_a_terminal`, `stdio_r73_show_dash_typed_is_echoed`,
+`stdio_r74_tty_hint_pack_as`, `stdio_x1_out_dash_with_hex_is_hex`, `stdio_x2_out_dash_with_stdout_is_stdout`,
+`stdio_x4_out_then_hex_still_conflicts`, `stdio_x5_hex_then_out_still_conflicts`,
+`stdio_d17_pack_typed_record_is_echoed`, `stdio_e4_pack_line_never_says_typing_is_hidden`.
 Each R test with an O row runs the O form in the same test and asserts equal stdout, stderr and exit. The tty rows
-(R60-R70, R73, R74) follow `tests/sysw_pack_tty_echo.rs`'s `typed_under_pty` pattern (script(1) on a pty, then
-`stty -a` to see echo restored where the row types), are `#[cfg(unix)]`, and assert on what the terminal displayed;
+(R60-R70, R73, R74, D17, E4) follow `tests/sysw_pack_tty_echo.rs`'s `typed_under_pty` pattern (script(1) on a pty, then
+`stty -a` to see echo stays on where the row types), are `#[cfg(unix)]`, and assert on what the terminal displayed;
 R71 runs with stdin `/dev/null`. Unit tests in `main.rs`: `replaced_line_uses_shell_word` (`r.bin`, `-r.bin` ->
 `./-r.bin`, `a b.bin` -> `'a b.bin'`, a tab -> `the --out file`) and `out_dash_maps_to_none_before_seal_check`.
 
 Tests that change (found by grep of `crates/me-cli/tests` and `src` for the old texts, for `--out` on an existing
 file, and for `--in F` with `--out F`):
-- `tests/sysw_pack_tty_echo.rs` asserts `contains("(typing is hidden)")` and stays; no test pins me#92's whole line
-  (`grep -rn 'reading records from stdin' crates/me-cli/tests` is empty).
+- `tests/sysw_pack_tty_echo.rs` is inverted (ruling of 2026-12-09): `me_sysw_pack_tty_typed_record_is_not_echoed`
+  (lines 50-64) becomes `me_sysw_pack_tty_typed_record_is_echoed` and asserts `out.contains(TYPED)`, and its
+  `(typing is hidden)` assertion (line 61) is replaced by `!out.contains("typing is hidden")`; its header comment
+  and the doc comment on the test (lines 1-4, 47-49) are rewritten to say a typed seed is shown.
+  `me_sysw_pack_tty_echo_is_restored_after_the_read` stays (echo is on before and after). No test pins me#92's
+  whole line (`grep -rn 'reading records from stdin' crates/me-cli/tests` is empty).
+- `src/tty_echo.rs` (with any unit tests in it) is deleted with `mod tty_echo;` (D11).
 - No test runs `--out -` or `--in F --out F` (`grep -rn '"--out", "-"' crates/me-cli/tests` is empty).
 - The overwrite tests (`world_readable_output.rs:62`, `cli.rs:1056` `manifest_overwrite_shrink_no_trailing_bytes`,
   `bh1119_me_output_integrity.rs:352`) assert file contents, modes and the failed-write line, not the absence of
@@ -390,9 +504,9 @@ matches once):
   -`) never counts. Replacing an existing file prints `me: replaced <path>` on stderr."
 - line 45, after the row `| Streams | … goes to stderr |`, a new row: "| Stdin | At a terminal, a read from stdin
   first prints one line on stderr naming what it reads, for example `me: reading the md1, mk1 or mt1 string from
-  stdin — end with Ctrl-D. (Or give it with --in FILE.) (typing is hidden)`; every read but `sysw show
-  --path-stdin`'s file name is read with echo off. One leading UTF-8 byte-order mark is ignored in a string or
-  record read from `--in` or stdin |"
+  stdin — end with Ctrl-D. (Or give it with --in FILE.)`; what is typed is shown (no read turns echo off). One
+  leading UTF-8 byte-order mark is ignored in a string or record read from `--in` or stdin, and `me seal` reads a
+  CRLF line ending as an LF |"
 - line 72, old "| `--out <FILE>` | Write the NDEF bytes to this file (default: --stdout off => requires --out or an
   encoding flag) |" -> new "| `--out <FILE>` | Write the NDEF bytes to this file (default: --stdout off => requires
   --out or an encoding flag). `-` is no file, as if --out were not given. A file that is the --in file is refused
@@ -433,21 +547,42 @@ FOLLOWUPS lines (listed for direct push to me `design/FOLLOWUPS.md` after merge;
 - `- [me-out-dash-is-file] status=closed@<GREEN sha> grade=M kind=ux owner=none filed=2026-12-09 src=design/FIX_stdio_contract.md refs=constellation-out-dash-is-file repo=mnemonic-engrave :: me --out - is no --out on the converter, sysw pack and sysw wipe, and refused by seal (§6j J6); the constellation item stays open for md, mk, mt.`
 - `- [me-out-replace-notice] status=closed@<GREEN sha> grade=M kind=ux owner=none filed=2026-12-09 src=design/FIX_stdio_contract.md refs=constellation-out-replace-notice-unbuilt repo=mnemonic-engrave :: me prints me: replaced <path> for --out and --manifest (§6j J8); the constellation item stays open for the other tools.`
 - `- [me-silent-tty-wait] status=closed@<GREEN sha> grade=M kind=ux owner=none filed=2026-12-09 src=design/FIX_stdio_contract.md refs=constellation-silent-tty-waits repo=mnemonic-engrave :: every me stdin read at a terminal prints the §6j J3 line; the constellation item stays open for mk, md, mt.`
-- `- [arch6j-r2-s1-me-seal-echo] status=closed@<GREEN sha> grade=I kind=secret owner=none filed=2026-12-08 src=design/FIX_stdio_contract.md refs=rvin-dash-me-m7-seal-in-dash-echo repo=mnemonic-engrave :: me seal reads stdin at a terminal with echo off (§6j J3 test row; R65) (2026-12-09: fixed).`
-- `- [me-converter-bundle-tty-echo] status=closed@<GREEN sha> grade=M kind=secret owner=none filed=2026-12-09 src=design/FIX_stdio_contract.md repo=mnemonic-engrave :: the converter and bundle showed a typed string at a terminal before classifying it, so a typed ms1 reached the screen before its refusal (R66, R67: 1 at 5b8cc898); D10 reads with echo off (2026-12-09: fixed).`
-- `- [me-sysw-show-dash-tty-echo] status=closed@<GREEN sha> grade=N kind=secret owner=none filed=2026-12-09 src=design/FIX_stdio_contract.md repo=mnemonic-engrave :: me sysw show - echoed typed bytes at a terminal (R73: 1 at 5b8cc898); D10 reads with echo off (2026-12-09: fixed).`
+- `- [arch6j-r2-s1-me-seal-echo] status=wontfix@brian-2026-12-09 grade=I kind=secret owner=none filed=2026-12-08 src=design/FIX_stdio_contract.md refs=rvin-dash-me-m7-seal-in-dash-echo repo=mnemonic-engrave :: me seal reads stdin at a terminal with echo on (§6j J3 test row; R65): withdrawn by the owner ruling that a typed seed is always visible (2026-12-09: wontfix).`
+- `- [me-converter-bundle-tty-echo] status=wontfix@brian-2026-12-09 grade=M kind=secret owner=none filed=2026-12-09 src=design/FIX_stdio_contract.md repo=mnemonic-engrave :: the converter and bundle show a typed string at a terminal before classifying it (R66, R67: 1 at 5b8cc898): withdrawn by the owner ruling that a typed seed is always visible (2026-12-09: wontfix).`
+- `- [me-sysw-show-dash-tty-echo] status=wontfix@brian-2026-12-09 grade=N kind=secret owner=none filed=2026-12-09 src=design/FIX_stdio_contract.md repo=mnemonic-engrave :: me sysw show - echoes typed bytes at a terminal (R73: 1 at 5b8cc898): withdrawn by the owner ruling that a typed seed is always visible (2026-12-09: wontfix).`
+- `- [me-sysw-pack-tty-echo] status=wontfix@brian-2026-12-09 grade=I kind=secret owner=none filed=2026-12-08 src=design/FIX_stdio_contract.md refs=arch6j-r2-s1-me-seal-echo repo=mnemonic-engrave :: me sysw pack read stdin records at a terminal with echo off after me#92 (D17: 0 at 5b8cc898), the reverse of the owner ruling that a typed seed is always visible; me#92's echo-off is reversed here (2026-12-09: wontfix).`
 - `- [me-bundle-manifest-dash-is-file] status=open grade=N kind=ux owner=none filed=2026-12-09 src=design/FIX_stdio_contract.md repo=mnemonic-engrave :: bundle --manifest - writes a 0600 file named - (R11); §6j J6 names only --out, and the manifest's default is already stdout, so a ruling on whether --manifest - means stdout is owed.`
-- `- [me-seal-crlf-refused] status=open grade=N kind=input owner=none filed=2026-12-09 src=design/FIX_stdio_contract.md repo=mnemonic-engrave :: seal refuses a CRLF record stream (me: record 0 contains '\r', R57) while §6j J4 says me records tolerate CRLF and sysw pack does; SPEC_encrypted_payload_delivery refuses a CR, so the two specs need reconciling.`
+- `- [me-seal-crlf-refused] status=closed@<GREEN sha> grade=N kind=input owner=none filed=2026-12-09 src=design/FIX_stdio_contract.md repo=mnemonic-engrave :: seal refused a CRLF record stream (me: record 0 contains '\r', R57) while §6j J4 says me records tolerate CRLF; ruled 2026-12-09 that J4 wins, seal removes one CR before each LF, SPEC_encrypted_payload_delivery amended (2026-12-09: fixed).`
 - `- [ms-run-rows-fd0] status=open grade=N kind=tooling owner=none filed=2026-12-09 src=design/FIX_stdio_contract.md repo=mnemonic-secret :: ms design/FIX_stdio_contract.run-rows.sh reads its rows on fd 0; in one me run with pty rows two rows went missing; the me copy reads on fd 3 and gives every row stdin /dev/null.` (for ms `design/FOLLOWUPS.md`)
 
-The coordinator's `status/secret-criticals.md` rows `arch6j-r2-s1-me-seal-echo` (I) and
-`rvin-dash-me-m7-seal-in-dash-echo` (M) close with the GREEN commit; `me-converter-bundle-tty-echo` (M) and
-`me-sysw-show-dash-tty-echo` (N) need rows.
+Review `agent-reports/review-fixdoc-me-stdio-1209.md` Minors M-1..M-5 and Nits N-1..N-3 are NOT folded; its
+proposed FOLLOWUPS lines (verbatim; direct-pushed after the merge, none in this PR):
+- [me-out-dash-root-before-verb] status=open grade=M kind=ux owner=none filed=2026-12-09 src=coordinator/agent-reports/review-fixdoc-me-stdio-1209.md#m-1 repo=mnemonic-engrave :: root-position --out - is refused before a verb with no --out (me --out - bundle) or with its own --out, where §6j J6 makes it no --out.
+- [me-replace-notice-inside-pack-card] status=open grade=M kind=ux owner=none filed=2026-12-09 src=coordinator/agent-reports/review-fixdoc-me-stdio-1209.md#m-2 repo=mnemonic-engrave :: me: replaced prints after sealing:/strength: in the sysw pack card, while §6j J8 says before the verb's success lines; log as a narrowing or move.
+- [me-manual-out-dash-is-stdout-converter] status=open grade=M kind=docs owner=none filed=2026-12-09 src=coordinator/agent-reports/review-fixdoc-me-stdio-1209.md#m-3 repo=mnemonic-toolkit :: 48-me.md line 44 new text says --out - is stdout, but the converter with --out - alone exits 64 choose an output mode.
+- [me-bundle-manifest-dash-is-file-regrade] status=open grade=M kind=ux owner=none filed=2026-12-09 src=coordinator/agent-reports/review-fixdoc-me-stdio-1209.md#m-4 refs=me-bundle-manifest-dash-is-file repo=mnemonic-engrave :: bundle --manifest - | jq gets empty stdout at exit 0 and a file named -; regrade N to M, an owner ruling is owed.
+- [me-preview-plate-same-file-as-in] status=open grade=M kind=input owner=none filed=2026-12-09 src=coordinator/agent-reports/review-fixdoc-me-stdio-1209.md#m-5 repo=mnemonic-engrave :: bundle --preview DIR plates are not checked against --in for the same file (§6j J8); an --in named as a planned plate inside DIR is overwritten (unmeasured).
+- [me-fixdoc-help-backtick-escape] status=open grade=N kind=docs owner=none filed=2026-12-09 src=coordinator/agent-reports/review-fixdoc-me-stdio-1209.md#n-1 repo=mnemonic-engrave :: FIX_stdio_contract §3.2 writes help text with \` escapes inside code spans; a literal copy puts backslashes in --help.
+- [me-shell-word-non-utf8-unreachable] status=open grade=N kind=docs owner=none filed=2026-12-09 src=coordinator/agent-reports/review-fixdoc-me-stdio-1209.md#n-2 repo=mnemonic-engrave :: D7's non-UTF-8 placeholder case is unreachable: me refuses a non-UTF-8 argv at 64 before parsing.
+- [me-seal-out-two-texts] status=open grade=N kind=ux owner=none filed=2026-12-09 src=coordinator/agent-reports/review-fixdoc-me-stdio-1209.md#n-3 repo=mnemonic-engrave :: seal without --out keeps clap's text while seal --out - gets the D3 text; J6 widens one existing text, so both could print D3's.
+
+Owner ruling 2026-12-09 (Brian, verbatim): "A user must be able to see a seed they type anywhere and everywhere. Otherwise they will make a mistake." The coordinator's
+`status/secret-criticals.md` rows `arch6j-r2-s1-me-seal-echo` (I), `rvin-dash-me-m7-seal-in-dash-echo` (M) and
+`me-sysw-pack-tty-echo` (I, `main.rs:4265@10f5f938`, "open: fixed in draft me#92") are withdrawn,
+`wontfix@brian-2026-12-09`; `me-converter-bundle-tty-echo` (M) and `me-sysw-show-dash-tty-echo` (N) are filed as
+wontfix by the lines above (a coordinator row each, marked wontfix). Nothing here turns echo off, so nothing here
+closes on the GREEN commit but the J4/J6/J8/J3-hint lines.
+
+**Owner items** (decisions logged, not made by this doc):
+- `pass:` record typed into `me sysw pack` at a terminal is SHOWN with the seeds (coordinator ruling 2026-12-09,
+  provisional): one read cannot hide one line, and the ruling exempts passphrase prompts only. Brian has not
+  ruled on this point. If he rules the other way, the `sysw pack` read would need a per-line hide, a new design.
+- J4 CRLF: settled by the coordinator (J4 wins; D9). Nothing open.
 
 SECRET lines:
-- `SECRET id=arch6j-r2-s1-me-seal-echo grade=I repo=mnemonic-engrave at=crates/me-cli/src/main.rs:2700@5b8cc898 :: me seal reads stdin at a terminal with echo on (R65 prints 1); a typed seed shows on screen and in scrollback; fixed by D10 here.`
-- `SECRET id=me-converter-bundle-tty-echo grade=M repo=mnemonic-engrave at=crates/me-cli/src/main.rs:2442@5b8cc898 :: the converter (2442) and bundle (2581) read a terminal with echo on; a typed ms1 is shown before it is refused (R66, R67 print 1); fixed by D10 here.`
-- `SECRET id=me-sysw-show-dash-tty-echo grade=N repo=mnemonic-engrave at=crates/me-cli/src/main.rs:636@5b8cc898 :: sysw show - reads a terminal with echo on (R73 prints 1); a container is not typed in practice; fixed by D10 here.`
+SECRET none (the three SECRET lines of the earlier draft, `me seal`, the converter/`bundle` and `sysw show -`
+echo-on reads, are withdrawn by the ruling above; nothing in this fix turns echo on or off for a secret that the
+ruling does not name).
 No other path here moves key material: D1 sends to stdout exactly what omitting `--out` sends, with its gates; D3
 and D6 refuse before reading; D7 prints a path the holder typed; D8 removes one fixed character.
 
@@ -456,12 +591,12 @@ and D6 refuse before reading; D7 prints a path the holder typed; D8 removes one 
 The repo's full gate on the GREEN head: coordinator `scripts/build-gate.sh` for `[mnemonic-engrave]` (`cargo fmt
 --check`; `cargo clippy --all-targets --locked -- -D warnings`; `cargo nextest run --locked --no-fail-fast` with the
 seedhammer submodule and Go on PATH; the `minisign-pin`, `docs-only-test` and `shared-ci` extras), or a
-`gate-receipt.sh check` exit 0 on that head; plus the 69 rows re-run on
+`gate-receipt.sh check` exit 0 on that head; plus the 78 rows re-run on
 the GREEN binary with `ROWTMP=/scratch/cache/tmp/<your dir>/rows bash design/FIX_stdio_contract.run-rows.sh
 design/FIX_stdio_contract.rows.tsv "$PWD/target/debug" <OUT>`, each R row matching its GREEN column (an R row with
 an O row equal to it byte for byte), pins and D rows unchanged.
 
-## Appendix: RED run at 5b8cc898 (verbatim runner output; each stream capped at 12 lines)
+## Appendix: RED run at 5b8cc898 (verbatim runner output; each stream capped at 12 lines; regenerated at the fold of review-fixdoc-me-stdio-1209)
 
 ### R0
 $ command -v me; me --version
@@ -630,6 +765,58 @@ exit=0
 me: wrote manifest to -
 a file ./- exists
 --- stderr
+### X1
+$ set -o pipefail; printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | me --out - --hex | cat
+exit=64
+--- stdout
+--- stderr
+error: the argument '--out <FILE>' cannot be used with '--hex'
+
+Usage: me --out <FILE>
+
+For more information, try '--help'.
+### OX1
+$ set -o pipefail; printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | me --hex | cat
+exit=0
+--- stdout
+031dd1011954006d643179717071717871713878747768773478776e347168fe
+--- stderr
+### X2
+$ set -o pipefail; printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | me ndef --out - --stdout | od -An -tx1 | head -1
+exit=64
+--- stdout
+--- stderr
+error: the argument '--out <FILE>' cannot be used with '--stdout'
+
+Usage: me --out <FILE>
+
+For more information, try '--help'.
+### OX2
+$ set -o pipefail; printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | me ndef --stdout | od -An -tx1 | head -1
+exit=0
+--- stdout
+ 03 1d d1 01 19 54 00 6d 64 31 79 71 70 71 71 78
+--- stderr
+### X4
+$ printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | me --out x --hex; rc=$?; test -e x && echo 'a file x exists'; exit $rc
+exit=64
+--- stdout
+--- stderr
+error: the argument '--out <FILE>' cannot be used with '--hex'
+
+Usage: me --out <FILE>
+
+For more information, try '--help'.
+### X5
+$ printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | me --hex --out x; rc=$?; test -e x && echo 'a file x exists'; exit $rc
+exit=64
+--- stdout
+--- stderr
+error: the argument '--hex' cannot be used with '--out <FILE>'
+
+Usage: me --hex
+
+For more information, try '--help'.
 ### R20
 $ set -o pipefail; PH='abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'; printf '%s\n' "$PH" > s; cp s s.orig; me sysw pack --in s --out s 2>&1 | grep -v '^    [a-z]'; rc=$?; cmp -s s s.orig && echo 's unchanged'; exit $rc
 exit=0
@@ -918,16 +1105,34 @@ exit=2
 --- stderr
 me: cannot classify input: unrecognized HRP (expected md, mk, ms, or mt; the text before the first '1' is not shown, because it may be secret)
 ### R57
-$ printf '%s\r\n' md1yqpqqxqq8xtwhw4xwn4qh | me seal --out a.uf2
+$ set -o pipefail; printf '%s\r\n' md1yqpqqxqq8xtwhw4xwn4qh | me seal --out a.uf2 2>&1 | grep -v '^    [a-z]'
 exit=2
 --- stdout
---- stderr
 me: record 0 contains '\r', which is the record separator
+--- stderr
+### OC1
+$ set -o pipefail; printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | me seal --out a.uf2 2>&1 | grep -v '^    [a-z]'
+exit=0
+--- stdout
+me: wrote 512 bytes to a.uf2
+
+passphrase — write this down and store it APART from the machine:
+
+
+load:  picotool load --verify a.uf2   (machine in BOOTSEL)
+wipe:  picotool erase -r 0x10E00000 0x10E10000
+--- stderr
 ### R58
 $ printf '\xef\xbb\xbftext:6869\n' | me sysw pack --no-passphrase --out a.bin 2>&1 | tail -1
 exit=0
 --- stdout
           re-print it with: me sysw show a.bin
+--- stderr
+### R59
+$ set -o pipefail; printf 'md1yqpqqxqq8xtwhw4xwn4qh\rx\n' | me seal --out a.uf2 2>&1 | grep -v '^    [a-z]'
+exit=2
+--- stdout
+me: record 0 (records count from 0) in the secret section: mnemonic has a non-canonical word separator at byte 24 — words must be separated by exactly one ASCII space, with none leading or trailing. The device splits on a single space and would refuse this backup AFTER the ~31 s key derivation, reporting it as unreadable (§6.4). Re-run with the words single-spaced.
 --- stderr
 ### R60
 $ sleep 4 | timeout 2 script -qfec 'me bundle' /dev/null | grep -c 'me: reading .* from stdin — end with Ctrl-D'
@@ -938,7 +1143,7 @@ exit=1
 
 Session terminated, killing shell... ...killed.
 ### R61
-$ sleep 4 | timeout 2 script -qfec 'me bundle' /dev/null | grep -c -F 'me: reading the public strings, one per line, from stdin — end with Ctrl-D. (Or give it with --in FILE.) (typing is hidden)'
+$ sleep 4 | timeout 2 script -qfec 'me bundle' /dev/null | tr -d '\r' | grep -c -x -F 'me: reading the public strings, one per line, from stdin — end with Ctrl-D. (Or give it with --in FILE.)'
 exit=1
 --- stdout
 0
@@ -946,7 +1151,7 @@ exit=1
 
 Session terminated, killing shell... ...killed.
 ### R62
-$ sleep 4 | timeout 2 script -qfec 'me --hex' /dev/null | grep -c -F 'me: reading the md1, mk1 or mt1 string from stdin — end with Ctrl-D. (Or give it with --in FILE.) (typing is hidden)'
+$ sleep 4 | timeout 2 script -qfec 'me --hex' /dev/null | tr -d '\r' | grep -c -x -F 'me: reading the md1, mk1 or mt1 string from stdin — end with Ctrl-D. (Or give it with --in FILE.)'
 exit=1
 --- stdout
 0
@@ -954,7 +1159,7 @@ exit=1
 
 Session terminated, killing shell... ...killed.
 ### R63
-$ sleep 4 | timeout 2 script -qfec 'me ndef --hex' /dev/null | grep -c -F 'me: reading the md1, mk1 or mt1 string from stdin — end with Ctrl-D. (Or give it with --in FILE.) (typing is hidden)'
+$ sleep 4 | timeout 2 script -qfec 'me ndef --hex' /dev/null | tr -d '\r' | grep -c -x -F 'me: reading the md1, mk1 or mt1 string from stdin — end with Ctrl-D. (Or give it with --in FILE.)'
 exit=1
 --- stdout
 0
@@ -962,7 +1167,7 @@ exit=1
 
 Session terminated, killing shell... ...killed.
 ### R64
-$ sleep 4 | timeout 2 script -qfec 'me seal --out sealx.bin' /dev/null | grep -c -F 'me: reading the records to seal, one per line, from stdin — end with Ctrl-D. (Or give it with --in FILE.) (typing is hidden)'
+$ sleep 4 | timeout 2 script -qfec 'me seal --out sealx.bin' /dev/null | tr -d '\r' | grep -c -x -F 'me: reading the records to seal, one per line, from stdin — end with Ctrl-D. (Or give it with --in FILE.)'
 exit=1
 --- stdout
 0
@@ -988,7 +1193,7 @@ exit=0
 1
 --- stderr
 ### R68
-$ sleep 4 | timeout 2 script -qfec 'me sysw pack --no-passphrase --out a.bin' /dev/null | grep -c -F 'me: reading the records, one per line, from stdin — end with Ctrl-D. (Or give it with --in FILE.) (typing is hidden)'
+$ sleep 4 | timeout 2 script -qfec 'me sysw pack --no-passphrase --out a.bin' /dev/null | tr -d '\r' | grep -c -x -F 'me: reading the records, one per line, from stdin — end with Ctrl-D. (Or give it with --in FILE.)'
 exit=1
 --- stdout
 0
@@ -996,7 +1201,7 @@ exit=1
 
 Session terminated, killing shell... ...killed.
 ### R69
-$ sleep 4 | timeout 2 script -qfec 'me sysw show -' /dev/null | grep -c -F 'me: reading the container from stdin — end with Ctrl-D. (typing is hidden)'
+$ sleep 4 | timeout 2 script -qfec 'me sysw show -' /dev/null | tr -d '\r' | grep -c -x -F 'me: reading the container from stdin — end with Ctrl-D.'
 exit=1
 --- stdout
 0
@@ -1024,7 +1229,7 @@ exit=0
 1
 --- stderr
 ### R74
-$ sleep 4 | timeout 2 script -qfec 'me sysw pack --as md1 --no-passphrase --out a.bin' /dev/null | grep -c -F 'me: reading the wallet descriptor from stdin — end with Ctrl-D. (Or give it with --in FILE.) (typing is hidden)'
+$ sleep 4 | timeout 2 script -qfec 'me sysw pack --as md1 --no-passphrase --out a.bin' /dev/null | tr -d '\r' | grep -c -x -F 'me: reading the wallet descriptor from stdin — end with Ctrl-D. (Or give it with --in FILE.)'
 exit=1
 --- stdout
 0
@@ -1037,6 +1242,14 @@ exit=1
 --- stdout
 0
 --- stderr
+### E4
+$ sleep 4 | timeout 2 script -qfec 'me sysw pack --no-passphrase --out a.bin' /dev/null | grep -c 'typing is hidden'
+exit=0
+--- stdout
+1
+--- stderr
+
+Session terminated, killing shell... ...killed.
 ### D38
 $ me sysw show /nonexistent 2>&1 | grep -c /nonexistent; me sysw show /nonexistent
 exit=32
