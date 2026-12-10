@@ -209,8 +209,7 @@ hashing for you. Use a phrase you have never used anywhere else."* The four-page
 "Passphrase" title, the pass-proof trigger and an over-length message about
 plate legibility — r2 M-4). `initial` is what the operator typed before a Back
 from the method pick (§4.6). Counter `n/100` from `hashlock.PhraseMaxChars`. OK
-applies §2; Back returns to `Which hash?` and drops the phrase. The phrase is a
-seed: the readout is cleartext from the first character and there is no reveal (`show`) key (Brian 2026-12-09; seedhammer `design/FIX_seed_visible.md`).
+applies §2; Back returns to `Which hash?` and drops the phrase. The phrase is typed input under the seed-visible ruling: the readout is cleartext from the first character and there is no reveal (`show`) key (Brian 2026-12-09; seedhammer `design/FIX_seed_visible.md`).
 
 ### §4.3 The method pick
 

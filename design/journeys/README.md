@@ -326,7 +326,7 @@ The operator journey rebuilds the same way:
 
 ```sh
 bash transcript.sh > transcript.txt 2>&1
-python3 capture_operator.py         # 19 shots, via cmd/emu/shots_operator.js
+python3 capture_operator.py         # 18 shots, via cmd/emu/shots_operator.js
 python3 build_pdf.py                # writes the PDF
 ```
 
