@@ -36,6 +36,10 @@ impl std::fmt::Display for ContainerError {
                 f,
                 "record {index} is {len} bytes; must be 1..={MAX_RECORD_LEN}"
             ),
+            ContainerError::EmbeddedSeparator { index, ch: '\r' } => write!(
+                f,
+                "record {index} contains a carriage return (CR); only one CR directly before a line end is removed"
+            ),
             ContainerError::EmbeddedSeparator { index, ch } => write!(
                 f,
                 "record {index} contains {ch:?}, which is the record separator"

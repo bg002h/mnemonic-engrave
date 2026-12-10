@@ -33,6 +33,7 @@ R24	printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh > m.txt; cp m.txt m.orig; me --in m.t
 R25	set -o pipefail; printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh > t.txt; cp t.txt t.orig; me seal --in t.txt --out t.txt 2>&1 | grep -v '^    [a-z]'; rc=$?; cmp -s t.txt t.orig && echo 't.txt unchanged'; exit $rc
 R26	printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh > m.txt; cp m.txt m.orig; me bundle --in m.txt --manifest m.txt >/dev/null; rc=$?; cmp -s m.txt m.orig && echo 'm.txt unchanged'; exit $rc
 R27	printf 'text:6869\n' > s; me sysw pack --in - --no-passphrase --out s < s 2>&1 | grep -e '^me: replaced' -e 're-print'
+R27b	printf 'text:6869\n' > ./-; printf 'text:6869\n' | me sysw pack --in - --no-passphrase --out ./- 2>&1 | grep -e '^me: replaced' -e 're-print'
 R30	printf old > r.bin; printf 'text:6869\n' | me sysw pack --no-passphrase --out r.bin 2>&1 >/dev/null | grep -c '^me: replaced r.bin$'
 R31	printf old > r.bin; printf 'text:6869\n' | me sysw pack --no-passphrase --out r.bin
 R32	printf old > r.ndef; printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | me --out r.ndef
@@ -62,6 +63,8 @@ R57	set -o pipefail; printf '%s\r\n' md1yqpqqxqq8xtwhw4xwn4qh | me seal --out a.
 OC1	set -o pipefail; printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | me seal --out a.uf2 2>&1 | grep -v '^    [a-z]'
 R58	printf '\xef\xbb\xbftext:6869\n' | me sysw pack --no-passphrase --out a.bin 2>&1 | tail -1
 R59	set -o pipefail; printf 'md1yqpqqxqq8xtwhw4xwn4qh\rx\n' | me seal --out a.uf2 2>&1 | grep -v '^    [a-z]'
+R59b	set -o pipefail; printf '%s\r' md1yqpqqxqq8xtwhw4xwn4qh | me seal --out a.uf2 2>&1 | grep -v '^    [a-z]'; echo rc=$?
+R59c	set -o pipefail; printf '\r%s\n' md1yqpqqxqq8xtwhw4xwn4qh | me seal --out a.uf2 2>&1 | grep -v '^    [a-z]'; echo rc=$?
 R60	sleep 4 | timeout 2 script -qfec 'me bundle' /dev/null | grep -c 'me: reading .* from stdin — end with Ctrl-D'
 R61	sleep 4 | timeout 2 script -qfec 'me bundle' /dev/null | tr -d '\r' | grep -c -x -F 'me: reading the public strings, one per line, from stdin — end with Ctrl-D. (Or give it with --in FILE.)'
 R62	sleep 4 | timeout 2 script -qfec 'me --hex' /dev/null | tr -d '\r' | grep -c -x -F 'me: reading the md1, mk1 or mt1 string from stdin — end with Ctrl-D. (Or give it with --in FILE.)'

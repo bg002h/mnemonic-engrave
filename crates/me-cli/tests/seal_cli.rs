@@ -420,7 +420,7 @@ fn refuses_a_record_carrying_a_cr() {
     .assert()
     .failure()
     .stderr(predicate::str::contains(
-        "record 2 contains '\\r', which is the record separator",
+        "record 2 contains a carriage return (CR); only one CR directly before a line end is removed",
     ));
     assert!(!out.exists(), "a refused seal must not leave a file behind");
 }

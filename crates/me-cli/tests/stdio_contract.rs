@@ -290,6 +290,15 @@ fn stdio_r27_stdin_is_never_the_same_file() {
     );
 }
 
+#[test]
+fn stdio_r27b_stdin_is_never_a_file_named_dash() {
+    let r = run("R27b");
+    assert_eq!(
+        r.stdout, "me: replaced ./-\n          re-print it with: me sysw show ./-\n",
+        "{r:?}"
+    );
+}
+
 // ---------------------------------------------------------------- J8 replace notice
 
 #[test]
@@ -477,6 +486,22 @@ fn stdio_r59_seal_lone_cr_still_refused() {
             .contains("mnemonic has a non-canonical word separator at byte 24"),
         "{r:?}"
     );
+}
+
+#[test]
+fn stdio_r59b_seal_cr_without_lf_still_refused() {
+    let want = "me: record 0 contains a carriage return (CR); only one CR directly before a line end is removed\nrc=2\n";
+    for id in ["R59b", "R59c"] {
+        let r = run(id);
+        assert_eq!(r.code, 0, "{id}: {r:?}");
+        assert!(
+            r.stdout
+                .contains("record 0 contains a carriage return (CR)"),
+            "{id}: {r:?}"
+        );
+        assert!(r.stdout.contains("rc=2"), "{id}: {r:?}");
+        assert_eq!(r.stdout, want, "{id}: {r:?}");
+    }
 }
 
 // ---------------------------------------------------------------- J3 terminal hint

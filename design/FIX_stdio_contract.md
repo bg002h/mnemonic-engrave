@@ -169,9 +169,11 @@ D9. `seal` accepts CRLF. **Coordinator ruling 2026-12-09: §6j J4 (ruled 2026-12
     the record CR scan: in the `split('\n')` at `main.rs:2703-2711`, every piece except the last (the one after the
     final `\n`) loses one trailing `\r`. So `printf '%s\r\n' MD1 | me seal --out a.uf2` is `printf '%s\n' MD1 | …`
     (R57 = OC1: exit 0, `me: wrote 512 bytes to a.uf2`). A `\r` anywhere else (inside a record, or on a last line
-    with no LF) is refused as today (R59, pin, exit 2). The emitted bundle has no CR either way. The refusal text
-    `me: record 0 contains '\r', which is the record separator` (R57 at 5b8cc898) was false (LF is the separator)
-    and is no longer reachable by a CRLF file; no row asserts it. Spec delta §3.3 amends
+    with no LF) is refused as today (R59, R59b, R59c, pins, exit 2). The emitted bundle has no CR either way. The
+    refusal text `me: record 0 contains '\r', which is the record separator` (R57 at 5b8cc898) was false (LF is the
+    separator). Coordinator ruling 2026-12-09 (review fold, WORDING_REVIEW row): the stray-CR refusal reads
+    `me: record 0 contains a carriage return (CR); only one CR directly before a line end is removed` (the record
+    index as the code computes it; `container.rs`, `EmbeddedSeparator` for `'\r'`), and R59b and R59c assert it. Spec delta §3.3 amends
     `SPEC_encrypted_payload_delivery` lines 836 and 1262; `me-seal-crlf-refused` closes (§8). No joined-lines line is added anywhere: `bundle`, `seal` and `sysw pack` read
     many records by design, and the converter does not join lines (it refuses an interior line break with its own
     text, `non-canonical md1: interior separator '\n' at byte N`, measured), so J4's "(its lines are joined)" would
@@ -401,6 +403,7 @@ phrase (`abandon` x11 `about`); `seal` rows filter the generated passphrase line
 | R25 | `me seal --in t.txt --out t.txt` | exit 0, t.txt replaced | exit 8, stdout `<D>`, `t.txt unchanged` |
 | R26 | `me bundle --in m.txt --manifest m.txt` | exit 0, m.txt is the manifest | exit 8, stderr `<D>` (`--manifest`), `m.txt unchanged` |
 | R27 | `me sysw pack --in - --no-passphrase --out s < s` | `re-print it with: me sysw show s` | `me: replaced s`, `          re-print it with: me sysw show s` |
+| R27b | `printf 'text:6869\n' > ./-; printf 'text:6869\n' \| me sysw pack --in - --no-passphrase --out ./- 2>&1 \| grep -e '^me: replaced' -e 're-print'` (review fold M-1: a file named `-` is the `--out` and `--in -` is stdin, so D6 must not refuse; fails if `--in -` is compared as a path) | not measured at 5b8cc898 (added at the review fold) | `me: replaced ./-`, `          re-print it with: me sysw show ./-` |
 | R30 | `printf old > r.bin; … --out r.bin 2>&1 >/dev/null \| grep -c '^me: replaced r.bin$'` (J8 test form) | `0` | `1` |
 | R31 | the same, full stderr | 8 card lines | `sealing:` 3 lines, `strength: …`, `me: replaced r.bin`, `packed:   1 record`, the record line, `digest: …`, `re-print it with: me sysw show r.bin` |
 | R32 | `printf old > r.ndef; … \| me --out r.ndef` | `me: wrote 32 NDEF bytes to r.ndef` | `me: replaced r.ndef`, then that line |
@@ -424,6 +427,8 @@ phrase (`abandon` x11 `about`); `seal` rows filter the generated passphrase line
 | OC1 | the same with LF | exit 0, `me: wrote 512 bytes to a.uf2` … | unchanged (oracle) |
 | R58 | BOM + `text:6869` `\| me sysw pack …` (pin) | exit 0 | unchanged |
 | R59 | `printf 'MD1\rx\n' \| me seal --out a.uf2 2>&1 \| grep -v …` (a lone CR, pin, D9) | exit 2, `me: record 0 (records count from 0) in the secret section: mnemonic has a non-canonical word separator at byte 24 …` | unchanged |
+| R59b | `set -o pipefail; printf '%s\r' MD1 \| me seal --out a.uf2 2>&1 \| grep -v …; echo rc=$?` (pin, review fold I-1, D9: a CR on a last line with no LF is refused; fails if the CR strip also covers the last piece) | not measured at 5b8cc898 (added at the review fold) | `me: record 0 contains a carriage return (CR); only one CR directly before a line end is removed`, `rc=2` |
+| R59c | `set -o pipefail; printf '\r%s\n' MD1 \| me seal --out a.uf2 2>&1 \| grep -v …; echo rc=$?` (pin, review fold I-1, D9: a leading CR before the LF is refused; fails if the strip is `trim_matches('\r')`) | not measured at 5b8cc898 (added at the review fold) | the same two lines |
 | R60 | `sleep 4 \| timeout 2 script -qfec 'me bundle' /dev/null \| grep -c 'me: reading .* from stdin — end with Ctrl-D'` (§6j J3 test form) | `0` | `1` |
 | R61 | `'me bundle'`, `tr -d '\r' \| grep -c -x -F` the D10 `bundle` line (no suffix) | `0` | `1` |
 | R62 | `'me --hex'`, `tr -d '\r' \| grep -c -x -F 'me: reading the md1, mk1 or mt1 string from stdin — end with Ctrl-D. (Or give it with --in FILE.)'` | `0` | `1` |
@@ -457,7 +462,7 @@ New file `crates/me-cli/tests/stdio_contract.rs`, one test per R row, named `std
 `stdio_r10_out_dash_keeps_the_terminal_gate`, `stdio_r11_manifest_dash_is_a_file`,
 `stdio_r20_same_file_refused_pack_sealed`, `stdio_r21_same_file_refused_pack`, `stdio_r22_same_file_refused_symlink`,
 `stdio_r23_same_file_refused_hard_link`, `stdio_r24_same_file_refused_converter`,
-`stdio_r25_same_file_refused_seal`, `stdio_r26_same_file_refused_manifest`, `stdio_r27_stdin_is_never_the_same_file`,
+`stdio_r25_same_file_refused_seal`, `stdio_r26_same_file_refused_manifest`, `stdio_r27_stdin_is_never_the_same_file`, `stdio_r27b_stdin_is_never_a_file_named_dash`,
 `stdio_r30_replaced_line_spec_row`, `stdio_r31_replaced_line_before_packed`, `stdio_r32_replaced_line_converter`,
 `stdio_r33_replaced_line_seal`, `stdio_r34_replaced_line_wipe`, `stdio_r35_replaced_line_manifest`,
 `stdio_r36_no_replaced_line_for_a_new_file`, `stdio_r37_replaced_path_single_quoted`,
@@ -465,7 +470,7 @@ New file `crates/me-cli/tests/stdio_contract.rs`, one test per R row, named `std
 `stdio_r40_replaced_symlink_named_as_given`, `stdio_r41_no_replaced_line_on_a_failed_write`,
 `stdio_r50_bom_bundle_stdin`, `stdio_r51_bom_bundle_in_file`, `stdio_r52_bom_converter_stdin`,
 `stdio_r53_bom_converter_in_file`, `stdio_r54_bom_seal_stdin`, `stdio_r55_bom_seal_in_file`,
-`stdio_r56_second_bom_kept`, `stdio_r57_seal_crlf_accepted`, `stdio_r58_bom_pack_unchanged`, `stdio_r59_seal_lone_cr_still_refused`,
+`stdio_r56_second_bom_kept`, `stdio_r57_seal_crlf_accepted`, `stdio_r58_bom_pack_unchanged`, `stdio_r59_seal_lone_cr_still_refused`, `stdio_r59b_seal_cr_without_lf_still_refused` (runs R59b and R59c),
 `stdio_r60_tty_hint_spec_row`, `stdio_r61_tty_hint_bundle`, `stdio_r62_tty_hint_converter`, `stdio_r63_tty_hint_ndef`,
 `stdio_r64_tty_hint_seal`, `stdio_r65_seal_typed_record_is_echoed`, `stdio_r66_converter_typed_string_is_echoed`,
 `stdio_r67_bundle_typed_string_is_echoed`, `stdio_r68_tty_hint_pack`, `stdio_r69_tty_hint_show_dash`,
