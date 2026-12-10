@@ -707,8 +707,11 @@ Measured stdout, per verb:
   material" is not a formality: see §10 and C-2 below, where a filename implying
   a *different* artifact is what made the previous acceptance criterion
   unsatisfiable.
-- `-` as a positional — read stdin. Accepted and ignored where stdin is already
-  the default (F-250's fix in `mt` is the reference implementation).
+- `-` as a positional, and as the value of any flag that names an input file
+  (`--in -`, `--keys -`, `--transaction -`, …) — read stdin. Accepted and
+  ignored where stdin is already the default (F-250's fix in `mt` is the
+  reference implementation). A file literally named `-` is reached as `./-`
+  (ruled 2026-12-08; §6j J1).
   **Mostly shipped already, and much more widely than round 0's I-3 implies.**
   Measured per verb: `mk` documents `-` on all five artifact verbs *and* on
   `--keys -`; `ms` documents it on seven of eight, with `decode`, `verify`,
@@ -733,6 +736,9 @@ Measured stdout, per verb:
 - **stdout is used when `--out` is not given.** An earlier draft said *"when
   neither is given"* after a three-item list (M-5); the antecedent is `--out`
   alone, and the input channel has no bearing on where output goes.
+- **`--out -` writes to stdout** (§6j J6): the same bytes, gates, stderr lines
+  and exit code as giving no `--out`; refused (exit 64) with `--json` and on
+  `ms hashlock --random`. A file named `-` is `--out ./-`.
 - `--group-size` / `--separator` group **stdout, on request** (D4 reversed,
   2026-11-22). `--group-size` defaults to `0` (unbroken) on `ms encode`, `md
   encode`, `md descriptor --emit md1` and `mk encode`; `--separator` stays
@@ -1384,6 +1390,16 @@ The reference implementation is `me sysw pack`'s widened argv refusal, landed
   that.
 - **Name the override at the point of refusal**, with the condition under which
   it is reasonable — a single-user air-gapped box or an amnesic Tails session.
+- **A path inside a printed command is shell-quoted.** `me`'s `shell_word`
+  (me-cli main.rs:1943) is the reference: a path that begins with `-` is
+  printed as `./-…`; a path of plain characters (letters, digits and
+  `_./,:@+-`) is then printed as it is; any other path is single-quoted, each
+  `'` written as `'\''`; a path that is not UTF-8, or holds a control
+  character or a backslash, is not printed, and the command shows a
+  placeholder in words (`<the file you just wrote>`). `md`'s `sh_quote`
+  (decompose.rs:123) single-quotes the same way but adds no `./`. Measured:
+  `me`'s `re-print it with: me sysw show 'a b.bin'`, `'it'\''s.bin'`,
+  `./-dash.bin` and `'x$HOME.bin'` each run as printed (rc 0).
 - **The remedy must not forward-reference a channel that does not exist.**
   This rule was earned rather than imagined: `me`'s refusal did advise a
   secret-class operator to reach `ms encode` through a `--in` flag, and that
@@ -1424,6 +1440,380 @@ set, a satisfaction with no signature, a chunk count over the ceiling, and an
 **Why it matters here:** an air-gap or an amnesic session changes who can see
 your machine. It does not make an unsigned transaction worth engraving. D3's
 override is scoped to the posture pair and to nothing else.
+
+### 6j. The script contract (stdin, stdout, file names)
+
+**Ruled by the operator 2026-12-08:** *"The goal is to keep the commands
+usable in shell scripts and pipes."* Scope: `ms`, `mk`, `md`, `mt`,
+`mnemonic`, `mr`, `mr-sitting`, `me`. Exception: `mr`'s `--photo`/`--kit` and
+its terminal-prompt `-` keep their meaning (J1). Each rule names its test; a
+FIX document cites the rule number.
+
+**Test fixtures** (public test vectors, signet; the tests below use these
+names): `p.txt` holds the BIP-39 all-zero phrase (`abandon` ×11 `about`);
+`ms1.txt` is `ms encode --phrase - < p.txt`, and `MS1="$(cat ms1.txt)"`;
+`card.txt` is `mk encode --xpub <BIP-32 test vector 1 master xpub>
+--origin-fingerprint 3442193e --origin-path m --policy-id-stub 00000000`;
+`export PH="$(cat p.txt)"` (exported, as `@env:PH` reads the
+environment), and `md.txt` is `mnemonic bundle --network signet --scheme
+bip84 --slot '@0.phrase=@env:PH' 2>/dev/null | grep '^md1'`; `PW=TREZOR`;
+`bundle` is the shell function `bundle() { mnemonic bundle --network
+signet --scheme bip84 --slot '@0.phrase=@env:PH' "$@" 2>&1 >/dev/null; }`,
+which prints stderr, where the `# fingerprint` line is (a verb that makes
+a passphrase, J4); `restore` is `restore() { mnemonic restore --from
+phrase=@env:PH --network signet "$@" 2>&1; }`, which prints stdout and
+stderr together, the `master fingerprint:` line among them (a verb that
+reads one, J4). A test that names `s`, `s5` or `s6` first runs `cp p.txt
+<name>`, so its records are valid. A `me` row that gives `--no-passphrase`
+gives `--no-payload-passphrase` once the passphrase convention's `me` unit
+has renamed it (J12). Run the rows with the system `grep`: a wrapper that
+skips binary-looking input prints no count on `me`'s stderr. Run them in
+`bash` or `sh`, not `zsh`: zsh's MULTIOS sends stdout down the pipe as
+well in `2>&1 >/dev/null |`, so a row that counts stderr lines also
+counts stdout. "today" is
+the installed release on 2026-12-08.
+
+- **J1. `-` is stdin for every input-file flag and input positional.** A file
+  named `-` is `./-`. Test: `printf '%s\n' "$MS1" | ms decode --in -` exits 0
+  and prints the phrase (today rc 32, `error: failed to read --in -: No such
+  file or directory (os error 2)`).
+  `me sysw show` takes `-` as its FILE and reads the container from stdin. It
+  also takes a boolean `--path-stdin` that reads the file NAME from stdin
+  (ruled 2026-12-08). `--path-stdin` conflicts with FILE and with `-`. It
+  reads all of stdin, splits it into lines at LF (a CR before the LF is
+  removed) and drops empty lines. Exactly one line must remain; it is the
+  name byte for byte (spaces kept, and a name `-` is the file named `-`: no
+  flag parsing applies to it). No line left exits 2 with `--path-stdin read
+  an empty file name.` More than one line left exits 2 with `--path-stdin
+  reads one file name; stdin held <n> lines. Run one per name, for example:
+  while IFS= read -r f; do printf '%s\n' "$f" | me sysw show --path-stdin;
+  done` (each name stays byte for byte, a leading `-` and a name `-`
+  included; `xargs` splits on blanks, and `xargs -d` is GNU only). An error
+  names "the file named on stdin", never the path
+  (J9). Test (`a.bin` is `me sysw pack --in p.txt --no-passphrase --out
+  a.bin`): `printf './a.bin\n\n' | me sysw show --path-stdin` prints what `me
+  sysw show ./a.bin` prints, and `me sysw show - < a.bin` prints the same
+  (today rc 64, no such flag, and rc 32 `me: -: No such file or directory`).
+  Per-tool rulings (architect-stdio-contract-1208 §C, adopted here so a FIX
+  document needs nothing else): a flag that takes a file or a literal tests
+  `-` before anything else (`md --verify-against`, `mr --seat-lines`); `-` is
+  never "the same file" as an output (J8), so `md encode --in - --out -`
+  runs; `mnemonic` keeps each `--X-stdin` as an alias of `--X-file -`, both
+  through one echo-off reader (J3), keeps `--decrypt-password-file -` as an
+  alias of `--decrypt-password-stdin`, and accepts `--bsms-round1 -` when it
+  is the only `-`; `mr --seeds-file -` skips the mode-600 check when stdin is
+  a pipe (a pipe has no mode) and still conflicts with `--seeds -`. Two stdin
+  readers in one command are J2: `ms derive`'s input with
+  `--passphrase-stdin`, `md --from-mk1-file - --verify-against -`, `mk`, `md`
+  and `mt` `decode - -` and `--in - -`, `mt --transaction -` with the strings
+  on stdin, and `me sysw pack --in - -`.
+- **J2. stdin is read at most once.** A second `-` in one command is refused
+  with exit 64 before anything is read; a `--<x>-stdin` flag and a verb's
+  default stdin read (no input named) are stdin readers too. Text: `<tool>:
+  <place A> and <place B> both read stdin, and stdin can be read once. Give
+  `-` to one of them and a file to the other.` Each place is a flag name,
+  "the first/second positional", or "the input (stdin, as none is named)".
+  Tests: `mk decode - - < card.txt` exits 64 (today rc 0); `printf '%s\n'
+  "$MS1" | ms derive --passphrase-stdin 2>&1 >/dev/null | grep -c 'both read
+  stdin, and stdin can be read once'` prints 1 (today 0: rc 64 with `ms`'s
+  own text).
+- **J3. A terminal on stdin gets one stderr line before the read.** Text
+  (ruled 2026-12-08): `<tool>: reading <what> from stdin — end with Ctrl-D.
+  (Or give it with <flag> FILE.)`, where <flag> is the flag that reads the
+  same input from a file (`--in`, `--keys`, `--passphrase-file`, …); where
+  that flag is `--in`, the line is the ruled text exactly. An input with no
+  file flag (`ms encode --hex -`) ends the line after `Ctrl-D.`. A secret is
+  read with echo off and the line adds `(typing is hidden)`. A secret here is
+  any input whose class §6d's argv guard refuses (secret or bearer: an ms1, a
+  BIP-39 phrase, entropy hex, an xprv, a passphrase, an mt1 or a signed
+  transaction), and every read whose class the tool learns only after
+  reading it (every `me sysw pack` and `me seal` record stream). A
+  passphrase read at a
+  terminal prints the passphrase convention's `Passphrase:` label
+  (2026-11-23) in place of this line. No refusal. Tests: `sleep 4 | timeout
+  2 script -qfec 'ms decode' /dev/null | grep -c 'ms: reading .* from stdin
+  — end with Ctrl-D'` prints 1 (today 0); `sleep 4 | timeout 2 script -qfec
+  'mk encode --keys - --policy-id-stub 00000000' /dev/null | grep -c '(Or
+  give it with --keys FILE.)'` prints 1 (today 0); `(sleep 1; printf
+  'zzsecretzz\n'; sleep 3) | timeout 3 script -qfec 'me sysw pack' /dev/null
+  2>/dev/null | grep -c zzsecretzz` prints 0 (today 1; the same with `'ms
+  decode'` prints 0 today), and so does the same with `'me seal --out
+  sealx.bin'` in place of `'me sysw pack'` (today 1); `sleep 4 | timeout 2
+  script -qfec 'ms derive
+  --in ms1.txt --passphrase-stdin' /dev/null | grep -c 'from stdin — end
+  with Ctrl-D'` prints 0 (passes today; today's label reads `Enter
+  passphrase:`).
+- **J4. Text input tolerates CRLF, blank lines and one leading UTF-8 BOM**
+  wherever a BOM, a CR or a blank line cannot be part of a valid value
+  (ms1/mk1/md1/mt1, phrases, hex, descriptors, `me` records). A verb reading
+  one record says so when stdin holds more than one non-blank line, on
+  success and on failure alike: `<tool>: stdin held <n> lines; <verb> reads
+  one <thing> (its lines are joined)`. A passphrase is not a record: an inner
+  line break in one follows the passphrase convention (2026-11-23).
+  **A BIP-39 passphrase** (the unqualified "passphrase" of the passphrase
+  convention, 2026-11-23, rule 1), and the SLIP-39 passphrase of `mnemonic
+  slip39 split` and `mnemonic slip39 combine` (ruled 2026-12-08: "Same
+  rule, also obeys password exact flag"), is read the same way from every
+  channel:
+  stdin (`--passphrase-stdin`, `--passphrase -`), `--passphrase-file`,
+  `--passphrase @env:VAR`, a prompt at a terminal, and argv under
+  `--allow-argv-secret` (ruled 2026-12-08: the same keystrokes always give
+  the same wallet). In this order: (1) one trailing LF or CRLF is removed;
+  (2) one leading U+FEFF is removed; (3) at each end, every U+0009 and every
+  character whose NFKD form is exactly U+0020 is removed (U+0020, U+00A0,
+  U+2000 to U+200A, U+202F, U+205F, U+3000), judged on the characters as
+  given, before NFKD, so a leading spacing accent such as U+00B4 (NFKD U+0020
+  U+0301) is kept; (4) NFKD is applied at derivation, as before, to a
+  BIP-39 passphrase only (SLIP-39 encrypts with the bytes as kept and
+  applies no NFKD; today `mnemonic slip39 combine` gets two different
+  secrets from a leading U+00B4 and a leading U+0020 U+0301). The
+  characters between are kept exact. If (2) or (3) removed anything and
+  something is left, the tool prints one stderr line and goes on (exit 0):
+  `<tool>: the passphrase from <source> began or ended with spaces, tabs or
+  a byte-order mark; they were removed. If they are part of the
+  passphrase, give --passphrase-exact.` If nothing is left (the passphrase
+  held only spaces, tabs or a byte-order mark), the tool refuses before it
+  derives anything, exit 8 (ruled 2026-12-08: a typed passphrase never
+  silently becomes the empty one; 8 because `--passphrase-exact` would
+  choose, exit-codes §3 test 5): `<tool>: the passphrase from <source> held
+  only spaces, tabs or a byte-order mark. To use them as the passphrase,
+  give --passphrase-exact; for no passphrase, <remedy>.` <remedy> is `leave
+  out <flag>`, <flag> being the flag that named the source, as given
+  (`--passphrase-stdin`, `--passphrase-file`, `--passphrase`), or `answer
+  with an empty line` at a prompt. Two sources have no such flag: for `mr`'s
+  per-seat `--passphrase <n>=-` the remedy is `leave out --passphrase <n>=-`
+  with that seat's own `<n>` or letter as given (the other seats keep
+  theirs), judged on the first of the two entries; for a `pass:` record of
+  `me sysw pack` it is `remove the pass: line from the record`. <source> is `stdin`, `the
+  --passphrase-file file`, `environment variable <VAR>`, `the prompt`, `the
+  command line` or `the pass: record`. No line shows the passphrase, its
+  length, or which characters were removed. The verbs that read a
+  passphrase this way include `mnemonic restore` and `mnemonic slip39
+  combine`: `combine` strips the SLIP-39 passphrase by steps (1) to (3),
+  prints the removal line, and refuses one that the strip leaves empty
+  with the `held only` line, exit 8, so the passphrase that `mnemonic
+  slip39 split` made is read back by the same rule.
+  **A verb that makes or engraves a passphrase** (its output is a kit, a
+  card, a plate, a share or a `pass:` record made with it: the passphrase
+  convention's create/engrave scope, 2026-11-23) does not strip. The verbs
+  are `mnemonic bundle`, `mnemonic slip39 split` (the SLIP-39 passphrase
+  of its shares), `me sysw pack` (a `pass:`
+  record), `mr create`, `mr upgrade`, `mr root`, `mr child` (not `mr child
+  --check`) and `mr-sitting`'s `sit`, `root` and `child`. If (2) or (3)
+  would remove anything, the verb refuses before it makes anything, exit 8
+  (ruled 2026-12-08: refuse, with a command-line override): `<tool>: the
+  passphrase from <source> begins or ends with spaces, tabs or a
+  byte-order mark, so it was not used. Remove them; or, if they are part
+  of the passphrase, give --passphrase-exact, here and every time this
+  passphrase is read.` If they would leave nothing, the `held only` line
+  above is printed instead, with the same exit. At a prompt (`mr root`, `mr
+  child`, `mr create --root -`, `mr-sitting`) the same line is printed;
+  `mr` then exits 8, and `mr-sitting` asks again.
+  `--passphrase-exact` (a boolean on every verb that reads, makes or
+  engraves a passphrase, `mnemonic slip39 split` and `mnemonic slip39
+  combine` included; in `mr` and `mr-sitting`, for every passphrase of
+  the command; `me sysw pack` gains it with the passphrase convention's
+  `me` unit, which frees `--passphrase-*` for the BIP-39 passphrase, J12)
+  skips steps (2) and (3) and both refusals; step (1) and, for a BIP-39
+  passphrase, NFKD still apply, and what is kept is used as given
+  (2026-11-23: reading accepts any BIP-39 passphrase). On a making verb
+  the convention's create/engrave limit (1 to 100 printable ASCII
+  characters, U+0020 to U+007E) still applies and has no override, so
+  only an edge U+0020 gets through; for `mnemonic slip39 split` the
+  character part of that limit is also SLIP-39's own rule (the passphrase
+  "MUST be a string containing only printable ASCII characters (code
+  points 32-126)"). One
+  flag serves both kinds of verb because it means one thing, "these
+  characters are the passphrase", and a passphrase made with an edge space
+  then needs that same flag at every later step on the computer. The device
+  and the GUI follow Brian's ruling of 2026-12-08: the SeedHammer keypad
+  refuses an edge space when a passphrase is first made, with the `begins
+  or ends with` line above and no override; a `pass:` record loaded on the
+  device is taken as recorded (no strip, no refusal, no flag), so a record
+  made under `--passphrase-exact` gives on the device the wallet it gives
+  under `--passphrase-exact` on the computer; `mnemonic-gui` shows a
+  checkbox, off by default, labelled `--passphrase-exact`, on every verb
+  form that has the flag, and passes `--passphrase-exact` when it is
+  ticked (its schema mirror gains the flag in the same change, and the
+  mirror drift test covers it). The fork and `mnemonic-gui` each carry
+  their own test row for this. Other secrets (the
+  payload passphrase of `me sysw pack`, a BIP-38 passphrase, an Electrum
+  file password, a wallet-file password, `ms hashlock`'s phrase) keep
+  their bytes after step (1).
+  Tests: `printf '\xef\xbb\xbf%s\n' "$MS1" | ms decode` exits 0 (today rc 2);
+  `printf '%s\n%s\n' "$MS1" "$MS1" | ms decode 2>&1 >/dev/null | grep -c
+  'stdin held 2 lines'` prints 1 (today 0). The passphrase rows set
+  `RM='began or ended with spaces, tabs or a byte-order mark'`,
+  `HO='held only spaces, tabs or a byte-order mark'` and `BE='begins or
+  ends with spaces, tabs or a byte-order mark'`. Reading (`restore`):
+  `printf '%s\n' "$PW" | restore --passphrase-stdin | grep -c 'master
+  fingerprint: b4e3f5ed'` prints 1 (passes today); each of `printf
+  '\xef\xbb\xbf%s \n' "$PW"`, `printf '%s\xc2\xa0\n' "$PW"` and `printf
+  '\t%s\n' "$PW"` piped into `restore --passphrase-stdin | grep -c -e
+  'master fingerprint: b4e3f5ed' -e "$RM"` prints 2 (today 0 each:
+  fingerprints 0e21a4de, 1727e924 and 40d34803, no line); `PW2="$PW "
+  restore --passphrase @env:PW2 | grep -c -e 'master fingerprint:
+  b4e3f5ed' -e "$RM"` prints 2 (today 0: 1727e924); `printf '%s \n' "$PW"
+  | restore --passphrase-stdin --passphrase-exact | grep -c -e 'master
+  fingerprint: 1727e924' -e "$RM"` prints 1 (today 0: rc 64, no such
+  flag); `printf '\xc2\xb4%s\n' "$PW" | restore --passphrase-stdin | grep
+  -c -e 'master fingerprint: 92f9c96b' -e "$RM"` prints 1 (passes today;
+  it guards the order); `printf '   \n' | restore --passphrase-stdin`
+  exits 8 (today rc 0, fingerprint f7922428), and `printf '   \n' |
+  restore --passphrase-stdin | grep -c "$HO"` prints 1 (today 0); `printf
+  '   \n' | restore --passphrase-stdin --passphrase-exact | grep -c 'master
+  fingerprint: f7922428'` prints 1 (today 0: rc 64). Making (`bundle`):
+  `printf '%s\n' "$PW" | bundle --passphrase-stdin | grep -c '^#
+  fingerprint: b4e3f5ed'` prints 1 (passes today); `printf '%s \n' "$PW" |
+  bundle --passphrase-stdin` exits 8 (today rc 0, `# fingerprint:
+  1727e924`), and `printf '%s \n' "$PW" | bundle --passphrase-stdin | grep
+  -c "$BE"` prints 1 (today 0); `printf '%s \n' "$PW" | bundle
+  --passphrase-stdin --passphrase-exact | grep -c '^# fingerprint:
+  1727e924'` prints 1 (today 0: rc 64); `printf '%s \n' "$PW" | mnemonic
+  slip39 split --from phrase=@env:PH --group-threshold 1 --group 2,2
+  --passphrase-stdin >/dev/null` exits 8 (today rc 0); `printf
+  '%s\npass:%s\n' "$PH" "$(printf '%s ' "$PW" | xxd -p -c 256)" > rec.txt;
+  me sysw pack --in rec.txt --no-passphrase --out e.bin` exits 8 and
+  writes no `e.bin` (today rc 0, `e.bin` written). SLIP-39 (`mnemonic
+  slip39`, the same rule): the rows also set `export S1='duckling enlarge
+  academic academic agency result length solution fridge kidney coal piece
+  deal husband erode duke ajar critical decision keyboard'` (SLIP-39 test
+  vector 1, trezor/python-shamir-mnemonic `vectors.json`: one share, master
+  secret `bb54aac4b89dc868ba37d9cc21b2cece` under the vectors' passphrase
+  `TREZOR`), `combine() { mnemonic slip39 combine --share @env:S1 "$@"
+  2>&1; }`, which prints the secret and stderr together, and `s39split() {
+  mnemonic slip39 split --from phrase=@env:PH --group-threshold 1 --group
+  2,2 "$@"; }` (`split` refuses a 1-of-1 group). Reading (`combine`):
+  `printf '%s\n' "$PW" | combine --passphrase-stdin | grep -c
+  '^bb54aac4b89dc868ba37d9cc21b2cece$'` prints 1 (passes today: the
+  vector); each of `printf '\xef\xbb\xbf%s \n' "$PW"`, `printf
+  '%s\xc2\xa0\n' "$PW"` and `printf '\t%s\n' "$PW"` piped into `combine
+  --passphrase-stdin | grep -c -e '^bb54aac4b89dc868ba37d9cc21b2cece$' -e
+  "$RM"` prints 2, the removal line and the secret the vector was split
+  with (today 0 each: secrets b9855f2f…, 706fe215… and 9de2cfd2…, no
+  line); `PW2="$PW " combine --passphrase @env:PW2 | grep -c -e
+  '^bb54aac4b89dc868ba37d9cc21b2cece$' -e "$RM"` prints 2 (today 0:
+  973b47f1…); `printf '%s \n' "$PW" | combine --passphrase-stdin
+  --passphrase-exact | grep -c -e '^973b47f132905be7baef615423fdc1a3$' -e
+  "$RM"` prints 1 (today 0: rc 64, no such flag); `printf '   \n' |
+  combine --passphrase-stdin` exits 8 (today rc 0, secret 422749f9…), and
+  `printf '   \n' | combine --passphrase-stdin | grep -c "$HO"` prints 1
+  (today 0); `printf '   \n' | combine --passphrase-stdin
+  --passphrase-exact | grep -c '^422749f917d49e55cee9d1a9d1b3bf73$'` prints
+  1 (today 0: rc 64). Making (`split`; the `mnemonic slip39 split` row
+  above is the first): `printf '%s \n' "$PW" | s39split --passphrase-stdin
+  2>&1 >/dev/null | grep -c "$BE"` prints 1 (today 0); `printf '%s \n'
+  "$PW" | s39split --passphrase-stdin 2>/dev/null | wc -l` prints 0, no
+  share made (today 2); `PW2="$PW " s39split --passphrase @env:PW2 2>&1
+  >/dev/null | grep -c "$BE"` prints 1 (today 0); `printf '   \n' |
+  s39split --passphrase-stdin 2>&1 >/dev/null | grep -c "$HO"` prints 1
+  (today 0). The override on both verbs: after `printf '%s \n' "$PW" |
+  s39split --passphrase-stdin --passphrase-exact > sx.txt; export
+  SX1="$(sed -n 1p sx.txt)" SX2="$(sed -n 2p sx.txt)"`, `printf '%s \n'
+  "$PW" | mnemonic slip39 combine --share @env:SX1 --share @env:SX2
+  --passphrase-stdin --passphrase-exact 2>&1 | grep -c -e '^0\{32\}$' -e
+  "$RM"` prints 1, the all-zero secret of `p.txt` and no removal line
+  (today 0: `split` rc 64, no shares), and `printf '%s \n' "$PW" |
+  mnemonic slip39 combine --share @env:SX1 --share @env:SX2
+  --passphrase-stdin 2>&1 | grep -c -e '^0\{32\}$' -e "$RM"` prints 1, the
+  removal line and another secret (today 0).
+- **J5. stdout carries data only.** On any non-zero exit stdout is empty,
+  except an exit with bit 16 (REPAIRED) or bit 4 (UNVERIFIED) set: a verb
+  that used a corrected value, or could confirm only part of its result,
+  prints its normal output and sets that bit (exit-codes decision 5, R6,
+  and §3's UNVERIFIED row). A second exception, ruled 2026-11-25: the `mr
+  create`/`upgrade` refusal preamble.
+  Test: `for c in 'ms decode ms1qqqq' 'md decode md1qqqq' 'mk decode
+  mk1qqqq' 'mt decode mt1qqqq'; do sh -c "$c" 2>/dev/null | wc -c; done`
+  prints 0 four times, each run exiting 2 (passes today).
+- **J6. `--out -` is stdout.** The parser maps `--out -` to "no `--out`", so
+  stdout bytes, gates (§6e world-readable, terminal), every stderr line and
+  the exit code are those of omitting `--out` (`me`'s card says `re-print it
+  with: me sysw show <the file you just wrote>`, never `./-`). `--out -`
+  with `--json` is refused with exit 64, judged from argv: `<tool>: --out -
+  and --json both write to stdout; give --out FILE, or leave out --out.` A
+  verb whose output is a secret it alone holds, so that it requires `--out
+  FILE` (today only `ms hashlock --random`), refuses `--out -` with exit 64
+  and its existing text, widened: `--random needs --out FILE: a preimage
+  that reaches no file is data loss (--json and --out - are stdout and do
+  not count)`. Tests: `ms encode --phrase - --out - < p.txt | wc -c` equals
+  the run without `--out` and no file `-` is created (today 0 against 51);
+  `cp p.txt s6; me sysw pack --in s6 --no-passphrase --out - 2>&1 >/dev/null
+  | grep -c 're-print it with: me sysw show <the file you just wrote>'`
+  prints 1, as omitting `--out` does (today 0: the line names `./-`); `ms
+  encode --phrase - --json
+  --out - < p.txt` exits 64 (today rc 0); `ms hashlock --kind sha256
+  --random --out -` exits 64 (today rc 0). Each of these four writes a file
+  `./-` today; run `rm -f ./-` before each row, since the `ms hashlock` row
+  finds the `./-` an earlier row left and exits 8 (not 0) today.
+- **J7. Output failure codes follow exit-codes R8.** EPIPE keeps the verb's
+  code. A closed stdout or a full disk adds 32 with `<tool>: cannot write the
+  output: <os error>.` A verb that writes nothing to stdout does not probe
+  it. Test: `md decode $(cat md.txt) >&-` exits 32, and `md decode md1qqqq
+  >&-` exits 2 (both pass today).
+- **J8. `--out FILE` follows the file-output convention (2026-11-23).** Mode
+  0600 through `write_private` (temporary file, then rename). An output that is
+  the same file as an input (after following links) is refused with exit 8
+  before reading (exit-codes §3 test 5; md, mk and mt already do); `-` is
+  never the same file as an output. Replacing an existing file prints one
+  stderr line before the verb's own success lines, `<tool>: replaced
+  <path>` (the path as given, quoted as §6h quotes a path), and exits 0. A
+  failure leaves the old file untouched. Exception: `ms hashlock --random`
+  keeps refusing an existing `--out` with exit 8; a random preimage is never
+  replaced. Tests: `cp p.txt s; me sysw pack --in s --out s` exits 8 and `s`
+  is unchanged (today rc 0, and `s` is replaced by a container); `printf old
+  > r.txt; ms encode --phrase - --out r.txt < p.txt 2>&1 >/dev/null | grep
+  -c '^ms: replaced r.txt$'` prints 1 (today 0); `printf x > ex.txt; ms
+  hashlock --kind sha256 --random --out ex.txt` exits 8 and `ex.txt` still
+  holds `x` (passes today).
+- **J9. An error names a file by its flag and never prints file contents.**
+  Form: `the --in file`, `the --keys file`, `the file named on stdin`, and for
+  a positional `the FILE argument` (`the first/second FILE argument` where a
+  verb takes several). The path appears only in a success line or in a
+  printed command that must run (clap echo rulings 2026-12-08: coordinator
+  `agent-reports/architect-me-clap-echo-1208.md` and
+  `agent-reports/architect-tools-clap-echo-1208.md`). Test: `md decode --in
+  /nonexistent 2>&1 | grep -c /nonexistent` prints 0 (today 1); `me sysw
+  show /nonexistent 2>&1 | grep -c
+  /nonexistent` prints 0 (today 1: `me: /nonexistent: No such file or
+  directory (os error 2)`). The `md decompose` row runs on `p.txt`, so the
+  phrase is in the file: `md decompose --in p.txt 2>&1 | grep -c abandon`
+  prints 0 (today 1: the error quotes the whole phrase).
+- **J10. A printed command quotes paths per §6h.** A clap leading-dash error
+  keeps a remedy: `a value that begins with '-' is read as a flag; write it as
+  <flag>=VALUE or ./VALUE`, <flag> being the flag the value was given to; for
+  a positional the remedy ends `write it as ./VALUE`. VALUE is printed as the
+  word VALUE, never the value (§6d). Tests: `ms decode --in -lead.txt 2>&1 |
+  grep -c '\./'` prints 1 (today 0); `mk encode --keys -k.txt
+  --policy-id-stub 00000000 2>&1 | grep -c -- '--keys=VALUE or ./VALUE'`
+  prints 1 (today 0, rc 64 `unexpected argument '-k' found`).
+- **J11. Exit classes are those of SPEC_constellation_exit_codes §3** and do
+  not depend on whether stdin or stdout is a terminal (R7). Test, each off a
+  terminal: `ms decode --bogus` exits 64, `ms decode --in /nonexistent` 32,
+  `ms decode ms1qqqq` 2, `ms verify --in ms1.txt --phrase "zoo zoo zoo zoo zoo
+  zoo zoo zoo zoo zoo zoo wrong" --allow-argv-secret` 1, and the same without
+  `--allow-argv-secret` 8 (all pass today).
+- **J12. Every prompt has a file form and a stdin form, and fails at once
+  without a terminal.** Exit 32 (exit-codes §3 test 2, a missing device):
+  `<tool>: <prompt> needs a terminal; give --<x>-file FILE or --<x>-stdin.`
+  The line names only forms the verb has (§6h); a verb that lacks one gains
+  it in the same change as this line. `me sysw pack`'s payload passphrase
+  (`--passphrase-ask` today) gains `--payload-passphrase-file FILE` and
+  `--payload-passphrase-stdin` with the passphrase convention's `me` unit
+  (2026-11-23, which renames the payload flags `--payload-passphrase-*`); the
+  stdin form is J2's second reader when the records also come from stdin. A
+  prompt label goes to stderr only when stdin is a terminal. Test: `cp p.txt
+  s5; setsid -w me sysw pack --in s5 --out o5.bin --payload-passphrase-ask
+  </dev/null 2>&1 | grep -c -- '--payload-passphrase-file FILE'` prints 1
+  (today 0), and the same without the pipe exits 32 (today rc 64: the flag
+  is `--passphrase-ask` until the convention's `me` unit renames it, and
+  the remedy ships with that unit; with `--passphrase-ask` today, rc 32,
+  `me: reading the passphrase: No such device or address (os error 6)`
+  and no remedy).
+- **J13. Colour and env vars never change stdout.** No ANSI off a terminal
+  unless CLICOLOR_FORCE is set; NO_COLOR is honoured. Env vars select helpers
+  and threads only. Test: `CLICOLOR_FORCE=1 ms decode < ms1.txt 2>/dev/null
+  | od -An -c | grep -c 033` prints 0 (passes today).
 
 ## 7. Phasing
 
