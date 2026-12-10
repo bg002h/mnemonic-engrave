@@ -475,8 +475,7 @@ the touch input the machine itself has.</p>
 {shot('k01-engrave-text-enter.png','QR: the warning is that a photo of the plate is a copy of the text')}
 {shot('k04-font.png','Font: font/sh is this program’s own; font/constant is the face every seed and descriptor plate uses')}
 {shot('k06-size.png','Size: auto-fit takes the largest that holds')}
-{shot('k08-typed.png','Text entry masks by default')}
-{shot('k09-revealed.png','“show” reveals it')}
+{shot('k08-typed.png','Text entry shows what you type')}
 {shot('k13-after-footer.png','Confirm — and it says plainly that nothing here is checked')}
 </div>
 </div>

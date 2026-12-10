@@ -202,15 +202,14 @@ unchanged), **`Type a hashlock phrase`**, `Type 64 hex`, `No hash lock`. With no
 
 Title **`Hashlock phrase`**, lead (journey I-2, and the §8i answer folded at R0 round 0): *"This screen does that
 hashing for you. Use a phrase you have never used anywhere else."* The four-page printable-ASCII keyboard built with
-`NewPassphraseKeyboard` (`gui/passphrase_keyboard.go:76`) — not `NewTextKeyboard`
+`NewSeedKeyboard` (the `NewPassphraseKeyboard` grid without the reveal key; seedhammer `design/FIX_seed_visible.md`) — not `NewTextKeyboard`
 (:92, settings gear + newline) nor `NewLineKeyboard` (:112). A NEW flow function
 `hashlockPhraseFlow(ctx, th, initial []byte) ([]byte, bool)`, not
 `passphraseEntryFlow` (`gui/passphrase_flow.go:74`: it hard-codes the
 "Passphrase" title, the pass-proof trigger and an over-length message about
 plate legibility — r2 M-4). `initial` is what the operator typed before a Back
 from the method pick (§4.6). Counter `n/100` from `hashlock.PhraseMaxChars`. OK
-applies §2; Back returns to `Which hash?` and drops the phrase. The keyboard's
-reveal (`show`) key is inherited as-is: secret-handling, non-gating (fidelity N-2).
+applies §2; Back returns to `Which hash?` and drops the phrase. The phrase is typed input under the seed-visible ruling: the readout is cleartext from the first character and there is no reveal (`show`) key (Brian 2026-12-09; seedhammer `design/FIX_seed_visible.md`).
 
 ### §4.3 The method pick
 
