@@ -2028,14 +2028,12 @@ fn apply_root_options(cli: &mut Cli, argv: &[String]) -> Result<(), i32> {
         Some(Command::Sysw {
             cmd: SyswCmd::Pack { out, .. } | SyswCmd::Wipe { out, .. },
         }) => out_dash_to_none(out),
-        Some(Command::Seal { out, .. }) => {
-            if out.as_deref().is_some_and(is_out_dash) {
-                eprintln!(
-                    "me: seal needs --out FILE: the UF2 is never written to stdout \
-                     (--out - is stdout and does not count)"
-                );
-                return Err(EXIT_USAGE);
-            }
+        Some(Command::Seal { out, .. }) if out.as_deref().is_some_and(is_out_dash) => {
+            eprintln!(
+                "me: seal needs --out FILE: the UF2 is never written to stdout \
+                 (--out - is stdout and does not count)"
+            );
+            return Err(EXIT_USAGE);
         }
         _ => {}
     }

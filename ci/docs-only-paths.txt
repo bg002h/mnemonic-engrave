@@ -23,3 +23,5 @@
 # scripts/gen-mt1-vectors.py (run by CI through scripts/test/gen_mt1_vectors_test.py)
 - ^design/SPEC_mt_v0_1\.md$
 - ^design/vectors/mt1_v1_vectors\.md$
+# crates/me-cli/tests/stdio_contract.rs runs the commands in it
+- ^design/FIX_stdio_contract\.rows\.tsv$
