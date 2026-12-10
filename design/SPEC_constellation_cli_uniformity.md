@@ -1499,7 +1499,8 @@ the installed release on 2026-12-08.
   `-` before anything else (`md --verify-against`, `mr --seat-lines`); `-` is
   never "the same file" as an output (J8), so `md encode --in - --out -`
   runs; `mnemonic` keeps each `--X-stdin` as an alias of `--X-file -`, both
-  through one echo-off reader (J3), keeps `--decrypt-password-file -` as an
+  through one reader (J3; echo off
+  only for a passphrase), keeps `--decrypt-password-file -` as an
   alias of `--decrypt-password-stdin`, and accepts `--bsms-round1 -` when it
   is the only `-`; `mr --seeds-file -` skips the mode-600 check when stdin is
   a pipe (a pipe has no mode) and still conflicts with `--seeds -`. Two stdin
@@ -1522,12 +1523,8 @@ the installed release on 2026-12-08.
   (Or give it with <flag> FILE.)`, where <flag> is the flag that reads the
   same input from a file (`--in`, `--keys`, `--passphrase-file`, …); where
   that flag is `--in`, the line is the ruled text exactly. An input with no
-  file flag (`ms encode --hex -`) ends the line after `Ctrl-D.`. A secret is
-  read with echo off and the line adds `(typing is hidden)`. A secret here is
-  any input whose class §6d's argv guard refuses (secret or bearer: an ms1, a
-  BIP-39 phrase, entropy hex, an xprv, a passphrase, an mt1 or a signed
-  transaction), and every read whose class the tool learns only after
-  reading it (every `me sysw pack` and `me seal` record stream). A
+  file flag (`ms encode --hex -`) ends the line after `Ctrl-D.`. What is typed is shown (ruled 2026-12-09: "A user must be able to see a seed they type anywhere and everywhere.
+  Otherwise they will make a mistake."); only a passphrase is read with echo off. A
   passphrase read at a
   terminal prints the passphrase convention's `Passphrase:` label
   (2026-11-23) in place of this line. No refusal. Tests: `sleep 4 | timeout
@@ -1536,8 +1533,8 @@ the installed release on 2026-12-08.
   'mk encode --keys - --policy-id-stub 00000000' /dev/null | grep -c '(Or
   give it with --keys FILE.)'` prints 1 (today 0); `(sleep 1; printf
   'zzsecretzz\n'; sleep 3) | timeout 3 script -qfec 'me sysw pack' /dev/null
-  2>/dev/null | grep -c zzsecretzz` prints 0 (today 1; the same with `'ms
-  decode'` prints 0 today), and so does the same with `'me seal --out
+  2>/dev/null | grep -c zzsecretzz` prints 1 (today 0; the same with `'ms
+  decode'` prints 1, today 0), and so does the same with `'me seal --out
   sealx.bin'` in place of `'me sysw pack'` (today 1); `sleep 4 | timeout 2
   script -qfec 'ms derive
   --in ms1.txt --passphrase-stdin' /dev/null | grep -c 'from stdin — end
@@ -1733,7 +1730,9 @@ the installed release on 2026-12-08.
   with `--json` is refused with exit 64, judged from argv: `<tool>: --out -
   and --json both write to stdout; give --out FILE, or leave out --out.` A
   verb whose output is a secret it alone holds, so that it requires `--out
-  FILE` (today only `ms hashlock --random`), refuses `--out -` with exit 64
+  FILE` (today `ms hashlock --random`, and `me seal`, whose UF2
+never goes to stdout and whose existing text is clap's, so it says `me: seal needs --out FILE: the UF2 is never
+written to stdout (--out - is stdout and does not count)`), refuses `--out -` with exit 64
   and its existing text, widened: `--random needs --out FILE: a preimage
   that reaches no file is data loss (--json and --out - are stdout and do
   not count)`. Tests: `ms encode --phrase - --out - < p.txt | wc -c` equals

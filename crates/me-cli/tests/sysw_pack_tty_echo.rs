@@ -1,6 +1,7 @@
-//! `me sysw pack` reading records from a TERMINAL reads them with echo off
-//! (secret I `me-sysw-pack-tty-echo`, architect-stdio-contract-1208 row 17 and
-//! J3): a typed seed must not be painted on the screen.
+//! `me sysw pack` reading records from a TERMINAL leaves echo on (owner ruling
+//! of 2026-12-09, FIX_stdio_contract D10: "A user must be able to see a seed
+//! they type anywhere and everywhere."): a typed seed is shown, and no line
+//! says typing is hidden. This reverses me#92's echo-off read.
 //!
 //! The technique is the one `terminal_destination.rs` uses: `script -qec CMD
 //! /dev/null` (util-linux) runs CMD with a pty on fds 0, 1 and 2, and the pty's
@@ -44,22 +45,22 @@ fn typed_under_pty() -> String {
     s
 }
 
-/// RED on master (the typed record is echoed into the pty output); GREEN once
-/// the read turns echo off.
+/// RED on the base (me#92 hid the typed record); GREEN once the read leaves echo
+/// on: the typed record is shown and nothing says typing is hidden.
 #[test]
-fn me_sysw_pack_tty_typed_record_is_not_echoed() {
+fn me_sysw_pack_tty_typed_record_is_echoed() {
     let out = typed_under_pty();
     assert!(
         out.contains("RC=0"),
         "pack of the typed record must succeed: {out}"
     );
     assert!(
-        !out.contains(TYPED),
-        "the typed record was echoed to the terminal: {out}"
+        out.contains(TYPED),
+        "the typed record must be shown on the terminal: {out}"
     );
     assert!(
-        out.contains("(typing is hidden)"),
-        "the hint line names the hidden typing: {out}"
+        !out.contains("typing is hidden"),
+        "no line may say typing is hidden: {out}"
     );
 }
 

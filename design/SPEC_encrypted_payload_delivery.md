@@ -833,8 +833,9 @@ Normative constraints, all checked before any record is acted on:
 
 - **No trailing LF.** The last record is not followed by a separator. This makes
   the encoding canonical, which a test vector requires.
-- **No CR.** A `0x0D` anywhere is a malformed bundle. CRLF is rejected, not
-  tolerated.
+- **No CR.** A `0x0D` anywhere is a malformed bundle. The bundle never carries one. `me
+  seal` reads its input records as §6j J4 says: one CR before each LF is removed first, so a CRLF file seals; a CR
+  anywhere else in a record is refused.
 - **No space or hyphen inside any record** (see above). A space-grouped record
   rejects the whole payload.
 - **All-lowercase.** The validators accept a consistently-uppercased string
@@ -1259,7 +1260,8 @@ hashing something the device would reject.
 - **Bundles.** Records are supplied as a list and joined with a single
   LF, no trailing LF. `me seal` MUST enforce **every** §6.4 constraint at seal
   time and refuse rather than emit: canonical unbroken records (no interior
-  space or hyphen), no CR, no empty record, `1..24` records naming the count and
+  space or hyphen), no CR in the emitted bundle (a CRLF line ending of the input is
+removed first, §6j J4), no empty record, `1..24` records naming the count and
   cap in the error, each record `1..512` bytes. A bundle the device will reject
   must never leave the host.
   Note `me bundle` cannot be the input path unchanged — `bundle.rs` returns

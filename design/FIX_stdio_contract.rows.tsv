@@ -1,0 +1,84 @@
+# FIX_stdio_contract rows (me): id TAB command. Each runs under bash -c in a fresh empty directory, the me binary first on PATH.
+# An O row is the oracle (today's output that its R row must equal after the fix). A row named a pin in §5 passes today.
+# Fixtures: PH is the BIP-39 all-zero phrase; MD1 is the public md1 of tests/cli.rs MD1_VALID; `grep -v '^    [a-z]'` drops the generated seal passphrase line.
+R0	command -v me; me --version
+R1	PH='abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'; printf '%s\n' "$PH" > s6; me sysw pack --in s6 --no-passphrase --out - 2>&1 >/dev/null | grep -c 're-print it with: me sysw show <the file you just wrote>'; test -e ./- && echo 'a file ./- exists'; true
+R2	printf 'text:6869\n' | me sysw pack --no-passphrase --out - | od -An -c | head -1; test -e ./- && echo 'a file ./- exists'; true
+O2	printf 'text:6869\n' | me sysw pack --no-passphrase | od -An -c | head -1; test -e ./- && echo 'a file ./- exists'; true
+R3	printf 'text:6869\n' | me sysw pack --no-passphrase --region --out - | wc -c; test -e ./- && echo 'a file ./- exists'; true
+O3	printf 'text:6869\n' | me sysw pack --no-passphrase --region | wc -c; test -e ./- && echo 'a file ./- exists'; true
+R4	printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | me --out -; rc=$?; test -e ./- && echo 'a file ./- exists'; exit $rc
+O4	printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | me; rc=$?; test -e ./- && echo 'a file ./- exists'; exit $rc
+R5	printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | me ndef --out -; rc=$?; test -e ./- && echo 'a file ./- exists'; exit $rc
+O5	printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | me ndef; rc=$?; test -e ./- && echo 'a file ./- exists'; exit $rc
+R6	set -o pipefail; printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | me seal --out - 2>&1 | grep -v '^    [a-z]'; rc=$?; test -e ./- && echo 'a file ./- exists'; exit $rc
+R7	set -o pipefail; printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | me --out - seal 2>&1 | grep -v '^    [a-z]'; rc=$?; test -e ./- && echo 'a file ./- exists'; exit $rc
+R8	me sysw wipe --fill zeros --out - | wc -c; test -e ./- && echo 'a file ./- exists'; true
+O8	me sysw wipe --fill zeros | wc -c; test -e ./- && echo 'a file ./- exists'; true
+R9	printf 'text:6869\n' | me sysw pack --no-passphrase --out ./- 2>&1 | tail -1; test -f ./- && echo 'a file ./- exists'; true
+R10	printf 'text:6869\n' > r.txt; timeout 5 script -qfec 'me sysw pack --in r.txt --no-passphrase --out -' /dev/null | tr -d '\r' | head -1; test -e ./- && echo 'a file ./- exists'; true
+O10	printf 'text:6869\n' > r.txt; timeout 5 script -qfec 'me sysw pack --in r.txt --no-passphrase' /dev/null | tr -d '\r' | head -1; test -e ./- && echo 'a file ./- exists'; true
+R11	printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | me bundle --manifest - 2>&1 | head -1; test -f ./- && echo 'a file ./- exists'; true
+X1	set -o pipefail; printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | me --out - --hex | cat
+OX1	set -o pipefail; printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | me --hex | cat
+X2	set -o pipefail; printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | me ndef --out - --stdout | od -An -tx1 | head -1
+OX2	set -o pipefail; printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | me ndef --stdout | od -An -tx1 | head -1
+X4	printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | me --out x --hex; rc=$?; test -e x && echo 'a file x exists'; exit $rc
+X5	printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | me --hex --out x; rc=$?; test -e x && echo 'a file x exists'; exit $rc
+R20	set -o pipefail; PH='abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'; printf '%s\n' "$PH" > s; cp s s.orig; me sysw pack --in s --out s 2>&1 | grep -v '^    [a-z]'; rc=$?; cmp -s s s.orig && echo 's unchanged'; exit $rc
+R21	printf 'text:6869\n' > s; cp s s.orig; me sysw pack --in s --no-passphrase --out s; rc=$?; cmp -s s s.orig && echo 's unchanged'; exit $rc
+R22	printf 'text:6869\n' > s; cp s s.orig; ln -s s l; me sysw pack --in s --no-passphrase --out l; rc=$?; cmp -s s s.orig && echo 's unchanged'; exit $rc
+R23	printf 'text:6869\n' > s; ln s h; me sysw pack --in s --no-passphrase --out h 2>&1 | tail -1; ls
+R24	printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh > m.txt; cp m.txt m.orig; me --in m.txt --out m.txt; rc=$?; cmp -s m.txt m.orig && echo 'm.txt unchanged'; exit $rc
+R25	set -o pipefail; printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh > t.txt; cp t.txt t.orig; me seal --in t.txt --out t.txt 2>&1 | grep -v '^    [a-z]'; rc=$?; cmp -s t.txt t.orig && echo 't.txt unchanged'; exit $rc
+R26	printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh > m.txt; cp m.txt m.orig; me bundle --in m.txt --manifest m.txt >/dev/null; rc=$?; cmp -s m.txt m.orig && echo 'm.txt unchanged'; exit $rc
+R27	printf 'text:6869\n' > s; me sysw pack --in - --no-passphrase --out s < s 2>&1 | grep -e '^me: replaced' -e 're-print'
+R27b	printf 'text:6869\n' > ./-; printf 'text:6869\n' | me sysw pack --in - --no-passphrase --out ./- 2>&1 | grep -e '^me: replaced' -e 're-print'
+R30	printf old > r.bin; printf 'text:6869\n' | me sysw pack --no-passphrase --out r.bin 2>&1 >/dev/null | grep -c '^me: replaced r.bin$'
+R31	printf old > r.bin; printf 'text:6869\n' | me sysw pack --no-passphrase --out r.bin
+R32	printf old > r.ndef; printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | me --out r.ndef
+R33	printf old > r.uf2; printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | me seal --out r.uf2 2>&1 | grep -v '^    [a-z]' | head -3
+R34	printf old > w.bin; me sysw wipe --fill zeros --out w.bin; wc -c < w.bin
+R35	printf old > m.json; printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | me bundle --manifest m.json 2>&1 | head -2
+R36	printf 'text:6869\n' | me sysw pack --no-passphrase --out new.bin 2>&1 | grep -c replaced
+R37	printf old > 'a b.bin'; printf 'text:6869\n' | me sysw pack --no-passphrase --out 'a b.bin' 2>&1 | grep -e '^me: replaced' -e 're-print'
+R38	printf old > ./-r.bin; printf 'text:6869\n' | me sysw pack --no-passphrase --out=-r.bin 2>&1 | grep -e '^me: replaced' -e 're-print'
+R39	f="$(printf 'r\tx.bin')"; printf old > "$f"; printf 'text:6869\n' | me sysw pack --no-passphrase --out "$f" 2>&1 | grep -e '^me: replaced' -e 're-print'
+R40	printf old > t.bin; ln -s t.bin l.bin; printf 'text:6869\n' | me sysw pack --no-passphrase --out l.bin 2>&1 | grep -e '^me: replaced' -e 're-print'
+R41	printf 'text:6869\n' > r.txt; mkdir d; printf old > d/x; chmod 500 d; me sysw pack --in r.txt --no-passphrase --out d/x 2>&1 | grep -c -e replaced; chmod 700 d; cat d/x; echo
+R50	printf '\xef\xbb\xbf%s\n' md1yqpqqxqq8xtwhw4xwn4qh | me bundle
+O50	printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | me bundle
+R51	printf '\xef\xbb\xbf%s\n' md1yqpqqxqq8xtwhw4xwn4qh > b.txt; me bundle --in b.txt
+O51	printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh > b.txt; me bundle --in b.txt
+R52	set -o pipefail; printf '\xef\xbb\xbf%s\n' md1yqpqqxqq8xtwhw4xwn4qh | me --hex | cat
+O52	set -o pipefail; printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | me --hex | cat
+R53	set -o pipefail; printf '\xef\xbb\xbf%s\n' md1yqpqqxqq8xtwhw4xwn4qh > b.txt; me --in b.txt --hex | cat
+O53	set -o pipefail; printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh > b.txt; me --in b.txt --hex | cat
+R54	set -o pipefail; printf '\xef\xbb\xbf%s\n' md1yqpqqxqq8xtwhw4xwn4qh | me seal --out a.uf2 2>&1 | grep -v '^    [a-z]'
+O54	set -o pipefail; printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | me seal --out a.uf2 2>&1 | grep -v '^    [a-z]'
+R55	set -o pipefail; printf '\xef\xbb\xbf%s\n' md1yqpqqxqq8xtwhw4xwn4qh > b.txt; me seal --in b.txt --out a.uf2 2>&1 | grep -v '^    [a-z]'
+O55	set -o pipefail; printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh > b.txt; me seal --in b.txt --out a.uf2 2>&1 | grep -v '^    [a-z]'
+R56	printf '\xef\xbb\xbf\xef\xbb\xbf%s\n' md1yqpqqxqq8xtwhw4xwn4qh | me bundle
+R57	set -o pipefail; printf '%s\r\n' md1yqpqqxqq8xtwhw4xwn4qh | me seal --out a.uf2 2>&1 | grep -v '^    [a-z]'
+OC1	set -o pipefail; printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | me seal --out a.uf2 2>&1 | grep -v '^    [a-z]'
+R58	printf '\xef\xbb\xbftext:6869\n' | me sysw pack --no-passphrase --out a.bin 2>&1 | tail -1
+R59	set -o pipefail; printf 'md1yqpqqxqq8xtwhw4xwn4qh\rx\n' | me seal --out a.uf2 2>&1 | grep -v '^    [a-z]'
+R59b	set -o pipefail; printf '%s\r' md1yqpqqxqq8xtwhw4xwn4qh | me seal --out a.uf2 2>&1 | grep -v '^    [a-z]'; echo rc=$?
+R59c	set -o pipefail; printf '\r%s\n' md1yqpqqxqq8xtwhw4xwn4qh | me seal --out a.uf2 2>&1 | grep -v '^    [a-z]'; echo rc=$?
+R60	sleep 4 | timeout 2 script -qfec 'me bundle' /dev/null | grep -c 'me: reading .* from stdin — end with Ctrl-D'
+R61	sleep 4 | timeout 2 script -qfec 'me bundle' /dev/null | tr -d '\r' | grep -c -x -F 'me: reading the public strings, one per line, from stdin — end with Ctrl-D. (Or give it with --in FILE.)'
+R62	sleep 4 | timeout 2 script -qfec 'me --hex' /dev/null | tr -d '\r' | grep -c -x -F 'me: reading the md1, mk1 or mt1 string from stdin — end with Ctrl-D. (Or give it with --in FILE.)'
+R63	sleep 4 | timeout 2 script -qfec 'me ndef --hex' /dev/null | tr -d '\r' | grep -c -x -F 'me: reading the md1, mk1 or mt1 string from stdin — end with Ctrl-D. (Or give it with --in FILE.)'
+R64	sleep 4 | timeout 2 script -qfec 'me seal --out sealx.bin' /dev/null | tr -d '\r' | grep -c -x -F 'me: reading the records to seal, one per line, from stdin — end with Ctrl-D. (Or give it with --in FILE.)'
+R65	(sleep 1; printf 'zzsecretzz\n'; sleep 3) | timeout 3 script -qfec 'me seal --out sealx.bin' /dev/null 2>/dev/null | grep -c zzsecretzz
+R66	(sleep 1; printf 'zzsecretzz\n'; sleep 3) | timeout 3 script -qfec 'me --hex' /dev/null 2>/dev/null | grep -c zzsecretzz
+R67	(sleep 1; printf 'zzsecretzz\n'; sleep 3) | timeout 3 script -qfec 'me bundle' /dev/null 2>/dev/null | grep -c zzsecretzz
+R68	sleep 4 | timeout 2 script -qfec 'me sysw pack --no-passphrase --out a.bin' /dev/null | tr -d '\r' | grep -c -x -F 'me: reading the records, one per line, from stdin — end with Ctrl-D. (Or give it with --in FILE.)'
+R69	sleep 4 | timeout 2 script -qfec 'me sysw show -' /dev/null | tr -d '\r' | grep -c -x -F 'me: reading the container from stdin — end with Ctrl-D.'
+R70	sleep 4 | timeout 2 script -qfec 'me sysw show --path-stdin' /dev/null | tr -d '\r' | grep -c -x -F 'me: reading the container file name from stdin — end with Ctrl-D.'
+R71	me bundle < /dev/null 2>&1 | grep -c 'from stdin'
+R73	(sleep 1; printf 'zzsecretzz\n'; sleep 3) | timeout 3 script -qfec 'me sysw show -' /dev/null 2>/dev/null | grep -c zzsecretzz
+R74	sleep 4 | timeout 2 script -qfec 'me sysw pack --as md1 --no-passphrase --out a.bin' /dev/null | tr -d '\r' | grep -c -x -F 'me: reading the wallet descriptor from stdin — end with Ctrl-D. (Or give it with --in FILE.)'
+D17	(sleep 1; printf 'zzsecretzz\n'; sleep 3) | timeout 3 script -qfec 'me sysw pack' /dev/null 2>/dev/null | grep -c zzsecretzz
+E4	sleep 4 | timeout 2 script -qfec 'me sysw pack --no-passphrase --out a.bin' /dev/null | grep -c 'typing is hidden'
+D38	me sysw show /nonexistent 2>&1 | grep -c /nonexistent; me sysw show /nonexistent

@@ -10,7 +10,6 @@ use zeroize::Zeroizing;
 
 mod gui_schema;
 mod stdout_out;
-mod tty_echo;
 mod zero_free;
 
 /// `println!` for stdout, through the one checked writer (FIX_me_output_integrity
@@ -37,17 +36,17 @@ struct Cli {
     /// Read the input string from this file instead of stdin. `-` reads stdin; a file named `-` is `./-`.
     #[arg(long, value_name = "FILE")]
     r#in: Option<PathBuf>,
-    /// Write the NDEF bytes to this file (default: --stdout off => requires --out or an encoding flag).
+    /// Write the NDEF bytes to this file (default: --stdout off => requires --out or an encoding flag). `-` is no file, as if --out were not given. A file that is the --in file is refused (exit 8); replacing a file prints `me: replaced FILE`.
     #[arg(long, value_name = "FILE")]
     out: Option<PathBuf>,
     /// Write raw NDEF bytes to stdout.
-    #[arg(long, conflicts_with_all = ["hex", "base64", "out"])]
+    #[arg(long, conflicts_with_all = ["hex", "base64"])]
     stdout: bool,
     /// Print the NDEF bytes as hex on stdout.
-    #[arg(long, conflicts_with_all = ["base64", "out"])]
+    #[arg(long, conflicts_with_all = ["base64"])]
     hex: bool,
     /// Print the NDEF bytes as base64 on stdout.
-    #[arg(long, conflicts_with_all = ["hex", "out"])]
+    #[arg(long, conflicts_with_all = ["hex"])]
     base64: bool,
     /// On success, echo the validated md1/mk1 string to stderr (for pasting
     /// into a phone NFC-writer app). Off by default.
@@ -73,7 +72,7 @@ preview, a preview directory already holding plates); 32 a file, stdout or the p
 failed. Full legend: me --help.";
 const EXIT_SEAL: &str = "Exit status: 0 = done. 64 = bad command line. 101 = internal error. \
 Otherwise the sum of: 2 an input is invalid; 8 refused (a secret on the command line, seed \
-material without --seal-secret); 32 a file failed. Full legend: me --help.";
+material without --seal-secret, an --out that is the --in file); 32 a file failed. Full legend: me --help.";
 const EXIT_HASH: &str = "Exit status: 0 = done. 64 = bad command line. Otherwise the sum of: 2 an \
 input is invalid; 32 stdout failed. Full legend: me --help.";
 const EXIT_PACK: &str = "Exit status: 0 = done. 64 = bad command line. 101 = internal error. \
@@ -100,7 +99,7 @@ enum Command {
         /// Read the input string from this file instead of stdin. `-` reads stdin; a file named `-` is `./-`.
         #[arg(long, value_name = "FILE")]
         r#in: Option<PathBuf>,
-        /// Write the NDEF bytes to this file (default: --stdout off => requires --out or an encoding flag).
+        /// Write the NDEF bytes to this file (default: --stdout off => requires --out or an encoding flag). `-` is no file, as if --out were not given. A file that is the --in file is refused (exit 8); replacing a file prints `me: replaced FILE`.
         #[arg(long, value_name = "FILE")]
         out: Option<PathBuf>,
         /// Write raw NDEF bytes to stdout.
@@ -135,7 +134,7 @@ enum Command {
         /// Read newline-separated public strings from this file instead of stdin. `-` reads stdin; a file named `-` is `./-`.
         #[arg(long, value_name = "FILE")]
         r#in: Option<PathBuf>,
-        /// Write the manifest JSON to this file instead of stdout.
+        /// Write the manifest JSON to this file instead of stdout. A file that is the --in file is refused (exit 8); replacing a file prints `me: replaced FILE`.
         #[arg(long, value_name = "FILE")]
         manifest: Option<PathBuf>,
         /// Render each public plate to an image in this directory via the
@@ -198,7 +197,8 @@ enum Command {
         /// Write the UF2 here. Created 0600. REQUIRED — never stdout, because
         /// the passphrase shares that stream. It may also be given before
         /// `seal` (the converter's `--out`); `apply_root_options` enforces the
-        /// requirement after that merge, with clap's own text.
+        /// requirement after that merge, with clap's own text. `--out -` is refused (exit 64): the UF2 is never written to stdout.
+        /// A file that is the --in file is refused (exit 8); replacing a file prints `me: replaced FILE`.
         #[arg(long)]
         out: Option<PathBuf>,
 
@@ -339,7 +339,7 @@ enum SyswCmd {
         /// is read from STDIN — so `mt encode … | me sysw pack …` works.
         #[arg(long, value_name = "FILE")]
         r#in: Option<std::path::PathBuf>,
-        /// Write the blob here instead of stdout.
+        /// Write the blob here instead of stdout. `-` is stdout, as if --out were not given. A file that is the --in file is refused (exit 8); replacing a file prints `me: replaced FILE`.
         #[arg(long, value_name = "FILE")]
         out: Option<std::path::PathBuf>,
         /// Generate a passphrase of N words (2..=24).
@@ -484,6 +484,7 @@ enum SyswCmd {
     /// Emit a full-region overwrite image (spec §5.5).
     #[command(after_help = EXIT_WIPE)]
     Wipe {
+        /// Write the image here (0600) instead of stdout. `-` is stdout, as if --out were not given; replacing a file prints `me: replaced FILE`.
         #[arg(long, value_name = "FILE")]
         out: Option<std::path::PathBuf>,
         /// random (default), zeros, or ones. NOTE: ones is the ERASED state of
@@ -631,7 +632,8 @@ fn path_from_name_bytes(b: &[u8]) -> Result<PathBuf, String> {
 fn read_show_container(file: Option<&PathBuf>, path_stdin: bool) -> Result<Vec<u8>, (String, i32)> {
     // Raw bytes, as `std::fs::read` reads FILE: a sealed container's
     // ciphertext is not UTF-8, so not `read_to_zeroizing` / `read_stdin_raw`.
-    let stdin_bytes = || -> Result<Vec<u8>, (String, i32)> {
+    let stdin_bytes = |what: &str| -> Result<Vec<u8>, (String, i32)> {
+        stdin_hint(what, false);
         let mut v = Vec::new();
         std::io::stdin()
             .lock()
@@ -640,7 +642,8 @@ fn read_show_container(file: Option<&PathBuf>, path_stdin: bool) -> Result<Vec<u
         Ok(v)
     };
     if path_stdin {
-        let name = path_stdin_name_from_bytes(&stdin_bytes()?).map_err(|m| (m, EXIT_INVALID))?;
+        let name = path_stdin_name_from_bytes(&stdin_bytes("the container file name")?)
+            .map_err(|m| (m, EXIT_INVALID))?;
         return std::fs::read(name).map_err(|e| {
             (
                 format!("cannot read the file named on stdin: {e}"),
@@ -649,7 +652,7 @@ fn read_show_container(file: Option<&PathBuf>, path_stdin: bool) -> Result<Vec<u
         });
     }
     match file {
-        Some(f) if is_stdin_dash(f) => stdin_bytes(),
+        Some(f) if is_stdin_dash(f) => stdin_bytes("the container"),
         Some(f) => std::fs::read(f).map_err(|e| {
             (
                 format!("cannot read the FILE argument: {e}"),
@@ -1934,7 +1937,23 @@ fn apply_root_options(cli: &mut Cli, argv: &[String]) -> Result<(), i32> {
     }
 
     let mut leaf = match &mut cli.command {
-        None => return Ok(()),
+        None => {
+            // FIX_stdio_contract D1/D2: for the bare converter `--out -` is no
+            // `--out`, and an `--out FILE` beside an encoding flag is the clap
+            // conflict, judged here now that `-` has been taken out of it.
+            out_dash_to_none(&mut cli.out);
+            if cli.out.is_some() && (cli.stdout || cli.hex || cli.base64) {
+                let mut cmd = Cli::command()
+                    .mut_arg("stdout", |a| a.conflicts_with_all(["hex", "base64", "out"]))
+                    .mut_arg("hex", |a| a.conflicts_with_all(["base64", "out"]))
+                    .mut_arg("base64", |a| a.conflicts_with_all(["hex", "out"]));
+                if let Err(e) = cmd.try_get_matches_from_mut(argv) {
+                    return Err(clap_exit(&e, argv, None));
+                }
+                return Err(EXIT_USAGE);
+            }
+            return Ok(());
+        }
         Some(Command::Bundle { r#in, .. }) => Leaf {
             name: "bundle",
             r#in: Some(r#in),
@@ -2002,6 +2021,23 @@ fn apply_root_options(cli: &mut Cli, argv: &[String]) -> Result<(), i32> {
         }
     }
 
+    // FIX_stdio_contract D1/D3: after the merges, `--out -` is no `--out`
+    // (`sysw pack`, `sysw wipe`); `seal` never writes to stdout, so it is
+    // refused here, from argv alone, before anything is read.
+    match &mut cli.command {
+        Some(Command::Sysw {
+            cmd: SyswCmd::Pack { out, .. } | SyswCmd::Wipe { out, .. },
+        }) => out_dash_to_none(out),
+        Some(Command::Seal { out, .. }) if out.as_deref().is_some_and(is_out_dash) => {
+            eprintln!(
+                "me: seal needs --out FILE: the UF2 is never written to stdout \
+                 (--out - is stdout and does not count)"
+            );
+            return Err(EXIT_USAGE);
+        }
+        _ => {}
+    }
+
     // `seal` needs `--out` from one place or the other. With neither, say so in
     // clap's own words: re-parse argv with the requirement restored.
     if let Some(Command::Seal { out: None, .. }) = &cli.command {
@@ -2015,6 +2051,50 @@ fn apply_root_options(cli: &mut Cli, argv: &[String]) -> Result<(), i32> {
     Ok(())
 }
 
+/// FIX_stdio_contract D1: an `--out` whose value is exactly the one byte `-`.
+fn is_out_dash(p: &std::path::Path) -> bool {
+    p.as_os_str() == "-"
+}
+
+/// FIX_stdio_contract D1: `--out -` is no `--out` (§6j J6).
+fn out_dash_to_none(out: &mut Option<PathBuf>) {
+    if out.as_deref().is_some_and(is_out_dash) {
+        *out = None;
+    }
+}
+
+/// FIX_stdio_contract D7: the replace line. The path is one shell word as
+/// `re-print it with:` prints it; where that word would be the placeholder, the
+/// file is named by its flag.
+fn replaced_line(path: &std::path::Path, flag: &str) -> String {
+    let word = shell_word(path);
+    if word == SHELL_WORD_PLACEHOLDER {
+        format!("me: replaced the {flag} file")
+    } else {
+        format!("me: replaced {word}")
+    }
+}
+
+/// What `shell_word` prints for a path it will not render.
+const SHELL_WORD_PLACEHOLDER: &str = "<the file you just wrote>";
+
+/// FIX_stdio_contract D6 (§6j J8): an output file that is the `--in` file (the
+/// same path, a symlink or a hard link) is refused with exit 8 before the input
+/// is read. `--in -` is stdin and never compared. `flag` is `--out` or
+/// `--manifest`. Returns the exit code to stop with, or `None` to go on.
+fn refuse_out_is_in(
+    out: Option<&std::path::Path>,
+    in_path: Option<&PathBuf>,
+    flag: &str,
+) -> Option<i32> {
+    let (out, inp) = (out?, in_path.filter(|p| !is_stdin_dash(p))?);
+    same_file(Endpoint::Path(out), &[Endpoint::Path(inp.as_path())])?;
+    eprintln!(
+        "me: the {flag} file and the --in file are the same file (the same path, a symlink or a hard link), and me does not write into a file it reads its input from. Write to a new name."
+    );
+    Some(EXIT_REFUSED)
+}
+
 /// One shell word for a path printed inside a command (bh-me-I11, FIX D6).
 /// A path that is not UTF-8, or holds a control character or a backslash, is
 /// not rendered at all: the placeholder never names a different file. A leading
@@ -2023,10 +2103,10 @@ fn apply_root_options(cli: &mut Cli, argv: &[String]) -> Result<(), i32> {
 /// empty path is quoted too, so it stays one word.
 fn shell_word(path: &std::path::Path) -> String {
     let Some(s) = path.to_str() else {
-        return "<the file you just wrote>".to_string();
+        return SHELL_WORD_PLACEHOLDER.to_string();
     };
     if s.chars().any(|c| c.is_ascii_control() || c == '\\') {
-        return "<the file you just wrote>".to_string();
+        return SHELL_WORD_PLACEHOLDER.to_string();
     }
     let s = if s.starts_with('-') {
         format!("./{s}")
@@ -2430,6 +2510,11 @@ fn run() -> i32 {
     // Read into a Zeroizing buffer so the input (incl. read_to_string's
     // allocation, which a secret could reach via --in) is scrubbed on drop —
     // defense-in-depth on top of the ms1 refusal.
+    // FIX_stdio_contract D6: an `--out` that is the `--in` file is refused
+    // before the input is read.
+    if let Some(code) = refuse_out_is_in(cli.out.as_deref(), cli.r#in.as_ref(), "--out") {
+        return code;
+    }
     let mut input = Zeroizing::new(String::new());
     if let Some(path) = cli.r#in.as_ref().filter(|p| !is_stdin_dash(p)) {
         match std::fs::read_to_string(path) {
@@ -2439,10 +2524,15 @@ fn run() -> i32 {
                 return read_err_code(&e);
             }
         }
-    } else if let Err(e) = read_to_zeroizing(&mut std::io::stdin().lock()).map(|s| input = s) {
-        eprintln!("me: cannot read stdin: {e}");
-        return read_err_code(&e);
+    } else {
+        stdin_hint("the md1, mk1 or mt1 string", true);
+        if let Err(e) = read_to_zeroizing(&mut std::io::stdin().lock()).map(|s| input = s) {
+            eprintln!("me: cannot read stdin: {e}");
+            return read_err_code(&e);
+        }
     }
+    // FIX_stdio_contract D8 (§6j J4): one leading U+FEFF is not part of the text.
+    input = strip_leading_bom(input);
 
     // NOTHING PIPED IN gets its own sentence, not a decode failure's. Before
     // this, empty input reached `convert` and came back
@@ -2569,6 +2659,12 @@ fn run_bundle_cli(
     preview_dir: Option<&PathBuf>,
     png: bool,
 ) -> i32 {
+    // FIX_stdio_contract D6: a `--manifest` that is the `--in` file is refused
+    // before the input is read.
+    if let Some(code) = refuse_out_is_in(manifest_path.map(PathBuf::as_path), in_path, "--manifest")
+    {
+        return code;
+    }
     let mut input = Zeroizing::new(String::new());
     if let Some(path) = in_path.filter(|p| !is_stdin_dash(p)) {
         match std::fs::read_to_string(path) {
@@ -2578,10 +2674,15 @@ fn run_bundle_cli(
                 return read_err_code(&e);
             }
         }
-    } else if let Err(e) = read_to_zeroizing(&mut std::io::stdin().lock()).map(|s| input = s) {
-        eprintln!("me: cannot read stdin: {e}");
-        return read_err_code(&e);
+    } else {
+        stdin_hint("the public strings, one per line,", true);
+        if let Err(e) = read_to_zeroizing(&mut std::io::stdin().lock()).map(|s| input = s) {
+            eprintln!("me: cannot read stdin: {e}");
+            return read_err_code(&e);
+        }
     }
+    // FIX_stdio_contract D8 (§6j J4): one leading U+FEFF is not part of the text.
+    input = strip_leading_bom(input);
 
     let mut manifest = match mnemonic_engrave::bundle::run_bundle(&input) {
         Ok(m) => m,
@@ -2689,6 +2790,11 @@ fn run_seal_cli(
         }
         payload.to_vec()
     } else {
+        // FIX_stdio_contract D6: an `--out` that is the `--in` file is refused
+        // before the input is read.
+        if let Some(code) = refuse_out_is_in(Some(out), in_path, "--out") {
+            return code;
+        }
         if let Some(path) = in_path.filter(|p| !is_stdin_dash(p)) {
             match std::fs::read_to_string(path) {
                 Ok(s) => *input = s,
@@ -2697,25 +2803,37 @@ fn run_seal_cli(
                     return read_err_code(&e);
                 }
             }
-        } else if let Err(e) = read_to_zeroizing(&mut std::io::stdin().lock()).map(|s| input = s) {
-            eprintln!("me: cannot read stdin: {e}");
-            return read_err_code(&e);
+        } else {
+            stdin_hint("the records to seal, one per line,", true);
+            if let Err(e) = read_to_zeroizing(&mut std::io::stdin().lock()).map(|s| input = s) {
+                eprintln!("me: cannot read stdin: {e}");
+                return read_err_code(&e);
+            }
         }
-        // Split on '\n' ONLY, and do not trim. `encode_section` scans the
-        // UNTRIMMED record for `\r` (§6.4: "no CR anywhere"), so a CRLF file
-        // must be REFUSED rather than silently normalised — §9 says refuse.
-        // Dropping empty lines is not normalisation; a lone "\r" line survives
-        // and is refused, which is the point.
-        input
-            .split('\n')
+        // FIX_stdio_contract D8 (§6j J4): one leading U+FEFF is not part of the text.
+        input = strip_leading_bom(input);
+        // Split on '\n' ONLY, and do not trim. A CRLF line ending is read as an
+        // LF (§6j J4, ruled 2026-12-09 over §6.4/§9): one `\r` immediately
+        // before each `\n` is removed, every piece but the last (the one after
+        // the final `\n`). `encode_section` still scans the record for `\r`, so
+        // a CR anywhere else in a record, or on a last line with no LF, is
+        // refused. Dropping empty lines is not normalisation; a `\r\n` blank
+        // line becomes an empty piece and is dropped with them.
+        let mut pieces: Vec<&str> = input.split('\n').collect();
+        let last = pieces.len() - 1;
+        for piece in &mut pieces[..last] {
+            *piece = piece.strip_suffix('\r').unwrap_or(piece);
+        }
+        pieces
+            .into_iter()
             .filter(|l| !l.is_empty())
             .map(str::to_owned)
             .collect()
     };
-    // Do NOT trim here. `encode_section` scans the UNTRIMMED record for `\r`
-    // (§6.4: "no CR anywhere"), and trimming first strips a leading/trailing CR
-    // before that check ever sees it — the CLI would normalise where §9 says
-    // refuse. `encode_section` trims internally, once, after the CR scan.
+    // Do NOT trim here. `encode_section` scans the record for `\r` (a CR
+    // anywhere in a record is refused, §6.4), and trimming first would strip a
+    // leading/trailing CR before that check ever sees it.
+    // `encode_section` trims internally, once, after the CR scan.
     let public: Vec<String> = plaintext.to_vec(); // &[String] -> Vec<String>
     if secret.is_empty() && public.is_empty() {
         // Nothing on argv, so `--in` or stdin was read and was empty: an
@@ -3139,6 +3257,11 @@ fn out_state(path: &std::path::Path) -> OutState {
 fn write_out(path: &std::path::Path, flag: &str, bytes: &[u8]) -> Result<(), i32> {
     let before = out_state(path);
     let Err(e) = write_private(path, bytes) else {
+        // FIX_stdio_contract D7 (§6j J8): replacing an existing regular file is
+        // said, right after the write and before any line printed after it.
+        if matches!(before, OutState::Regular(..)) {
+            eprintln!("{}", replaced_line(path, flag));
+        }
         return Ok(());
     };
     let after = out_state(path);
@@ -3448,6 +3571,14 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                         sysw::wire::WORDS_MAX
                     );
                     return EXIT_USAGE;
+                }
+            }
+
+            // FIX_stdio_contract D6: an `--out` that is the `--in` file is
+            // refused before the records are read. Argv records have no file.
+            if records.is_empty() {
+                if let Some(code) = refuse_out_is_in(out.as_deref(), r#in.as_ref(), "--out") {
+                    return code;
                 }
             }
 
@@ -5338,7 +5469,12 @@ fn read_records(
         });
     }
     // R7 for the stdin channel, through the same guard `--in` uses.
-    let raw = read_stdin_raw()?;
+    let what = if as_present {
+        "the wallet descriptor"
+    } else {
+        "the records, one per line,"
+    };
+    let raw = read_stdin_raw(what)?;
     let records = Zeroizing::new(split_record_stream(&raw));
     let records =
         Zeroizing::new(no_records_guard(take(records), None).map_err(|e| (e, EXIT_INVALID))?);
@@ -5355,7 +5491,9 @@ fn read_records(
 /// how `--in` and stdin came to disagree about an empty input in the first
 /// place.
 fn read_stdin_records() -> Result<Zeroizing<Vec<String>>, (String, i32)> {
-    Ok(Zeroizing::new(split_record_stream(&read_stdin_raw()?)))
+    Ok(Zeroizing::new(split_record_stream(&read_stdin_raw(
+        "the records, one per line,",
+    )?)))
 }
 
 /// Move a vector out of its `Zeroizing` wrapper without copying its strings,
@@ -5388,36 +5526,31 @@ fn strip_leading_bom(mut raw: Zeroizing<String>) -> Zeroizing<String> {
 /// stream and the whole-input document are the SAME read — stdin can only be
 /// read once, and two readers of one channel is how `--in` and stdin came to
 /// disagree about an empty input in the first place.
-fn read_stdin_raw() -> Result<Zeroizing<String>, (String, i32)> {
-    // A TTY here is the "looks like a hang" case: an operator who typed
-    // `me sysw pack` and pressed Enter with nothing piped in otherwise sees a
-    // blank line forever. Say what is being waited for, on stderr, before
-    // blocking. (`mt` was measured doing exactly this and reading as a hang.)
-    //
-    // The records typed here may be secret (a phrase, an ms1), so echo goes
-    // off for the read (secret `me-sysw-pack-tty-echo`); the guard restores it
-    // on every exit path, signals included. When echo cannot be turned off the
-    // read goes on, with a warning (display only; the record is never printed).
-    let _echo_guard = {
-        use std::io::IsTerminal;
-        if std::io::stdin().is_terminal() {
-            let (guard, hidden) = tty_echo::EchoOff::new_on(0);
-            if !hidden {
-                eprintln!("{}", tty_echo::ECHO_SHOWN_WARNING);
-            }
-            eprintln!(
-                "me: reading records from stdin, one per line — end with Ctrl-D. \
-                 (Or pass them with --in FILE, or on argv.){}",
-                if hidden { " (typing is hidden)" } else { "" }
-            );
-            Some(guard)
-        } else {
-            None
-        }
-    };
+fn read_stdin_raw(what: &str) -> Result<Zeroizing<String>, (String, i32)> {
+    stdin_hint(what, true);
     let raw = read_to_zeroizing(&mut std::io::stdin().lock())
         .map_err(|e| (format!("stdin: {e}"), read_err_code(&e)))?;
     Ok(strip_leading_bom(raw))
+}
+
+/// FIX_stdio_contract D10/D11 (§6j J3): at a terminal, before a stdin read
+/// blocks, one stderr line says what it waits for and how to end it, so the
+/// wait does not read as a hang. `file_flag` adds ` (Or give it with --in
+/// FILE.)` where `--in` reads the same input. No read turns echo off: what is
+/// typed is shown (owner ruling of 2026-12-09), and the line never says typing
+/// is hidden. Off a terminal it prints nothing.
+fn stdin_hint(what: &str, file_flag: bool) {
+    use std::io::IsTerminal;
+    if std::io::stdin().is_terminal() {
+        eprintln!(
+            "me: reading {what} from stdin \u{2014} end with Ctrl-D.{}",
+            if file_flag {
+                " (Or give it with --in FILE.)"
+            } else {
+                ""
+            }
+        );
+    }
 }
 
 /// `read_to_string` into a buffer that is wiped as it grows. `read_to_string`
@@ -5960,6 +6093,51 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
 
 #[cfg(test)]
 mod tests {
+    /// FIX_stdio_contract D7: the replace line names the path as one shell word, and
+    /// names the flag where the word would be the placeholder.
+    #[test]
+    fn replaced_line_uses_shell_word() {
+        use std::path::Path;
+        let l = |p: &str| super::replaced_line(Path::new(p), "--out");
+        assert_eq!(l("r.bin"), "me: replaced r.bin");
+        assert_eq!(l("-r.bin"), "me: replaced ./-r.bin");
+        assert_eq!(l("a b.bin"), "me: replaced 'a b.bin'");
+        assert_eq!(l("r\tx.bin"), "me: replaced the --out file");
+        assert_eq!(
+            super::replaced_line(Path::new("r\tx.json"), "--manifest"),
+            "me: replaced the --manifest file"
+        );
+    }
+
+    /// FIX_stdio_contract D1, D2, D3: `--out -` is no `--out`, mapped in
+    /// `apply_root_options` before `seal`'s requirement is judged.
+    #[test]
+    fn out_dash_maps_to_none_before_seal_check() {
+        use super::{apply_root_options, Cli, EXIT_USAGE};
+        use clap::Parser;
+        let parse = |a: &[&str]| -> (Cli, Vec<String>) {
+            let argv: Vec<String> = a.iter().map(|s| s.to_string()).collect();
+            (Cli::try_parse_from(&argv).expect("parses"), argv)
+        };
+        // The bare converter: `--out -` becomes no `--out`.
+        let (mut cli, argv) = parse(&["me", "--out", "-"]);
+        assert_eq!(apply_root_options(&mut cli, &argv), Ok(()));
+        assert!(cli.out.is_none());
+        // With an encoding flag it is that encoding (no conflict).
+        let (mut cli, argv) = parse(&["me", "--out", "-", "--hex"]);
+        assert_eq!(apply_root_options(&mut cli, &argv), Ok(()));
+        assert!(cli.out.is_none() && cli.hex);
+        // `./-` is a path.
+        let (mut cli, argv) = parse(&["me", "--out", "./-"]);
+        assert_eq!(apply_root_options(&mut cli, &argv), Ok(()));
+        assert!(cli.out.is_some());
+        // `seal` refuses it with usage, in either position.
+        let (mut cli, argv) = parse(&["me", "seal", "--out", "-"]);
+        assert_eq!(apply_root_options(&mut cli, &argv), Err(EXIT_USAGE));
+        let (mut cli, argv) = parse(&["me", "--out", "-", "seal"]);
+        assert_eq!(apply_root_options(&mut cli, &argv), Err(EXIT_USAGE));
+    }
+
     /// Review N4: a refusal path never exits 0, even if its producer hands
     /// over no class at all.
     #[test]
