@@ -993,6 +993,20 @@ without a passphrase. A container with no public section has nothing to check.
   modification time, the line ends `. It is unchanged.`; if nothing was there and nothing is there now, it
   ends `. Nothing was written.`; otherwise (a device, or a standard-stream name such as `/dev/stdout`, which is
   written into the open stream) it says nothing about the disk. These replace exit 2 for a failed write.
+- **The script contract (§6j J3, J4, J6, J8; FIX_stdio_contract, 2026-12-09).** This holds for every `me`
+  command. `--out -` is no `--out`: stdout, every stderr line, every gate and the exit code are those of the
+  command without `--out`; `seal`, which never writes to stdout, refuses it (exit 64, `me: seal needs --out
+  FILE: the UF2 is never written to stdout (--out - is stdout and does not count)`). An `--out` or `--manifest`
+  that is the same file as the `--in` file (the same path, a symlink or a hard link) is refused before the input
+  is read (exit 8, `me: the <--out|--manifest> file and the --in file are the same file (the same path, a symlink
+  or a hard link), and me does not write into a file it reads its input from. Write to a new name.`); stdin is
+  never that file. Replacing an existing regular file prints `me: replaced <path>` right after the write, the
+  path as one shell word as printed commands are (`me: replaced the <--out|--manifest> file` where that word
+  would be the placeholder). One leading U+FEFF is removed from the text the converter, `bundle`, `seal` and
+  `sysw pack` read from `--in` or stdin. A stdin read at a terminal first prints `me: reading <what> from
+  stdin — end with Ctrl-D.`, then ` (Or give it with --in FILE.)` where `--in` reads the same input. No read turns echo off:
+  what is typed is shown (owner ruling 2026-12-09). `me seal` removes one CR before each LF of its input (a CRLF
+  file; §6j J4). The <what> table is FIX_stdio_contract D10.
 
 Subcommands sit under `sysw` rather than beside `seal` so that no invocation can
 produce a systemwide container while the operator believes they are producing a

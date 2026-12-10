@@ -53,10 +53,12 @@ pub fn encode_section(records: &[String]) -> Result<Zeroizing<String>, Container
     if records.is_empty() || records.len() > MAX_RECORDS {
         return Err(ContainerError::RecordCount(records.len()));
     }
-    // §6.4: "No CR. A 0x0D anywhere is a malformed bundle. CRLF is rejected,
-    // not tolerated." `\r` is `char::is_whitespace`, so trimming FIRST would
-    // silently normalise a trailing CR away instead of refusing it. Scan the
-    // UNTRIMMED records before trimming.
+    // §6.4: "No CR. A 0x0D anywhere is a malformed bundle. The bundle never
+    // carries one. `me seal` reads its input records as §6j J4 says: one CR
+    // before each LF is removed first, so a CRLF file seals; a CR anywhere else
+    // in a record is refused." `\r` is `char::is_whitespace`, so trimming FIRST
+    // would silently normalise a trailing CR away instead of refusing it. Scan
+    // the UNTRIMMED records before trimming.
     for (i, r) in records.iter().enumerate() {
         if let Some(pos) = r.find('\r') {
             return Err(ContainerError::EmbeddedSeparator {

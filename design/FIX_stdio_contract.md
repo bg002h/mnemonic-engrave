@@ -227,6 +227,10 @@ D11. One helper does it: `read_stdin_raw`'s terminal block (`main.rs:5400-5416`)
   deleted). `sysw pack`'s `Records` reader: D6 before `read_stdin_raw`/the `--in` read.
 - Root `conflicts_with_all` lists (44, 47, 50): D2's X1/X2 patch. `seal`'s split (2703-2711): D9.
 - `seal`'s `Command::Seal` doc and `EXIT_SEAL` (74): §3.2.
+- Rewrite the comments at main.rs:2703-2706 and 2715-2717 to say `seal` removes one CR before each LF of stdin/`--in`
+  text (§6j J4) and a CR elsewhere in a record is still refused by `encode_section`; update the §6.4 quotes at
+  `seal/container.rs:56-57` and the doc comment at `tests/seal_cli.rs:391` to the new SPEC_encrypted_payload_delivery
+  text; `refuses_a_record_carrying_a_cr` is unchanged (argv path).
 
 ### 3.2 Help text (`--help`; lines at 5b8cc898)
 
@@ -336,8 +340,7 @@ has no CR, only the INPUT stream of `me seal` tolerates a CRLF line ending). Eac
 `--manifest` that is the `--in` file is refused (exit 8). Replacing an existing file prints `me: replaced <path>`.
 One leading UTF-8 BOM is ignored by the converter, `bundle` and `seal`. `--out -` beside `--stdout`, `--hex` or
 `--base64` on the converter is that encoding to stdout. `seal` accepts CRLF line endings. A stdin read at a terminal
-prints one line saying what it reads and how to end it; what is typed is shown (no read turns echo off), and `sysw
-pack` no longer hides a typed record (a holder must see the seed they type)."
+prints one line saying what it reads and how to end it; what is typed is shown (no read turns echo off; a holder must see the seed they type)."
 
 ## 4. Holder-visible changes
 
@@ -485,6 +488,7 @@ file, and for `--in F` with `--out F`):
   `me_sysw_pack_tty_echo_is_restored_after_the_read` stays (echo is on before and after). No test pins me#92's
   whole line (`grep -rn 'reading records from stdin' crates/me-cli/tests` is empty).
 - `src/tty_echo.rs` (with any unit tests in it) is deleted with `mod tty_echo;` (D11).
+- `tests/seal_cli.rs:391`: doc comment only (the §6.4 quote, §3.1); `refuses_a_record_carrying_a_cr` is unchanged (argv path).
 - No test runs `--out -` or `--in F --out F` (`grep -rn '"--out", "-"' crates/me-cli/tests` is empty).
 - The overwrite tests (`world_readable_output.rs:62`, `cli.rs:1056` `manifest_overwrite_shrink_no_trailing_bytes`,
   `bh1119_me_output_integrity.rs:352`) assert file contents, modes and the failed-write line, not the absence of

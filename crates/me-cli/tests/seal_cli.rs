@@ -388,8 +388,10 @@ fn printed_hash_matches_me_hash_regardless_of_surrounding_whitespace() {
 /// the record. Rewriting the `plaintext` binding in `run_seal_cli` to
 /// `.map(|s| s.trim().to_string())` makes the CLI ACCEPT a CR-bearing record —
 /// exit 0, UF2 written, blob and hash both correct — and left the entire suite
-/// green. §6.4 says CRLF is rejected, not tolerated; without this test that
-/// normative refusal can be deleted with nothing to notice. The mutation-table
+/// green. §6.4 says a CR anywhere in a record is refused (`me seal` removes one
+/// CR before each LF of its input first, §6j J4, so a CRLF file seals; this test
+/// passes the record on argv, which no line ending touches); without this test
+/// that normative refusal can be deleted with nothing to notice. The mutation-table
 /// row for it once named a manual `me seal` invocation, which is not a killer —
 /// the same defect round 3 graded C-2.
 ///

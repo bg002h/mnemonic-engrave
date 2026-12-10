@@ -156,7 +156,11 @@ fn stdio_r10_out_dash_keeps_the_terminal_gate() {
 #[test]
 fn stdio_r11_manifest_dash_is_a_file() {
     let r = run("R11");
-    assert_eq!(r.stdout, format!("me: wrote manifest to -\n{NO_FILE}\n"), "{r:?}");
+    assert_eq!(
+        r.stdout,
+        format!("me: wrote manifest to -\n{NO_FILE}\n"),
+        "{r:?}"
+    );
 }
 
 #[test]
@@ -213,7 +217,11 @@ fn stdio_x5_hex_then_out_still_conflicts() {
 fn stdio_r20_same_file_refused_pack_sealed() {
     let r = run("R20");
     assert_eq!(r.code, 8, "{r:?}");
-    assert_eq!(r.stdout, format!("{}\ns unchanged\n", same_file_text("--out")), "{r:?}");
+    assert_eq!(
+        r.stdout,
+        format!("{}\ns unchanged\n", same_file_text("--out")),
+        "{r:?}"
+    );
 }
 
 #[test]
@@ -235,7 +243,11 @@ fn stdio_r22_same_file_refused_symlink() {
 #[test]
 fn stdio_r23_same_file_refused_hard_link() {
     let r = run("R23");
-    assert_eq!(r.stdout, format!("{}\nh\ns\n", same_file_text("--out")), "{r:?}");
+    assert_eq!(
+        r.stdout,
+        format!("{}\nh\ns\n", same_file_text("--out")),
+        "{r:?}"
+    );
 }
 
 #[test]
@@ -261,7 +273,11 @@ fn stdio_r25_same_file_refused_seal() {
 fn stdio_r26_same_file_refused_manifest() {
     let r = run("R26");
     assert_eq!(r.code, 8, "{r:?}");
-    assert_eq!(r.stderr, format!("{}\n", same_file_text("--manifest")), "{r:?}");
+    assert_eq!(
+        r.stderr,
+        format!("{}\n", same_file_text("--manifest")),
+        "{r:?}"
+    );
     assert_eq!(r.stdout, "m.txt unchanged\n");
 }
 
@@ -269,8 +285,7 @@ fn stdio_r26_same_file_refused_manifest() {
 fn stdio_r27_stdin_is_never_the_same_file() {
     let r = run("R27");
     assert_eq!(
-        r.stdout,
-        "me: replaced s\n          re-print it with: me sysw show s\n",
+        r.stdout, "me: replaced s\n          re-print it with: me sysw show s\n",
         "{r:?}"
     );
 }
@@ -292,11 +307,18 @@ fn stdio_r31_replaced_line_before_packed() {
             .position(|l| l.starts_with(p))
             .unwrap_or_else(|| panic!("no line starts with {p:?}: {r:?}"))
     };
-    assert_eq!(lines.iter().filter(|l| **l == "me: replaced r.bin").count(), 1, "{r:?}");
+    assert_eq!(
+        lines.iter().filter(|l| **l == "me: replaced r.bin").count(),
+        1,
+        "{r:?}"
+    );
     let rep = at("me: replaced r.bin");
     assert!(at("strength:") < rep, "after strength: {r:?}");
     assert_eq!(rep + 1, at("packed:"), "right before packed: {r:?}");
-    assert_eq!(lines.last().unwrap(), &"          re-print it with: me sysw show r.bin");
+    assert_eq!(
+        lines.last().unwrap(),
+        &"          re-print it with: me sysw show r.bin"
+    );
 }
 
 #[test]
@@ -423,7 +445,8 @@ fn stdio_r56_second_bom_kept() {
     let r = run("R56");
     assert_eq!(r.code, 2, "{r:?}");
     assert!(
-        r.stderr.starts_with("me: cannot classify input: unrecognized HRP"),
+        r.stderr
+            .starts_with("me: cannot classify input: unrecognized HRP"),
         "{r:?}"
     );
 }
@@ -433,7 +456,10 @@ fn stdio_r57_seal_crlf_accepted() {
     let (r, o) = (run("R57"), run("OC1"));
     assert_eq!(r, o);
     assert_eq!(r.code, 0, "{r:?}");
-    assert!(r.stdout.starts_with("me: wrote 512 bytes to a.uf2\n"), "{r:?}");
+    assert!(
+        r.stdout.starts_with("me: wrote 512 bytes to a.uf2\n"),
+        "{r:?}"
+    );
 }
 
 #[test]
@@ -447,7 +473,8 @@ fn stdio_r59_seal_lone_cr_still_refused() {
     let r = run("R59");
     assert_eq!(r.code, 2, "{r:?}");
     assert!(
-        r.stdout.contains("mnemonic has a non-canonical word separator at byte 24"),
+        r.stdout
+            .contains("mnemonic has a non-canonical word separator at byte 24"),
         "{r:?}"
     );
 }

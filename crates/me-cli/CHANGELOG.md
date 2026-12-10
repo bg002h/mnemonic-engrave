@@ -17,6 +17,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The script contract (§6j J3, J4, J6, J8).** `--out -` is stdout, as if `--out` were not given, on the converter,
+  `sysw pack` and `sysw wipe` (it used to create a file named `-`); `seal` refuses it (exit 64). An `--out` or
+  `--manifest` that is the `--in` file is refused (exit 8). Replacing an existing file prints `me: replaced <path>`.
+  One leading UTF-8 BOM is ignored by the converter, `bundle` and `seal`. `--out -` beside `--stdout`, `--hex` or
+  `--base64` on the converter is that encoding to stdout. `seal` accepts CRLF line endings. A stdin read at a terminal
+  prints one line saying what it reads and how to end it; what is typed is shown (no read turns echo off; a holder must see the seed they type).
 - **`--in -` reads stdin** (§6j J1) on `me`, `ndef`, `bundle`, `seal` and `sysw pack`, as no `--in` does;
   it used to open a file named `-` (exit 32). `me sysw show -` reads the container from stdin. A file named `-` is
   `./-`.
