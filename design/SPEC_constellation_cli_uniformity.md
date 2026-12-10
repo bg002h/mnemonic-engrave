@@ -1753,22 +1753,26 @@ written to stdout (--out - is stdout and does not count)`), refuses `--out -` wi
 - **J8. `--out FILE` follows the file-output convention (2026-11-23).** Mode
   0600 through `write_private` (temporary file, then rename). An output that is
   the same file as an input (after following links) is refused with exit 8
-  before reading (exit-codes §3 test 5; md, mk and mt already do); `-` is
-  never the same file as an output. Replacing an existing file prints one
-  stderr line before the verb's own success lines, `<tool>: replaced
-  <path>` (the path as given, quoted as §6h quotes a path), and exits 0. A
-  failure leaves the old file untouched. Exception: `ms hashlock --random`
-  keeps refusing an existing `--out` with exit 8; a random preimage is never
-  replaced. Exception: `mt repair` keeps refusing an `--out` that is the
-  same file as the stdin it reads (`-`, `--in -` or by default) with exit 8
-  (SPEC_mt decision 1f): the typed record of the damaged plates is the
-  evidence if a correction was wrong. Tests: `cp p.txt s; me sysw pack --in
-  s --out s` exits 8 and `s`
-  is unchanged (today rc 0, and `s` is replaced by a container); `printf old
-  > r.txt; ms encode --phrase - --out r.txt < p.txt 2>&1 >/dev/null | grep
-  -c '^ms: replaced r.txt$'` prints 1 (today 0); `printf x > ex.txt; ms
-  hashlock --kind sha256 --random --out ex.txt` exits 8 and `ex.txt` still
-  holds `x` (passes today).
+  before reading (exit-codes §3 test 5; md, mk and mt already do); `-` is never
+  the same file as an output. Replacing an existing file prints one stderr line
+  before the verb's own success lines, `<tool>: replaced <path>` (the path as
+  given, quoted as §6h quotes a path), and exits 0. Exception: `mnemonic` and
+  `mt` print it after the verb's own success lines, because their write follows
+  them (FIX_stdio_contract D3.2). A failure leaves the old file untouched.
+  Exception: `ms hashlock --random` keeps refusing an existing `--out` with exit
+  8; a random preimage is never replaced. Exception: `mt repair` keeps refusing
+  an `--out` that is the same file as the stdin it reads (`-`, `--in -` or by
+  default) with exit 8 (SPEC_mt decision 1f): the typed record of the damaged
+  plates is the evidence if a correction was wrong. Exception: `mnemonic restore
+  --out`, `mnemonic export-wallet --out` and the `--json-out` of `mnemonic
+  slip39 split` and `mnemonic seed-xor split` refuse any existing path with exit
+  32, the same file as stdin included (codex-tk-overwrite, 2026-12-03): a wallet
+  document or a share set is never replaced. Tests: `cp p.txt s; me sysw pack
+  --in s --out s` exits 8 and `s` is unchanged (today rc 0, and `s` is replaced
+  by a container); `printf old > r.txt; ms encode --phrase - --out r.txt < p.txt
+  2>&1 >/dev/null | grep -c '^ms: replaced r.txt$'` prints 1 (today 0); `printf
+  x > ex.txt; ms hashlock --kind sha256 --random --out ex.txt` exits 8 and
+  `ex.txt` still holds `x` (passes today).
 - **J9. An error names a file by its flag and never prints file contents.**
   Form: `the --in file`, `the --keys file`, `the file named on stdin`, and for
   a positional `the FILE argument` (`the first/second FILE argument` where a
