@@ -1759,7 +1759,11 @@ written to stdout (--out - is stdout and does not count)`), refuses `--out -` wi
   <path>` (the path as given, quoted as §6h quotes a path), and exits 0. A
   failure leaves the old file untouched. Exception: `ms hashlock --random`
   keeps refusing an existing `--out` with exit 8; a random preimage is never
-  replaced. Tests: `cp p.txt s; me sysw pack --in s --out s` exits 8 and `s`
+  replaced. Exception: `mt repair` keeps refusing an `--out` that is the
+  same file as the stdin it reads (`-`, `--in -` or by default) with exit 8
+  (SPEC_mt decision 1f): the typed record of the damaged plates is the
+  evidence if a correction was wrong. Tests: `cp p.txt s; me sysw pack --in
+  s --out s` exits 8 and `s`
   is unchanged (today rc 0, and `s` is replaced by a container); `printf old
   > r.txt; ms encode --phrase - --out r.txt < p.txt 2>&1 >/dev/null | grep
   -c '^ms: replaced r.txt$'` prints 1 (today 0); `printf x > ex.txt; ms
