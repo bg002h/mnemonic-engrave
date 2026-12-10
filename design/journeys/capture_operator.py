@@ -39,7 +39,7 @@ EXPECTED = [
     "j00-boot.png", "menu-4.png", "j06-bundle-enter.png",
     "j01-backup-enter.png", "j02-sel-mstring.png", "j03-mstring-prompt.png",
     "k01-engrave-text-enter.png", "k04-font.png", "k06-size.png",
-    "k08-typed.png", "k09-revealed.png", "k13-after-footer.png",
+    "k08-typed.png","k13-after-footer.png",
     "k14-engrave-start.png",
     "p0-plate.png", "p2-screen.png", "p2-plate.png", "p5-plate.png",
     "p11-plate.png", "p17-settled.png",
