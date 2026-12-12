@@ -230,15 +230,11 @@ Releases up to and including **v0.12.0** were signed with the retired key `CA39E
 bundled key file.) Key rotation is an explicit, auditable change to this section.
 
 **Supported platforms:** linux `amd64`/`arm64`, macOS `amd64`/`arm64`,
-windows `amd64`. **windows/arm64 is not supported** (no GitHub-hosted runner;
-cross-MSVC is impractical).
-
-**Supported platforms (with musl):** linux `amd64`/`arm64`, macOS `amd64`/`arm64`,
 windows `amd64`. Linux also gets static musl archives
 (`mnemonic-engrave-<tag>-linux-musl-{amd64,arm64}.tar.gz`) for Alpine and
 minimal or air-gapped boxes; their `me-preview` is the same pure-Go linux
-build. **windows/arm64 is not supported** (no
-GitHub-hosted runner; cross-MSVC is impractical).
+build. **windows/arm64 is not supported** (no GitHub-hosted runner;
+cross-MSVC is impractical).
 
 ## The constellation
 
