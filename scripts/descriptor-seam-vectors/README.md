@@ -6,7 +6,7 @@ measurement is re-run, so the file's provenance is a command rather than a
 claim. (Standing lesson: a reproduction path nobody re-runs rots while its
 artifact keeps vouching for it.)
 
-- `rows.py` — the 72 row DEFINITIONS. Host-side columns (`host_admits`,
+- `rows.py` — the 74 row DEFINITIONS. Host-side columns (`host_admits`,
   `md1_admits`, `format`, `covers`, the four gate fields) are AUTHORED from
   `design/SPEC_descriptor_input.md`. Nothing measured lives here.
 - `gen.py` — runs the probes, fills every measured column, cross-checks the
@@ -14,7 +14,7 @@ artifact keeps vouching for it.)
 - `goprobe/` — the device side: `nonstandard.OutputDescriptor`,
   `bip380.Descriptor.Encode`, `address.Receive/Supported`, `sysw.Classify`, and
   the fork's own `md.EncodeMultisig` → `WalletPolicyIdChunks`.
-- `rsprobe/` — the PUBLISHED `md-codec 0.42` (the exact crate `me` links)
+- `rsprobe/` — the PUBLISHED `md-codec 0.42` (the version this probe pins; `me` itself now links `md-codec` 0.48.7 from git)
   reassembling an md1 set and computing `compute_wallet_policy_id`.
 - `keytool-main.go` — the recorded key-material derivations: SLIP-132 version
   re-serialisation, and the 16/21 unhardened children of the `dc567276` fixture
