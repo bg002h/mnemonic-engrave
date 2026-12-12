@@ -2,7 +2,7 @@
 
 Bridges the m-format constellation onto a [SeedHammer II](https://seedhammer.com) engraving machine. `me sysw pack` builds the payload the machine engraves from flash (wallet backups, `mt1` transaction strings, `tx:` records); with no subcommand, `me` turns one **public** string — [`md1`](https://github.com/bg002h/descriptor-mnemonic) (wallet descriptor / policy), [`mk1`](https://github.com/bg002h/mnemonic-key) (xpubs) or [`mt1`](https://github.com/bg002h/mnemonic-transaction) (a signed transaction) — into an NFC NDEF payload the device can scan, and **refuses** the secret [`ms1`](https://github.com/bg002h/mnemonic-secret) so seed entropy never travels over RF.
 
-> **Status: `me` 0.13.0 (latest release `v0.13.0`); firmware support shipped.**
+> **Status: `me` 0.15.0 (latest release `v0.15.0`); firmware support shipped.**
 > The host-side converter validates a constellation string with the sibling
 > codecs and emits a TLV-wrapped NDEF Text record for `md1`/`mk1`/`mt1`; `ms1` is
 > refused over RF (enter it by hand on the device's air-gapped CODEX32 keypad,
@@ -197,8 +197,8 @@ map.
   device displays without the passphrase or the original file.
 
 `me` is built on `crates/mnemonic-io-lib`, the shared IO and safety mechanism
-(private-file writes, stdout permission checks) that `mt` also takes, from
-crates.io; each binary keeps its own policy.
+(private-file writes, stdout permission checks) that `mt` (by git rev of this repo) and `mnemonic` (from
+crates.io) also take; each binary keeps its own policy.
 
 ## Verifying releases
 
@@ -233,11 +233,11 @@ bundled key file.) Key rotation is an explicit, auditable change to this section
 windows `amd64`. **windows/arm64 is not supported** (no GitHub-hosted runner;
 cross-MSVC is impractical).
 
-**Supported platforms (v0.5.0):** linux `amd64`/`arm64`, macOS `amd64`/`arm64`,
+**Supported platforms (with musl):** linux `amd64`/`arm64`, macOS `amd64`/`arm64`,
 windows `amd64`. Linux also gets static musl archives
 (`mnemonic-engrave-<tag>-linux-musl-{amd64,arm64}.tar.gz`) for Alpine and
 minimal or air-gapped boxes; their `me-preview` is the same pure-Go linux
-build. **windows/arm64 is not supported in v0.5.0** (no
+build. **windows/arm64 is not supported** (no
 GitHub-hosted runner; cross-MSVC is impractical).
 
 ## The constellation
