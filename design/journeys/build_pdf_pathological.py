@@ -290,19 +290,18 @@ P.append(f"""
 {code(sect('2. it does not fit one string'), 9)}
 
 <h2 style="margin-top:14px">Host step 2 — so it is chunked, with an explicit origin</h2>
-<p>Encoded without <code>--path</code>, this policy's card carries no origin and
-<code>md</code> says so: its <code>wsh(or_i(…))</code> wrapper has no canonical
-default derivation path, so <code>md decode</code> only PARTIAL-decodes (exit 4,
-VERIFY-ME) and <code>me bundle</code> rejects the set outright. Supplying the
-origin the warning asks for is what makes the rest of the chain work.</p>
+<p>Encoded WITHOUT <code>--path</code>: the policy states each slot's true origin
+inline, so the card carries all eleven origins (<code>md decode</code> prints them,
+exit 0). <code>--path</code> would flatten them onto one shared origin.</p>
 {code(sect('3. so it is chunked -- WITH the origin the warning asked for'), 14)}
-<div class="note"><b>What <code>--path</code> does and does not say.</b>
-It records ONE shared origin — <code>bip48</code> and <code>m/48'/0'/0'/2'</code>
+<div class="note"><b>What <code>--path</code> would have said (historical).</b>
+An earlier draft used <code>--path</code>, which records ONE shared origin — <code>bip48</code> and <code>m/48'/0'/0'/2'</code>
 produce a byte-identical chunk set here. These eleven keys actually sit at four
 account indices (<code>48'/0'/0..3'/2'</code>) across three masters, and each mk1
-card carries its own true <code>origin_path</code>. So the md1's shared value is
+card carries its own true <code>origin_path</code>. So the md1's shared value was
 a default the key cards override, and a restore that trusted the descriptor card
-alone would derive the wrong key for most slots.</div>
+alone derived the wrong key for most slots: that draft recovered 3 of 11. Section
+9c, A against B, measures both.</div>
 
 <div class="note"><b>That is now pinned, and the pin corrected the claim.</b>
 This paragraph used to say the wrong keys were <b>@3–@10</b> and that the case
@@ -505,7 +504,7 @@ P.append(f"""
 <div class="grid3">{''.join(cells[12:])}</div>
 <div class="note"><b>Plus three seed plates that are not here.</b>
 Each master is engraved from words typed on the machine. No host tool will
-render, transmit or preview them — so the real total is <b>{TOTAL_PLATES} plates</b>.</div>
+render, transmit or preview them — so the real total is <b>{PUBLIC_STRINGS + 3} plates</b>.</div>
 </div>
 """)
 
@@ -584,8 +583,9 @@ the stub indexes. FIXED 2026-08-21 (F-128) — in the SPEC, not the code.</b>
 <code>SPEC_mk_v0_1.md</code> §3.3 said the stub is the top 4 bytes of the
 <b>WalletPolicyId</b>, and <code>md</code> prints a field of exactly that name.
 Measured, <code>mk</code> embeds the top 4 bytes of the
-<b>wallet-descriptor-template-id</b> instead — <code>726a6663</code> where the
-<code>wallet-policy-id</code> began <code>f05e8a1c</code>.
+<b>wallet-descriptor-template-id</b> instead — <code>5b48af35</code> where the
+<code>wallet-policy-id</code> began <code>024a9921</code> (this wallet, as shown
+in the transcript).
 <br><br>
 This document originally guessed that was "probably a rename that landed in
 md-codec after 0.34.0". <b>The guess was wrong.</b> The pin moved 0.34.0 →
@@ -600,32 +600,26 @@ The consequence the spec now states: <b>one wallet has two stubs</b>, one per
 form, and membership compares them verbatim.</div>
 
 
-<div class="note"><b>3. <code>--path</code> is required here, and it flattens.</b>
-Without it the descriptor card carries no origin, <code>md decode</code>
-PARTIAL-decodes (exit 4) and <code>me bundle</code> refuses the set. With it,
-everything validates — but it records a single shared origin while these eleven
-keys sit at four account indices. The true paths survive on the mk1 cards; the
-descriptor card alone restores only <b>3 of 11</b> slots correctly — @0, @4 and
-@8, one account-0 key per master. Measured by the restore test above, which also
-corrected this sentence's earlier claim of "@3–@10". Which source wins is a
+<div class="note"><b>3. <code>--path</code> flattens (historical).</b>
+An earlier draft used <code>--path</code>. It records a single shared origin while
+these eleven keys sit at four account indices, so the descriptor card alone
+restored only <b>3 of 11</b> slots correctly — @0, @4 and @8, one account-0 key
+per master — and that draft recovered 3 of 11. Measured by the restore test
+above, which also corrected this sentence's earlier claim of "@3–@10". The journey
+now engraves the policy without <code>--path</code>, each slot stating its own
+origin; section 9c A vs B measures both. Which source wins is a
 <em>design</em> question rather than a defect, and it is now pinned rather than
 argued.</div>
 
-<div class="note"><b>4. <code>md encode</code> has no per-key origin flag.</b>
-<code>--key</code> takes a bare xpub and rejects an origin-annotated one
-(<code>base58check decode</code>), and <code>--fingerprint</code> carries no path.
-So a divergent-origin wallet cannot state its origins in the descriptor card at
-all — only the flattened form of finding 3 is expressible.</div>
-
-<div class="note"><b>5. Carried over from the first journey:</b> presenting an
+<div class="note"><b>4. Carried over from the first journey:</b> presenting an
 NFC tag to a gathering flow freezes the emulator (filed as <b>F-126</b>). This
 journey avoids NFC entirely, so it is not exercised here.</div>
 
 <div class="note"><b>Corrected from the first draft of this document.</b> It
 reported <code>me bundle</code>'s refusal as a tool defect and rendered the
-plates by calling the sidecar directly. That was wrong: the refusal was the
-consequence of omitting <code>--path</code>, which <code>md</code> had warned
-about at encode time. The plates and checklist here come from
+plates by calling the sidecar directly. That was wrong: in that draft the refusal was the
+consequence of the card carrying no origins, which <code>md</code> had warned
+about at encode time; the journey now states each origin inline. The plates and checklist here come from
 <code>me bundle --preview</code>.</div>
 
 <h2 style="margin-top:16px">Reproducing this document</h2>
