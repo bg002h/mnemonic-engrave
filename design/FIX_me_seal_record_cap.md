@@ -60,8 +60,9 @@ mk is 10 records. 15 is EPD vector F (three ms1, six mk1, six md1), which this F
 **Why 1024.** The shortest record that classifies is 16 bytes (an md1 that is its 13-symbol checksum and no data;
 fork codex32/mdmk.go). One 8191-byte section holds at most (8191 + 1) / (16 + 1) = 481 such records, two sections
 at most 962. 1024 is the smallest power of two above 962. So the count cap never refuses a record set that is
-valid and within the byte cap; it stays only as the guard on the pre-split scan (at most 1024 x 12 B = about 12 KB
-of slice headers on the device). The byte cap is the one limit a holder can reach (31 keys or more), and its
+valid and within the byte cap; it stays only as the guard on the pre-split scan and on the `AdmitSection`
+preallocation (at most 1024 x 12 B of slice headers plus 1024 x 36 B of admitted records, about 48 KB on the device).
+The byte cap is the one limit a holder can reach (31 keys or more), and its
 refusal now names the remedy.
 
 - **me** (`crates/me-cli`):
@@ -116,6 +117,8 @@ Every "old" below is the exact current text (line numbers at 529d3e41); "new" re
 | S15 | §15 item 7, after L2245 "…not `ChoiceScreen`.", indented three spaces like the item | — | `` **Amended 2026-12-13 (FIX_me_seal_record_cap):** the cap is now 1024. 24 refused real wallets of 7 keys and more; §6.4 "Why `record_count <= 1024`" has the derivation. `` |
 | S16 | §14 L2301 | ``…needs `iterations >= 600_000` (§14.2); `MaxRecords` 24 (both sections together, the titles`` | ``…needs `iterations >= 600_000` (§14.2); `MaxRecords` 1024 (both sections together, the titles`` |
 | S17 | §14.3 L2380-2381 | `**Record budget.** The titles record is a record: it counts toward the 24 and must be at most 512 bytes. So a v2` / `` payload holds at most **23 seed records**, and its titles block (§14.4) at most **253 bytes** (5 for `text:`, 2 hex `` | ``**Record budget.** The titles record is a record: it counts toward `MaxRecords` and must be at most 512 bytes. A v2`` / ``payload from mr-sitting holds at most **23 seed records**, the writer's own budget (`RECORDS_MAX`, kept from when the cap was 24 and no longer derived from it), and its titles block (§14.4) at most **253 bytes** (5 for `text:`, 2 hex`` |
+| S18 | §11.2 L1905 | `  25 records · a 513-byte record · a space-grouped record · a hyphenated` | `  1025 records · a 513-byte record · a space-grouped record · a hyphenated` |
+| S19 | §11.2 L1946 | `- **Too many records is not "unreadable".** A 25-record bundle MUST report a` | `- **Too many records is not "unreadable".** A 1025-record bundle MUST report a` |
 
 " / " separates the source lines of a cell; each quoted line is the whole source line, leading spaces included,
 except S16, whose "…" stands for the unchanged start of L2301. In S1's old text `\|\|` is the markdown escape of
@@ -134,8 +137,8 @@ T-BYTES ends at `` `me sysw pack` `` (the backticks are printed). T-COUNT and T-
 `design/WORDING_REVIEW.md` (direct-push record). Rendered: T-COUNT for 1025 is
 ``1025 records; one payload holds at most 1024. Seal the records as two or more payloads (split the input file and run `me seal` on each part)``;
 T-FORK for (1025, 5, 1020) is `seal: too many records: 1025 records (5 public + 1020 encrypted); the cap is 1024 across both sections`.
-Through the CLI, T-COUNT is no longer reachable with records that classify (classification runs before the count,
-and no byte-legal set of classifiable records exceeds 962); T-BYTES is what a holder sees for 31 keys or more.
+Through the CLI, T-COUNT is reached only by more than 1024 records, which are always over the byte cap too;
+T-BYTES is what a holder sees for 31 keys or more.
 
 ## 5. RED rows (run 2026-12-13; RED = the bases with the new tests added, GREEN = with the architect's diffs)
 
@@ -192,13 +195,16 @@ Changed (the three existing count tests):
   `MAX_RECORDS`; the message "24 is legal — a 2-of-3 bundle is 15 records" becomes `"{MAX_RECORDS} is legal"`.
 - `src/seal/mod.rs` `refuses_more_than_24_records_across_both_sections` (:1605-1626) is replaced by
   `refuses_more_than_max_records_in_one_section`: `MAX_RECORDS + 1` copies of one bip84 ms1 record, all secret,
-  no public; asserts `Err(SealError::Container(RecordCount(m))) if m == MAX_RECORDS + 1`. (The cross-section
-  total stays covered by `rv_record_cap_spans_both_sections`.)
+  no public; asserts `Err(SealError::Container(RecordCount(m))) if m == MAX_RECORDS + 1`. (The reader's cross-section
+  total stays covered by `rv_record_cap_spans_both_sections`. The writer's two total checks, `mod.rs:323` and `:677`,
+  are unreachable guards with no test: more than 1024 records of at least 16 B each exceed the byte cap of one of the
+  two sections, so `TooLarge` is returned first. They stay in place as defence in depth.)
 - `src/seal/v2_tests.rs` `rv_record_cap_spans_both_sections` (:1251-1297): five public plus `MAX_RECORDS - 4` secret
   A16 records; the writer now refuses with `SealError::TooLarge(_)`; the reader is fed a raw blob of the five
   public plus `MAX_RECORDS - 4` secret records of `"x"` and refuses with `RecordCount(MAX_RECORDS + 1)`.
 
-New, in `src/seal/mod.rs` `mod tests` (the first four exactly as fix-me.diff, with its helper `arch_lines`):
+New, in `src/seal/mod.rs` `mod tests` (the first four exactly as fix-me.diff, with its helper `arch_lines`, then
+`cargo fmt`, which rewraps the bodies of those arch tests):
 `arch_seven_key_rcw_wrapper_seals`, `arch_thirty_key_wallet_seals`,
 `arch_thirty_one_keys_hit_the_byte_cap_with_a_remedy`, `arch_count_cap_is_above_any_byte_legal_payload`,
 `record_count_refusal_text_is_exact`, `too_large_refusal_text_is_exact` (each `assert_eq!` on the whole rendered
@@ -229,30 +235,56 @@ New: `seal/container_test.go` `TestCountCapIsAboveAnyByteLegalPayload` (as fix-s
 `transcript_rcw.sh` section 13 gates on the refusal (L390-391: `fatal "sealing all 46 records SUCCEEDED -- the
 24-record cap this section documents is gone, rewrite it"`), so this FIX must rewrite it:
 
-- L383-386 (the heredoc paragraph from `IT IS SEALED PER WRAPPER` to `it took all 46.`) is replaced by these two lines, verbatim:
+- L383-386 (the heredoc paragraph from `IT IS SEALED PER WRAPPER` to `it took all 46.`) is replaced by these two
+  lines, verbatim (the heredoc is `<<'TXT'`, so the backticks are plain and print as written):
 
-  > BOTH WRAPPERS SEAL AS ONE PAYLOAD. \`me seal\` holds up to 1024 records and 8191 bytes per section; the two
-  > bundles together are far inside both, and it takes the same set the unsealed \`sysw pack\` above took.
+  ```
+  BOTH WRAPPERS SEAL AS ONE PAYLOAD. `me seal` holds up to 1024 records and 8191 bytes per section; the two
+  bundles together are far inside both, and it takes the same set the unsealed `sysw pack` above took.
+  ```
 
 - L389-403 (the refused run, `Refused, as documented. Now per wrapper:` and the per-wrapper loop) are replaced by
-  one `runcap "$OUT/seal.txt" '.' "$ME" seal --in "$OUT/payload-strings.txt" --out "$OUT/sealed-both.uf2"
-  --iterations 100000`, then `[ -s "$OUT/sealed-both.uf2" ] || fatal "sealing both wrappers produced no UF2"`, then
+  one `run "$ME" seal --in "$OUT/payload-strings.txt" --out "$OUT/sealed-both.uf2" --iterations 100000` (not
+  `runcap`: `me seal` writes nothing to stdout, so `runcap` would print `CAPTURE FAILED` and `[exit 1]` for a seal
+  that succeeded), then `[ -s "$OUT/sealed-both.uf2" ] || fatal "sealing both wrappers produced no UF2"`, then
   `echo "   records: $(grep -c . "$OUT/payload-strings.txt")   sealed UF2: $(wc -c < "$OUT/sealed-both.uf2") bytes"`.
 - `build_pdf_rcw.py` L400 heading `The sealed route, and the limit it has` becomes `The sealed route`; the warn
   and note boxes at L403-410 are replaced by one note: `<div class="note"><code>me seal</code> sealed both bundles
   as one payload. It holds up to 1024 records and 8191 bytes per section, and this wallet is far inside both; the
   unsealed <code>sysw pack</code> took the same set.</div>`. The `must_show="sealed UF2"` guard stays.
-- `transcript_rcw.txt` is regenerated (`bash transcript_rcw.sh > transcript_rcw.txt`) and must contain no
-  `FATAL:` line. The committed transcript predates today's mk (it shows 23 strings per wrapper and 46 in all; the
-  tools now give 26 and 52), so other counts in it change too.
+- `transcript_rcw.sh` lines 13-16 become overridable, as `derive-rcw-keys.sh:38` already is:
+  `MS="${MS:-$C/mnemonic-secret/target/release/ms}"`, `MD="${MD:-$C/descriptor-mnemonic/target/debug/md}"`,
+  `MK="${MK:-$C/mnemonic-key/target/debug/mk}"`, `ME="${ME:-$C/mnemonic-engrave/target/debug/me}"`.
+- `transcript_rcw.txt` and the PDF `SeedHammer-II-reasonably-complex-wallet-journey.pdf` are NOT rebuilt in this FIX.
+  FOLLOWUPS `me-journey-rcw-seal-regen` owns that: a full run needs the me-preview sidecar
+  (`scripts/build-preview.sh`) and the emulator walk (`capture_rcw.py --wrapper wsh --route seating`), and the
+  committed transcript already predates today's mk (it shows 23 strings per wrapper and 46 in all; the tools now give
+  26 and 52). Never redirect onto `transcript_rcw.txt`: a failed run would truncate the committed file.
+- The builder checks section 13 alone, from the worktree root, after `cargo build --locked -p mnemonic-engrave --bin
+  me`:
+
+  ```
+  (cd design/journeys && MS="$HOME/.cargo/bin/ms" ME="$(git rev-parse --show-toplevel)/target/debug/me" bash transcript_rcw.sh > "$TMPDIR/rcw.txt"); awk '/^=== 13\./,/^=== 14\./' "$TMPDIR/rcw.txt" | grep -E '^FATAL|^\[exit|records: 52   sealed UF2: 9216 bytes|CAPTURE'
+  ```
+
+  It must print exactly `[exit 0]` and `   records: 52   sealed UF2: 9216 bytes`: no `CAPTURE FAILED`, and no `FATAL`
+  line in section 13. (The whole script still exits 1 on three FATALs that belong to the unrebuilt parts: the
+  me-preview plates for `tr` and `wsh`, and the BSMS canary.)
 
 ## 8. Landing order
 
-1. Fork PR (base fork main): §2 fork code, §6.2 tests, comments. Its own CI green, whole-diff review, merge.
+1. Fork PR (base fork main): §2 fork code, §6.2 tests, comments. Its own CI green, whole-diff review, merge. Also
+   gate it from the me FIX branch with `FORK=<fork worktree> bash scripts/fix-me-seal-record-cap-gate.sh --fork`
+   (without `FORK` the gate tests the pinned base `third_party/seedhammer`); E's fork half must be clean.
 2. me PR (base me master, after step 1 merges): §2 me code, the three fixtures, §6.1 tests, §3 spec delta, §7
    journey, the CHANGELOG entry (§9), and the submodule bump of `third_party/seedhammer` to the merged fork
    commit. `bash scripts/fix-me-seal-record-cap-gate.sh` exits 0 on its head (A, B, F, E, D).
    Merging the fork first means me never emits a blob the pinned device refuses.
+   After the §3 delta, this must print nothing (gate E runs it; on the base it prints 14 lines):
+
+   ```
+   grep -nE '\b25(-record| records)\b|record_count (<=|>) 24\b|1\.\.=?24\b|max 24\b|more than 24 records|cap is 24\b|toward the 24\b|`MaxRecords` 24\b' design/SPEC_encrypted_payload_delivery.md
+   ```
 
 ## 9. CHANGELOG (`crates/me-cli/CHANGELOG.md`, `## [Unreleased]` -> `### Changed`, after the existing bullet)
 
@@ -270,11 +302,12 @@ with two-space indents, as the existing bullets do.)
   `seal/pubhash.go`, `gui/unlock_flow.go`, `sysw/wire.go`; tests `seal/container_test.go`, `seal/open_test.go`,
   `seal/unlock_key_test.go` (comment), `gui/unlock_kdf_test.go`, `gui/unlock_wipe_test.go`,
   `gui/unlock_platelist_test.go`, `gui/s6b_p7_modal_fit_sweep_test.go`, `gui/seal_fixture_test.go` (comment).
-  Firmware size: one constant changes; the pre-split slice allocation can now reach 12 KB on a hostile blob (was
-  288 B).
+  Firmware size: one constant changes; the pre-split and `AdmitSection` allocations can reach about 48 KB on a
+  hostile blob (were about 1.2 KB).
 - me: `crates/me-cli/src/seal/{container.rs,mod.rs,v2_tests.rs,wire.rs,pubhash.rs}`, `crates/me-cli/src/sysw/wire.rs`,
   `crates/me-cli/testdata/arch-{rcw-tr-26,tr-30key,tr-31key}.txt` (new), `crates/me-cli/CHANGELOG.md`,
-  `design/SPEC_encrypted_payload_delivery.md`, `design/journeys/{transcript_rcw.sh,build_pdf_rcw.py,transcript_rcw.txt}`,
+  `design/SPEC_encrypted_payload_delivery.md`, `design/journeys/{transcript_rcw.sh,build_pdf_rcw.py}` (the
+  transcript and the PDF are not rebuilt, §7),
   `third_party/seedhammer` (pin).
 - Not touched: mr (blob.rs `RECORDS_MAX` 23 binds first), md, mk, ms, the toolkit manual, `.github/`.
 - After merge (direct-push records): WORDING_REVIEW rows for T-COUNT and T-BYTES; the FOLLOWUPS lines the
@@ -287,5 +320,7 @@ with two-space indents, as the existing bullets do.)
 2. The fork test `TestRejectsMoreThan24Records` is renamed `TestRejectsMoreThanMaxRecords`.
 3. The architect's `arch_` test names and fixture names are kept as written in fix-me.diff.
 4. No version byte change (§2).
-5. The spec wording of S0-S17, the journey text of §7 and the CHANGELOG entry of §9.
+5. The spec wording of S0-S19, the journey text of §7 and the CHANGELOG entry of §9.
 6. §6.2's 8191 rationale (M F3) is corrected in this FIX (spec S1 and the comments of §2), not left for later.
+7. The rcw transcript and PDF are not regenerated here (coordinator ruling 2026-12-13); FOLLOWUPS
+   `me-journey-rcw-seal-regen` owns it. Section 13 is checked alone (§7).

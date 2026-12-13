@@ -17,12 +17,14 @@
 #      third_party/seedhammer, i.e. the pinned fork commit after the pin bump).
 #   E. stale cap text: the FIX doc's section 6.4 patterns (`1..24`, `max 24`, "2-of-3 ... is 15",
 #      "really is scanned", the old TooLarge wording, ...) must match nothing in crates/*.rs
-#      (me) or in the fork's *.go files. Runs inside F for the fork and after F for me.
+#      (me) or in the fork's *.go files. Runs inside F for the fork and after F for me. After
+#      the me check, the spec check of FIX section 8 step 2 must print nothing for the spec.
 #   D. doc-tests, cargo fmt --check, ci/code-docs-check.sh and both clippy runs of the CI
 #      `test` job on the CI-pinned toolchain (1.85.0).
 # NOT covered: the fork's whole gui suite and its other CI jobs (the fork PR's own CI runs
-# them); the rcw journey regeneration (step 4 of the FIX, checked by its own FATAL guards);
-# the spec and comment text (reviewed, not machine-checked); me CI jobs this change does not
+# them); the rcw journey (FIX section 7: section 13 is checked by the command printed there,
+# the transcript and PDF are not rebuilt); the spec and comment text (reviewed, not
+# machine-checked, apart from the E stale patterns); me CI jobs this change does not
 # touch (me-preview Go tests, OTP e2e, shellcheck, cross builds). C1-C3 print a freshly
 # generated passphrase for a throwaway container of public test xpubs to $LOG/*.err.
 set -uo pipefail
@@ -35,6 +37,10 @@ FORK="${FORK:-third_party/seedhammer}"
 mkdir -p "$LOG"
 fail=0
 bad() { echo "FAIL $*"; fail=1; }
+case "${1:-}" in
+    ""|--cli|--fork) ;;
+    *) echo "usage: $0 [--cli|--fork]" >&2; exit 2 ;;
+esac
 
 fork_rows() {
     echo "== F. fork rows ($FORK)"
@@ -61,6 +67,14 @@ stale() {
     local hits
     hits=$(cd "$1" && grep -rnE --include="$2" "$STALE" . 2>/dev/null)
     [ -z "$hits" ] && echo "ok   E: no stale cap text in $1" || { bad "E: stale cap text in $1"; echo "$hits" | sed 's/^/    /' | head -20; }
+}
+
+# spec_stale: FIX section 8 step 2's spec grep; after the section 3 delta it must find nothing.
+SPEC_STALE='\b25(-record| records)\b|record_count (<=|>) 24\b|1\.\.=?24\b|max 24\b|more than 24 records|cap is 24\b|toward the 24\b|`MaxRecords` 24\b'
+spec_stale() {
+    local hits
+    hits=$(grep -nE "$SPEC_STALE" design/SPEC_encrypted_payload_delivery.md)
+    [ -z "$hits" ] && echo "ok   E: no stale cap text in the spec" || { bad "E: stale cap text in the spec"; echo "$hits" | sed 's/^/    /' | head -20; }
 }
 
 if [ "${1:-}" = "--fork" ]; then
@@ -112,6 +126,7 @@ done
 fork_rows
 echo "== E. stale cap text (me)"
 stale crates '*.rs'
+spec_stale
 
 echo "== D. doc-tests and lints"
 cargo +1.85.0 test --locked --doc >"$LOG/doctest.log" 2>&1 || bad "D: doc-tests (see $LOG/doctest.log)"
