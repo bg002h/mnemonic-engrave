@@ -46,12 +46,13 @@ fork_rows() {
     echo "== F. fork rows ($FORK)"
     [ -f "$FORK/go.mod" ] || { bad "F: no go.mod in $FORK (git submodule update --init third_party/seedhammer)"; return; }
     (cd "$FORK" && go test ./seal/ ./sysw/) >"$LOG/fork-pkgs.log" 2>&1 || bad "F: go test ./seal/ ./sysw/ (see $LOG/fork-pkgs.log)"
-    (cd "$FORK" && go test ./seal/ -v -run '^(TestCountCapIsAboveAnyByteLegalPayload|TestTotalRecordCapSpansBothSections|TestRecordCountErrorNamesCountAndCap|TestRejectsMoreThanMaxRecords)$') \
+    (cd "$FORK" && go test ./seal/ -v -run '^(TestCountCapIsAboveAnyByteLegalPayload|TestTotalRecordCapSpansBothSections|TestRecordCountErrorNamesCountAndCap|TestRejectsMoreThanMaxRecords|TestTotalCapAtExactlyMaxRecordsIsNotRefusedByCount)$') \
         >"$LOG/fork-seal.log" 2>&1
     (cd "$FORK" && go test ./gui/ -v -run '^(TestUnlockTooManyRecordsIsNotReportedAsAWrongPassphrase|TestUnlockFlowWipesOnTheCtxDoneAndErrorExits|TestPlateLabelFitsThePanel|TestUnlockHashAndRetryBodiesWorstCase)$') \
         >"$LOG/fork-gui.log" 2>&1
     for t in TestCountCapIsAboveAnyByteLegalPayload TestTotalRecordCapSpansBothSections \
         TestRecordCountErrorNamesCountAndCap TestRejectsMoreThanMaxRecords \
+        TestTotalCapAtExactlyMaxRecordsIsNotRefusedByCount \
         TestUnlockTooManyRecordsIsNotReportedAsAWrongPassphrase TestUnlockFlowWipesOnTheCtxDoneAndErrorExits \
         TestPlateLabelFitsThePanel TestUnlockHashAndRetryBodiesWorstCase; do
         c=$(cat "$LOG/fork-seal.log" "$LOG/fork-gui.log" | grep -cE "^--- PASS: $t ")

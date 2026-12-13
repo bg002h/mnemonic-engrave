@@ -61,7 +61,11 @@ mk is 10 records. 15 is EPD vector F (three ms1, six mk1, six md1), which this F
 fork codex32/mdmk.go). One 8191-byte section holds at most (8191 + 1) / (16 + 1) = 481 such records, two sections
 at most 962. 1024 is the smallest power of two above 962. So the count cap never refuses a record set that is
 valid and within the byte cap; it stays only as the guard on the pre-split scan and on the `AdmitSection`
-preallocation (at most 1024 x 12 B of slice headers plus 1024 x 36 B of admitted records, about 48 KB on the device).
+preallocation (at most 1024 x 12 B of slice headers plus 1024 x 36 B of admitted records, about 48 KB, before
+any record is classified). A section of up to 455 records that classify and group allocates more after that: on a
+32-bit build about 100 KB is live at once when the public section's decode fails (no passphrase), and about 160 KB
+while an authenticated encrypted section is labelled (measured with host Go, GOARCH=386; the TinyGo device figure
+is not measured).
 The byte cap is the one limit a holder can reach (31 keys or more), and its
 refusal now names the remedy.
 
@@ -178,6 +182,7 @@ journey's `out/rcw/tr/backup-strings.txt`), `arch-tr-30key.txt` (95 lines, 8,021
 | `TestTotalRecordCapSpansBothSections` (seal, changed) | 25 valid records open; `MaxRecords + 1` refused with `ErrTooManyRecords`, message names 1025 and 1024 | `25 valid records across both sections is legal: seal: too many records: 25 records (20 public + 5 encrypted); the cap is 24 across both sections (a 2-of-3 multisig bundle is 15)` — RED |
 | `TestRecordCountErrorNamesCountAndCap` (seal, new) | `recordCountError(1025, 5, 1020).Error()` == T-FORK rendered | `got "seal: too many records: 1025 records (5 public + 1020 encrypted); the cap is 24 across both sections (a 2-of-3 multisig bundle is 15)"` — RED |
 | `TestRejectsMoreThanMaxRecords` (renamed) | passes | passes |
+| `TestTotalCapAtExactlyMaxRecordsIsNotRefusedByCount` (seal, new) | exactly `MaxRecords` records across both sections is not refused with `ErrTooManyRecords` (it fails later, in admission) | passes on the base too; RED only by planting `total >= MaxRecords` at `seal/unlock_key.go:99`: `exactly 1024 records is at the cap, not past it: seal: too many records: 1024 records (20 public + 1004 encrypted); the cap is 1024 across both sections` |
 | `TestUnlockTooManyRecordsIsNotReportedAsAWrongPassphrase`, `TestUnlockFlowWipesOnTheCtxDoneAndErrorExits`, `TestPlateLabelFitsThePanel`, `TestUnlockHashAndRetryBodiesWorstCase` (gui, changed) | pass | pass (they derive their counts from `MaxRecords`) |
 
 GREEN, measured on scratch copies with the architect's diffs, the three rows above, and the rename: the gate's
@@ -303,7 +308,8 @@ with two-space indents, as the existing bullets do.)
   `seal/unlock_key_test.go` (comment), `gui/unlock_kdf_test.go`, `gui/unlock_wipe_test.go`,
   `gui/unlock_platelist_test.go`, `gui/s6b_p7_modal_fit_sweep_test.go`, `gui/seal_fixture_test.go` (comment).
   Firmware size: one constant changes; the pre-split and `AdmitSection` allocations can reach about 48 KB on a
-  hostile blob (were about 1.2 KB).
+  hostile blob before classification, and the whole open path about 100 KB with no passphrase and about 160 KB on
+  an authenticated blob (32-bit host Go; were a few KB at 24).
 - me: `crates/me-cli/src/seal/{container.rs,mod.rs,v2_tests.rs,wire.rs,pubhash.rs}`, `crates/me-cli/src/sysw/wire.rs`,
   `crates/me-cli/testdata/arch-{rcw-tr-26,tr-30key,tr-31key}.txt` (new), `crates/me-cli/CHANGELOG.md`,
   `design/SPEC_encrypted_payload_delivery.md`, `design/journeys/{transcript_rcw.sh,build_pdf_rcw.py}` (the
