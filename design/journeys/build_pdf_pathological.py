@@ -287,7 +287,7 @@ P.append(f"""
 <div class="page">
 <h2>Host step 1 — it does not fit one string</h2>
 {code(sect('1. the policy — 11 keys, four timelock kinds, a hashlock'), 8)}
-{code(sect('2. it does not fit one string'), 8)}
+{code(sect('2. it does not fit one string'), 9)}
 
 <h2 style="margin-top:14px">Host step 2 — so it is chunked, with an explicit origin</h2>
 <p>Encoded without <code>--path</code>, this policy's card carries no origin and
