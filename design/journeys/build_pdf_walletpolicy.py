@@ -183,9 +183,9 @@ actually carry.</p>
 
 <p class="note"><strong>The fingerprints are part of the identity.</strong>
 Measured while building this journey: the same template, the same four xpubs and
-the same origin, encoded <em>without</em> <code>--fingerprint</code>, gives a
-7-chunk set whose wallet-policy-id is <code>0b3b95a4…</code> instead of
-<code>ade5967c…</code>. The template id is unchanged either way, because it is
+the same origin, encoded <em>without</em> <code>--fingerprint</code>, gives
+an 8-chunk set with a wallet-policy-id of <code>e698ce05…</code> instead of
+<code>4e67c6fd…</code>. The template id is unchanged either way, because it is
 key-stable. An operator who omits them gets a card that proves to a different id
 than their coordinator shows.</p>
 </section>

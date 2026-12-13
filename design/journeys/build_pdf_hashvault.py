@@ -361,7 +361,7 @@ even when every key is right.</p>
 
 <p>The whole wallet in one string: every key, every hash, every timelock. This
 is what a coordinator wants pasted in.</p>
-{code(section(tx, "10. The CONCRETE descriptor"), 10, must_show="descriptor is")}
+{code(section(tx, "10. The CONCRETE descriptor"), 12, must_show="descriptor is")}
 <pre>{html.escape(desc[:900])}{'…' if len(desc) > 900 else ''}</pre>
 </section>
 
