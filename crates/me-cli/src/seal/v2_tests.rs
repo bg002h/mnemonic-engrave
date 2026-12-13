@@ -1248,17 +1248,21 @@ mod rv_rows {
         assert_eq!(cards[0].members.len(), 3);
     }
 
-    /// §6.4 / §14.7: the 24-record cap spans both sections. Five public and
-    /// twenty secret records fit each section and not the payload: the writer
-    /// refuses it and the reader refuses what the raw builder wrote.
+    /// §6.4 / §14.7: the record cap spans both sections. Five public and
+    /// MAX_RECORDS - 4 secret records each fit their section and not the
+    /// payload. No byte-legal set of CLASSIFIABLE records gets there (the
+    /// writer hits the byte cap first), so the reader is fed short records
+    /// that only the count rule can refuse, and it refuses them before any
+    /// per-record check.
     #[test]
     fn rv_record_cap_spans_both_sections() {
         let public: Vec<String> = D_PUBLIC.iter().map(|x| s(x)).collect();
-        let secret: Vec<String> = (0..20).map(|_| s(A16)).collect();
+        let n_secret = container::MAX_RECORDS - 4;
+        let writer: Vec<String> = (0..n_secret).map(|_| s(A16)).collect();
         let e = seal_v2_deterministic(
             Payload {
                 public: public.clone(),
-                secret: secret.clone(),
+                secret: writer,
             },
             None,
             BEEF6,
@@ -1268,13 +1272,8 @@ mod rv_rows {
             rep([0x0c, 0x01]),
         )
         .unwrap_err();
-        assert!(
-            matches!(
-                e,
-                SealError::Container(container::ContainerError::RecordCount(25))
-            ),
-            "{e:?}"
-        );
+        assert!(matches!(e, SealError::TooLarge(_)), "{e:?}");
+        let short: Vec<String> = (0..n_secret).map(|_| s("x")).collect();
         let blob = raw_blob(&v(
             "cap",
             6,
@@ -1283,13 +1282,14 @@ mod rv_rows {
             rep([0x0b, 0xad]),
             rep([0x0c, 0x01]),
             public,
-            secret,
+            short,
         ));
         let e = open(&blob, BEEF6).err().unwrap();
+        let want = container::MAX_RECORDS + 1;
         assert!(
             matches!(
                 e,
-                OpenError::Container(container::ContainerError::RecordCount(25))
+                OpenError::Container(container::ContainerError::RecordCount(m)) if m == want
             ),
             "{e:?}"
         );

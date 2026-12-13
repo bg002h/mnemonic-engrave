@@ -1,13 +1,16 @@
 //! §6.4 — the LF section encoding. Used identically for the public and the
-//! encrypted section; the `1..24` cap is over the TOTAL across both, enforced by
+//! encrypted section; the `1..1024` cap is over the TOTAL across both, enforced by
 //! the caller.
 
 use zeroize::Zeroizing;
 
-/// Bounded by `bundleReviewFlow`'s paged list, not by `ChoiceScreen`. An earlier
-/// draft capped this at 7 from the wrong widget, which would have rejected every
-/// multisig wallet — 2-of-2 is 10 records and 2-of-3 is 15.
-pub const MAX_RECORDS: usize = 24;
+/// Set above the most records a byte-legal payload can hold, so that only the
+/// byte cap refuses a real wallet. The shortest record that classifies is 16
+/// bytes, so one 8191-byte section holds at most 481 records and two sections
+/// at most 962; 1024 is the smallest power of two above that. The count cap
+/// remains only as the bound on the pre-split scan. (Earlier drafts capped this
+/// at 7 and then 24, both too small for real multisig wallets.)
+pub const MAX_RECORDS: usize = 1024;
 pub const MAX_RECORD_LEN: usize = 512;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -30,7 +33,7 @@ impl std::fmt::Display for ContainerError {
         match self {
             ContainerError::RecordCount(n) => write!(
                 f,
-                "{n} records; must be 1..={MAX_RECORDS} (2-of-3 multisig is 15)"
+                "{n} records; one payload holds at most {MAX_RECORDS}. Seal the records as two or more payloads (split the input file and run `me seal` on each part)"
             ),
             ContainerError::RecordTooLong { index, len } => write!(
                 f,
@@ -146,16 +149,13 @@ mod tests {
             encode_section(&[]),
             Err(ContainerError::RecordCount(0))
         ));
-        let many: Vec<String> = std::iter::repeat_n(A.to_string(), 25).collect();
+        let many: Vec<String> = std::iter::repeat_n(A.to_string(), MAX_RECORDS + 1).collect();
         assert!(matches!(
             encode_section(&many),
-            Err(ContainerError::RecordCount(25))
+            Err(ContainerError::RecordCount(n)) if n == MAX_RECORDS + 1
         ));
-        let ok: Vec<String> = std::iter::repeat_n(A.to_string(), 24).collect();
-        assert!(
-            encode_section(&ok).is_ok(),
-            "24 is legal — a 2-of-3 bundle is 15 records"
-        );
+        let ok: Vec<String> = std::iter::repeat_n(A.to_string(), MAX_RECORDS).collect();
+        assert!(encode_section(&ok).is_ok(), "{MAX_RECORDS} is legal");
     }
 
     #[test]

@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   names the file by its flag (`me: cannot read the --in file: <error>`). A failing `me-preview` render is
   reported by plate file name and exit code; the sidecar's own message is no longer shown, because it can
   name the `--preview` directory. Exit codes are unchanged.
+- **`me seal` accepts up to 1024 records** (it accepted 24; Brian 2026-12-13). A 7-key wallet backup (26 records)
+  was refused although its section was a quarter of the 8191-byte cap; the byte caps (8191 per section, 512 per
+  record) are unchanged and are now the limit a wallet can reach. Both refusals name the remedy: seal the records as
+  two or more payloads. The device firmware accepts the same count. Exit codes are unchanged.
 
 ### Fixed
 
