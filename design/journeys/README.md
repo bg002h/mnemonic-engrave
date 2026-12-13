@@ -345,8 +345,14 @@ All three builders now print their own PDF:
 ```sh
 mkdir -p out shots
 bash transcript_payload.sh > out/transcript_payload.txt 2>&1
+python3 capture_payload.py                 # rebuilds emu.wasm, drives it, writes shots/p*.png
 python3 build_pdf_payload.py               # writes the PDF, via $CHROME
 ```
+
+`capture_payload.py` drives `shots_payload.js` (kept beside it, not in the fork)
+through three fresh-page legs (skip, decline, load). It compares the digest the
+device shows with the one the transcript printed, and fails unless the three
+home-screen frames the document calls byte-identical (`p04`, `p14`, `p18`) are.
 
 The build scripts expect the artifacts beside them (`out/`, `shots/`), which are
 gitignored — the PDFs are the deliverable. `shot_server.py` is the receiver

@@ -146,7 +146,7 @@ run "$ME" bundle --in "$W/out/backup-strings.txt" \
   --preview "$W/out/plates" --png --manifest "$W/out/manifest.json"
 
 echo "########## 5. NDEF for the descriptor card"
-run "$ME" --in <(printf '%s\n' "$MD1") --hex
+run "$ME" --in <(printf '%s\n' "$MD1") --hex --allow-world-readable
 
 echo "########## 5b. and the refusal that matters: ms1 never leaves the machine"
 MS1=$(grep '^ms1' "$W/out/ms-encode.txt" | tr -d ' ')
@@ -155,7 +155,7 @@ run "$ME" --in <(printf '%s\n' "$MS1") --hex
 echo "########## 6. a systemwide payload carrying the public cards"
 run "$ME" sysw pack --no-passphrase "$MD1" --out "$W/out/sysw-public.bin"
 run "$ME" sysw show "$W/out/sysw-public.bin"
-run "$ME" sysw wipe --fill zeros --out /dev/null
+run "$ME" sysw wipe --fill zeros --out "$W/out/wipe-zeros.bin"
 
 echo "########## 7. the addresses — and where their origins had to come from"
 # THE FUNCTIONAL HALF of a round trip. Everything above proves the bytes

@@ -5,7 +5,7 @@ Same rule as the other two documents: every CLI block is
 transcript_payload.sh's real stdout+stderr with its true exit code, and every
 screenshot is the emulator's own 480x320 framebuffer, POSTed as
 canvas.toDataURL() to shot_server.py. The refusal in section 2 is reported with
-its actual exit 4 rather than edited out -- it is the most useful thing here,
+its actual exit 2 rather than edited out -- it is the most useful thing here,
 because it is the first thing anyone gets wrong.
 
 Unlike build_pdf_pathological.py, this one resolves the CSS from a path that
@@ -128,6 +128,31 @@ for line in raw.split("\n"):
 if cur:
     S[cur] = "\n".join(buf).strip("\n")
 
+# The three home-screen frames the document calls byte-identical, hashed from the
+# shots themselves. This block was typed in once and went stale when the firmware
+# changed; a hash nobody recomputes is a claim nobody checked. If the frames are
+# NOT identical the claim in the text below is false, so refuse to build.
+def _home_hashes():
+    import hashlib
+    rows = [("p04-main-menu.png", "(loaded)"), ("p14-menu-after-unload.png", "(unloaded)"),
+            ("p18-menu-after-skip.png", "(never loaded)")]
+    digs = []
+    for n, _ in rows:
+        p = os.path.join(SHOTS, n)
+        if not os.path.exists(p):
+            MISSING.append(n)
+            return "(home-screen frames missing; see the missing-asset list)"
+        digs.append(hashlib.sha256(open(p, "rb").read()).hexdigest())
+    if len(set(digs)) != 1:
+        sys.exit("the home-screen frames are NOT byte-identical, but the document says they "
+                 f"are: {dict(zip([n for n, _ in rows], digs))}")
+    w = max(len(n) for n, _ in rows) + 2
+    return "$ sha256sum " + " ".join("shots/" + n for n, _ in rows) + "\n" + "\n".join(
+        f"{d}  {n.ljust(w)}{lab}" for d, (n, lab) in zip(digs, rows))
+
+
+HOME_HASHES = _home_hashes()
+
 CSS = open(os.path.join(W, "build_pdf.py")).read().split('CSS = """')[1].split('"""')[0]
 
 P = []
@@ -187,7 +212,7 @@ P.append(f"""
 
 <h2 style="margin-top:14px">Obstacle — the obvious way to write it is refused</h2>
 <p>Nobody writes hex the first time. They write the passphrase and the free text
-as themselves, and the container is refused with <b>exit 4</b>:</p>
+as themselves, and the container is refused with <b>exit 2</b>:</p>
 {filebox(os.path.join(W, 'inputs-payload', 'records-as-first-written.txt'),
          'inputs-payload/records-as-first-written.txt')}
 {cmds('2. OBSTACLE -- the obvious way to write them is refused', 12, skip=1)}
@@ -331,12 +356,12 @@ the operator lands directly on Input Seed. Same firmware, same build, same
 program — the only difference is the region.</p>
 
 <h2 style="margin-top:14px">Load Payload, the program</h2>
-<p>Position <b>8 of ten</b> in the top-level list, and the only one of the ten
+<p>Position <b>10 of twelve</b> in the top-level list, and the only one of the twelve
 that the simulator could not walk at all until this run: <code>SyswReader</code>
 returned <code>nil</code>, so detection found nothing and every payload-fed
 screen above was unreachable in a browser.</p>
 <div class="grid3">
-{img('p09-load-payload-program.png', cap='Load Payload — the 8th of ten programs')}
+{img('p09-load-payload-program.png', cap='Load Payload — the 10th of twelve programs')}
 {img('p10-load-payload-when-loaded.png', cap='With one loaded: LOAD AGAIN / UNLOAD')}
 {img('p12-after-unload.png', cap='UNLOAD asks, and says what it will cost: the digest again')}
 </div>
@@ -349,7 +374,7 @@ P.append(f"""
 <div class="grid2">
 {img('p13-unloaded-notice.png', cap='Payload Unloaded — "Still in flash. Wipe it from the host."')}
 <div>
-<p>Eleven words that get the model right. UNLOAD is a RAM operation: the records
+<p>Eight words that get the model right. UNLOAD is a RAM operation: the records
 are gone from this session, the region is exactly as it was, and the next boot
 will offer the payload again. The machine says so rather than letting "unload"
 be read as "erase".</p>
@@ -367,10 +392,7 @@ defect — the broken body drew 2652 px, the fixed one 6688, and a floor of 2000
 <h2 style="margin-top:14px">One thing the machine does not tell you</h2>
 <p>The home screen is <b>byte-for-byte identical</b> whether a payload is loaded,
 was loaded and then unloaded, or was never offered:</p>
-{code('''$ sha256sum shots/p04-main-menu.png shots/p14-menu-after-unload.png shots/p18-menu-after-skip.png
-f773d610f050ad9983c427635f25df6d80893a8c60ec2cef7efaedc2ab134204  p04-main-menu.png       (loaded)
-f773d610f050ad9983c427635f25df6d80893a8c60ec2cef7efaedc2ab134204  p14-menu-after-unload.png  (unloaded)
-f773d610f050ad9983c427635f25df6d80893a8c60ec2cef7efaedc2ab134204  p18-menu-after-skip.png    (never loaded)''')}
+{code(HOME_HASHES)}
 <p style="margin-top:6px">So an operator who walks away and comes back cannot
 tell whether a seed is currently in the machine's RAM without entering Load
 Payload and reading which two options it offers. Filed as <b>F-155</b>.</p>
@@ -389,27 +411,25 @@ base, and still never prints the body. What remains filed is the base itself —
 <code>--in</code> filters blank lines, so the index is not a line number either,
 and making it one is a larger change than it looks.</div>
 
-<div class="warn"><b>F-154 — the tenth program's dot is drawn underneath the
-firmware version line.</b> Measured on the framebuffer, not eyeballed: the dot row
-runs to x≈322 and the "Firmware: emu" line starts at x≈305. It was fine at nine
-programs. Load Payload is the tenth, so the overlap arrived with the feature this
-document is about.</div>
+<div class="warn">F-154 is resolved in this build: with twelve programs the dot row ends well left of the Firmware line, as the shot above shows.</div>
 
 <div class="warn"><b>F-155 — the home screen cannot tell you whether a payload is
 loaded.</b> Three states, one identical frame, sha256 above. The machine knows;
 it just does not say. This matters more than a cosmetic issue because the thing
 being held is a seed.</div>
 
-<div class="note"><b>F-156 — the two published journeys cannot be regenerated by
-the commands their own README gives.</b> <code>transcript_pathological.sh</code>
+<div class="note"><b>F-156 — FIXED (2026-08-12).</b> The two published journeys
+could not be regenerated by the commands their README gave:
+<code>transcript_pathological.sh</code>
 and <code>build_pdf_pathological.py</code> both read <code>inputs/</code>, which
 now holds the <em>other</em> document's twelve cosigners; the pathological
 wallet's files moved to <code>inputs-pathological/</code> and the scripts did not
-follow. <code>build_pdf_pathological.py</code> also reads its CSS from
+follow. <code>build_pdf_pathological.py</code> also read its CSS from
 <code>design/journey/build_pdf.py</code> — a directory that does not exist — and
-opens a <code>keys.json</code> that was never committed. Neither script ran again
-after the rename, so nothing said so. This document's builder resolves every path
-it uses and produces the PDF itself.</div>
+opened a <code>keys.json</code> that was never committed. Neither script ran again
+after the rename, so nothing said so. Both scripts now read
+<code>inputs-pathological/</code> and regenerate; this document's builder resolves
+every path it uses.</div>
 
 <h2 style="margin-top:14px">Corrections to the two earlier journeys</h2>
 <p>Recorded here, and in <code>design/journeys/README.md</code>, because the
@@ -471,17 +491,14 @@ P.append(f"""
 mkdir -p out shots
 bash transcript_payload.sh > out/transcript_payload.txt 2>&1   # every CLI block
 
-# the device frames, in a browser (nothing here is a browser screenshot):
-(cd ../../../seedhammer/cmd/emu && ./build.sh)                 # inside the flake
-(cd ../../../seedhammer/cmd/emu && python3 -m http.server 8731 --bind 127.0.0.1) &
-python3 shot_server.py "$PWD/shots" 8732 http://127.0.0.1:8731 &
-#   then drive http://127.0.0.1:8731/index.html and POST canvas.toDataURL()
-#   to :8732 for each frame -- see the frame names in build_pdf_payload.py
+# the device frames: rebuilds emu.wasm, drives it in a browser, and POSTs
+# canvas.toDataURL() to shot_server.py (nothing here is a browser screenshot):
+python3 capture_payload.py
 
 python3 build_pdf_payload.py                                   # this PDF''')}
 <p style="margin-top:8px"><code>out/</code> and <code>shots/</code> are not
-committed; the PDF is the deliverable. <code>transcript_payload.sh</code>,
-<code>build_pdf_payload.py</code> and <code>inputs-payload/</code> are.</p>
+committed; the PDF is the deliverable. <code>transcript_payload.sh</code>, <code>capture_payload.py</code>,
+<code>shots_payload.js</code>, <code>build_pdf_payload.py</code> and <code>inputs-payload/</code> are.</p>
 
 <h2 style="margin-top:14px">Provenance of the test payload</h2>
 <p>The container in <code>cmd/emu/sysw_test_payload.bin</code> is the exact output
@@ -519,11 +536,22 @@ if not chrome:
 if not chrome:
     print("no chrome/chromium found; set $CHROME to one. HTML is written.", file=sys.stderr)
     sys.exit(1)
-subprocess.run(
-    [chrome, "--headless", "--disable-gpu", "--no-sandbox",
-     "--no-pdf-header-footer", f"--print-to-pdf={PDF}", "file://" + htmlpath],
-    check=True, capture_output=True,
-)
+# Render to a TEMP path and rename on success. Printing straight onto PDF left an
+# incomplete document in place of the tracked one whenever the missing-asset
+# gate then refused. The gate runs while the render is still the temp file, so a
+# refusal (exit 1) removes it and leaves the existing PDF untouched.
+PDF_TMP = PDF + ".tmp"
+try:
+    subprocess.run(
+        [chrome, "--headless", "--disable-gpu", "--no-sandbox",
+         "--no-pdf-header-footer", f"--print-to-pdf={PDF_TMP}", "file://" + htmlpath],
+        check=True, capture_output=True,
+    )
+    missing_gate(PDF)
+    os.replace(PDF_TMP, PDF)
+except BaseException:
+    if os.path.exists(PDF_TMP):
+        os.remove(PDF_TMP)
+    raise
 print(f"wrote {PDF} ({os.path.getsize(PDF)//1024} KB)")
-missing_gate(PDF)
 

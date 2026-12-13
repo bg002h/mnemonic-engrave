@@ -310,10 +310,10 @@ every one of the twelve splits in two.</div>
 <tr><td>md1 descriptor strings</td><td>1 (13-byte bytecode)</td></tr>
 <tr><td>mk1 key-card strings</td><td>24 (12 keys × 2 chunks)</td></tr>
 <tr><td>Public plates</td><td>25</td></tr>
-<tr><td>Secret plates</td><td>1 (ms1 — typed on the machine, never over the wire)</td></tr>
-<tr><td><b>Total plates</b></td><td><b>26</b></td></tr>
+<tr><td>ms1 seed plates</td><td>one per seed held, typed on the machine (this walk types one)</td></tr>
+<tr><td><b>Total</b></td><td><b>25 plus one per seed (26 for this walk's one seed, 37 if all 12 are held)</b></td></tr>
 </table>
-<p style="margin-top:6px">Twenty-six plates is the honest cost of a 5-of-12 held
+<p style="margin-top:6px">Twenty-five public plates plus one ms1 plate per seed you hold is the honest cost of a 5-of-12 held
 this way, and it is the number the operator most needs before starting.</p>
 </div>
 """)
@@ -530,7 +530,7 @@ any case, since one flow entry can consume exactly one tag.</div>
 policy is no longer chunk-forcing.</b> Measured: 13 bytes of bytecode, one md1
 string. Whatever the corpus wants C6 to demonstrate, this policy no longer
 demonstrates it — though it remains an excellent <em>operator</em> stress case at
-26 plates.</div>
+26 plates in the one-seed walk.</div>
 
 <div class="note"><b>3. <code>me bundle --preview</code> requires an empty output
 directory</b> and exits 2 otherwise. Correct behaviour — worth knowing before a
