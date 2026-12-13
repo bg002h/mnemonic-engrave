@@ -1922,7 +1922,7 @@ mod tests {
 
     /// No section of records that classify can reach the count cap before the
     /// byte cap: the shortest classifiable record is 16 bytes (md1 + 13-symbol
-    /// checksum), so a 8,191-byte section holds at most 481 of them, and two
+    /// checksum), so an 8,191-byte section holds at most 481 of them, and two
     /// sections at most 962.
     #[test]
     fn arch_count_cap_is_above_any_byte_legal_payload() {

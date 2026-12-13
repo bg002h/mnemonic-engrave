@@ -249,7 +249,7 @@ New: `seal/container_test.go` `TestCountCapIsAboveAnyByteLegalPayload` (as fix-s
   ```
 
 - L389-403 (the refused run, `Refused, as documented. Now per wrapper:` and the per-wrapper loop) are replaced by
-  one `run "$ME" seal --in "$OUT/payload-strings.txt" --out "$OUT/sealed-both.uf2" --iterations 100000` (not
+  `rm -f "$OUT/sealed-both.uf2"`, then one `run "$ME" seal --in "$OUT/payload-strings.txt" --out "$OUT/sealed-both.uf2" --iterations 100000` (not
   `runcap`: `me seal` writes nothing to stdout, so `runcap` would print `CAPTURE FAILED` and `[exit 1]` for a seal
   that succeeded), then `[ -s "$OUT/sealed-both.uf2" ] || fatal "sealing both wrappers produced no UF2"`, then
   `echo "   records: $(grep -c . "$OUT/payload-strings.txt")   sealed UF2: $(wc -c < "$OUT/sealed-both.uf2") bytes"`.

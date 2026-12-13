@@ -384,6 +384,7 @@ BOTH WRAPPERS SEAL AS ONE PAYLOAD. `me seal` holds up to 1024 records and 8191 b
 bundles together are far inside both, and it takes the same set the unsealed `sysw pack` above took.
 TXT
 echo
+rm -f "$OUT/sealed-both.uf2"
 run "$ME" seal --in "$OUT/payload-strings.txt" --out "$OUT/sealed-both.uf2" --iterations 100000
 [ -s "$OUT/sealed-both.uf2" ] || fatal "sealing both wrappers produced no UF2"
 echo "   records: $(grep -c . "$OUT/payload-strings.txt")   sealed UF2: $(wc -c < "$OUT/sealed-both.uf2") bytes"

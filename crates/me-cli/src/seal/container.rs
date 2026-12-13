@@ -8,7 +8,7 @@ use zeroize::Zeroizing;
 /// byte cap refuses a real wallet. The shortest record that classifies is 16
 /// bytes, so one 8191-byte section holds at most 481 records and two sections
 /// at most 962; 1024 is the smallest power of two above that. The count cap
-/// remains only as the bound on the pre-split scan. (Earlier drafts capped this
+/// is a guard on the record count only. (Earlier drafts capped this
 /// at 7 and then 24, both too small for real multisig wallets.)
 pub const MAX_RECORDS: usize = 1024;
 pub const MAX_RECORD_LEN: usize = 512;
