@@ -519,11 +519,22 @@ if not chrome:
 if not chrome:
     print("no chrome/chromium found; set $CHROME to one. HTML is written.", file=sys.stderr)
     sys.exit(1)
-subprocess.run(
-    [chrome, "--headless", "--disable-gpu", "--no-sandbox",
-     "--no-pdf-header-footer", f"--print-to-pdf={PDF}", "file://" + htmlpath],
-    check=True, capture_output=True,
-)
+# Render to a TEMP path and rename on success. Printing straight onto PDF left an
+# incomplete document in place of the tracked one whenever the missing-asset
+# gate then refused. The gate runs while the render is still the temp file, so a
+# refusal (exit 1) removes it and leaves the existing PDF untouched.
+PDF_TMP = PDF + ".tmp"
+try:
+    subprocess.run(
+        [chrome, "--headless", "--disable-gpu", "--no-sandbox",
+         "--no-pdf-header-footer", f"--print-to-pdf={PDF_TMP}", "file://" + htmlpath],
+        check=True, capture_output=True,
+    )
+    missing_gate(PDF)
+    os.replace(PDF_TMP, PDF)
+except BaseException:
+    if os.path.exists(PDF_TMP):
+        os.remove(PDF_TMP)
+    raise
 print(f"wrote {PDF} ({os.path.getsize(PDF)//1024} KB)")
-missing_gate(PDF)
 
