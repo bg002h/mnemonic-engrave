@@ -289,9 +289,9 @@ P.append(f"""
 {code(sect('1. the policy — 11 keys, four timelock kinds, a hashlock'), 8)}
 {code(sect('2. it does not fit one string'), 9)}
 
-<h2 style="margin-top:14px">Host step 2 — so it is chunked, with an explicit origin</h2>
+<h2 style="margin-top:14px">Host step 2 — so it is chunked, origins stated inline</h2>
 <p>Encoded WITHOUT <code>--path</code>: the policy states each slot's true origin
-inline, so the card carries all eleven origins (<code>md decode</code> prints them,
+inline, so the card carries all eleven origins (<code>md inspect</code> prints them,
 exit 0). <code>--path</code> would flatten them onto one shared origin.</p>
 {code(sect('3. so it is chunked -- WITH the origin the warning asked for'), 14)}
 <div class="note"><b>What <code>--path</code> would have said (historical).</b>
@@ -316,8 +316,8 @@ each the account-0 key — come back.</div>
 <p>Three cards, reassembled, give the same 11-key policy back. <b>That is a
 transcription check, not a restore test</b> — it proves the bytes survive the
 card format and says nothing about whether the origins they carry are the ones
-the keys actually live at. The restore test is the next page, and this wallet
-fails it.</p>
+the keys actually live at. The restore test is the next page: it measures the old
+<code>--path</code> card (3 of 11) against the card engraved now (11 of 11).</p>
 {code(sect('4. the chunk set decodes back to the same 11-key policy'), 16)}
 </div>
 
@@ -370,8 +370,8 @@ form, and membership compares them verbatim.</p>
 {code(sect('7. the eleven key cards — ALL of them, in ONE command'), 30)}
 <p>Each key splits into 2 or 3 chunks — {MK1_CHUNKS} strings for eleven cards,
 counted from the transcript's own output rather than assumed.
-Note the decode: the card carries the origin fingerprint and path, so the
-origins the descriptor card lacks are present in the bundle.</p>
+Note the decode: each mk1 card also carries its own origin fingerprint and
+path, so the origins are on the key cards as well as on the descriptor card.</p>
 </div>
 
 <div class="page">
@@ -427,11 +427,10 @@ derives, from each master seed, the key the <i>descriptor card's own declared
 origin</i> would lead a restorer to, and compares it against the key that slot
 actually holds.</p>
 {code(sect('9c. THE RESTORE TEST — what a card-only restore actually recovers'), 26)}
-<div class="note"><b>Three of eleven.</b> Only <code>@0</code>, <code>@4</code>
-and <code>@8</code> — one account-0 key per master — come back. Every tier of
-this vault needs signatures this restore cannot produce, so the descriptor card
-alone is not a backup of this wallet: the mk1 key cards carry the origins that
-make it one, and they are not optional.</div>
+<div class="note"><b>Three of eleven (the OLD card, A).</b> Only <code>@0</code>, <code>@4</code>
+and <code>@8</code> came back from the <code>--path</code> card. The card engraved
+now (B) states every slot's origin inline and recovers 11 of 11; the mk1 cards
+still carry the origins as well.</div>
 
 {code(sect('10. the seed, and the refusal that still holds'), 26)}
 </div>
@@ -604,7 +603,7 @@ form, and membership compares them verbatim.</div>
 An earlier draft used <code>--path</code>. It records a single shared origin while
 these eleven keys sit at four account indices, so the descriptor card alone
 restored only <b>3 of 11</b> slots correctly — @0, @4 and @8, one account-0 key
-per master — and that draft recovered 3 of 11. Measured by the restore test
+per master. Measured by the restore test
 above, which also corrected this sentence's earlier claim of "@3–@10". The journey
 now engraves the policy without <code>--path</code>, each slot stating its own
 origin; section 9c A vs B measures both. Which source wins is a
