@@ -411,11 +411,7 @@ base, and still never prints the body. What remains filed is the base itself —
 <code>--in</code> filters blank lines, so the index is not a line number either,
 and making it one is a larger change than it looks.</div>
 
-<div class="warn"><b>F-154 — the tenth program's dot is drawn underneath the
-firmware version line.</b> Measured on the framebuffer, not eyeballed: the dot row
-runs to x≈322 and the "Firmware: emu" line starts at x≈305. It was fine at nine
-programs. Load Payload is the tenth, so the overlap arrived with the feature this
-document is about.</div>
+<div class="warn">F-154 is resolved in this build: with twelve programs the dot row ends well left of the Firmware line, as the shot above shows.</div>
 
 <div class="warn"><b>F-155 — the home screen cannot tell you whether a payload is
 loaded.</b> Three states, one identical frame, sha256 above. The machine knows;
