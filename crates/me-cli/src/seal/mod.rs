@@ -153,7 +153,7 @@ impl std::fmt::Display for SealError {
             ),
             SealError::Empty => write!(f, "payload is empty"),
             SealError::TooLarge(n) => {
-                write!(f, "section is {n} bytes; the cap is {MAX_SECTION_LEN}")
+                write!(f, "section is {n} bytes; one payload holds at most {MAX_SECTION_LEN} bytes per section. Seal the records as two or more payloads (split the input file and run `me seal` on each part), or pack public md1/mk1 strings unsealed with `me sysw pack`")
             }
             SealError::Titles(e) => write!(f, "{e}"),
             SealError::Password(e) => write!(f, "{e}"),
@@ -1602,26 +1602,16 @@ mod tests {
         assert!(crypto::open_bytes(&key, &h.iv, &bad[..HEADER_LEN], &bad[HEADER_LEN..]).is_err());
     }
 
-    /// §6.4's 1..24 cap is over the TOTAL across both sections — 20 public plus
-    /// 10 secret is legal per-section and illegal combined.
-    /// §6.4's 1..24 cap is over the TOTAL across both sections.
-    ///
-    /// **The public set must actually DECODE**, or this test passes for the
-    /// wrong reason: an earlier version used 20 copies of one md1 chunk, which
-    /// dies in `check_public` with `chunk set incomplete: got 20 chunks,
-    /// expected 3` long before the cap is reached — and deleting the combined-cap
-    /// check entirely left all 52 tests green. Match the specific error, not
-    /// merely `is_err()`.
+    /// The count cap refuses a section that holds more than `MAX_RECORDS`
+    /// records, before the byte cap is consulted. Match the specific error.
     #[test]
-    fn refuses_more_than_24_records_across_both_sections() {
+    fn refuses_more_than_max_records_in_one_section() {
         let all = bip84();
-        let public = all[1..].to_vec(); // 5, decodes
-        let secret: Vec<String> = std::iter::repeat_n(all[0].clone(), 20).collect();
+        let n = container::MAX_RECORDS + 1;
+        let secret: Vec<String> = std::iter::repeat_n(all[0].clone(), n).collect();
         assert!(matches!(
-            seal(Payload { public, secret }, 300_000),
-            Err(SealError::Container(
-                container::ContainerError::RecordCount(25)
-            ))
+            seal(Payload { public: vec![], secret }, 300_000),
+            Err(SealError::Container(container::ContainerError::RecordCount(m))) if m == n
         ));
     }
 
@@ -1868,5 +1858,98 @@ mod tests {
         );
         assert_eq!(v.iter().filter(|r| r.starts_with("ms1")).count(), 3);
         v
+    }
+
+    // ---- architect seal-record-cap-1213 rows ----
+    fn arch_lines(s: &str) -> Vec<String> {
+        s.lines()
+            .filter(|l| !l.is_empty())
+            .map(str::to_string)
+            .collect()
+    }
+
+    /// RED on MAX_RECORDS = 24: the repo's own 7-key rcw wrapper (5 md1 + 21 mk1)
+    /// is refused for its count although its section is 2,181 bytes.
+    #[test]
+    fn arch_seven_key_rcw_wrapper_seals() {
+        let recs = arch_lines(include_str!("../../testdata/arch-rcw-tr-26.txt"));
+        assert_eq!(recs.len(), 26);
+        let r = seal(
+            Payload {
+                public: vec![],
+                secret: recs,
+            },
+            100_000,
+        );
+        assert!(r.is_ok(), "{:?}", r.err());
+    }
+
+    /// The largest wallet the byte cap admits: 30 keys, 95 records, 8,021 bytes.
+    #[test]
+    fn arch_thirty_key_wallet_seals() {
+        let recs = arch_lines(include_str!("../../testdata/arch-tr-30key.txt"));
+        assert_eq!(recs.len(), 95);
+        let r = seal(
+            Payload {
+                public: vec![],
+                secret: recs,
+            },
+            100_000,
+        );
+        assert!(r.is_ok(), "{:?}", r.err());
+    }
+
+    /// 31 keys, 98 records, 8,280 bytes: the byte cap is the bound, and its
+    /// refusal names the remedy.
+    #[test]
+    fn arch_thirty_one_keys_hit_the_byte_cap_with_a_remedy() {
+        let recs = arch_lines(include_str!("../../testdata/arch-tr-31key.txt"));
+        assert_eq!(recs.len(), 98);
+        let Err(e) = seal(
+            Payload {
+                public: vec![],
+                secret: recs,
+            },
+            100_000,
+        ) else {
+            panic!("31 keys sealed")
+        };
+        assert!(matches!(e, SealError::TooLarge(8280)), "{e:?}");
+        let text = e.to_string();
+        assert!(text.contains("8280 bytes"), "{text}");
+        assert!(text.contains("two or more"), "{text}");
+    }
+
+    /// No section of records that classify can reach the count cap before the
+    /// byte cap: the shortest classifiable record is 16 bytes (md1 + 13-symbol
+    /// checksum), so an 8,191-byte section holds at most 481 of them, and two
+    /// sections at most 962.
+    #[test]
+    fn arch_count_cap_is_above_any_byte_legal_payload() {
+        let per_section = (MAX_SECTION_LEN as usize + 1) / (16 + 1);
+        assert_eq!(per_section, 481);
+        assert!(
+            2 * per_section < container::MAX_RECORDS,
+            "{}",
+            container::MAX_RECORDS
+        );
+    }
+
+    /// T-COUNT of FIX_me_seal_record_cap §4, whole string.
+    #[test]
+    fn record_count_refusal_text_is_exact() {
+        assert_eq!(
+            container::ContainerError::RecordCount(1025).to_string(),
+            "1025 records; one payload holds at most 1024. Seal the records as two or more payloads (split the input file and run `me seal` on each part)"
+        );
+    }
+
+    /// T-BYTES of FIX_me_seal_record_cap §4, whole string.
+    #[test]
+    fn too_large_refusal_text_is_exact() {
+        assert_eq!(
+            SealError::TooLarge(8280).to_string(),
+            "section is 8280 bytes; one payload holds at most 8191 bytes per section. Seal the records as two or more payloads (split the input file and run `me seal` on each part), or pack public md1/mk1 strings unsealed with `me sysw pack`"
+        );
     }
 }

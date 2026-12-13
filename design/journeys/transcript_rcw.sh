@@ -10,10 +10,10 @@ set -uo pipefail
 
 W="$(cd "$(dirname "$0")" && pwd)"
 C=/scratch/code/shibboleth
-MS=$C/mnemonic-secret/target/release/ms
-MD=$C/descriptor-mnemonic/target/debug/md
-MK=$C/mnemonic-key/target/debug/mk
-ME=$C/mnemonic-engrave/target/debug/me
+MS="${MS:-$C/mnemonic-secret/target/release/ms}"
+MD="${MD:-$C/descriptor-mnemonic/target/debug/md}"
+MK="${MK:-$C/mnemonic-key/target/debug/mk}"
+ME="${ME:-$C/mnemonic-engrave/target/debug/me}"
 IN="$W/inputs-rcw"
 OUT="$W/out/rcw"
 
@@ -380,27 +380,14 @@ cat <<'TXT'
 passphrase is GENERATED, never supplied -- a memorable one does not survive an
 offline attack on a stolen machine.
 
-IT IS SEALED PER WRAPPER, AND NOT BY CHOICE. `me seal` accepts 1..=24 records;
-the two bundles together are 46, so the combined set is REFUSED. Each wrapper's
-23 strings fit with one to spare. That is a real limit of this route and the
-unsealed `sysw pack` above does not share it -- it took all 46.
+BOTH WRAPPERS SEAL AS ONE PAYLOAD. `me seal` holds up to 1024 records and 8191 bytes per section; the two
+bundles together are far inside both, and it takes the same set the unsealed `sysw pack` above took.
 TXT
 echo
+rm -f "$OUT/sealed-both.uf2"
 run "$ME" seal --in "$OUT/payload-strings.txt" --out "$OUT/sealed-both.uf2" --iterations 100000
-if [ -s "$OUT/sealed-both.uf2" ]; then
-  fatal "sealing all 46 records SUCCEEDED -- the 24-record cap this section documents is gone, rewrite it"
-fi
-echo "Refused, as documented. Now per wrapper:"
-echo
-for w in tr wsh; do
-  n=$(grep -c . "$OUT/$w/backup-strings.txt")
-  echo "-- $w: $n records"
-  runcap "$OUT/$w/seal.txt" '.' \
-    "$ME" seal --in "$OUT/$w/backup-strings.txt" --out "$OUT/$w/sealed.uf2" --iterations 100000
-  [ -s "$OUT/$w/sealed.uf2" ] || fatal "$w: seal produced no UF2"
-  echo "   sealed UF2: $(wc -c < "$OUT/$w/sealed.uf2") bytes"
-  echo
-done
+[ -s "$OUT/sealed-both.uf2" ] || fatal "sealing both wrappers produced no UF2"
+echo "   records: $(grep -c . "$OUT/payload-strings.txt")   sealed UF2: $(wc -c < "$OUT/sealed-both.uf2") bytes"
 
 echo "=== 14. Wallet files: what this wallet can and cannot export ==="
 echo

@@ -7,6 +7,8 @@ Status: **DRAFT, pre-R0.** No code until this passes an architect R0 review at
 `version == 0x02` is governed by §14 where §14 says so; a v1 payload is governed by
 §1-§13 unchanged.
 
+**Amended 2026-12-13 by FIX_me_seal_record_cap (Brian 2026-12-13).** The record cap is 1024, not 24, for v1 and v2 payloads alike (§6.4, "Why `record_count <= 1024`"). The byte caps are unchanged.
+
 Risk classification: **full risk set** — funds/seed material, a new normative
 wire format, and work spanning both `mnemonic-engrave` (Rust) and the
 `bg002h/seedhammer` fork (Go/TinyGo).
@@ -591,11 +593,7 @@ fails closed with "payload unreadable":
 - `pub_len + ct_len > 0` — an empty payload is malformed
 - `52 + pub_len + ct_len + (16 if ct_len > 0 else 0) <= 65536` (fits the region)
 
-The `ct_len` and `pub_len` ceilings are 8191, not 8192, because `gui/scan.go:34` computes
-`s.overflow = s.overflow || s.n == len(s.buf)` against an `8*1024` buffer:
-overflow triggers when the buffer is exactly *full*. A payload of exactly 8192
-bytes would pass every bound here, burn the full KDF, authenticate correctly,
-and only then die in the classifier — a spec-legal blob that can never engrave.
+The `ct_len` and `pub_len` ceilings are 8191. The number comes from the NFC scan buffer (`gui/scan.go` flags overflow when its `8*1024` buffer is exactly *full*), but a MNEMBLOB payload never passes through that buffer: the device reads it from flash over XIP (`seal.XIPReader`, the only `PayloadReader`) and classifies each record on its own. 8191 is kept as a conservative bound that every reader and writer already shares; it is not a scan limit (amended 2026-12-13, FIX_me_seal_record_cap).
 
 The length arithmetic MUST be performed in unsigned arithmetic wider than 32
 bits, or be otherwise overflow-checked. TinyGo's `int` is 32-bit on this target,
@@ -783,7 +781,7 @@ the split: `ms1` is admitted **encrypted** and refused **in the clear**.
 ### 6.4 Record container — NORMATIVE
 
 Both sections use the same encoding. Everything below applies to the public
-section and the encrypted section alike, and the `1..24` record cap is over the
+section and the encrypted section alike, and the `1..1024` record cap is over the
 **total** across both.
 
 A bundle carries the several cards of one wallet in a single blob, so the
@@ -852,9 +850,9 @@ Normative constraints, all checked before any record is acted on:
   construction.
 - **No empty record.** This falls out of the rules above and independently
   rejects `\n\n`, a leading LF, and a trailing LF.
-- **`1 <= record_count <= 24`**, counted across **both sections together**. See
-  below — derived from the widget actually used, and sized to admit real multisig
-  wallets. **Note this is NOT §6.6's `public_record_count`**, which counts the
+- **`1 <= record_count <= 1024`**, counted across **both sections together**. See
+  below — set above the most records a byte-legal payload can hold, so that only the
+  byte cap refuses a real wallet. **Note this is NOT §6.6's `public_record_count`**, which counts the
   public section only; vector D is 5 public of 6 total and the two produce
   different digests.
 - **Public-section records MUST additionally group, reassemble and DECODE as
@@ -866,10 +864,10 @@ Normative constraints, all checked before any record is acted on:
 - **Each record `1..512` bytes.** The longest record in a real bip84 bundle is
   **111 bytes** (canonical); 512 is headroom, not a target.
 - Total still bounded by `ct_len <= 8191` (§6.2). A canonical six-record bip84
-  bundle is **472 bytes**; a 2-of-3 multisig bundle of 15 records is well under
-  the ceiling.
+  bundle is **472 bytes**; a 30-key `tr` multisig backup (95 records) is 8,021
+  bytes and fits; a 31-key one (98 records, 8,280 bytes) does not.
 
-**Count the `0x0A` separators and reject `record_count > 24` BEFORE splitting.**
+**Count the `0x0A` separators and reject `record_count > 1024` BEFORE splitting.**
 A plaintext of 8191 LF bytes satisfies `ct_len <= 8191` and is only caught by the
 record-count and empty-record rules; an implementation that splits first
 materialises ~8192 slice headers (~98 KB on a 32-bit target), a fifth of the free
@@ -885,7 +883,7 @@ If any record fails any check, **the entire payload is rejected**. Partial
 acceptance would leave the operator engraving an incomplete wallet backup while
 believing it complete, which is the worst available outcome.
 
-#### Why `record_count <= 24`, and why it is not 7
+#### Why `record_count <= 1024`, and why it is not 7 or 24
 
 An earlier draft capped this at 7, derived from `ChoiceScreen`'s no-scroll limit.
 **That was wrong on both the premise and the consequence**, and it is recorded
@@ -910,17 +908,19 @@ The smallest multisig that exists is 10 records. A cap of 7 would have rejected
 **every multisig wallet** — the entire multisig product surface — while reading
 in the spec like a rare-case limitation.
 
-24 admits 2-of-3 with headroom and stays far inside the `ct_len` ceiling. The
+*Then 24 was too small* (amended 2026-12-13, FIX_me_seal_record_cap). The 24 that replaced 7 was sized for a 2-of-3 bundle and refused the next wallets up: this repository's own 7-key rcw journey wallet is 26 records, an 11-key `tr` wallet 35, a 30-key one 95, all far below the 8191-byte section. The cap is now 1024: the shortest record that classifies is 16 bytes (an `md1` that is its 13-symbol checksum), so one 8191-byte section holds at most 481 records and two sections at most 962, and 1024 is the smallest power of two above that. The count cap therefore never refuses a valid record set that fits the byte cap; it remains the bound on the pre-split scan below (at most 1024 slice headers). The byte cap is the limit a holder can reach, and its refusal names the remedy: seal the records as two or more payloads. The
 plate list MUST use the paged shape (`bundleReviewFlow`'s), not `ChoiceScreen`.
 Note §10.2.2 makes Back and Lock the same action, which frees the middle nav slot
 for Page.
 
-**The device MUST distinguish "too many records (N, max 24)" from "payload
+**The device MUST distinguish "too many records (N, max 1024)" from "payload
 unreadable".** `record_count` is authenticated plaintext, so naming it leaks
 nothing to anyone without the passphrase — and §6.2 uses "payload unreadable" for
 a corrupt or *tampered* blob, which per §2.2 item 4 the operator has been taught
 to read as "someone replaced my blob". Conflating a too-large wallet with an
 attack would send them chasing a compromise that did not happen.
+
+With the cap at 1024, only a malformed or hostile blob reaches this refusal; the device keeps its screen text.
 
 ### 6.5 Where structure may live, and why
 
@@ -975,7 +975,7 @@ and the hashes now differ.
 
 **2. `public_record_count` — so a removed record is visible**, not merely a
 changed one. **This is the count of records in the PUBLIC section, NOT §6.4's
-`1..24` cap, which is the total across both sections.** Vector D is exactly where
+`1..1024` cap, which is the total across both sections.** Vector D is exactly where
 the two diverge — 5 public records, 6 total — and they produce different digests
 (`a26ed22b…` for 5, `c7e152ae…` for 6). A host counting totals and a device
 counting public records would disagree on every mixed payload, producing a
@@ -1261,7 +1261,7 @@ hashing something the device would reject.
   LF, no trailing LF. `me seal` MUST enforce **every** §6.4 constraint at seal
   time and refuse rather than emit: canonical unbroken records (no interior
   space or hyphen), no CR in the emitted bundle (a CRLF line ending of the input is
-removed first, §6j J4), no empty record, `1..24` records naming the count and
+removed first, §6j J4), no empty record, `1..1024` records naming the count and
   cap in the error, each record `1..512` bytes. A bundle the device will reject
   must never leave the host.
   Note `me bundle` cannot be the input path unchanged — `bundle.rs` returns
@@ -1563,7 +1563,7 @@ so nothing looks missing, and they store an **incomplete backup of a 2-of-3
 wallet believing it complete** — §6.4's own "worst available outcome". Under the
 charitable reading the remaining secrets stay resident with §10.2.4's timer
 already disabled, which is strictly worse than the design this replaced. §6.4
-cites that same 15-record bundle as the reason the cap is 24, so the two sections
+then cited that same 15-record bundle as the reason the cap was 24, so the two sections
 were in direct contradiction.
 
 - The operator may **Cut** or **Skip** each secret plate. Either way that record
@@ -1829,7 +1829,7 @@ Back.
   list twice yields identical plaintext, and each of these is **refused at seal
   time rather than emitted**: a trailing LF · a CR · an empty record · **a
   record containing an interior space** · **a record containing a hyphen** ·
-  more than 24 records · a record over 512 bytes.
+  more than 1024 records · a record over 512 bytes.
   The space and hyphen cases are the ones that shipped broken in an earlier
   draft of vector C (§11.4). The device rejects them too, but a host that emits
   a blob the device will refuse is its own defect — and host-side refusal is
@@ -1902,7 +1902,7 @@ Back.
   stated types and lengths. Each of these MUST reject the **whole** bundle, and
   the test MUST confirm no record was engraved:
   trailing LF · a CR anywhere · an empty record (`\n\n`) · a leading LF ·
-  25 records · a 513-byte record · a space-grouped record · a hyphenated
+  1025 records · a 513-byte record · a space-grouped record · a hyphenated
   record · a BIP-39 mnemonic as a record · a `command: lock-boot` record in
   **position 3 of 6**.
   That last case is the load-bearing one: it proves the allow-list runs **per
@@ -1913,7 +1913,7 @@ Back.
   bytes MUST be rejected. Note carefully that **rejection alone does not test
   anything here**: 8191 LF bytes yields 8192 empty records, and a correct
   pre-split separator scan and a split-then-count implementation both reach
-  `record_count > 24` and both reject, with the same reason. The *only*
+  `record_count > 1024` and both reject, with the same reason. The *only*
   observable difference is the ~8192 transient slice headers the mutant
   allocates. So this case MUST be asserted with `testing.AllocsPerRun` (or
   equivalent) — the same "instrument it, don't trust the return value" rule the
@@ -1943,7 +1943,7 @@ Back.
   buffers themselves**, via a fake platform that drives the flow to each exit —
   never on a return value. Carry the honest caveat from §10.2 step 10: this
   covers the buffers the flow owns, not copies TinyGo's GC may have made.
-- **Too many records is not "unreadable".** A 25-record bundle MUST report a
+- **Too many records is not "unreadable".** A 1025-record bundle MUST report a
   distinct, record-count-naming error (§6.4), not the string used for a corrupt
   or tampered blob.
 
@@ -2243,6 +2243,7 @@ the consumer that will parse it.
    24, derived from `bundleReviewFlow`'s paged list (`gui/bundle_flow.go:227`).
    Remaining work is implementation, not decision: the plate list must use the
    paged shape, not `ChoiceScreen`.
+   **Amended 2026-12-13 (FIX_me_seal_record_cap):** the cap is now 1024. 24 refused real wallets of 7 keys and more; §6.4 "Why `record_count <= 1024`" has the derivation.
 8. **Session idle wipe — RESOLVED 2026-08-07 as a two-phase timer (§10.2.4).**
    The question dissolved once `ms1` is wiped after its plate (§10.2.2): the
    long tail of a session holds public data only, so there is nothing for a
@@ -2298,7 +2299,7 @@ Changes, and nothing else:
    SeedQR (§14.6).
 
 Unchanged for v2 as for v1: the 52-byte layout and every other field; PBKDF2-HMAC-SHA256 and AES-256-GCM; the AAD
-(§6.1a); the iteration bounds `100_000 ..= 2_000_000` (§6.2), **except** that a `pw_form` 6 to 12 payload also needs `iterations >= 600_000` (§14.2); `MaxRecords` 24 (both sections together, the titles
+(§6.1a); the iteration bounds `100_000 ..= 2_000_000` (§6.2), **except** that a `pw_form` 6 to 12 payload also needs `iterations >= 600_000` (§14.2); `MaxRecords` 1024 (both sections together, the titles
 record included), `MaxRecordLen` 512, `MaxSectionLen` 8191; the public-section allow-list (`md1`/`mk1` only, decoded
 as card sets); the §6.6 hash and its label `MNEMBLOB/pub/v1` (it covers the public records and the `sealed` byte, not
 the version, so a v2 payload's hash equals the v1 hash of the same public records and shape; vector V2-C pins it at
@@ -2377,8 +2378,8 @@ is 0 and encodes as the reserved byte, so every v1 vector (A-G) encodes byte-ide
   `0x10E00000` and erases the region before the sitting ends. That is spec S3; this section binds only its bytes.
 - **The fork (Go).** A behaviour-faithful port of §14.2-§14.6, bound to the same vectors with a provenance pin.
 
-**Record budget.** The titles record is a record: it counts toward the 24 and must be at most 512 bytes. So a v2
-payload holds at most **23 seed records**, and its titles block (§14.4) at most **253 bytes** (5 for `text:`, 2 hex
+**Record budget.** The titles record is a record: it counts toward `MaxRecords` and must be at most 512 bytes. A v2
+payload from mr-sitting holds at most **23 seed records**, the writer's own budget (`RECORDS_MAX`, kept from when the cap was 24 and no longer derived from it), and its titles block (§14.4) at most **253 bytes** (5 for `text:`, 2 hex
 digits per byte). A block costs `18 + Σ (7 + len(T))` bytes, so at most 18 plates titled `SEED <L>` fit (252 bytes;
 19 would be 265), 13 titled `HOT SEED <L>` (239; 14 would be 256), or 9 titled `KEEP; DO NOT LOAD` (234; 10 would be
 258); mixed titles add up line by line. The writer splits a sitting

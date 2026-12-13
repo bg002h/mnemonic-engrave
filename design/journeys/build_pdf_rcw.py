@@ -397,17 +397,11 @@ three passphrases are engraved as text, not as ms1 shares.</div>
 </section>
 
 <section class="page">
-<h1>The sealed route, and the limit it has</h1>
+<h1>The sealed route</h1>
 {code(section(tx, "13. The sealed-payload route"), 45, must_show="sealed UF2")}
 
-<div class="warn"><b>The two routes do not have the same capacity.</b>
-<code>me seal</code> accepts 1..=24 records; both bundles together are 46, so
-the combined set is <b>refused</b>. Each wrapper's 23 fit, with one to spare.
-The unsealed <code>sysw pack</code> took all 46 without complaint.</div>
-
-<div class="note">The transcript demonstrates that refusal and then gates on it
-still happening. If the cap is ever raised, that gate goes red and this page
-gets rewritten — rather than quietly becoming false.</div>
+<div class="note"><code>me seal</code> sealed both bundles as one payload. It holds up to 1024 records and 8191 bytes per section, and this wallet is far inside both; the
+unsealed <code>sysw pack</code> took the same set.</div>
 </section>
 
 <section class="page">

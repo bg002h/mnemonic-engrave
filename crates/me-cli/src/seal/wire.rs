@@ -24,8 +24,10 @@ pub const MIN_ITERATIONS: u32 = 100_000;
 pub const MAX_ITERATIONS: u32 = 2_000_000;
 /// The floor for a `pw_form` 6 to 12 payload (S1b §14.2, RULED 2026-11-22).
 pub const MIN_ITERATIONS_NWORD: u32 = 600_000;
-/// One below the device's 8 KiB scan buffer: `gui/scan.go` flags overflow when
-/// the buffer is exactly full.
+/// 8191 comes from the NFC scan buffer (`gui/scan.go` flags overflow when its
+/// 8 KiB buffer is exactly full), but a MNEMBLOB payload never passes through
+/// that buffer: the device reads it from flash and classifies each record on
+/// its own. Kept as a conservative bound that every reader and writer shares.
 pub const MAX_SECTION_LEN: u32 = 8191;
 pub const REGION_LEN: u64 = 65_536;
 

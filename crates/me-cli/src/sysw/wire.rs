@@ -45,8 +45,9 @@ pub const TAG_LEN: usize = 16;
 /// reason belonging to a transport it never uses: a `sysw` container reaches
 /// the device by `picotool` at `0x10D00000`, never on a tag. A RECORD on a tag
 /// is still bound by the scan buffer, and that is a different limit on a
-/// different thing. `seal`'s own `MAX_SECTION_LEN` stays 8191 and stays FROZEN,
-/// because EPD's container really is scanned.
+/// different thing. `seal`'s own `MAX_SECTION_LEN` stays 8191 and stays FROZEN
+/// as a bound every reader and writer shares; a MNEMBLOB payload is never read
+/// through the scan buffer either.
 ///
 /// The formula preserves the property 8191 had — and it is the property the
 /// readers' no-wrap reasoning rests on — that TWO maxed sections plus header
