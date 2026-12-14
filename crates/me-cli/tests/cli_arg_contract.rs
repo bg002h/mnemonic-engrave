@@ -438,6 +438,52 @@ fn bh_me_i11_printed_picotool_path_is_one_shell_word() {
 }
 
 #[test]
+fn bh_me_i11_printed_show_command_for_a_stream_out_is_the_placeholder() {
+    let d = setup();
+    for out in ["/dev/stdout", "/dev/null"] {
+        let o = me(
+            d.path(),
+            &["sysw", "pack", "--no-passphrase", "--out", out, "text:6162"],
+        );
+        assert_eq!(code(&o), 0, "{out}: {}", err(&o));
+        let e = err(&o);
+        assert_eq!(
+            e.lines().last(),
+            Some("          re-print it with: me sysw show <the file you just wrote>"),
+            "{out}"
+        );
+    }
+}
+
+#[test]
+fn bh_me_i11_printed_picotool_line_for_a_stream_out_is_the_placeholder() {
+    let d = setup();
+    for out in ["/dev/stdout", "/dev/null"] {
+        let o = me(
+            d.path(),
+            &[
+                "seal",
+                "--plaintext",
+                MD1,
+                "--plaintext",
+                MD1B,
+                "--plaintext",
+                MD1C,
+                "--out",
+                out,
+            ],
+        );
+        assert_eq!(code(&o), 0, "{out}: {}", err(&o));
+        let e = err(&o);
+        assert_eq!(
+            e.lines().find(|l| l.starts_with("load:")),
+            Some(seal_load_line("<the file you just wrote>").as_str()),
+            "{out}"
+        );
+    }
+}
+
+#[test]
 fn bh_me_i3_misplaced_option_after_valued_option_is_named() {
     let d = setup();
     // A value-taking root option must not end the scan: `--hex` after
