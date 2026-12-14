@@ -5,21 +5,16 @@ Every `write.rs:N` below is a line of `crates/mnemonic-io-lib/src/write.rs` at `
 Track (architect `C/agent-reports/architect-constellation-replace-1213.md`, "Document track"): this FIX cites J8 as its spec
 delta; one Opus FIX review round, a build, a classed whole-diff review.
 
-## 0. Open points — STOP (the coordinator rules each before the review round)
+## 0. Decided (architect 2026-12-14, C/agent-reports/architect-u1-iolib-016-1214.md)
 
-The body below is written with every recommendation adopted. Each place a ruling touches is marked `(Sn)`, and each row
-says what changes if the ruling goes the other way.
-
-| id | point | J8 / R12 say | recommendation | if ruled against |
-|---|---|---|---|---|
-| S1 | Where the "CHANGELOG entry" goes | Architect U1: "Doc: a CHANGELOG entry". io-lib has no CHANGELOG; open FOLLOWUPS `[iolib-no-changelog]` (N) says "add a release note in the crate doc" | A new `crates/mnemonic-io-lib/CHANGELOG.md` with the text in §2.8 (0.1.6 only; no backfill), plus one me `CHANGELOG.md` `[Unreleased]` `### Fixed` line (§2.8), because me takes io-lib by path and its `--out /dev/null` changes in this unit | The ruled place gets the §2.8 io-lib text unchanged |
-| S2 | F1: attempt the chmod on a stream and tolerate its error, or never chmod a stream | R12: "a `set_permissions` error is ignored when the handle is not a regular file". Open FOLLOWUPS `[io-lib-nonregular-chmod]` (M, "decide whether the ALIAS and DIRECT arms skip the 0600 call on pipes, ttys and devices (a pty loses group write; /dev/null refuses as non-root and is chmodded as root)") | Never chmod a handle in J8's stream class (FIFO, character device); every other handle is chmodded and its error refuses (§2.4). Reasons: as root the R12 form chmods `/dev/null` 0600 (host-wide breakage; a root test run of D1 would do it); a holder's own FIFO or tty loses its mode (measured: D4 on today's code, `left: 384 right: 420`). Closes `[io-lib-nonregular-chmod]` | §2.4 "R12 form" replaces "skip form"; D4 is dropped; D6's expected error becomes `Operation not permitted (os error 1)` and D7's `raw_os_error=1` (and then neither is RED on today's code, see §4) |
-| S3 | The error value of a refusal | R12: "return `ErrorKind::AlreadyExists`" (no message) | `Exists` at the check, and a stream handle found to be a regular file: `io::Error::from(io::ErrorKind::AlreadyExists)` (Display `entity already exists`, `raw_os_error()` None; measured). A link or fallback `create_new` that meets an entry: the OS error unchanged (`File exists (os error 17)`, kind `AlreadyExists`; measured). Callers key on the kind only (J8: the race "gets the same line and exit") | Rows N1-N4, N8, N10, N19 assert the ruled value |
-| S4 | The `Stream` and `NotWritable` branches of `write_private_new` | R12: "`write_direct`" (open with `create`, truncate a regular file) | An open with no `create` and no truncate; a handle that is a regular file (the stream was swapped for a file after the check) returns S3's `AlreadyExists` with nothing written. `write_direct` there would truncate and overwrite a regular file swapped in, against "never replace anything" | Both branches call `write_direct`; N19 is dropped |
-| S5 | `existing` off Unix | Not covered (R12 point 6 covers only `write_private_new`) | No stdio alias; a regular file is `Exists`, a directory `NotWritable`, a symlink chain walked as on Unix, anything else (`NUL`, `CON`, a named pipe) `Stream`, the Windows parallel of J8's character device. Not measured (no Windows host) | Ruled class replaces "anything else" in §2.2 |
-| S6 | A failed temp removal after a successful link | R12: "remove the temp" (failure not covered) | Ignored, as the directory sync is: the file is published; the leftover is the same 0600 inode and the next write to that name sweeps it once this pid is dead | The error is returned (the caller then reports a failure for a file that exists) |
-| S7 | A lookup error inside the chain, and an `existing` error inside `write_private_new` | R12: "`Err` only for a lookup error other than NotFound (EACCES on a parent)" | Literal: any such error at any hop is `Err` unchanged, including `ENOTDIR` from a link to `file.txt/x` (a "dangling" link the kernel can never create); `write_private_new` returns it unchanged with nothing written. Row E16 | E16 asserts `Exists` |
-| S8 | `design/SPEC_io_lib_safe_write.md:146` (char device row: "`/dev/null` as non-root refuses with `Operation not permitted`") goes stale | Not covered | Not edited in U1 (scope is the architect's list); proposed FOLLOWUPS line `[iolib-safe-write-spec-dev-null-row]` (§9) | U1 edits that row to "written, mode unchanged (0.1.6, FIX_io_lib_0_1_6)" |
+- S1: a new crates/mnemonic-io-lib/CHANGELOG.md (§2.8) plus one me [Unreleased] Fixed line; closes [iolib-no-changelog].
+- S2: skip form: a FIFO or character device is never chmodded; every other handle is, and its error refuses (§2.4); closes [io-lib-nonregular-chmod].
+- S3: Exists at the check is io::Error::from(AlreadyExists); a link or create_new meeting an entry passes the OS error 17 through; temp-name exhaustion is a stated gap (§2.5).
+- S4: Stream and NotWritable open in place with no create and no truncate; only a FIFO or character device is written, and any other handle is AlreadyExists with nothing written (§2.3, N19).
+- S5: off Unix there is no Stream class: a directory is NotWritable, any other entry Exists; Windows is compiled, not run (§3 step 4, §8, [iolib-windows-stream-class]).
+- S6: a failed temp removal after a successful link is ignored, as the directory sync is.
+- S7: any lookup error other than NotFound, at any hop, is Err unchanged, ENOTDIR included (E16).
+- S8: SPEC_io_lib_safe_write.md:146 and its §11 bullet are not edited in U1; FOLLOWUPS [iolib-safe-write-spec-dev-null-row].
 
 The mid-run narrowing (coordinator 2026-12-14, after an automated security review): the F1 tolerance is limited to J8's
 stream class exactly (FIFO and character device; a standard-stream alias whose handle is one of them), not "any handle that
@@ -74,7 +69,7 @@ Variant order as listed.
 
 Signature: `pub fn existing(path: &Path) -> io::Result<Existing>`. Doc comment, exact (two paragraphs):
 `Classify path without opening or writing it: the stdio-alias test of write_private, then symlink_metadata, then the last component's symlink chain, at most 40 links. Err only for a lookup error other than NotFound (EACCES on a parent directory, ENOTDIR from a link through a file), unchanged.` /
-`On non-Unix there is no stdio alias and no FIFO, device or socket class: a regular file is Exists, a directory NotWritable, and anything else (NUL, a named pipe) Stream.` (S5). Item names in the doc are written as intra-doc links (`` [`write_private`] ``) where they are items.
+`On non-Unix there is no stdio alias and no stream or socket class: a directory is NotWritable and any other entry Exists (std reports a device such as NUL as a file).` (S5). Item names in the doc are written as intra-doc links (`` [`write_private`] ``) where they are items.
 
 Algorithm (decided):
 1. Unix: `stdio_alias_of(path)` (`write.rs:176-194`) is `Some` → `Ok(Stream)`.
@@ -85,8 +80,7 @@ Algorithm (decided):
      unchanged); `p` = the target if absolute, else `p.parent()` joined with the target (`None` or empty parent: the target
      as is), the walk of `resolve_final` (`write.rs:306-333`). Continue.
    - `Ok`, not a symlink, by `file_type()`: regular file → `Exists`; directory → `NotWritable`; Unix (`FileTypeExt`): FIFO
-     or character device → `Stream`, block device → `Exists`, socket → `NotWritable`; anything else → `Exists` (Unix) or
-     `Stream` (non-Unix, S5).
+     or character device → `Stream`, block device → `Exists`, socket → `NotWritable`; anything else → `Exists` (S5: off Unix std reports only file, directory and symlink, so `Stream` is Unix-only).
 3. Nothing is opened: a FIFO with no reader never blocks the call.
 
 A trailing `/` gets no special case here: `x/` with `x` absent is `Absent` (the writer then fails `Is a directory`), with
@@ -96,7 +90,7 @@ A trailing `/` gets no special case here: `x/` with `x` absent is `Absent` (the 
 
 Signature: `pub fn write_private_new(path: &Path, bytes: &[u8]) -> io::Result<()>`. Doc comment, exact:
 `Write bytes to path as a NEW owner-only file, or into a stream; never replace anything.` /
-`A standard-stream alias is written as write_private writes it. Otherwise path is classified with existing: Exists returns ErrorKind::AlreadyExists and touches nothing. Stream and NotWritable are opened in place without creating or truncating and written (a stream keeps its own mode); a directory, socket or link loop fails at that open with its OS error, and a regular file found there (the stream was replaced after the check) returns ErrorKind::AlreadyExists with nothing written. Absent: the bytes go to a sibling temp <name>.<pid>.<n>.tmp, created 0o600 and synced, which is then hard-linked to path. A link never replaces, so a file that appeared at path meanwhile gets ErrorKind::AlreadyExists and is untouched. Where the filesystem has no hard links, path is created with create_new instead and removed again if the write fails. The temp is removed in every case.` /
+`A standard-stream alias is written as write_private writes it. Otherwise path is classified with existing: Exists returns ErrorKind::AlreadyExists and touches nothing. Stream and NotWritable are opened in place without creating or truncating and written (a stream keeps its own mode); a directory, socket or link loop fails at that open with its OS error, and anything else found there (a regular file or a block device: the stream was replaced after the check) returns ErrorKind::AlreadyExists with nothing written. Absent: the bytes go to a sibling temp <name>.<pid>.<n>.tmp, created 0o600 and synced, which is then hard-linked to path. A link never replaces, so a file that appeared at path meanwhile gets ErrorKind::AlreadyExists and is untouched. Where the filesystem has no hard links, path is created with create_new instead and removed again if the write fails. The temp is removed in every case.` /
 `A trailing / fails at the open (Is a directory) before any temp is written. Errors are the std::io::Error of the call that failed, unmodified, except the AlreadyExists of an existing name. On non-Unix there are no mode calls and no directory sync.`
 
 Algorithm (decided):
@@ -106,9 +100,8 @@ Algorithm (decided):
    - `Exists` → `Err(io::Error::from(io::ErrorKind::AlreadyExists))` (S3). Nothing is touched.
    - `Stream` or `NotWritable` → "open in place" (S4): `OpenOptions::new().write(true)` (no `create`, no `truncate`);
      the open's error is returned; test-only `fault(Step::Swap)` runs just before the open (§2.7). The handle's
-     `metadata()` (error returned): a regular file → `Err(AlreadyExists)` as S3, nothing written; a FIFO or character
-     device → `write_all` with no mode call; anything else → `fault(Step::Chmod)`, `set_permissions(0o600)` (error
-     returned), `write_all`.
+     `metadata()` (error returned): a FIFO or character device (Unix) → `write_all` with no mode call; anything else (a regular file or a block
+     device: the stream was replaced after the check; off Unix, every handle) → `Err(AlreadyExists)` as S3, nothing written.
    - `Absent` → publish (4). A path with no `file_name()` (`..`-ended, empty) goes to "open in place" instead, which
      reports the OS error.
 4. Publish:
@@ -164,8 +157,9 @@ below." Lines 4-8 unchanged.
 
 | case | kind | Display | raw |
 |---|---|---|---|
-| `Exists` at the check; stream handle is a regular file (S3, S4) | `AlreadyExists` | `entity already exists` | none |
+| `Exists` at the check; the in-place handle is not a FIFO or character device (S3, S4) | `AlreadyExists` | `entity already exists` | none |
 | link or fallback create meets an entry | `AlreadyExists` | `File exists (os error 17)` | 17 |
+| the temp loop finds all 100 temp names `<name>.<pid>.0-99.tmp` taken (only this pid's own leftovers, which the sweep keeps) | `AlreadyExists` | `File exists (os error 17)` | 17 |
 | `NotWritable` directory; a link to one; trailing `/` | `IsADirectory` | `Is a directory (os error 21)` | 21 |
 | `NotWritable` socket | (uncategorized) | `No such device or address (os error 6)` | 6 |
 | `NotWritable` link loop | (uncategorized) | `Too many levels of symbolic links (os error 40)` | 40 |
@@ -174,6 +168,8 @@ below." Lines 4-8 unchanged.
 
 The 21/6/40 values were measured with `open(O_WRONLY|O_CREAT)` on Linux; the S4 open has no `O_CREAT`, which gives the
 same three errors for an existing directory, socket and loop.
+
+The last row reads as J8's refusal at an absent name; accepted (it needs 100 leftovers of one recycled pid), not tested.
 
 ### 2.6 Version
 
@@ -190,8 +186,8 @@ directly.
 ### 2.8 Release notes (S1)
 
 `crates/mnemonic-io-lib/CHANGELOG.md` (new), exact:
-- `# Changelog`, blank, `All notable changes to mnemonic-io-lib are documented here. Releases before 0.1.6 are in
-  mnemonic-engrave's history (tags mnemonic-io-lib-v0.1.0 to v0.1.5).`, blank, `## [0.1.6] - unreleased`, blank,
+- `# Changelog`, blank, `All notable changes to mnemonic-io-lib are documented here. Earlier versions are recorded only in
+  mnemonic-engrave's git history.`, blank, `## [0.1.6] - unreleased`, blank,
   `### Added`, blank,
   `- write::existing and write::Existing: what is at an output name (absent, a stream, not writable, or an existing file), for the constellation rule that a file a tool writes is new unless --replace is given.`
   `- write::write_private_new: writes a new owner-only file and never replaces one (a temp file hard-linked into place, or create_new where links are unsupported), or writes into a stream.`
@@ -216,7 +212,7 @@ directly.
    `error[E0425]: cannot find function existing in this scope`, `error[E0433]: cannot find type Existing in this scope`,
    `error[E0599]: no variant, associated function, or constant named Plant found for enum write::Step` (and the same
    E0599 for `Link`, `LinkPlant`, `FallbackWrite`, `Swap`). Measured with one reference of each kind.
-4. **GREEN-2.** §2.1-§2.3, §2.7, the module header. Same command: rc 0, 35 passed.
+4. **GREEN-2.** §2.1-§2.3, §2.7, the module header. Same command: rc 0, 35 passed; then `cargo +1.85.0 check --locked --offline --tests --target x86_64-pc-windows-gnu -p mnemonic-io-lib`: rc 0 (compiles the off-Unix branches and the `all` rows; runs nothing; rc 0 on 4a07cbca, architect 2026-12-14).
 5. **Release.** §2.6 and §2.8.
 6. **Gate** (§8).
 
@@ -345,15 +341,17 @@ exit 0 on the head is the local CI run.
 
 Review class (`C/scripts/review-class.sh <worktree> origin/master` on a local trial commit of this unit's files): B
 (`Cargo.lock`) + C (`write.rs`) + D (tests, CHANGELOGs, `Cargo.toml`): "s1 Opus design/threat slice with executed probes;
-s2 Sonnet tests-can-fail against mutation-gate survivors". The architect adds Opus s1 for J8. Not machine-covered: Windows
-(`cargo check --tests --target x86_64-pc-windows-gnu` is not in the gate; S5 is not measured), macOS error numbers (N18 is
+s2 Sonnet tests-can-fail against mutation-gate survivors". The architect adds Opus s1 for J8. Not machine-covered: Windows at run time (io-lib's tests never run there; §3 step 4 compiles them for
+x86_64-pc-windows-gnu; first runtime evidence is md's Windows leg in U3; `--out NUL` is refused, FOLLOWUPS
+`[iolib-windows-stream-class]`), macOS error numbers (N18 is
 Linux-only), the block-device and root branches (no root, no owned block device).
 
 ## 9. Proposed FOLLOWUPS lines (listed, not appended)
 
-- [iolib-safe-write-spec-dev-null-row] status=open grade=N kind=docs owner=none filed=2026-12-14 src=coordinator/agent-reports/author-fix-iolib-016-1214.md repo=me :: SPEC_io_lib_safe_write.md:146 says /dev/null refuses with EPERM; io-lib 0.1.6 writes it with its mode unchanged (FIX_io_lib_0_1_6 S2/S8).
+- [iolib-safe-write-spec-dev-null-row] status=open grade=N kind=docs owner=none filed=2026-12-14 src=coordinator/agent-reports/author-fix-iolib-016-1214.md repo=me :: SPEC_io_lib_safe_write.md:146 and its §11 /dev/null bullet say /dev/null refuses with EPERM; io-lib 0.1.6 writes it with its mode unchanged (FIX_io_lib_0_1_6 S2/S8).
 - [iolib-safe-write-gate-stale] status=open grade=N kind=tooling owner=none filed=2026-12-14 src=coordinator/agent-reports/author-fix-iolib-016-1214.md repo=me :: scripts/io-lib-safe-write-gate.sh plan exits 1 on 65976930 (spec rows W37-W39 vs the code's W36-W38 ids; 2 quotes missing); not CI, but a committed gate that no longer passes.
 - [iolib-016-adopters-decline-lists] status=open grade=N kind=test owner=none filed=2026-12-14 src=coordinator/agent-reports/author-fix-iolib-016-1214.md :: md tests/cli_p3_decline.rs:101-105 and tk tests/p3_declined_crate_items.rs:58-62 go red when U3 and U6 adopt write_private_new/existing; each unit extends its adopted list.
+- [iolib-windows-stream-class] status=open grade=M kind=ux owner=none filed=2026-12-14 src=coordinator/agent-reports/architect-u1-iolib-016-1214.md repo=me :: io-lib 0.1.6 existing has no stream class off Unix: std's Windows FileType counts NUL, CON and named pipes as files, so --out NUL is refused (Exists) or fails (a metadata error) instead of being written as J8 writes /dev/null; io-lib's own tests never run on Windows (release.yml builds me there, runs nothing).
 
 If S2 is ruled as recommended, `[io-lib-nonregular-chmod]` closes with U1's GREEN-1 commit (a new line with
 `status=closed@<sha>`, direct-pushed after merge).
