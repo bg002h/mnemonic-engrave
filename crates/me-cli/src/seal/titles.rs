@@ -143,12 +143,12 @@ pub fn ms1_letter(ms1: &str) -> Option<char> {
     // `entr` id, and the 0x00-prefixed entropy of 16, 20, 24, 28 or 32 bytes
     // (`Payload::Entr`); a share, a 0x02 (mnem) payload and a preimage are other
     // answers. The entropy is a seed: it is wiped before this returns.
-    match ms_codec::decode(ms1) {
+    match &mut ms_codec::decode(ms1) {
         Ok((_, ms_codec::Payload::Entr(e))) => {
-            let e = Zeroizing::new(e);
+            let e = Zeroizing::new(std::mem::take(e));
             e.first().map(|b| char::from(b'A' + (b >> 4)))
         }
-        Ok((_, ms_codec::Payload::Mnem { mut entropy, .. })) => {
+        Ok((_, ms_codec::Payload::Mnem { entropy, .. })) => {
             entropy.zeroize();
             None
         }

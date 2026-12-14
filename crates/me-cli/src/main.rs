@@ -5157,8 +5157,8 @@ fn preimage_of(
             Some(Ok(ComposerRecord::Phrase(p))) => Some(p.method.preimage(p.phrase.as_bytes())),
             _ => None,
         },
-        C::Preimage => match ms_codec::decode(record.trim()) {
-            Ok((_, ms_codec::Payload::Preimage(x))) => Some(Zeroizing::new(*x)),
+        C::Preimage => match &ms_codec::decode(record.trim()) {
+            Ok((_, ms_codec::Payload::Preimage(x))) => Some(x.clone()),
             _ => None,
         },
         _ => None,
