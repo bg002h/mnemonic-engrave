@@ -723,8 +723,9 @@ Measured stdout, per verb:
   not a constellation rollout. §7 P1:980 already scoped it this way and §6b did
   not; an author scoping `-` from §6b alone would have built four of seven. `--in FILE` is the genuinely missing channel: only `mt` has it, and
   `mk` has `--keys FILE` for one flag.
-- `--out FILE` — write the artifact to a file, **created 0600 by `me`'s
-  `write_private`**, never `std::fs::write` (F-244).
+- `--out FILE` — write the artifact to a file, **created 0600 through
+  mnemonic-io-lib** (`write_private_new`, or `write_private` under `--replace`:
+  §6j J8), never `std::fs::write` (F-244).
 - **`--out` refuses an existing file unless `--replace` is given. RULED by the
   operator 2026-12-13** (*"yes overwrite must be confirmed with --replace for
   all constellation"*), replacing the 2026-08-26 ruling (*"--out should
@@ -1757,21 +1758,28 @@ written to stdout (--out - is stdout and does not count)`), refuses `--out -` wi
   *Writing.* A file is written 0600 through mnemonic-io-lib: without
   `--replace` by `write_private_new` (a temporary file, then a link that
   cannot replace), with `--replace` by `write_private` (a temporary file, then
-  a rename). A failure leaves an existing file untouched.
+  a rename). A failure leaves an existing file untouched. `mr` does not use
+  io-lib: `mr export --heir-file` keeps `write_heir` (its `Create` plan
+  publishes without replacing, and its `Replace` plan runs only under
+  `--replace`) and its refusal of a file another user owns. It applies the
+  same *What exists* classes.
   *What exists.* io-lib `existing` decides, the same in every tool. A stream
-  never exists: `-` (J6), a standard-stream alias (`/dev/stdout`,
+  never exists: `--out -` (J6), a standard-stream alias (`/dev/stdout`,
   `/dev/stderr`, `/dev/fd/N`, `/proc/self/fd/N`), a FIFO, or a character
   device such as `/dev/null`, named directly or through symbolic links. It is
   written into, with no `--replace` and no `replaced` line; a verb that
-  refuses a stream name keeps that refusal. A directory or a socket at a FILE
+  refuses a stream name keeps that refusal. `-` given to `--json-out`,
+  `--manifest` or `--heir-file` is the file `./-`, as today, and follows the
+  FILE rules. A directory or a socket at a FILE
   name is a write failure, exit 32. Anything else at the name exists: a
   regular file, a hard link, a block device, a symbolic link to one of them,
   and a dangling symbolic link.
   *Refusal.* An existing FILE without `--replace` is refused with exit 8
   before any input is read: `<p>the <flag> file already exists; <tool> <verb>
   will not overwrite it (choose another file, or add --replace to overwrite
-  it)`. `<p>` is the prefix the tool's same-file refusal prints (`error: ` in
-  `ms` and `mnemonic`); `<flag>` names the file as J9 does; `<tool> <verb>` is
+  it)`. `<p>` is `error: ` in `ms`, `mk`, `mnemonic` and `mr`, `md: ` in `md`,
+  `me: ` in `me`, and `mt <verb>: REFUSED — ` in `mt` (no section number).
+  `<flag>` names the file as J9 does; `<tool> <verb>` is
   the command as the tool's usage line names it (`ms encode`, `mnemonic
   seed-xor combine`, `me sysw pack`, and `me` alone for its default verb). A
   file that appears between this check and the write gets the same line and
@@ -1785,7 +1793,11 @@ written to stdout (--out - is stdout and does not count)`), refuses `--out -` wi
   follows them: FIX_stdio_contract D3.2), and exits 0. With nothing at the
   name, `--replace` writes a new file and prints no `replaced` line.
   `--replace` without the output flag, or with `--out -`, exits 64, judged
-  from argv: `<p>--replace requires <flag> FILE`. Its help: `Permit replacing
+  from argv: `<p>--replace requires <flag> FILE`. A directory verb whose
+  `--out` has a default (`md vectors`, default `./vectors`) applies `--replace`
+  to that default, and `--replace` alone is not a usage error there. On the
+  other directory verbs (`--out` required), the 64 text is
+  `<p>--replace requires --out DIR`. Its help: `Permit replacing
   an existing <flag> FILE, including the target of a symlink. Check what FILE
   holds first: the old contents are gone.` The output flag's help says `An
   existing FILE or symlink is refused (exit 8) unless --replace is given.`
@@ -1797,7 +1809,11 @@ written to stdout (--out - is stdout and does not count)`), refuses `--out -` wi
   the input → work → write → the `replaced` line → the rest. The same-file
   refusal holds with or without `--replace`: an output that is the same file
   as an input (after following links) is refused with exit 8 before reading
-  (exit-codes §3 test 5); `-` is never the same file as an output. `mt repair`
+  (exit-codes §3 test 5); `--out -` is never the same file as an input.
+  Standard input is not compared with the output, except where a verb's spec
+  says so. `ms decode` and `ms combine` refuse an `--out` that is the same
+  file as the standard input they read, with exit 8, with or without
+  `--replace` (SPEC_daybreak_ms1 §1.1 D6), and `mt repair`
   keeps refusing an `--out` that is the same file as the stdin it reads (`-`,
   `--in -` or by default) with exit 8 (SPEC_mt decision 1f): the typed record
   of the damaged plates is the evidence if a correction was wrong.
@@ -1821,12 +1837,18 @@ written to stdout (--out - is stdout and does not count)`), refuses `--out -` wi
   writes (first: <name>); nothing was written (choose another directory, or
   add --replace to overwrite them)`. With `--replace` they are replaced, and
   one stderr line says `<tool>: replaced <n> files in <path>`; other files in
-  DIR are left alone, and the modes of these public files are unchanged. `me
+  DIR are left alone, and the modes of these public files are unchanged.
+  `<n>` counts the files that existed before the run. When `<n>` is 0, no
+  `replaced` line is printed. `me
   bundle --preview DIR` keeps refusing a directory that holds any plate file
   (exit 8, its text unchanged), with or without `--replace`: plates from an
   earlier run must not mix into this manifest. `mr-sitting practice --dir`
   keeps refusing a folder that holds any of its files (exit 8). The
-  `me-preview` sidecar only creates files.
+  `me-preview` sidecar only creates files. Its `--replace` help:
+  `Permit replacing files in DIR that have the names this command writes.
+  Other files in DIR are left alone.` The `--out DIR` help adds:
+  `If DIR already holds a file this command writes, nothing is written (exit
+  8) unless --replace is given.`
   Tests (today = the installed release on 2026-12-13): `printf old > r.txt;
   ms encode --phrase - --out r.txt < p.txt` exits 8 and `r.txt` holds `old`
   (today rc 0, and `r.txt` holds the ms1); `printf old > r.txt; ms encode
@@ -1853,7 +1875,11 @@ written to stdout (--out - is stdout and does not count)`), refuses `--out -` wi
   permits --replace'` prints 1 and no `z.txt` is made (today 0: rc 64, no
   such flag); `mkdir m; ms gen-man --out m; ms gen-man --out m` exits 8 at the
   second run (today rc 0), and `ms gen-man --out m --replace` then exits 0
-  (today rc 64).
+  (today rc 64); `ms encode --phrase - --replace --out n.txt < p.txt
+  2>&1 >/dev/null | grep -c replaced` prints 0, and `n.txt` starts with
+  `ms1` (today: rc 64, no such flag, and no `n.txt`);
+  `ms encode --phrase - --replace --out /dev/null < p.txt 2>&1 >/dev/null |
+  grep -c replaced` prints 0 (today 0: rc 64).
 - **J9. An error names a file by its flag and never prints file contents.**
   Form: `the --in file`, `the --keys file`, `the file named on stdin`, and for
   a positional `the FILE argument` (`the first/second FILE argument` where a
