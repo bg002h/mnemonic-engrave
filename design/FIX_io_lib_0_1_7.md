@@ -5,26 +5,20 @@ Every `write.rs:N` below is a line of `crates/mnemonic-io-lib/src/write.rs` at `
 Ruling: `C/agent-reports/architect-iolib-017-1214.md` (architect, Opus 5.5, 2026-12-14; C = the coordinator repo).
 Track (ruling Q4): small-fix. One FIX review round, a build, a classed whole-diff review.
 
-**Not buildable until the two OPEN points in §0 are decided.** Everything else is decided.
-
 ## 0. Decided (ruling Q1-Q4) and open
 
 - Q1: both writers refuse, before any byte and before any mode call, by `refuse_shared_stream(&f.metadata()?, euid())` on the
   open handle; the path is never inspected (§2.1).
 - Q2: the texts and exits of §2.5; no CLI code changes.
-- Q3: rows G0-G9 (§4), plants P1-P8 (§4.3; P9 added here), the rows that change (§6).
+- Q3: rows G0-G10 (§4; G5c and G10 added at review r1), plants P1-P8 (§4.3; P9 added here, P10 and P11 at review r1), the rows that change (§6).
 - Q4: version 0.1.7, the io-lib CHANGELOG `### Security` entry, the spec edits of §2.8, verbatim; CLI re-pin units U2-U8 pin
   0.1.7 instead of 0.1.6 (§7); the tag `mnemonic-io-lib-v0.1.7`; publishing is Brian's action.
 - Prior rulings changed (ruling Q1, "Prior rulings changed"): architect-iolib-foreign-fifo-1214 Q1's "The holder's own `mkfifo`
   is theirs" now holds for an owner-only FIFO only; its "Character devices are left out. Only root can make one" is replaced
   by rule 3 of §2.1. J8's `--replace` rule is unchanged.
-- **OPEN-1 (wording; not in the ruling).** The text of the one me `crates/me-cli/CHANGELOG.md` `[Unreleased]` `### Fixed` line
-  (ruling Q4: "one me [Unreleased] Fixed line", no text given). §2.7 leaves its slot empty.
-- **OPEN-2 (scope; not in the ruling).** The ruling's :146 note says "If [iolib-safe-write-spec-dev-null-row] is still open, it
-  closes here." It is open (me `design/FOLLOWUPS.md:22060`), and its text names two places: `SPEC_io_lib_safe_write.md:146`
-  and "its §11 /dev/null bullet" (`:332-333`: "`--out /dev/null` refuses for a non-root holder (`Operation not permitted`,
-  measured), and a root run chmods `/dev/null` to 0600"). The ruling edits :146 only. Either §11's bullet gets a text (none is
-  given) or the line does not close in 0.1.7. §9 lists no closing line for it until this is decided.
+- **OPEN-1 (ruled by the coordinator, 2026-12-14):** the me [Unreleased] Fixed line is the author's recommendation, verbatim in §2.7.
+- **OPEN-2 (ruled by the coordinator, 2026-12-14):** [iolib-safe-write-spec-dev-null-row] stays open in 0.1.7: its §11 half
+  (SPEC_io_lib_safe_write.md:332-333) has no ruled text. This FIX edits :146 only and lists no closing line.
 - **Not included** (ruling "Open questions"): whether `mr` adopts rules 2 and 3 for heir_plan (FOLLOWUPS
   `[mr-heir-stream-rule]`); a planted link to a regular file of the holder's under `--replace` (FOLLOWUPS
   `[iolib-planted-link-regular-file]`, triage owed). Also not here: each CLI's re-pin (U2-U8), publishing 0.1.7.
@@ -47,7 +41,7 @@ The 0.1.6 doc comments that 0.1.7 replaces: `write.rs:117-118`, `:120`, `:141`, 
 
 ## 2. Code delta (module `mnemonic_io_lib::write`; no API change)
 
-Appendix A is the GREEN diff (`green.diff`, sha256 `40f5138f...`, the architect's, run on `b69d41e5`). Where this doc and
+Appendix A is the GREEN diff (`green.diff`, sha256 `c8bd648d...`, the architect's with rows G5c and G10 and the G8 skip added at review r1, run on `b69d41e5`). Where this doc and
 Appendix A differ, **this doc wins**; Appendix A has no module-header text, no version, no CHANGELOG and no spec edits (all
 in §2.6-§2.8), and its test hunks are split between the RED and GREEN commits as §3 says.
 
@@ -108,7 +102,7 @@ POSIX `st_uid`, `st_mode`, `st_rdev`.
 ### 2.4 What stays written, and the residuals (for the reviewer; no code)
 
 Written: this user's FIFO with no group or other bit (G0, W9, D4, N5), a character device this user owns (G9) or root owns
-(G8), `/dev/null` whoever owns it (F5), a descriptor (F6). The residuals (ruling Q1, §9 lines): (a) a reader who opened a
+(G8; outside a user namespace; inside one (toolbox, distrobox) a host device shows the overflow uid and is refused EACCES, except `/dev/null` (G7)), `/dev/null` whoever owns it (F5), a descriptor (F6). The residuals (ruling Q1, §9 lines): (a) a reader who opened a
 FIFO while its mode allowed it keeps it after a chmod, so the text says "a new FIFO", not chmod; (b) macOS/FreeBSD
 extended (NFSv4) ACLs grant read with no mode bit (Linux POSIX ACLs show in the group bits: `setfacl -m u:nobody:r` on a
 0600 FIFO gives `stat %a` 640, architect); (c) a planted link can still steer the write to a stream the rule allows.
@@ -126,8 +120,8 @@ extended (NFSv4) ACLs grant read with no mode bit (Linux POSIX ACLs show in the 
 me, measured (architect, GREEN tree, `me sysw pack --no-passphrase --out p text:6869`; and this author, §6's trial, the
 `bughunt_me_01b` row on a umask-022 FIFO): a 0644 FIFO gives exactly
 `me: cannot write the output: the --out file: a FIFO other users could have opened (mode 644): use a new FIFO made with mkfifo -m 600`
-and exit 32, the reader gets 0 bytes; a `mkfifo -m 600` FIFO: exit 0, the reader gets 61 bytes. Another user's terminal (derived
-from the format, not run): `me: cannot write the output: the --out file: Permission denied (os error 13)`, exit 32 (the line
+and exit 32, the reader gets 0 bytes; a `mkfifo -m 600` FIFO: exit 0, the reader gets 61 bytes. Another user's terminal (measured, reviewer, GREEN me in a user
+namespace, directly and through uid 1's link): `me: cannot write the output: the --out file: Permission denied (os error 13)`, exit 32 (the line
 is `write_out`'s, `crates/me-cli/src/main.rs:3270-3290`: `{e}`, then a state tail only for a regular file or an absent name).
 
 Other CLIs (not run; they pin 0.1.3 or 0.1.5 until their re-pin unit, §7): each prints the same `{e}` inside its existing
@@ -148,7 +142,9 @@ blank line: `## [0.1.7] - unreleased`, `### Security`, and the bullet
 
 followed by one blank line before `## [0.1.6]`. (`unreleased` as 0.1.6's FIX had it; the release commit sets the date.)
 
-me `crates/me-cli/CHANGELOG.md`, `[Unreleased]` `### Fixed`, appended last: **OPEN-1** (text not decided).
+me `crates/me-cli/CHANGELOG.md`, `[Unreleased]` `### Fixed`, appended last (after the `**A stream `--out` is no longer named as a file to read back.**` bullet), exactly:
+
+``- **A FIFO or terminal another user could read is not written** (mnemonic-io-lib 0.1.7). An `--out` that names this user's FIFO whose mode gives group or other any bit exits 32 with `me: cannot write the output: the --out file: a FIFO other users could have opened (mode NNN): use a new FIFO made with mkfifo -m 600`; a terminal another user owns, named directly or through a symlink, exits 32 with `Permission denied (os error 13)`. Nothing is written. A FIFO made with `mkfifo -m 600` is written as before.``
 
 ### 2.8 Spec edits (ruling Q4; in this PR; lockstep text, not a spec round)
 
@@ -183,19 +179,19 @@ me `crates/me-cli/CHANGELOG.md`, `[Unreleased]` `### Fixed`, appended last: **OP
 ## 3. Step order (each step one commit; trailers as the repo's)
 
 Setup: save Appendix A to a file, `awk '/^```diff$/{f=1;next} /^```$/{f=0} f' design/FIX_io_lib_0_1_7.md > green.diff`;
-`sha256sum green.diff` must start `40f5138f`. Env: `MNEMONIC_IO_LIB_REQUIRE_USERNS=1` for every run below (a host with no
+`sha256sum green.diff` must start `c8bd648d`. Env: `MNEMONIC_IO_LIB_REQUIRE_USERNS=1` for every run below (a host with no
 user namespace then fails the namespace rows instead of skipping them).
 
-1. **RED.** `{ sed -n 13,16p green.diff; sed -n 150,168p green.diff; sed -n 270,569p green.diff; } > red.patch;
+1. **RED.** `{ sed -n 13,16p green.diff; sed -n 150,168p green.diff; sed -n 270,614p green.diff; } > red.patch;
    git apply red.patch` (the child arm `"G7"`, the `msg={e}` print, and the G block: `shared_fifo_text`, `mkfifo_mode`,
-   `refused_any`, `PLANT_LINK`, `PLANT_DIRLINK`, `run_plant`, `PLANT_TTY`, `PTY_PY`, `planted_tty`, rows G0-G9). Nothing
+   `refused_any`, `PLANT_LINK`, `PLANT_DIRLINK`, `run_plant`, `PLANT_TTY`, `PTY_PY`, `planted_tty`, rows G0-G10, with G5c). Nothing
    else. Run `cargo nextest run --locked --no-fail-fast -p mnemonic-io-lib -E 'test(/^write::tests::g[0-9]/)'`: rc 100,
-   `13 tests run: 3 passed, 10 failed, 122 skipped`; G0, G8, G9 pass; the 10 others FAIL with §4's RED text.
-2. **GREEN.** `git checkout origin/master -- crates/mnemonic-io-lib/src/write.rs crates/me-cli/tests/bughunt.rs && git apply
+   `15 tests run: 4 passed, 11 failed, 122 skipped`; G0, G8, G9, G10 pass; the 11 others FAIL with §4's RED text.
+2. **GREEN.** `git checkout b69d41e5 -- crates/mnemonic-io-lib/src/write.rs crates/me-cli/tests/bughunt.rs && git apply
    green.diff` (the RED hunks come back unchanged; this adds the fix, the doc comments and §6's row changes), then the module
-   header of §2.3. Same command: rc 0, `13 tests run: 13 passed`. Then the whole workspace `cargo nextest run --locked
-   --no-fail-fast`: rc 0, `1238 tests run: 1238 passed, 2 skipped` (base `b69d41e5`: 1225 run; +13 G rows; measured in the §8 gate).
-3. **Release.** §2.6, §2.7 (io-lib CHANGELOG; the me line once OPEN-1 is decided).
+   header of §2.3. Same command: rc 0, `15 tests run: 15 passed`. Then the whole workspace `cargo nextest run --locked
+   --no-fail-fast`: rc 0, `1240 tests run: 1240 passed, 2 skipped` (base `b69d41e5`: 1225 run; +15 G rows; measured in the §8 gate).
+3. **Release.** §2.6, §2.7 (io-lib CHANGELOG and the me line).
 4. **Texts.** §2.8.
 5. **Gate** (§8).
 
@@ -207,7 +203,7 @@ of `MNEMONIC_IO_LIB_TARGET`, `"F3"` = `write_private` of it). New, in Appendix A
 `planted_tty`, the scripts `PLANT_LINK` (uid 1 plants `d/card.bin` -> the holder's `mkfifo -m 644` FIFO in a 0777 `d`, and
 reads it), `PLANT_DIRLINK` (uid 1 plants `d/sub` -> the holder's directory `h` holding a 0644 FIFO `card.bin`; the holder
 writes `d/sub/card.bin`), `PLANT_TTY` (uid 1 runs `PTY_PY`: `pty.openpty()`, chmod 0666 on the slave, a link
-`d/card.bin` -> it, reads the master; `$3` = `link` writes `d/card.bin`, `direct` the slave's name). RED is on `b69d41e5` plus
+`d/card.bin` -> it, reads the master; `$3` = `link` writes `d/card.bin`, `ownlink` the holder's own link `$1/own.bin` to the slave, `direct` the slave's name). RED is on `b69d41e5` plus
 §3 step 1, measured (`C/agent-reports/author-fix-iolib-017-1214.md`; the architect's `red-final.log` agrees).
 
 ### 4.1 RED rows (fail on `b69d41e5`)
@@ -222,6 +218,7 @@ writes `d/sub/card.bin`), `PLANT_TTY` (uid 1 runs `PTY_PY`: `pty.openpty()`, chm
 | G4b | `g4b_replace_refuses_a_planted_directory_link_to_the_holders_own_fifo` | linux | as G4a with `"F3"` | as G3a | P1 |
 | G5a | `g5a_new_refuses_a_planted_link_to_another_users_tty` | linux | `planted_tty("F2", "link")`; stderr contains `tty-uid=1 `; `refused_any`; stderr contains `child-result: Err raw_os_error=13` | `a reader got the bytes: tty-uid=1 mode=666` ... `left: "SECRET-BYTES"` | P2, P8 |
 | G5b | `g5b_replace_refuses_a_planted_link_to_another_users_tty` | linux | as G5a with `"F3"` | as G5a | P2 |
+| G5c | `g5c_another_users_tty_through_the_holders_own_link_is_refused` | linux | `planted_tty("F2", "ownlink")` (the holder links `$1/own.bin` -> uid 1's slave); as G5a | as G5a | P2, P10 |
 | G6 | `g6_another_users_tty_named_directly_is_refused` | linux | `planted_tty("F3", "direct")`; as G5a | as G5a | P2 |
 | G7 | `g7_a_device_another_user_owns_is_refused` | linux | in a namespace, child `"G7"` writes `/dev/zero` with `write_private_new` then `write_private`; stderr lacks `devzero-uid=0\n`; contains `child-result: Err raw_os_error=13` | `child stderr: devzero-uid=65534` / `child-result: Ok` | P2 |
 
@@ -232,6 +229,7 @@ writes `d/sub/card.bin`), `PLANT_TTY` (uid 1 runs `PTY_PY`: `pty.openpty()`, chm
 | G0 | `g0_its_own_owner_only_fifo_is_written` | unix | `mkfifo -m 700`; `write_private_new` then `write_private`, a reader each: bytes received; mode still `0o700` | P9 |
 | G8 | `g8_a_device_root_owns_is_written` | unix | root skip; `write_private_new` and `write_private` of `/dev/zero`: `Ok` | P4 |
 | G9 | `g9_its_own_tty_is_written` | linux | `PTY_PY` run as this user (no namespace); `write_private_new(<slave>, b"PTY-BYTES")`; the master read `PTY-BYTES` | P3 |
+| G10 | `g10_dev_null_through_a_link_is_written_whoever_owns_it` | linux | in a namespace a link `$1/n` -> `/dev/null` (uid 65534); F2 then F3: `child-result: Ok` | P11 |
 
 ### 4.3 Plants (each on the GREEN `write.rs`, one `perl -0pi -e` edit, the io-lib suite, then restored)
 
@@ -246,8 +244,10 @@ writes `d/sub/card.bin`), `PLANT_TTY` (uid 1 runs `PTY_PY`: `pty.openpty()`, chm
 | P7 mask 0o044 | `s/if mode & 0o077 != 0 \{/if mode \& 0o044 != 0 {/` | 1: G2 |
 | P8 write before check (new writer) | `s/(\n\s*#\[cfg\(unix\)\]\n\s*refuse_shared_stream\(&m, euid\(\)\)\?;\n)(\s*)f\.write_all\(bytes\)\n/\n$2f.write_all(bytes)?;$1$2Ok(())\n/` | 8: G1 G3a G4a G5a F8 F2 F1 F10 |
 | P9 mask 0o777 (an owner-only FIFO refused) | `s/if mode & 0o077 != 0 \{/if mode \& 0o777 != 0 {/` | 5: G0 W9 D4 N5 F7 |
+| P10 device clause asks the name's owner (lstat) | (reviewer R2b: plant.py) | 1: G5c |
+| P11 `/dev/null` exempt by name | (reviewer R3) | 1: G10 |
 
-P1-P8 are the ruling's (architect `plants.sh`); P9 is added here because no P1-P8 plant fails G0 (the ruling's "each killed
+P10 and P11 are the reviewer's (r1). P1-P8 are the ruling's (architect `plants.sh`); P9 is added here because no P1-P8 plant fails G0 (the ruling's "each killed
 by a plant" did not hold for G0). F-row names: F1 `new_refuses_a_fifo_another_user_owns_in_a_sticky_dir`, F2
 `new_refuses_a_fifo_another_user_owns_in_a_plain_dir`, F5 `dev_null_is_written_whoever_owns_it`, F7
 `only_a_stream_another_user_could_read_is_refused`, F8 `new_asks_who_owns_a_fifo`, F10 `new_asks_the_handle_who_owns_a_fifo`,
@@ -260,11 +260,11 @@ row green is a finding.
 |---|---|
 | this user's FIFO whose mode gives group or other any bit is refused, `PermissionDenied` and the text, both writers | G1, G2, F7; P1, P7 |
 | ... "named directly or through symbolic links" (final link; directory link in an intermediate component) | G3a, G3b, G4a, G4b |
-| a character device neither this user nor root owns other than `/dev/null` is refused, EACCES, through a link or directly | G5a, G5b, G6, G7; P2 |
+| a character device neither this user nor root owns other than `/dev/null` is refused, EACCES, through a link or directly | G5a, G5b, G5c, G6, G7; P2, P10 |
 | "before any byte" (the reader gets nothing) | `refused_any` in G1-G7; P8 |
 | "the test is on the open handle ... a swap after the open do[es] not matter" | F10, F11 (unchanged); P6 |
 | written: this user's owner-only FIFO, keeping its mode | G0, W9, D4, N5, me `bughunt_me_01b`; P9 |
-| written: a device this user owns; a device root owns; `/dev/null` whoever owns it | G9, G8, F5, F7; P3, P4, P5 |
+| written: a device this user owns; a device root owns; `/dev/null` whoever owns it | G9, G8, F5, F7, G10; P3, P4, P5, P11 |
 | another user's FIFO: EACCES (unchanged) | F1-F3, F7 |
 | a descriptor is written whoever owns its file (unchanged) | F6 |
 
@@ -307,9 +307,8 @@ of 0.1.6, with the vendor refresh for md, mk and tk; a unit already merged on 0.
 
 Gate, from any directory, cargo env per `C/briefs/cargo-env-standard-1124.md`, with `MNEMONIC_IO_LIB_REQUIRE_USERNS=1`:
 `bash /scratch/code/shibboleth/refugium-coordinator/coordinator/scripts/build-gate.sh <worktree> origin/master --rows
-'(package(mnemonic-io-lib) & test(/^write::tests::(g[0-9]|dev_null_is_written_whoever_owns_it$|only_a_stream_another_user_could_read_is_refused$|a_fifo_target_is_written_directly$|stream_a_fifo_keeps_its_own_mode$|new_writes_into_a_fifo$)/)) | (package(mnemonic-engrave) & test(=bughunt_me_01b_pack_out_to_a_fifo_still_writes))' --rows-expect 19`
-(13 G rows + 5 io-lib rows of §6 + 1 me row). Run as printed on a local trial of §3 steps 1-4 (OPEN-1's me line
-absent): rc 0; `PASS` toolchain, fmt, clippy, `nextest 1238 tests run, 1238 passed, 2 skipped`, `rows 19 matched`,
+'(package(mnemonic-io-lib) & test(/^write::tests::(g[0-9]|dev_null_is_written_whoever_owns_it$|only_a_stream_another_user_could_read_is_refused$|a_fifo_target_is_written_directly$|stream_a_fifo_keeps_its_own_mode$|new_writes_into_a_fifo$)/)) | (package(mnemonic-engrave) & test(=bughunt_me_01b_pack_out_to_a_fifo_still_writes))' --rows-expect 21`
+(15 G rows + 5 io-lib rows + 1 me row). Run as printed on a local trial of §3 steps 1-4 (measured before the me line was added; the builder's gate includes it): rc 0; `PASS` toolchain, fmt, clippy, `nextest 1238 tests run, 1238 passed, 2 skipped`, `rows 19 matched`,
 minisign-pin, docs-only-test, shared-ci, clippy-lib, shells, doc-tests, dev-gates, otp-e2e, picotool-patched, picotool-stock;
 `SKIP mutation`. The mutation row prints `SKIP mutation (paused until
 2099-12-31 ...)` while `status/mutation-paused-until` holds. The me section has no `receipt = full`, so the build gate is
@@ -337,7 +336,7 @@ mnemonic-refugium `design/FOLLOWUPS.md` (the ruling's fifth, `repo=mnemonic-refu
 
 Closing lines (after merge, `<sha>` = the GREEN commit): `[iolib-own-fifo-planted-link]` (me `FOLLOWUPS.md:22066`) and
 `[iolib-foreign-chardev-tty]` (`:22069`), each a new line with `status=closed@<sha>`, the other keys carried over.
-`[iolib-safe-write-spec-dev-null-row]`: per OPEN-2. Each `kind=secret` line also needs its row in
+`[iolib-safe-write-spec-dev-null-row]`: stays open (OPEN-2 ruling); no closing line. Each `kind=secret` line also needs its row in
 `coordinator/status/secret-criticals.md`.
 
 ## 10. Commands the author ran (rc)
@@ -360,7 +359,7 @@ this commit (this commit holds this doc only). Logs: `/scratch/cache/fix-iolib-0
 - `awk` extraction of Appendix A from this file: sha256 `40f5138f06346679...`, equal to the architect's `green.diff`.
 - FOLLOWUPS lines of §9 in a scratch file, `followups-lint.py`: rc 0.
 
-## Appendix A. GREEN diff (`green.diff`, apply on `b69d41e5`; sha256 `40f5138f...`)
+## Appendix A. GREEN diff (`green.diff`, apply on `b69d41e5`; sha256 `c8bd648d...`)
 
 Applies with `git apply` on `b69d41e5`; §2 and §3 win where they differ.
 
@@ -378,7 +377,7 @@ index 2d2e623a..51fec304 100644
          .status()
          .unwrap();
 diff --git i/crates/mnemonic-io-lib/src/write.rs w/crates/mnemonic-io-lib/src/write.rs
-index fdd8a280..c6b2e3ce 100644
+index fdd8a280..f0d04c90 100644
 --- i/crates/mnemonic-io-lib/src/write.rs
 +++ w/crates/mnemonic-io-lib/src/write.rs
 @@ -114,10 +114,13 @@ fn fault(step: Step) -> io::Result<()> {
@@ -634,7 +633,7 @@ index fdd8a280..c6b2e3ce 100644
          }
      }
  
-@@ -3263,4 +3317,299 @@ mod tests {
+@@ -3263,4 +3317,344 @@ mod tests {
          let e = existing(&l).unwrap_err();
          assert_eq!(e.raw_os_error(), Some(20), "got {e}");
      }
@@ -800,7 +799,9 @@ index fdd8a280..c6b2e3ce 100644
 +        setpriv --reuid=1 --regid=1 --clear-groups python3 -I \"$1/pty.py\" \"$d\" & \
 +        i=0; while [ ! -e \"$d/ready\" ] && [ $i -lt 100 ]; do sleep 0.1; i=$((i+1)); done; \
 +        [ -e \"$d/ready\" ] || exit 8; \
-+        if [ \"$3\" = link ]; then t=\"$d/card.bin\"; else t=$(cat \"$d/name\"); fi; \
++        if [ \"$3\" = link ]; then t=\"$d/card.bin\"; \
++        elif [ \"$3\" = ownlink ]; then t=\"$1/own.bin\"; ln -s \"$(cat \"$d/name\")\" \"$t\" || exit 7; \
++        else t=$(cat \"$d/name\"); fi; \
 +        stat -L -c 'tty-uid=%u mode=%a' \"$t\" >&2; \
 +        MNEMONIC_IO_LIB_TARGET=\"$t\" \
 +        timeout 10 \"$0\" --exact write::tests::child --nocapture; wait; \
@@ -876,6 +877,45 @@ index fdd8a280..c6b2e3ce 100644
 +        );
 +    }
 +
++    /// G5c: the holder's own link to another user's tty is refused too: the
++    /// handle is asked, not the link (a link-owner test writes it).
++    #[cfg(target_os = "linux")]
++    #[test]
++    fn g5c_another_users_tty_through_the_holders_own_link_is_refused() {
++        let Some((se, got)) = planted_tty("F2", "ownlink") else {
++            return;
++        };
++        assert!(se.contains("tty-uid=1 "), "plant did not run: {se}");
++        refused_any(&se, &got);
++        assert!(
++            se.contains("child-result: Err raw_os_error=13"),
++            "child stderr: {se}"
++        );
++    }
++
++    /// G10: `/dev/null` reached through a link, in a user namespace (the
++    /// overflow uid's), is written by both writers: exempt by device, not name.
++    #[cfg(target_os = "linux")]
++    #[test]
++    fn g10_dev_null_through_a_link_is_written_whoever_owns_it() {
++        for row in ["F2", "F3"] {
++            let d = tempfile::tempdir().unwrap();
++            let script = "ln -s /dev/null \"$1/n\" || exit 9; \
++                stat -L -c 'devnull-uid=%u' \"$1/n\" >&2; \
++                MNEMONIC_IO_LIB_TARGET=\"$1/n\" \
++                timeout 10 \"$0\" --exact write::tests::child --nocapture";
++            let Some(out) = in_userns("G10", row, d.path(), script, &[]) else {
++                return;
++            };
++            let se = String::from_utf8_lossy(&out.stderr).to_string();
++            assert!(
++                !se.contains("devnull-uid=0\n"),
++                "/dev/null is root's here: {se}"
++            );
++            assert!(se.contains("child-result: Ok"), "{row}: child stderr: {se}");
++        }
++    }
++
 +    /// G7: in a user namespace `/dev/zero` is the overflow uid's, not root's and
 +    /// not `/dev/null`: a device another user owns, refused EACCES.
 +    #[cfg(target_os = "linux")]
@@ -903,6 +943,10 @@ index fdd8a280..c6b2e3ce 100644
 +    #[test]
 +    fn g8_a_device_root_owns_is_written() {
 +        if root_skip("G8") {
++            return;
++        }
++        if !std::fs::metadata("/dev/zero").is_ok_and(|m| m.uid() == 0) {
++            eprintln!("G8 SKIP: /dev/zero is not root's");
 +            return;
 +        }
 +        write_private_new(Path::new("/dev/zero"), b"NEW\n").unwrap();
