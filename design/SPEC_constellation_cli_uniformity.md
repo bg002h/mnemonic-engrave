@@ -1850,7 +1850,12 @@ written to stdout (--out - is stdout and does not count)`), refuses `--out -` wi
   (exit 8, its text unchanged), with or without `--replace`: plates from an
   earlier run must not mix into this manifest. `mr-sitting practice --dir`
   keeps refusing a folder that holds any of its files (exit 8). The
-  `me-preview` sidecar only creates files.
+  `me-preview` sidecar (`me-preview render --format svg --out FILE`, a Go
+  program that keeps its own exit codes) only creates files and has no
+  `--replace`: an entry at FILE (a file, or a link of any kind) is refused
+  with exit 1 and `me-preview: --out FILE already exists; me-preview writes
+  new files only`, and the entry is untouched (it is the one exception to exit
+  8 above); `--out -` stays stdout.
   Tests (today = the installed release on 2026-12-13): `printf old > r.txt;
   ms encode --phrase - --out r.txt < p.txt` exits 8 and `r.txt` holds `old`
   (today rc 0, and `r.txt` holds the ms1); `printf old > r.txt; ms encode
