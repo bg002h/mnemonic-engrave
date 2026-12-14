@@ -1,6 +1,7 @@
 //! **Creating a file that a bearer artifact may be written into.**
 //!
-//! One writing function (and `same_file`, below). It is here rather than in [`super::channel`] or [`super::fd`]
+//! Two writing functions, `write_private` (create or replace) and `write_private_new` (create only), the classifier `existing`, and `same_file`,
+//! below. They are here rather than in [`super::channel`] or [`super::fd`]
 //! because both of those declare narrower contracts than an effectful write:
 //! `channel` is *"classification ONLY"* and says in as many words that
 //! `destination` **never touches a path**, and `fd` is *"what was measured about
@@ -59,6 +60,11 @@ enum Step {
     Sync,
     Rename,
     DirSync,
+    Plant,
+    Link,
+    LinkPlant,
+    FallbackWrite,
+    Swap,
     Metadata,
 }
 
@@ -118,6 +124,232 @@ pub fn write_private(path: &Path, bytes: &[u8]) -> io::Result<()> {
         Some((final_path, replace)) => write_atomic(&final_path, replace, bytes),
         None => write_direct(path, bytes),
     }
+}
+
+/// What is at an output name, for §6j J8 of the constellation CLI uniformity spec: a file the tool writes is new unless `--replace` is given.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Existing {
+    /// Nothing at the name, not even a dangling symlink.
+    Absent,
+    /// A standard-stream alias of this process, a FIFO or a character device, named directly or through symlinks. It is written into and is never "existing".
+    Stream,
+    /// A directory, a socket or a symlink loop (more than 40 links), directly or through symlinks: a write to it fails, which is the caller's I/O class.
+    NotWritable,
+    /// Anything else: a regular file, a hard link, a block device, a symlink to one of them, or a dangling symlink.
+    Exists,
+}
+
+/// Classify `path` without opening or writing it: the stdio-alias test of [`write_private`], then `symlink_metadata`, then the last component's symlink chain, at most 40 links. `Err` only for a lookup error other than `NotFound` (`EACCES` on a parent directory, `ENOTDIR` from a link through a file), unchanged.
+///
+/// On non-Unix there is no stdio alias and no stream or socket class: a directory is [`Existing::NotWritable`] and any other entry [`Existing::Exists`] (std reports a device such as `NUL` as a file).
+pub fn existing(path: &Path) -> io::Result<Existing> {
+    #[cfg(unix)]
+    if stdio_alias_of(path).is_some() {
+        return Ok(Existing::Stream);
+    }
+    let mut p = path.to_path_buf();
+    let mut links = 0u32;
+    loop {
+        let m = match fs::symlink_metadata(&p) {
+            Ok(m) => m,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {
+                return Ok(if links == 0 {
+                    Existing::Absent
+                } else {
+                    Existing::Exists
+                });
+            }
+            Err(e) => return Err(e),
+        };
+        let t = m.file_type();
+        if t.is_symlink() {
+            links += 1;
+            if links > 40 {
+                return Ok(Existing::NotWritable);
+            }
+            let link = fs::read_link(&p)?;
+            p = if link.is_absolute() {
+                link
+            } else {
+                match p.parent() {
+                    Some(d) if !d.as_os_str().is_empty() => d.join(link),
+                    _ => link,
+                }
+            };
+            continue;
+        }
+        if t.is_dir() {
+            return Ok(Existing::NotWritable);
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::FileTypeExt;
+            if t.is_fifo() || t.is_char_device() {
+                return Ok(Existing::Stream);
+            }
+            if t.is_socket() {
+                return Ok(Existing::NotWritable);
+            }
+        }
+        return Ok(Existing::Exists);
+    }
+}
+
+/// Write `bytes` to `path` as a NEW owner-only file, or into a stream; never replace anything.
+///
+/// A standard-stream alias is written as [`write_private`] writes it. Otherwise `path` is classified with [`existing`]: [`Existing::Exists`] returns `ErrorKind::AlreadyExists` and touches nothing. [`Existing::Stream`] and [`Existing::NotWritable`] are opened in place without creating or truncating and written (a stream keeps its own mode); a directory, socket or link loop fails at that open with its OS error, and anything else found there (a regular file or a block device: the stream was replaced after the check) returns `ErrorKind::AlreadyExists` with nothing written. [`Existing::Absent`]: the bytes go to a sibling temp `<name>.<pid>.<n>.tmp`, created `0o600` and synced, which is then hard-linked to `path`. A link never replaces, so a file that appeared at `path` meanwhile gets `ErrorKind::AlreadyExists` and is untouched. Where the filesystem has no hard links, `path` is created with `create_new` instead and removed again if the write fails. The temp is removed in every case.
+///
+/// A trailing `/` fails at the open (`Is a directory`) before any temp is written. Errors are the `std::io::Error` of the call that failed, unmodified, except the `AlreadyExists` of an existing name. On non-Unix there are no mode calls and no directory sync.
+pub fn write_private_new(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    #[cfg(unix)]
+    {
+        if let Some(fd) = stdio_alias_of(path) {
+            return write_alias(fd, bytes);
+        }
+    }
+    if path.as_os_str().as_encoded_bytes().last() == Some(&b'/') {
+        return write_direct(path, bytes);
+    }
+    match existing(path)? {
+        Existing::Exists => Err(io::Error::from(io::ErrorKind::AlreadyExists)),
+        Existing::Stream | Existing::NotWritable => open_in_place(path, bytes),
+        Existing::Absent => {
+            if path.file_name().is_none() {
+                open_in_place(path, bytes)
+            } else {
+                publish_new(path, bytes)
+            }
+        }
+    }
+}
+
+/// Open `path` in place (no create, no truncate): a FIFO or character device is
+/// written as it is; any other handle is `AlreadyExists` with nothing written.
+fn open_in_place(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    #[cfg(test)]
+    if FAULT.with(Cell::get) == Some(Step::Swap) {
+        fs::remove_file(path)?;
+        fs::write(path, b"PLANTED")?;
+    }
+    let mut f = OpenOptions::new().write(true).open(path)?;
+    if is_stream_type(&f.metadata()?) {
+        f.write_all(bytes)
+    } else {
+        Err(io::Error::from(io::ErrorKind::AlreadyExists))
+    }
+}
+
+/// The `Absent` branch of [`write_private_new`]: a temp, then a link that cannot replace.
+fn publish_new(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    let dir: &Path = match path.parent() {
+        Some(d) if !d.as_os_str().is_empty() => d,
+        _ => Path::new("."),
+    };
+    let name = path.file_name().unwrap_or_default();
+    #[cfg(unix)]
+    sweep_dead_temps(dir, name);
+    #[cfg(test)]
+    fault(Step::CreateTemp)?;
+    let (temp, mut handle) = create_temp(dir, name, std::process::id())?;
+    let filled = (|| -> io::Result<()> {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            #[cfg(test)]
+            fault(Step::Chmod)?;
+            handle.set_permissions(fs::Permissions::from_mode(0o600))?;
+        }
+        #[cfg(test)]
+        fault(Step::Write)?;
+        handle.write_all(bytes)?;
+        #[cfg(test)]
+        fault(Step::Sync)?;
+        sync_temp(&handle)
+    })();
+    drop(handle);
+    if let Err(e) = filled {
+        let _ = fs::remove_file(&temp);
+        return Err(e);
+    }
+    #[cfg(test)]
+    let hook = FAULT.with(Cell::get);
+    #[cfg(test)]
+    if hook == Some(Step::Plant) {
+        fs::write(path, b"PLANTED")?;
+    }
+    let linked = {
+        #[cfg(test)]
+        let injected = matches!(
+            hook,
+            Some(Step::Link | Step::LinkPlant | Step::FallbackWrite)
+        );
+        #[cfg(not(test))]
+        let injected = false;
+        if injected {
+            Err(io::Error::other("injected at Link"))
+        } else {
+            fs::hard_link(&temp, path)
+        }
+    };
+    match linked {
+        Ok(()) => {
+            let _ = fs::remove_file(&temp);
+            #[cfg(unix)]
+            sync_dir(dir);
+            Ok(())
+        }
+        Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
+            let _ = fs::remove_file(&temp);
+            Err(e)
+        }
+        Err(_) => fallback_create(path, bytes, &temp, dir),
+    }
+}
+
+/// The fallback where the filesystem has no hard links: `create_new` at `path`.
+fn fallback_create(path: &Path, bytes: &[u8], temp: &Path, dir: &Path) -> io::Result<()> {
+    #[cfg(test)]
+    if FAULT.with(Cell::get) == Some(Step::LinkPlant) {
+        fs::write(path, b"PLANTED")?;
+    }
+    let mut opts = OpenOptions::new();
+    opts.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.mode(0o600);
+    }
+    let mut f = match opts.open(path) {
+        Ok(f) => f,
+        Err(e) => {
+            let _ = fs::remove_file(temp);
+            return Err(e);
+        }
+    };
+    let r = (|| -> io::Result<()> {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            f.set_permissions(fs::Permissions::from_mode(0o600))?;
+        }
+        #[cfg(test)]
+        fault(Step::FallbackWrite)?;
+        f.write_all(bytes)?;
+        sync_temp(&f)
+    })();
+    drop(f);
+    if let Err(e) = r {
+        let _ = fs::remove_file(path);
+        let _ = fs::remove_file(temp);
+        return Err(e);
+    }
+    let _ = fs::remove_file(temp);
+    #[cfg(unix)]
+    sync_dir(dir);
+    #[cfg(not(unix))]
+    let _ = dir;
+    Ok(())
 }
 
 /// DIRECT: open in place, `0o600` on the handle, truncate a regular file, write.
@@ -505,22 +737,7 @@ fn write_atomic(fin: &Path, replace: bool, bytes: &[u8]) -> io::Result<()> {
     // Step 4: create the temp.
     #[cfg(test)]
     fault(Step::CreateTemp)?;
-    let mut n = 0u32;
-    let (temp, mut handle) = loop {
-        let t = dir.join(temp_name(name, pid, n));
-        let mut opts = OpenOptions::new();
-        opts.write(true).create_new(true);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::OpenOptionsExt;
-            opts.mode(0o600);
-        }
-        match opts.open(&t) {
-            Ok(f) => break (t, f),
-            Err(e) if e.kind() == io::ErrorKind::AlreadyExists && n < 99 => n += 1,
-            Err(e) => return Err(e),
-        }
-    };
+    let (temp, mut handle) = create_temp(dir, name, pid)?;
 
     // Steps 5 to 8; any error removes the temp (step 9).
     let r = fill_and_rename(fin, replace, bytes, &temp, &mut handle);
@@ -532,14 +749,38 @@ fn write_atomic(fin: &Path, replace: bool, bytes: &[u8]) -> io::Result<()> {
 
     // Step 10: the directory sync, whose error is ignored.
     #[cfg(unix)]
-    {
-        let _ = (|| -> io::Result<()> {
-            #[cfg(test)]
-            fault(Step::DirSync)?;
-            File::open(dir)?.sync_all()
-        })();
-    }
+    sync_dir(dir);
     Ok(())
+}
+
+/// Create the temp `<name>.<pid>.<n>.tmp` (`n` up to 99) with `create_new`, mode `0o600`.
+fn create_temp(dir: &Path, name: &OsStr, pid: u32) -> io::Result<(PathBuf, File)> {
+    let mut n = 0u32;
+    loop {
+        let t = dir.join(temp_name(name, pid, n));
+        let mut opts = OpenOptions::new();
+        opts.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            opts.mode(0o600);
+        }
+        match opts.open(&t) {
+            Ok(f) => return Ok((t, f)),
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists && n < 99 => n += 1,
+            Err(e) => return Err(e),
+        }
+    }
+}
+
+/// The directory sync, whose error is ignored.
+#[cfg(unix)]
+fn sync_dir(dir: &Path) {
+    let _ = (|| -> io::Result<()> {
+        #[cfg(test)]
+        fault(Step::DirSync)?;
+        File::open(dir)?.sync_all()
+    })();
 }
 
 fn fill_and_rename(
