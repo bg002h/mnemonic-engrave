@@ -1770,7 +1770,7 @@ written to stdout (--out - is stdout and does not count)`), refuses `--out -` wi
   written into, with no `--replace` and no `replaced` line; a verb that
   refuses a stream name keeps that refusal. `-` given to `--json-out`,
   `--manifest` or `--heir-file` is the file `./-`, as today, and follows the
-  FILE rules. A directory or a socket at a FILE
+  FILE rules. A directory, a socket or a symbolic-link loop at a FILE
   name is a write failure, exit 32. Anything else at the name exists: a
   regular file, a hard link, a block device, a symbolic link to one of them,
   and a dangling symbolic link.
@@ -1804,8 +1804,8 @@ written to stdout (--out - is stdout and does not count)`), refuses `--out -` wi
   help says `An existing FILE or symlink is refused (exit 8) unless --replace
   is given.` where it said the flag overwrites. `mr create --replace <@i>`
   (a seat list) keeps its meaning; `mr export --replace` is this boolean.
-  *Order.* Usage checks (64, the `--replace` checks among them) → the argv
-  guard (§6d) → the verb's stream refusal, where it has one (8) → the same
+  *Order.* The argv guard (§6d; in `ms` it runs before the parser, so its 8 comes before
+  any 64) → usage checks (64, the `--replace` checks among them) → the verb's stream refusal, where it has one (8) → the same
   file as an input (8) → an existing output without `--replace` (8) → read
   the input → work → write → the `replaced` line → the rest. The same-file
   refusal holds with or without `--replace`: an output that is the same file
@@ -1814,7 +1814,7 @@ written to stdout (--out - is stdout and does not count)`), refuses `--out -` wi
   Standard input is not compared with the output, except where a verb's spec
   says so. `ms decode` and `ms combine` refuse an `--out` that is the same
   file as the standard input they read, with exit 8, with or without
-  `--replace` (SPEC_daybreak_ms1 §1.1 D6), and `mt repair`
+  `--replace` (SPEC_daybreak_ms1 §1.1 DP5), and `mt repair`
   keeps refusing an `--out` that is the same file as the stdin it reads (`-`,
   `--in -` or by default) with exit 8 (SPEC_mt decision 1f): the typed record
   of the damaged plates is the evidence if a correction was wrong.
