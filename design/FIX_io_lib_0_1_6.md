@@ -15,6 +15,7 @@ delta; one Opus FIX review round, a build, a classed whole-diff review.
 - S6: a failed temp removal after a successful link is ignored, as the directory sync is.
 - S7: any lookup error other than NotFound, at any hop, is Err unchanged, ENOTDIR included (E16).
 - S8: SPEC_io_lib_safe_write.md:146 and its §11 bullet are not edited in U1; FOLLOWUPS [iolib-safe-write-spec-dev-null-row].
+- I2 (architect 2026-12-14, C/agent-reports/architect-u1-i2-1214.md): no printed follow-up command names a stream `--out` as a file; fixed in U1 (§2.9, rows P1-P2), not deferred.
 
 The mid-run narrowing (coordinator 2026-12-14, after an automated security review): the F1 tolerance is limited to J8's
 stream class exactly (FIFO and character device; a standard-stream alias whose handle is one of them), not "any handle that
@@ -93,6 +94,8 @@ Signature: `pub fn write_private_new(path: &Path, bytes: &[u8]) -> io::Result<()
 `A standard-stream alias is written as write_private writes it. Otherwise path is classified with existing: Exists returns ErrorKind::AlreadyExists and touches nothing. Stream and NotWritable are opened in place without creating or truncating and written (a stream keeps its own mode); a directory, socket or link loop fails at that open with its OS error, and anything else found there (a regular file or a block device: the stream was replaced after the check) returns ErrorKind::AlreadyExists with nothing written. Absent: the bytes go to a sibling temp <name>.<pid>.<n>.tmp, created 0o600 and synced, which is then hard-linked to path. A link never replaces, so a file that appeared at path meanwhile gets ErrorKind::AlreadyExists and is untouched. Where the filesystem has no hard links, path is created with create_new instead and removed again if the write fails. The temp is removed in every case.` /
 `A trailing / fails at the open (Is a directory) before any temp is written. Errors are the std::io::Error of the call that failed, unmodified, except the AlreadyExists of an existing name. On non-Unix there are no mode calls and no directory sync.`
 
+Code-span rule (review I3): in every doc comment and CHANGELOG text of this unit, a code span wraps each Rust item or path (`write_private`, `write::existing`, `ErrorKind::AlreadyExists`, `create_new`), each mode (`0o600`), each flag or command (`--out`, `--replace`, `me sysw pack --out /dev/null`), each file name (`/dev/null`) and `<name>.<pid>.<n>.tmp`; OS error texts stay plain. Items in doc comments are intra-doc links where rustdoc resolves them.
+
 Algorithm (decided):
 1. Unix: `stdio_alias_of(path)` is `Some(fd)` → `write_alias(fd, bytes)` (with §2.4's rule).
 2. The path ends in `/` → `write_direct(path, bytes)` (as `classify`, `write.rs:340-345`).
@@ -130,15 +133,12 @@ Internal structure (sharing code with `write_atomic`) is the builder's; the faul
 
 ### 2.4 F1: `write_direct` and `write_alias` (changed, private) and `write_private`'s doc (changed)
 
-Skip form (S2 recommendation):
+Skip form (S2, decided):
 - `write_direct` (`write.rs:121-142`), after the open: `fault(Step::Metadata)` then `f.metadata()?` (an error refuses,
   nothing written). FIFO or character device (Unix): no mode call, no truncate, `write_all`. Anything else: Unix
   `fault(Step::Chmod)`, `set_permissions(0o600)?`; then `set_len(0)?` if a regular file; `write_all`.
 - `write_alias` (`write.rs:243-276`), after `open_for_writing`: `fault(Step::Metadata)` then `f.metadata()?`. FIFO or
   character device: no mode call. Anything else: `fault(Step::Chmod)`, `set_permissions(0o600)?`. Then `write_all`.
-- R12 form (if S2 is ruled against): the mode call is made first on every handle; on its error, `fault(Step::Metadata)`
-  then `metadata()`: an `Err` returns the chmod error; a FIFO or character device ignores the chmod error; anything else
-  returns it.
 
 `write_private`'s doc (`write.rs:78-106`), two sentences replaced, exact:
 - `write.rs:95`: "`0o600` is set on the handle first." → "`0o600` is set on the handle first, unless it is a FIFO or a
@@ -151,7 +151,7 @@ Skip form (S2 recommendation):
 
 The module header (`write.rs:1-8`): "One writing function (and `same_file`, below)." → "Two writing functions,
 `write_private` (create or replace) and `write_private_new` (create only), the classifier `existing`, and `same_file`,
-below." Lines 4-8 unchanged.
+below." In line 3, `It is here` → `They are here`; lines 4-8 unchanged.
 
 ### 2.5 Refusals and errors (kind, Display; Linux numbers)
 
@@ -193,10 +193,38 @@ directly.
   `- write::write_private_new: writes a new owner-only file and never replaces one (a temp file hard-linked into place, or create_new where links are unsupported), or writes into a stream.`
   blank, `### Fixed`, blank,
   `- write_private writes into /dev/null and other character devices and FIFOs, which keep their own mode; it failed with Operation not permitted on a device the user does not own. A regular file whose mode cannot be set is still refused.`
-  (item names in backticks in the file.)
+  (code spans per §2.3's code-span rule.)
 - me `crates/me-cli/CHANGELOG.md`, `[Unreleased]` `### Fixed`, appended last, exact:
-  `- **--out /dev/null is written** (mnemonic-io-lib 0.1.6). me sysw pack --out /dev/null and the converter's --out /dev/null exited 32 with "Operation not permitted"; they now write into the device and exit 0. A FIFO or terminal named by --out keeps its own mode.`
-  (flags and commands in backticks in the file.)
+  ``- **`--out /dev/null` is written** (mnemonic-io-lib 0.1.6). `me sysw pack --out /dev/null` and the converter's `--out /dev/null` exited 32 with "Operation not permitted"; they now write into the device and exit 0. A FIFO or terminal named by `--out` keeps its own mode.``
+
+### 2.9 me: a stream `--out` in a printed follow-up command (review I2)
+
+After F1, `me sysw pack --out /dev/null` and `me seal ... --out /dev/null` exit 0, and their follow-up lines named the device:
+`re-print it with: me sysw show /dev/null` (that command exits 2, `me: not a systemwide container: TooShort(0)`) and
+`load:  picotool load --verify /dev/null   (machine in BOOTSEL)`. A FIFO and `/dev/stdout` reached both lines before U1.
+In `crates/me-cli/src/main.rs`, add after `fn shell_word`, exact:
+
+```rust
+/// The output named in a printed follow-up command (`re-print it with:`,
+/// `load:`), asked after the write: [`shell_word`], or the placeholder for a
+/// stream (`/dev/null`, a FIFO, a terminal, `/dev/stdout`), which leaves no file
+/// to read back (FIX_io_lib_0_1_6 §2.9).
+fn out_word(path: &std::path::Path) -> String {
+    use mnemonic_engrave::io::write::{existing, Existing};
+    if matches!(existing(path), Ok(Existing::Stream)) {
+        SHELL_WORD_PLACEHOLDER.to_string()
+    } else {
+        shell_word(path)
+    }
+}
+```
+
+and replace `shell_word(out)` with `out_word(out)` in `run_seal_cli`'s `load:` line, and `shell_word(p)` with `out_word(p)` in
+`print_pack_card`'s `Some(p)` arm. No new printed text: a stream `--out` prints `print_pack_card`'s `None` arm,
+`          re-print it with: me sysw show <the file you just wrote>` (what `me sysw pack > /dev/null` prints), and
+`load:  picotool load --verify <the file you just wrote>   (machine in BOOTSEL)`. A regular file, an absent name and an
+`existing` error keep `shell_word`. `crates/me-cli/CHANGELOG.md`, `[Unreleased]` `### Fixed`, appended after §2.8's line, exact:
+`- **A stream `--out` is no longer named as a file to read back.** After a write to `/dev/null`, a FIFO, a terminal or `/dev/stdout`, `me sysw pack`'s `re-print it with:` line and `me seal`'s `load:` line named that path, which holds no container (`me sysw show /dev/null` exits 2); they now print `<the file you just wrote>` there, as `me sysw pack` without `--out` does.`
 
 ## 3. Step order (each step one commit, trailers as the repo's)
 
@@ -211,10 +239,14 @@ directly.
    mnemonic-io-lib (lib test)`, with `error[E0425]: cannot find function write_private_new in this scope`,
    `error[E0425]: cannot find function existing in this scope`, `error[E0433]: cannot find type Existing in this scope`,
    `error[E0599]: no variant, associated function, or constant named Plant found for enum write::Step` (and the same
-   E0599 for `Link`, `LinkPlant`, `FallbackWrite`, `Swap`). Measured with one reference of each kind.
+   E0599 for `Link`, `LinkPlant`, `FallbackWrite`, `Swap`). Measured with one reference of each kind (wording of the machine's default toolchain, 1.97.0-nightly; on 1.85.0 E0433 reads `failed to resolve: use of undeclared type` and E0599 `no variant or associated item named`).
 4. **GREEN-2.** §2.1-§2.3, §2.7, the module header. Same command: rc 0, 35 passed; then `cargo +1.85.0 check --locked --offline --tests --target x86_64-pc-windows-gnu -p mnemonic-io-lib`: rc 0 (compiles the off-Unix branches and the `all` rows; runs nothing; rc 0 on 4a07cbca, architect 2026-12-14).
-5. **Release.** §2.6 and §2.8.
-6. **Gate** (§8).
+5. **RED-3.** Rows P1-P2 (§4). Run `cargo nextest run --locked --no-fail-fast -p mnemonic-engrave --test cli_arg_contract -E
+   'test(/for_a_stream_out_is_the_placeholder/)'`: rc 100, 2 run, 2 FAIL: P1 `left: Some("          re-print it with: me sysw
+   show /dev/stdout")`, P2 `left: Some("load:  picotool load --verify /dev/stdout   (machine in BOOTSEL)")` (measured).
+6. **GREEN-3.** §2.9. Same command: rc 0, 2 passed; then the whole workspace `cargo nextest run --locked --no-fail-fast`: rc 0.
+7. **Release.** §2.6, §2.8 and §2.9's CHANGELOG line.
+8. **Gate** (§8).
 
 ## 4. Rows (TRACE). Test functions carry these names exactly; all in `write.rs`'s `mod tests`
 
@@ -232,8 +264,8 @@ F1 rows (prefix `stream_`; Unix):
 | D3 | `stream_an_alias_on_a_regular_file_whose_chmod_fails_is_refused` | `f` = `OLD\n`; child `D3` sets `FAULT = Chmod`, calls `write_private("/dev/stdout", b"NEW\n")`, stdout = `f` opened for writing | `child-result: Err raw_os_error=none`, exit 3, `f` does not contain `NEW\n` (libtest's own header lands in `f`, so "unchanged" cannot be asserted) | `child stderr: child-result: Ok` (measured) |
 | D4 | `stream_a_fifo_keeps_its_own_mode` | `mkfifo -m 644 pipe`; reader thread; `write_private(pipe, b"fifo-bytes")` | reader gets the bytes; mode still `0o644` | `left: 384` `right: 420` (measured) |
 | D5 | `stream_a_direct_write_to_a_regular_file_whose_chmod_fails_is_refused` | `f` = `old`, mode 0644; `FAULT = Chmod`; `write_direct(&f, b"new")` (called directly) | `Err` Display `injected at Chmod`; `f` = `old`, mode 0644 | panic `the injected chmod must refuse: ()` (the `expect_err` message; measured) |
-| D6 | `stream_a_direct_write_whose_metadata_fails_is_refused` | root skip; `FAULT = Metadata`; `write_direct("/dev/null", b"new")` | `Err` Display `injected at Metadata` (R12 form: `Operation not permitted (os error 1)`) | `left: "Operation not permitted (os error 1)"` `right: "injected at Metadata"` (measured; R12 form: not RED) |
-| D7 | `stream_an_alias_whose_metadata_fails_is_refused` | root skip; child `D7` sets `FAULT = Metadata`, `write_private("/dev/stdout", b"NEW\n")`, stdout = `/dev/null` | `child-result: Err raw_os_error=none`, exit 3 (R12 form: `raw_os_error=1`) | `child stderr: child-result: Err raw_os_error=1` (measured; R12 form: not RED) |
+| D6 | `stream_a_direct_write_whose_metadata_fails_is_refused` | root skip; `FAULT = Metadata`; `write_direct("/dev/null", b"new")` | `Err` Display `injected at Metadata` | `left: "Operation not permitted (os error 1)"` `right: "injected at Metadata"` (measured) |
+| D7 | `stream_an_alias_whose_metadata_fails_is_refused` | root skip; child `D7` sets `FAULT = Metadata`, `write_private("/dev/stdout", b"NEW\n")`, stdout = `/dev/null` | `child-result: Err raw_os_error=none`, exit 3 | `child stderr: child-result: Err raw_os_error=1` (measured) |
 
 `write_private_new` rows (prefix `new_`): RED for every row is the RED-2 compile failure (§3 step 3).
 
@@ -281,8 +313,17 @@ F1 rows (prefix `stream_`; Unix):
 | E16 | `existing_a_link_through_a_regular_file_is_an_error` | unix | `f` regular; `l` -> `f/x` | `Err` with `raw_os_error` 20 (`ENOTDIR`) (S7) |
 
 Counts: 7 D + 19 N + 16 E = 42 new rows; io-lib 70 tests today → 112. Workspace today 1171 passed, 2 skipped → 1213
-passed, 2 skipped (measured base; the new count is arithmetic). If S2 is ruled against: D4 goes, 41 and 1212. If S4: N19
-goes. If S7: E16 asserts `Exists`, count unchanged.
+passed, 2 skipped (measured base; the new count is arithmetic).
+
+me rows (prefix `bh_me_i11_`), in `crates/me-cli/tests/cli_arg_contract.rs` after `bh_me_i11_printed_picotool_path_is_one_shell_word`,
+using that file's `setup`, `me`, `code`, `err`, `seal_load_line`, `MD1`, `MD1B`, `MD1C`. Measured form: C/agent-reports/architect-u1-i2-1214.md.
+
+| id | name | setup and call | asserts | RED on GREEN-2 and on `65976930` |
+|---|---|---|---|---|
+| P1 | `bh_me_i11_printed_show_command_for_a_stream_out_is_the_placeholder` | `setup()`; for `out` in `/dev/stdout`, `/dev/null` (that order): `sysw pack --no-passphrase --out <out> text:6162` | exit 0; stderr's last line is `          re-print it with: me sysw show <the file you just wrote>` | `left: Some("          re-print it with: me sysw show /dev/stdout")` (measured) |
+| P2 | `bh_me_i11_printed_picotool_line_for_a_stream_out_is_the_placeholder` | `setup()`; for `out` as P1: `seal --plaintext MD1 --plaintext MD1B --plaintext MD1C --out <out>` | exit 0; the first line starting `load:` equals `seal_load_line("<the file you just wrote>")` | `left: Some("load:  picotool load --verify /dev/stdout   (machine in BOOTSEL)")` (measured) |
+
+Counts with P1-P2: 44 gate rows (42 io-lib + 2 me); workspace 1215 passed, 2 skipped (measured on GREEN-2 + §6 + §2.9 + P1-P2).
 
 ## 5. Coverage (spec or R12 sentence → rows)
 
@@ -306,13 +347,13 @@ Measured by applying the F1 fix to `65976930` and running the whole workspace (r
   "the cheapest reproducible failing write" (`:2928-2936`); under F1 that write succeeds. Change: a directory instead.
   `let held = tempfile::tempdir().unwrap();`, `--out` = `held.path()`; the comment becomes "A directory: the open fails
   `Is a directory`, which is the cheapest reproducible failing write there is (io-lib 0.1.6 writes into /dev/null)."; the
-  first assertion becomes `assert_eq!(out.status.code(), Some(32), "the write to a directory must fail")`. Measured: PASS
+  first assertion becomes `assert_eq!(out.status.code(), Some(32), "the write to a directory must fail")` (as `cargo fmt` lays it out). Measured: PASS
   under the F1 fix (rc 0); today's binary gives rc 32, `me: cannot write the output: the --out file: Is a directory (os
   error 21)` for that command.
 - No io-lib row changes. No other me row pins the old behaviour: `seal_cli.rs:317` and `:332` pass `--out /dev/null` to
   commands refused before the write; `history_purge.rs`, `terminal_destination.rs`, `world_readable_output.rs` use
   `/dev/null` as `script`'s log or as stdout, not as `--out`.
-- Comments in `me-cli/src/main.rs:3977` and `:4218` ("Measured on `--out /dev/null` ...") are history of F-605 and stay.
+- Comments in `me-cli/src/main.rs:3977` and `:4218` ("Measured on `--out /dev/null` ...") are history of F-605 and stay. After U1 a successful pack to `/dev/null` prints its card; §2.9 keeps that card from naming `/dev/null`. No existing me row pins a stream in a follow-up line (whole workspace with §2.9: rc 0).
 
 ## 7. Callers (origin default heads fetched 2026-12-14)
 
@@ -320,10 +361,10 @@ Measured by applying the F1 fix to `65976930` and running the whole workspace (r
 |---|---|---|---|
 | me `65976930` | path dep (`me-cli/Cargo.toml:28`), lock 0.1.5 | `write_private`, `same_file`, `Endpoint` (`main.rs:3168`, via `mnemonic_engrave::io`) | No: additive; gets 0.1.6 and F1 in this unit (the §6 test) |
 | ms `976f54b` | 0.1.3 | `write_private` (`out.rs:278`), `same_file` | No: lock pins 0.1.3 until U-ms |
-| md `8c325bd8` | 0.1.3, `vendor/` | `write_private` (`cmd/mod.rs:139`), `same_file`, `Endpoint` | No. Its unit must add `write::write_private_new`, `write::existing`, `write::Existing` to `tests/cli_p3_decline.rs:101-105`'s adopted list |
+| md `8c325bd8` | 0.1.3, `vendor/` | `write_private` (`cmd/mod.rs:139`), `same_file`, `Endpoint` | No. Its unit must add `write::write_private_new`, `write::existing`, `write::Existing` to `crates/md-cli/tests/cli_p3_decline.rs:102-106`'s adopted list |
 | mk `652cf47` | 0.1.3, `vendor/` | `write_private` (`cmd/encode.rs:583`), `same_file` | No |
 | mt `16c01b5` | 0.1.5 | `write_private` (`cli.rs:1608`), `same_file` | No |
-| tk `71acdbe8` | 0.1.5, `vendor/` | `write_private` (7 sites, e.g. `cmd/seed_xor.rs:511`) | No. Its unit (U6) must lift the decline in `tests/p3_declined_crate_items.rs:58-62` ("a longer name such as `write_private_new` is still an offender") |
+| tk `71acdbe8` | 0.1.5, `vendor/` | `write_private` (7 sites, e.g. `cmd/seed_xor.rs:511`) | No. Its unit (U6) must lift the decline in `crates/mnemonic-toolkit/tests/p3_declined_crate_items.rs:58-62` ("a longer name such as `write_private_new` is still an offender") |
 | mnemonic-gui `41b4f9f` | 0.1.5 (through tk) | none directly | No (U9, through the tk tag) |
 | mr `15cf45577`, rw `9397132f` | none | none (rw has its own `saveload::file::write_private`) | No |
 
@@ -334,10 +375,9 @@ match needs a wildcard arm.
 
 Gate, from any directory, cargo env per `C/briefs/cargo-env-standard-1124.md`:
 `bash /scratch/code/shibboleth/refugium-coordinator/coordinator/scripts/build-gate.sh <worktree> origin/master --rows
-'package(mnemonic-io-lib) & test(/^write::tests::(new_|existing_|stream_)/)' --rows-expect 42`
-(41 if S2 is ruled against). On `65976930` this exits 1 at preflight, `FAIL preflight rows: 0 tests match` (run). After
-GREEN-2 every step must PASS, the mutation row included; the me section is `receipt = full`, so `gate-receipt.sh check`
-exit 0 on the head is the local CI run.
+'(package(mnemonic-io-lib) & test(/^write::tests::(new_|existing_|stream_)/)) | (package(mnemonic-engrave) & test(/_for_a_stream_out_is_the_placeholder$/))' --rows-expect 44`
+On `65976930` this exits 1 at preflight, `FAIL preflight rows: 0 tests match` (run). After
+GREEN-3 every step must PASS (the mutation row prints `SKIP mutation (paused until 2099-12-31 ...)` while status/mutation-paused-until holds, which does not fail the gate). The me section is partial (no `receipt = full`: go-build, shellcheck and the release builds are left out), so the build gate is this local run plus green CI on the pushed head.
 
 Review class (`C/scripts/review-class.sh <worktree> origin/master` on a local trial commit of this unit's files): B
 (`Cargo.lock`) + C (`write.rs`) + D (tests, CHANGELOGs, `Cargo.toml`): "s1 Opus design/threat slice with executed probes;
@@ -353,7 +393,7 @@ Linux-only), the block-device and root branches (no root, no owned block device)
 - [iolib-016-adopters-decline-lists] status=open grade=N kind=test owner=none filed=2026-12-14 src=coordinator/agent-reports/author-fix-iolib-016-1214.md :: md tests/cli_p3_decline.rs:101-105 and tk tests/p3_declined_crate_items.rs:58-62 go red when U3 and U6 adopt write_private_new/existing; each unit extends its adopted list.
 - [iolib-windows-stream-class] status=open grade=M kind=ux owner=none filed=2026-12-14 src=coordinator/agent-reports/architect-u1-iolib-016-1214.md repo=me :: io-lib 0.1.6 existing has no stream class off Unix: std's Windows FileType counts NUL, CON and named pipes as files, so --out NUL is refused (Exists) or fails (a metadata error) instead of being written as J8 writes /dev/null; io-lib's own tests never run on Windows (release.yml builds me there, runs nothing).
 
-If S2 is ruled as recommended, `[io-lib-nonregular-chmod]` closes with U1's GREEN-1 commit (a new line with
+`[io-lib-nonregular-chmod]` closes with U1's GREEN-1 commit (a new line with
 `status=closed@<sha>`, direct-pushed after merge).
 
 ## 10. Commands the author ran (rc)
