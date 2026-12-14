@@ -1768,7 +1768,12 @@ written to stdout (--out - is stdout and does not count)`), refuses `--out -` wi
   `/dev/stderr`, `/dev/fd/N`, `/proc/self/fd/N`), a FIFO, or a character
   device such as `/dev/null`, named directly or through symbolic links. It is
   written into, with no `--replace` and no `replaced` line; a verb that
-  refuses a stream name keeps that refusal. `-` given to `--json-out`,
+  refuses a stream name keeps that refusal. A FIFO named by path that another
+  user owns is not written, because a FIFO planted at the name would hand its
+  owner the output: io-lib refuses it with `Permission denied`, a write failure
+  (exit 32), and `mr` keeps its refusal of another user's file. A descriptor
+  (`--out -`, `/dev/stdout`, `/dev/fd/N`) is written by io-lib whoever owns its
+  file; `mr` refuses one that names another user's FIFO. `-` given to `--json-out`,
   `--manifest` or `--heir-file` is the file `./-`, as today, and follows the
   FILE rules. A directory, a socket or a symbolic-link loop at a FILE
   name is a write failure, exit 32. Anything else at the name exists: a

@@ -117,7 +117,7 @@ fn fault(step: Step) -> io::Result<()> {
 /// A FIFO another user owns is refused with `Permission denied` (EACCES) before any byte is written, in any
 /// directory (Unix): a FIFO planted at the output name would hand its owner the bytes.
 ///
-/// Errors are the `std::io::Error` of the system call that failed, unmodified, except that EACCES.
+/// Errors are the `std::io::Error` of the system call that failed, unmodified, except the EACCES of another user's FIFO.
 /// On non-Unix there are no mode calls and no directory sync.
 pub fn write_private(path: &Path, bytes: &[u8]) -> io::Result<()> {
     #[cfg(unix)]

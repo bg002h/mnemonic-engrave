@@ -43,12 +43,13 @@ form the review read, `f.metadata().map_or(true, |m| m.is_file())`, refuses on a
   line 343, narrowed above).
 - **Not included:** me84-1 (secret M: the `nlink == 0` FIFO exemption in `fd.rs`) goes to a later io-lib release. Also not
   here: each tool's adoption and `--replace` (U2-U8), the pin moves, publishing 0.1.6 (Brian's own action).
-- **Residual risk, stated (F1).** After 0.1.6 a FIFO or character device named as an output is written into without the
-  mode change, also when another user owns it (a 0666 FIFO in `/tmp`, a writable device): the bytes reach whoever reads
-  that stream. Today the chmod's `EPERM` refuses that write. This is the ruled behaviour: Brian 2026-12-13, J8 *What
-  exists*: "A stream never exists ... It is written into"; the holder named the stream. It is the same class as me84-1
-  (a FIFO reader receives the output), which stays open and out of U1. A regular file, a block device and a socket keep
-  the F-244 refusal: a chmod that fails refuses the write.
+- **Residual risk, stated (F1; narrowed by architect-iolib-foreign-fifo-1214).** After 0.1.6 a FIFO the user owns and
+  any character device named as an output are written into without the mode change. A FIFO another user owns is refused
+  with `EACCES` before any byte, by `write_private` and `write_private_new`, in any directory (0.1.5's chmod refused it
+  with `EPERM`, except for root, which is now refused too). Still written: a character device another user owns (only
+  root makes one; in a user namespace `/dev/null` belongs to the overflow uid), and a descriptor named as an alias,
+  whoever owns its file. me84-1 (a reader held on an unlinked FIFO on stdout) stays open. A regular file, a block
+  device and a socket keep the F-244 refusal: a chmod that fails refuses the write.
 
 ## 2. API delta (module `mnemonic_io_lib::write`; no root re-export, as today)
 

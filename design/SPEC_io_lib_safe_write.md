@@ -142,7 +142,7 @@ it is classified by steps 1 to 3 like any other name, so a regular file there is
 | run killed mid-write | none | old kept; one 0600 leftover `<name>.<pid>.<n>.tmp` beside it (new, named) until the next write to that name removes it (Unix, step 3b) |
 | rename refused (bind-mounted target, cross-device, busy, Windows sharing) | step 8 fails | the OS error (a bind-mounted target: `Device or resource busy (os error 16)`, measured); temp removed; old kept |
 | directory fsync fails after the rename | step 10 | ignored; `Ok` |
-| FIFO | DIRECT | written through, as today |
+| FIFO | DIRECT | written through when this user owns it; another user's FIFO: Permission denied (os error 13), nothing written (0.1.6) |
 | char device (`/dev/null`, a tty) | DIRECT | as today: `/dev/null` as non-root refuses with `Operation not permitted (os error 1)` (measured); see section 11 |
 | `/dev/stdout` when stdout is a pipe or tty | ALIAS | written into descriptor 1 |
 | `/dev/stdout` (or `/dev/fd/N`, `/proc/self/fd/N`, or a link to one) when stdout is a regular file | ALIAS | written into the stream at its offset; same inode, never truncated, 0600 (CHANGE in 0.1.3; 0.1.2 truncated it) |
