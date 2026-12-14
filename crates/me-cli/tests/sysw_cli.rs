@@ -2925,15 +2925,21 @@ fn an_unsigned_tx_record_gets_exactly_one_line() {
 #[cfg(unix)]
 #[test]
 fn pack_does_not_print_a_digest_for_a_write_that_failed() {
-    // /dev/null is writable-but-not-really: `emit` refuses it, which is the
-    // cheapest reproducible failing write there is.
+    // A directory: the open fails `Is a directory`, which is the cheapest
+    // reproducible failing write there is (io-lib 0.1.6 writes into /dev/null).
+    let held = tempfile::tempdir().unwrap();
     let out = me()
         .args(["sysw", "pack", "--no-passphrase", "--no-now"])
-        .args(["--out", "/dev/null"])
+        .arg("--out")
+        .arg(held.path())
         .write_stdin(format!("{TEXT}\n"))
         .output()
         .unwrap();
-    assert!(!out.status.success(), "the write to /dev/null must fail");
+    assert_eq!(
+        out.status.code(),
+        Some(32),
+        "the write to a directory must fail"
+    );
     let err = String::from_utf8_lossy(&out.stderr);
     assert!(
         !err.contains("digest:"),

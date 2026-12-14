@@ -93,15 +93,17 @@ fn fault(step: Step) -> io::Result<()> {
 /// bytes go INTO that stream and nothing is truncated: `--out /dev/stdout >> f`
 /// appends to `f`, and `{ a; tool --out /dev/fd/3; b; } 3> f` keeps all three
 /// in order. Descriptor N is duplicated (its own offset and `O_APPEND`);
-/// stdout is flushed and locked first. `0o600` is set on the handle first. A
-/// failed write can leave part of `bytes` in the stream at its offset (after
+/// stdout is flushed and locked first. `0o600` is set on the handle first, unless it
+/// is a FIFO or a character device (a pipe, a terminal, `/dev/null`), which keeps
+/// its own mode. A failed write can leave part of `bytes` in the stream at its offset (after
 /// the earlier contents when it appends). Any
 /// other `/proc/` path (`/proc/self/cwd/x`, another process's `/proc/<pid>/`)
 /// is a file name like any other: a regular file there is replaced ATOMIC.
 ///
 /// A FIFO, a device, a directory or anything the library cannot classify is
-/// written directly, as before: open, `0o600` on the handle, truncate if a
-/// regular file, write.
+/// written directly: open; a FIFO or character device is written as it is, with its own
+/// mode (0.1.6: `/dev/null` is written; before, the mode change failed with `Operation not permitted`); anything else gets
+/// `0o600` on the handle, which refuses the write if it fails, and is truncated if it is a regular file; then write.
 ///
 /// Errors are the `std::io::Error` of the system call that failed, unmodified.
 /// On non-Unix there are no mode calls and no directory sync.
@@ -128,18 +130,42 @@ fn write_direct(path: &Path, bytes: &[u8]) -> io::Result<()> {
         opts.mode(0o600);
     }
     let mut f = opts.open(path)?;
+    #[cfg(test)]
+    fault(Step::Metadata)?;
+    let m = f.metadata()?;
+    // A FIFO or character device keeps its own mode and is written as it is.
+    if is_stream_type(&m) {
+        return f.write_all(bytes);
+    }
     // F-244. `opts.mode()` above did nothing if `path` already existed, so the
     // mode is set a second time on the OPEN FILE -- see the module header for
     // why the handle and not the path.
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
+        #[cfg(test)]
+        fault(Step::Chmod)?;
         f.set_permissions(std::fs::Permissions::from_mode(0o600))?;
     }
-    if f.metadata()?.is_file() {
+    if m.is_file() {
         f.set_len(0)?;
     }
     f.write_all(bytes)
+}
+
+/// A FIFO or a character device (Unix); never on other platforms.
+fn is_stream_type(m: &fs::Metadata) -> bool {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::FileTypeExt;
+        let t = m.file_type();
+        t.is_fifo() || t.is_char_device()
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = m;
+        false
+    }
 }
 
 /// True when `path` as given names a descriptor of this process (Unix only).
@@ -272,7 +298,13 @@ fn write_alias(fd: i32, bytes: &[u8]) -> io::Result<()> {
     if !open_for_writing(&f)? {
         return Err(io::Error::from_raw_os_error(9)); // EBADF, as write(2) says
     }
-    f.set_permissions(fs::Permissions::from_mode(0o600))?;
+    #[cfg(test)]
+    fault(Step::Metadata)?;
+    if !is_stream_type(&f.metadata()?) {
+        #[cfg(test)]
+        fault(Step::Chmod)?;
+        f.set_permissions(fs::Permissions::from_mode(0o600))?;
+    }
     f.write_all(bytes)
 }
 
