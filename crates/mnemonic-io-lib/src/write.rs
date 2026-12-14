@@ -1123,6 +1123,14 @@ mod tests {
             ))),
             "S8" => Ok(show(same_file(Endpoint::Stdout, &[Endpoint::Stdin]))),
             "S11" => Ok(show(same_file(Endpoint::Path(&target), &[Endpoint::Stdin]))),
+            "F1" | "F2" => write_private_new(&target, b"SECRET-BYTES").map(|()| "Ok".to_string()),
+            "F3" => write_private(&target, b"SECRET-BYTES").map(|()| "Ok".to_string()),
+            "F5" => write_private_new(Path::new("/dev/null"), b"NEW\n")
+                .and_then(|()| write_private(Path::new("/dev/null"), b"NEW\n"))
+                .map(|()| "Ok".to_string()),
+            "F6" => {
+                write_private(Path::new("/dev/fd/3"), b"SECRET-BYTES").map(|()| "Ok".to_string())
+            }
             other => panic!("unknown child row {other}"),
         };
         match r {
@@ -2557,6 +2565,148 @@ mod tests {
             return;
         }
         write_private_new(Path::new("/dev/null"), b"NEW\n").unwrap();
+    }
+
+    /// Runs `script` with `sh -c` as root of a new user namespace, in which uid
+    /// 1 is another user: `$0` is this test binary, `$1` is `d` (made 0755 so
+    /// uid 1 can reach it), then `args`. `None`, after a SKIP line, where there
+    /// is no unprivileged user namespace with a second uid, or no `setpriv`.
+    #[cfg(target_os = "linux")]
+    fn in_userns(id: &str, row: &str, d: &Path, script: &str, args: &[&str]) -> Option<Output> {
+        let ns = ["--map-auto", "--map-root-user"];
+        let ok = Command::new("unshare")
+            .args(ns)
+            .args([
+                "setpriv",
+                "--reuid=1",
+                "--regid=1",
+                "--clear-groups",
+                "true",
+            ])
+            .stderr(Stdio::null())
+            .status()
+            .is_ok_and(|s| s.success());
+        if !ok {
+            eprintln!("{id} SKIP: no user namespace with a second uid");
+            return None;
+        }
+        std::fs::set_permissions(d, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let out = Command::new("unshare")
+            .args(ns)
+            .args(["sh", "-c", script])
+            .arg(std::env::current_exe().unwrap())
+            .arg(d)
+            .args(args)
+            .env("MNEMONIC_IO_LIB_CHILD", row)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .output()
+            .unwrap();
+        Some(out)
+    }
+
+    /// The plant, for `in_userns`: `$1/d` at mode `$2`, holding a 0666 FIFO
+    /// `card.bin` owned by uid 1, whose reader (uid 1) copies what arrives to
+    /// `$1/got`. Then the child row writes it: by name, or (`$3` = `alias`)
+    /// through descriptor 3, which the shell opened on it.
+    #[cfg(target_os = "linux")]
+    const PLANT: &str = "set -u; d=\"$1/d\"; \
+        mkdir \"$d\" && chmod \"$2\" \"$d\" && mkfifo -m 666 \"$d/card.bin\" \
+        && chown 1:1 \"$d/card.bin\" || exit 9; \
+        setpriv --reuid=1 --regid=1 --clear-groups timeout 5 cat \"$d/card.bin\" >\"$1/got\" & \
+        if [ \"$3\" = alias ]; then \
+        timeout 10 \"$0\" --exact write::tests::child --nocapture 3>\"$d/card.bin\"; \
+        else MNEMONIC_IO_LIB_TARGET=\"$d/card.bin\" \
+        timeout 10 \"$0\" --exact write::tests::child --nocapture; fi; wait";
+
+    /// The child's stderr and what the FIFO's owner received, for row `row`.
+    #[cfg(target_os = "linux")]
+    fn foreign_fifo(row: &str, dir_mode: &str, how: &str) -> Option<(String, Vec<u8>)> {
+        let d = tempfile::tempdir().unwrap();
+        let out = in_userns(row, row, d.path(), PLANT, &[dir_mode, how])?;
+        let se = String::from_utf8_lossy(&out.stderr).to_string();
+        let got = std::fs::read(d.path().join("got")).unwrap_or_default();
+        Some((se, got))
+    }
+
+    /// Nothing reached the FIFO's owner, and the write failed with EACCES.
+    #[cfg(target_os = "linux")]
+    fn refused(se: &str, got: &[u8]) {
+        assert_eq!(
+            String::from_utf8_lossy(got),
+            "",
+            "the FIFO's owner got the bytes"
+        );
+        assert!(
+            se.contains("child-result: Err raw_os_error=13"),
+            "child stderr: {se}"
+        );
+    }
+
+    /// F1 (me#108 S1): a FIFO another user planted in a sticky world-writable
+    /// directory (`/tmp`) is refused EACCES, and its reader gets nothing. The
+    /// kernel's `protected_fifos` does not apply: the open has no O_CREAT.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn new_refuses_a_fifo_another_user_owns_in_a_sticky_dir() {
+        let Some((se, got)) = foreign_fifo("F1", "1777", "name") else {
+            return;
+        };
+        refused(&se, &got);
+    }
+
+    /// F2: the same in a world-writable directory without the sticky bit,
+    /// where the kernel protects nothing (and macOS and FreeBSD everywhere).
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn new_refuses_a_fifo_another_user_owns_in_a_plain_dir() {
+        let Some((se, got)) = foreign_fifo("F2", "0777", "name") else {
+            return;
+        };
+        refused(&se, &got);
+    }
+
+    /// F3: `write_private` refuses it too; its O_CREAT open is refused by the
+    /// kernel only in a sticky directory.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn replace_refuses_a_fifo_another_user_owns_in_a_plain_dir() {
+        let Some((se, got)) = foreign_fifo("F3", "0777", "name") else {
+            return;
+        };
+        refused(&se, &got);
+    }
+
+    /// F5: a character device is written whoever owns it: in a user namespace
+    /// `/dev/null` belongs to the overflow uid, not to root.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_character_device_another_user_owns_is_written() {
+        let d = tempfile::tempdir().unwrap();
+        let script = "stat -c 'devnull-uid=%u' /dev/null >&2; \
+            timeout 10 \"$0\" --exact write::tests::child --nocapture";
+        let Some(out) = in_userns("F5", "F5", d.path(), script, &[]) else {
+            return;
+        };
+        let se = String::from_utf8_lossy(&out.stderr).to_string();
+        assert!(
+            !se.contains("devnull-uid=0\n"),
+            "/dev/null is root's here: {se}"
+        );
+        assert!(se.contains("child-result: Ok"), "child stderr: {se}");
+    }
+
+    /// F6: a descriptor is written into whoever owns its file: the shell
+    /// opened it (`3> fifo`), and the library opens nothing.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn an_alias_on_a_fifo_another_user_owns_is_written() {
+        let Some((se, got)) = foreign_fifo("F6", "0777", "alias") else {
+            return;
+        };
+        assert!(se.contains("child-result: Ok"), "child stderr: {se}");
+        assert_eq!(String::from_utf8_lossy(&got), "SECRET-BYTES");
     }
 
     /// N7: an absent name is created owner-only and no temp is left.
