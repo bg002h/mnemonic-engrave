@@ -723,16 +723,15 @@ Measured stdout, per verb:
   not a constellation rollout. §7 P1:980 already scoped it this way and §6b did
   not; an author scoping `-` from §6b alone would have built four of seven. `--in FILE` is the genuinely missing channel: only `mt` has it, and
   `mk` has `--keys FILE` for one flag.
-- `--out FILE` — write the artifact to a file, **created 0600 by `me`'s
-  `write_private`**, never `std::fs::write` (F-244).
-- **`--out` OVERWRITES an existing file. RULED by the operator 2026-08-26**
-  (*"--out should overwrite files"*), and stated because the spec previously
-  said nothing about it while instructing P0 to lift `write_private` — which is
-  `.truncate(true)`. An implementer would have shipped the clobber either way;
-  **an unstated behaviour is one a later reader "fixes"**, and a refusal added
-  here would break every re-run of a pipeline. The consequence is accepted and
-  now on the record: running the same command twice destroys the first artifact,
-  and `me sysw pack --out payload.bin` is exactly such a command.
+- `--out FILE` — write the artifact to a file, **created 0600 through
+  mnemonic-io-lib** (`write_private_new`, or `write_private` under `--replace`:
+  §6j J8), never `std::fs::write` (F-244).
+- **`--out` refuses an existing file unless `--replace` is given. RULED by the
+  operator 2026-12-13** (*"yes overwrite must be confirmed with --replace for
+  all constellation"*), replacing the 2026-08-26 ruling (*"--out should
+  overwrite files"*). Running the same command twice now exits 8 at the second
+  run, and the first artifact is kept; a pipeline that writes the same file
+  again adds `--replace`. §6j J8 holds the rule, its texts and its exceptions.
 - **stdout is used when `--out` is not given.** An earlier draft said *"when
   neither is given"* after a three-item list (M-5); the antecedent is `--out`
   alone, and the input channel has no bearing on where output goes.
@@ -1750,29 +1749,146 @@ written to stdout (--out - is stdout and does not count)`), refuses `--out -` wi
   output: <os error>.` A verb that writes nothing to stdout does not probe
   it. Test: `md decode $(cat md.txt) >&-` exits 32, and `md decode md1qqqq
   >&-` exits 2 (both pass today).
-- **J8. `--out FILE` follows the file-output convention (2026-11-23).** Mode
-  0600 through `write_private` (temporary file, then rename). An output that is
-  the same file as an input (after following links) is refused with exit 8
-  before reading (exit-codes §3 test 5; md, mk and mt already do); `-` is never
-  the same file as an output. Replacing an existing file prints one stderr line
-  before the verb's own success lines, `<tool>: replaced <path>` (the path as
-  given, quoted as §6h quotes a path), and exits 0. Exception: `mnemonic` and
-  `mt` print it after the verb's own success lines, because their write follows
-  them (FIX_stdio_contract D3.2). A failure leaves the old file untouched.
-  Exception: `ms hashlock --random` keeps refusing an existing `--out` with exit
-  8; a random preimage is never replaced. Exception: `mt repair` keeps refusing
-  an `--out` that is the same file as the stdin it reads (`-`, `--in -` or by
-  default) with exit 8 (SPEC_mt decision 1f): the typed record of the damaged
-  plates is the evidence if a correction was wrong. Exception: `mnemonic restore
-  --out`, `mnemonic export-wallet --out` and the `--json-out` of `mnemonic
-  slip39 split` and `mnemonic seed-xor split` refuse any existing path with exit
-  32, the same file as stdin included (codex-tk-overwrite, 2026-12-03): a wallet
-  document or a share set is never replaced. Tests: `cp p.txt s; me sysw pack
-  --in s --out s` exits 8 and `s` is unchanged (today rc 0, and `s` is replaced
-  by a container); `printf old > r.txt; ms encode --phrase - --out r.txt < p.txt
-  2>&1 >/dev/null | grep -c '^ms: replaced r.txt$'` prints 1 (today 0); `printf
-  x > ex.txt; ms hashlock --kind sha256 --random --out ex.txt` exits 8 and
-  `ex.txt` still holds `x` (passes today).
+- **J8. A file the tool writes is new unless `--replace` is given.** Ruled by
+  the operator 2026-12-13: *"yes overwrite must be confirmed with --replace for
+  all constellation"*. This replaces the 2026-08-26 and 2026-11-23 rule that
+  `--out` overwrites. It binds every flag of a §6j tool that names a file the
+  tool writes (`--out`, `--json-out`, `--manifest`, `--heir-file`), and the
+  `--out DIR` of `gen-man` and `vectors`.
+  *Writing.* A file is written 0600 through mnemonic-io-lib: without
+  `--replace` by `write_private_new` (a temporary file, then a link that
+  cannot replace), with `--replace` by `write_private` (a temporary file, then
+  a rename). A failure leaves an existing file untouched. `mr` does not use
+  io-lib: `mr export --heir-file` keeps `write_heir` (its `Create` plan
+  publishes without replacing, and its `Replace` plan runs only under
+  `--replace`) and its refusal of a file another user owns. It applies the
+  same *What exists* classes.
+  *What exists.* io-lib `existing` decides, the same in every tool. A stream
+  never exists: `--out -` (J6), a standard-stream alias (`/dev/stdout`,
+  `/dev/stderr`, `/dev/fd/N`, `/proc/self/fd/N`), a FIFO, or a character
+  device such as `/dev/null`, named directly or through symbolic links. It is
+  written into, with no `--replace` and no `replaced` line; a verb that
+  refuses a stream name keeps that refusal. `-` given to `--json-out`,
+  `--manifest` or `--heir-file` is the file `./-`, as today, and follows the
+  FILE rules. A directory, a socket or a symbolic-link loop at a FILE
+  name is a write failure, exit 32. Anything else at the name exists: a
+  regular file, a hard link, a block device, a symbolic link to one of them,
+  and a dangling symbolic link.
+  *Refusal.* An existing FILE without `--replace` is refused with exit 8
+  before any input is read: `<p>the <flag> file already exists; <tool> <verb>
+  will not overwrite it (choose another file, or add --replace to overwrite
+  it)`. `<p>` is `error: ` in `ms`, `mk`, `mnemonic` and `mr`, `md: ` in `md`,
+  `me: ` in `me`, and `mt <verb>: REFUSED — ` in `mt` (no section number).
+  `<flag>` names the file as J9 does; `<tool> <verb>` is
+  the command as the tool's usage line names it (`ms encode`, `mnemonic
+  seed-xor combine`, `me sysw pack`, and `me` alone for its default verb). A
+  file that appears between this check and the write gets the same line and
+  exit, and nothing is written.
+  *`--replace`.* A boolean on every verb with such an output, except those
+  under *Never replaced*; it covers every output of the command. A symbolic
+  link stays a link and its target is replaced; a hard link is replaced at the
+  given name only. Replacing prints one stderr line, `<tool>: replaced <path>`
+  (the path as given, quoted as §6h quotes a path), before the verb's own
+  success lines (`mnemonic` and `mt` print it after them, because their write
+  follows them: FIX_stdio_contract D3.2), and exits 0. With nothing at the
+  name, `--replace` writes a new file and prints no `replaced` line.
+  `--replace` without the output flag, or with `--out -`, exits 64, judged
+  from argv: `<p>--replace requires <flag> FILE`. A directory verb whose
+  `--out` has a default (`md vectors`, default `./vectors`) applies `--replace`
+  to that default, and `--replace` alone is not a usage error there. On the
+  other directory verbs (`--out` required, or optional with no default as in
+  `mk vectors`, where `--replace` alone exits 64 and stdout is the default) the
+  64 text is `<p>--replace requires --out DIR`. On a FILE output its help:
+  `Permit replacing an existing <flag> FILE, including the target of a symlink.
+  Check what FILE holds first: the old contents are gone.` The output flag's
+  help says `An existing FILE or symlink is refused (exit 8) unless --replace
+  is given.` where it said the flag overwrites. `mr create --replace <@i>`
+  (a seat list) keeps its meaning; `mr export --replace` is this boolean.
+  *Order.* The argv guard (§6d; in `ms` it runs before the parser, so its 8 comes before
+  any 64) → usage checks (64, the `--replace` checks among them) → the verb's stream refusal, where it has one (8) → the same
+  file as an input (8) → an existing output without `--replace` (8) → read
+  the input → work → write → the `replaced` line → the rest. The same-file
+  refusal holds with or without `--replace`: an output that is the same file
+  as an input (after following links) is refused with exit 8 before reading
+  (exit-codes §3 test 5); `--out -` is never the same file as an input.
+  Standard input is not compared with the output, except where a verb's spec
+  says so. `ms decode` and `ms combine` refuse an `--out` that is the same
+  file as the standard input they read, with exit 8, with or without
+  `--replace` (SPEC_daybreak_ms1 §1.1 DP5), and `mt repair`
+  keeps refusing an `--out` that is the same file as the stdin it reads (`-`,
+  `--in -` or by default) with exit 8 (SPEC_mt decision 1f): the typed record
+  of the damaged plates is the evidence if a correction was wrong.
+  *Never replaced.* An output drawn from fresh randomness cannot be made
+  again, so nothing replaces it: `ms split --out`, `ms hashlock --random
+  --out`, and the `--json-out` of `mnemonic seed-xor split` and `mnemonic
+  slip39 split`. Any entry at the name is refused, a stream included, with
+  exit 8 and the text `<p>the <flag> file already exists; a new share set
+  will not overwrite it (choose another file, or move the old one first)` (`a
+  --random preimage` for `ms hashlock --random`). `ms split` and the two
+  `mnemonic` verbs have no `--replace`; `ms hashlock --random --replace` exits
+  64: `error: --random never permits --replace: a random preimage cannot be
+  re-made, so ms never overwrites a file with it. Give --out a new name.`
+  `mnemonic convert --phrase-out-dir` never replaces the seed file it names:
+  the same words already there are "already saved" (exit 0), anything else is
+  refused (exit 8), its texts unchanged; it has no `--replace`.
+  *Directories.* `gen-man --out DIR` (`md`, `mk`, `ms`, `mnemonic`) and
+  `vectors --out DIR` (`md`, `mk`, `mr`) list the files they would write
+  before writing any. If any of them exists and `--replace` is not given:
+  exit 8, `<p>the --out directory already holds <n> of the files <tool> <verb>
+  writes (first: <name>); nothing was written (choose another directory, or
+  add --replace to overwrite them)`. With `--replace` they are replaced, and
+  one stderr line says `<tool>: replaced <n> files in <path>`; other files in
+  DIR are left alone, and the modes of these public files are unchanged.
+  `<n>` counts the files that existed before the run. When `<n>` is 0, no
+  `replaced` line is printed. On `gen-man` and `vectors` the `--replace` help
+  is `Permit replacing files in DIR that have the names this command writes.
+  Other files in DIR are left alone.` in place of the FILE text above, and the
+  `--out DIR` help adds `If DIR already holds a file this command writes,
+  nothing is written (exit 8) unless --replace is given.` in place of the FILE
+  sentence above. `me
+  bundle --preview DIR` keeps refusing a directory that holds any plate file
+  (exit 8, its text unchanged), with or without `--replace`: plates from an
+  earlier run must not mix into this manifest. `mr-sitting practice --dir`
+  keeps refusing a folder that holds any of its files (exit 8). The
+  `me-preview` sidecar (`me-preview render --format svg --out FILE`, a Go
+  program that keeps its own exit codes) only creates files and has no
+  `--replace`: an entry at FILE (a file, or a link of any kind) is refused
+  with exit 1 and `me-preview: --out FILE already exists; me-preview writes
+  new files only`, and the entry is untouched (it is the one exception to exit
+  8 above); `--out -` stays stdout.
+  Tests (today = the installed release on 2026-12-13): `printf old > r.txt;
+  ms encode --phrase - --out r.txt < p.txt` exits 8 and `r.txt` holds `old`
+  (today rc 0, and `r.txt` holds the ms1); `printf old > r.txt; ms encode
+  --phrase - --replace --out r.txt < p.txt 2>&1 >/dev/null | grep -c '^ms:
+  replaced r.txt$'` prints 1 (today 0: rc 64, no such flag); `ln -s
+  nowhere.txt d.txt; ms encode --phrase - --out d.txt < p.txt` exits 8 and no
+  `nowhere.txt` is made (today rc 0, and it is made); `ms encode --phrase -
+  --out /dev/null < p.txt` exits 0 (today rc 32, `ms: cannot write the
+  output: /dev/null: Operation not permitted (os error 1)`); `mkfifo f; cat f
+  > got.txt & ms encode --phrase - --out f < p.txt; wait; grep -c '^ms1'
+  got.txt` prints 1 (passes today); `ms encode --phrase - --replace < p.txt
+  2>&1 >/dev/null | grep -c -- '--replace requires --out FILE'` prints 1
+  (today 0: rc 64, no such flag); `cp p.txt s; me sysw pack --in s
+  --no-passphrase --replace --out s` exits 8 and `s` is unchanged (today rc
+  64, no such flag); `cp p.txt s6; printf old > o.bin; me sysw pack --in s6
+  --no-passphrase --out o.bin` exits 8 (today rc 0, `o.bin` replaced);
+  `printf old > w.txt; restore --out w.txt` exits 8 and `w.txt` holds `old`
+  (today rc 64: the installed release names the flag `--output`, which exits
+  32); `printf old > s.json; mnemonic seed-xor split --from phrase=@env:PH
+  --shares 2 --json-out s.json` exits 8 and `s.json` holds `old` (today rc
+  32); `printf x > ex.txt; ms hashlock --kind sha256 --random --out ex.txt`
+  exits 8 and `ex.txt` still holds `x` (passes today); `ms hashlock --kind
+  sha256 --random --replace --out z.txt 2>&1 >/dev/null | grep -c 'never
+  permits --replace'` prints 1 and no `z.txt` is made (today 0: rc 64, no
+  such flag); `mkdir m; ms gen-man --out m; ms gen-man --out m` exits 8 at the
+  second run (today rc 0), and `ms gen-man --out m --replace` then exits 0
+  (today rc 64); `ms encode --phrase - --replace --out n.txt < p.txt
+  2>&1 >/dev/null | grep -c replaced` prints 0, and `head -c 3 n.txt` prints
+  `ms1` (today: rc 64, no such flag, and no `n.txt`);
+  `ms encode --phrase - --replace --out /dev/null < p.txt 2>&1 >/dev/null |
+  grep -c replaced` prints 0 (today 0: rc 64); `mk vectors --replace 2>&1
+  >/dev/null | grep -c -- '--replace requires --out DIR'` prints 1 (today 0:
+  rc 64, `unexpected argument`).
 - **J9. An error names a file by its flag and never prints file contents.**
   Form: `the --in file`, `the --keys file`, `the file named on stdin`, and for
   a positional `the FILE argument` (`the first/second FILE argument` where a
