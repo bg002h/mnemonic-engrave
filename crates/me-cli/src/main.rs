@@ -2121,6 +2121,19 @@ fn shell_word(path: &std::path::Path) -> String {
     }
 }
 
+/// The output named in a printed follow-up command (`re-print it with:`,
+/// `load:`), asked after the write: [`shell_word`], or the placeholder for a
+/// stream (`/dev/null`, a FIFO, a terminal, `/dev/stdout`), which leaves no file
+/// to read back (FIX_io_lib_0_1_6 §2.9).
+fn out_word(path: &std::path::Path) -> String {
+    use mnemonic_engrave::io::write::{existing, Existing};
+    if matches!(existing(path), Ok(Existing::Stream)) {
+        SHELL_WORD_PLACEHOLDER.to_string()
+    } else {
+        shell_word(path)
+    }
+}
+
 /// What `Cli::parse()` did on a parse error, with the stdout case (`--help`,
 /// `<verb> --help`, `help <verb>`, `--version`) written through the checked
 /// writer (S1, S1f): usage errors exit 64 (every `me` argument clap judges is
@@ -2925,7 +2938,7 @@ fn run_seal_cli(
     eprintln!();
     eprintln!(
         "load:  picotool load --verify {}   (machine in BOOTSEL)",
-        shell_word(out)
+        out_word(out)
     );
     eprintln!("wipe:  picotool erase -r 0x10E00000 0x10E10000");
     EXIT_OK
@@ -4230,7 +4243,7 @@ fn print_pack_card(blob: &[u8], out: Option<&std::path::PathBuf>, contents: &[St
     }
     print_digest(blob);
     match out {
-        Some(p) => eprintln!("          re-print it with: me sysw show {}", shell_word(p)),
+        Some(p) => eprintln!("          re-print it with: me sysw show {}", out_word(p)),
         None => eprintln!("          re-print it with: me sysw show <the file you just wrote>"),
     }
 }
