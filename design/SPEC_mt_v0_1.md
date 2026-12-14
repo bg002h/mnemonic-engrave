@@ -382,6 +382,13 @@ overturned an earlier assumption and are marked.
          Chunk 7 is at its correction limit. One more damaged symbol in
          that string and this transaction is unrecoverable. Re-cut it.
 
+         For an elided chunk whose count includes a restored prefix symbol,
+         `mt` prints instead:
+
+           Chunk 7 is at its correction limit. Its repair count includes a
+           restored prefix: check the full plate's prefix and this plate
+           separately.
+
    **`verify` LOCALISES every correction, and stops there.** Operator ruling
    2026-08-23, from walking Journey C: *"verify highlights the location of the
    errors and it is on the user to not be an idiot and check typing and
@@ -710,7 +717,7 @@ overturned an earlier assumption and are marked.
    > verdict, its duplicate and unreadable notices, and its margin report.
    | `TX` | **always** | the **txid** — double-SHA-256 of the decoded transaction **with marker, flag and witnesses stripped**. Needs no node and no network. **Not** a hash of the engraved bytes; see the note below |
    | `OUT` | **always** | the transaction itself |
-   | `FEE` | a node is reachable, **or** the input was a PSBT carrying values | inputs minus outputs — the transaction alone carries no input values (§6a). **Carries the WEAKEST provenance of any input, inline**: `(CLAIMED — no input value verified)` when any input's value is neither chain-fetched nor txid-bound |
+   | `FEE` | a node is reachable, **or** the input was a PSBT carrying values | inputs minus outputs — the transaction alone carries no input values (§6a). **Carries the WEAKEST provenance of any input, inline**: `(CLAIMED — no input value verified)` when no input's value is chain-fetched or txid-bound, `(CLAIMED — at least one input value unverified)` when some are and some are not |
    | `LOCKTIME` | **always**; the `current height` clause needs a node | `nLockTime`, plus §8.4's threshold rule and the season projection, then one `RELATIVE LOCK` line per input carrying a BIP-68 relative lock (§8.4, amended 2026-11-25). **Wording is §8.4's normative spellings, by reference — five for `nLockTime` and the `RELATIVE LOCK` line — and this row may not invent another** |
    | `INPUTS` | **always**; the value and provenance columns need a node | outpoints from the transaction, values from `gettxout` |
    | `STATUS` | **always** — `UNKNOWN` with no node | the liveness table above: `SPENT — ALREADY CONFIRMED` first, then LIVE / DEAD / PENDING / UNKNOWN |
@@ -1236,7 +1243,10 @@ overturned an earlier assumption and are marked.
 
    - the output (`--out`, else stdout) is never the input (`--in`, else
      stdin): refused, 8 (§8.2i). A repair written over the file of strings
-     typed from the damaged plates would destroy the record of them. This holds when the strings come from stdin (`-`, `--in -` or by default): `repair` is an exception to uniformity spec section 6j J8, beside `ms hashlock --random`, and `encode` is not;
+     typed from the damaged plates would destroy the record of them. This
+     holds when the strings come from stdin (`-`, `--in -` or by default):
+     `repair` is an exception to uniformity spec section 6j J8, beside
+     `ms hashlock --random`, and `encode` is not;
    - a world-readable stdout file is **refused** (8) unless
      `--allow-world-readable` (§8.2h), as `encode` refuses it and unlike
      `decode`, which warns: the output is what gets engraved. It is judged
@@ -2456,20 +2466,55 @@ exactly as permanent, as a machine-engraved one.
      artifact meant to be broadcast in 2040, the same mistake as engraving a
      dollar figure (§9). `mt` reports the rate and warns:
 
-           WARNING: fee rate is 3.2 sat/vB.
+           WARNING: fee rate is 3.2 sat/vB (448 sat over 140 vB).
 
            This transaction may be engraved and then sit for years. A fee has
            to be high enough to motivate a miner AT THE TIME IT IS BROADCAST,
-           and nobody knows what that will be. If it turns out too low, the
-           holder may need CPFP -- spending one of this transaction's outputs
-           with a high-fee child, which needs no key from the signer -- or
-           out-of-band submission directly to a miner, which bypasses relay
-           policy entirely.
+           and nobody knows what that will be. The rate uses the input values
+           in the report; check any marked CLAIMED. If this transaction has
+           not been broadcast, the signers can rebuild it at a higher fee and
+           re-sign it before you engrave it. If the fee turns out too low
+           later, the holder may need CPFP -- spending one of this
+           transaction's outputs with a high-fee child, which needs a key for
+           that output but none from the original signers; the fee and size
+           above give the combined rate -- or out-of-band submission directly
+           to a miner, which bypasses relay policy entirely. Neither is
+           guaranteed.
 
      **The 10 sat/vB threshold is a heuristic and will age**, which is fine here
      for a reason worth stating: it is consumed **at encode time, by a human who
      is present**, and is never engraved. A number that ages is only dangerous
      on steel;
+   - **A WARNING, never a refusal, for a possibly dust output.** `mt` checks
+     every output at encode time and warns when one may be below Bitcoin
+     Core's dust threshold:
+
+           WARNING: possible dust at output {n} ({v} sat).
+
+           Below {t} sat, Bitcoin Core's default relay policy (dust relay fee
+           3 sat/vB) treats this output as dust, and a node may refuse to relay
+           this transaction. Check the output with the signing wallet before
+           engraving. Relay policy can change.
+
+     Relay policy is not `mt`'s to enforce: whether the output is intended is
+     the signers' decision, so the transaction is still encoded;
+   - **A WARNING, never a refusal, when an output pays back to an input's
+     script.** At encode time `mt` compares each output's script with the
+     scripts of the inputs (taken from the full previous transaction where
+     the PSBT carries it, else from the PSBT's own claim) and warns on a
+     match. `{source}` is `in its previous transaction` or `as claimed by the
+     PSBT`:
+
+           WARNING: output {n} matches input {input}'s script {source}.
+
+           This may send {} sat back to the source. If the source wallet
+           becomes unavailable, that amount may be inaccessible. Check the
+           intended recipient and recovery path before engraving. Script
+           equality alone cannot identify a wallet or detect other change.
+
+     A matching script may be deliberate change, so `mt` never refuses it:
+     the output's intent is the signers' decision, and the transaction is
+     still encoded;
    - **no duplicate outpoints**, and **`vin` non-empty**;
    - **`vout` non-empty, every output at most 21,000,000 BTC, and the outputs' running total at most 21,000,000 BTC** (bughunt-1119 FIX-E, ruling T17), checked in Core's `CheckTransaction` order: `vin`, then `vout`, then each output's value and the running total in index order, then duplicate outpoints. The first hit is refused, naming the output or the range of outputs. Every output sum is a checked sum. `inspect` never refuses: it prints the same finding as the first warning.
 
@@ -2754,7 +2799,7 @@ exactly as permanent, as a machine-engraved one.
    verbs. `encode` reads one transaction: argument material beside `--in` or
    `-` is the §10.10 refusal (64, before any read), `` `--in` names a file
    and argument N (L characters) is a transaction typed on the command line,
-   and mt reads exactly one input``. Lines read from `-` or `--in` never
+   and mt reads exactly one input`` (with `--in -`: `` `--in -` names standard input``, D1a). Lines read from `-` or `--in` never
    warn. `--allow-argv-secret` is accepted and changes nothing.
 
    **EVERY shell's recipe is printed, and none is detected from `$SHELL`** —
@@ -3040,7 +3085,8 @@ exactly as permanent, as a machine-engraved one.
    >
    > | destination | mode | leaks? |
    > | --- | --- | --- |
-   > | anonymous pipe (`\|`) | **0600** | no — the mode test passes it unaided |
+   > | anonymous pipe (`\|`) | 0600 on Linux; 0660 with st_nlink 0 on macOS | no — it has no name: Linux passes the mode test, and io-lib exempts a FIFO with st_nlink 0 |
+   > | named FIFO unlinked after open | its mode, st_nlink 0 | no — no path to open; exempt |
    > | **named FIFO** (`mkfifo`) | **0666** | **yes — a third party reading it receives the bytes, verified** |
    > | `/dev/null` | **0666** | no — character device, persists nothing |
    > | regular file | umask-dependent | yes when group/other-readable |
@@ -3085,8 +3131,8 @@ exactly as permanent, as a machine-engraved one.
    The exit code is **0, asserted unchanged**, and the artifact is asserted
    byte-for-byte against a 0600 control — so a refusal smuggled in as a warning
    is a test failure rather than a shipped regression. A **0600 control emits
-   nothing**, and an anonymous pipe is 0600, so the documented pipeline gets no
-   mode warning. The wording is derived from the mode exactly as at the two `encode`
+   nothing**, and an anonymous pipe has no name (0600 on Linux; 0660 with st_nlink 0 on
+   macOS, exempt), so the documented pipeline gets no mode warning. The wording is derived from the mode exactly as at the two `encode`
    sites; under `--json` it becomes an entry in the `warnings` array rather than
    prose printed beside the document. `--quiet` does not suppress it: warnings
    are never suppressed, on any verb.
@@ -3096,7 +3142,9 @@ exactly as permanent, as a machine-engraved one.
 
 2i. **The output is one of the inputs** → **refuse**, before anything is read.
    The output is `encode`'s and `repair`'s `--out` (else stdout) and the stdout
-   of `decode` and `inspect`; the input is `--in` (else stdin). On `encode`, stdin is not compared with an `--out` FILE (uniformity spec section 6j J8: `-` is never the same file as an output) unless that FILE names a standard stream (`/dev/stdin`, `/dev/fd/N`); `repair` compares it (decision 1f, a 6j J8 exception). Same file means the same path, a
+   of `decode` and `inspect`; the input is `--in` (else stdin). On `encode`, stdin is not compared with an `--out`
+   FILE (uniformity spec section 6j J8: `-` is never the same file as an output) unless that FILE names a standard
+   stream (`/dev/stdin`, `/dev/fd/N`); `repair` compares it (decision 1f, a 6j J8 exception). Same file means the same path, a
    symlink or a hard link (device and inode), or two absent paths naming one
    place. `verify` writes no stdout and is not checked. Refusal text:
    FIX_bh1119_mt_output_writes section 4.
