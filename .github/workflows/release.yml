@@ -88,6 +88,7 @@ jobs:
       checks: read
     env:
       ME_REQUIRE_GO: '1'
+      MNEMONIC_IO_LIB_REQUIRE_USERNS: '1'
     steps:
       - name: Checkout (with submodules)
         uses: actions/checkout@v4
@@ -193,6 +194,13 @@ jobs:
         with:
           tool: cargo-nextest@0.9.146
           fallback: none
+      - name: User namespaces for the io-lib foreign-FIFO rows (F1-F6)
+        if: steps.docs.outputs.docs_only != 'true'
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          command -v newuidmap >/dev/null || sudo apt-get install -y uidmap
+          for f in /etc/subuid /etc/subgid; do grep -q "^$(id -un):" "$f" || echo "$(id -un):100000:65536" | sudo tee -a "$f"; done
+          unshare --map-auto --map-root-user setpriv --reuid=1 --regid=1 --clear-groups true
       - name: Rust test suite (locked; Go on PATH + ME_REQUIRE_GO=1 → oracles run)
         if: steps.docs.outputs.docs_only != 'true'
         run: cargo nextest run --locked --no-fail-fast
