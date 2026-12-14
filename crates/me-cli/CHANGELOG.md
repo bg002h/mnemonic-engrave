@@ -30,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`--in -` reads stdin** (§6j J1) on `me`, `ndef`, `bundle`, `seal` and `sysw pack`, as no `--in` does;
   it used to open a file named `-` (exit 32). `me sysw show -` reads the container from stdin. A file named `-` is
   `./-`.
+- **`--out /dev/null` is written** (mnemonic-io-lib 0.1.6). `me sysw pack --out /dev/null` and the converter's `--out /dev/null` exited 32 with "Operation not permitted"; they now write into the device and exit 0. A FIFO or terminal named by `--out` keeps its own mode.
+- **A stream `--out` is no longer named as a file to read back.** After a write to `/dev/null`, a FIFO, a terminal or `/dev/stdout`, `me sysw pack`'s `re-print it with:` line and `me seal`'s `load:` line named that path, which holds no container (`me sysw show /dev/null` exits 2); they now print `<the file you just wrote>` there, as `me sysw pack` without `--out` does.
 
 ### Added
 
