@@ -1796,13 +1796,14 @@ written to stdout (--out - is stdout and does not count)`), refuses `--out -` wi
   from argv: `<p>--replace requires <flag> FILE`. A directory verb whose
   `--out` has a default (`md vectors`, default `./vectors`) applies `--replace`
   to that default, and `--replace` alone is not a usage error there. On the
-  other directory verbs (`--out` required), the 64 text is
-  `<p>--replace requires --out DIR`. Its help: `Permit replacing
-  an existing <flag> FILE, including the target of a symlink. Check what FILE
-  holds first: the old contents are gone.` The output flag's help says `An
-  existing FILE or symlink is refused (exit 8) unless --replace is given.`
-  where it said the flag overwrites. `mr create --replace <@i>` (a seat list)
-  keeps its meaning; `mr export --replace` is this boolean.
+  other directory verbs (`--out` required, or optional with no default as in
+  `mk vectors`, where `--replace` alone exits 64 and stdout is the default) the
+  64 text is `<p>--replace requires --out DIR`. On a FILE output its help:
+  `Permit replacing an existing <flag> FILE, including the target of a symlink.
+  Check what FILE holds first: the old contents are gone.` The output flag's
+  help says `An existing FILE or symlink is refused (exit 8) unless --replace
+  is given.` where it said the flag overwrites. `mr create --replace <@i>`
+  (a seat list) keeps its meaning; `mr export --replace` is this boolean.
   *Order.* Usage checks (64, the `--replace` checks among them) → the argv
   guard (§6d) → the verb's stream refusal, where it has one (8) → the same
   file as an input (8) → an existing output without `--replace` (8) → read
@@ -1839,16 +1840,17 @@ written to stdout (--out - is stdout and does not count)`), refuses `--out -` wi
   one stderr line says `<tool>: replaced <n> files in <path>`; other files in
   DIR are left alone, and the modes of these public files are unchanged.
   `<n>` counts the files that existed before the run. When `<n>` is 0, no
-  `replaced` line is printed. `me
+  `replaced` line is printed. On `gen-man` and `vectors` the `--replace` help
+  is `Permit replacing files in DIR that have the names this command writes.
+  Other files in DIR are left alone.` in place of the FILE text above, and the
+  `--out DIR` help adds `If DIR already holds a file this command writes,
+  nothing is written (exit 8) unless --replace is given.` in place of the FILE
+  sentence above. `me
   bundle --preview DIR` keeps refusing a directory that holds any plate file
   (exit 8, its text unchanged), with or without `--replace`: plates from an
   earlier run must not mix into this manifest. `mr-sitting practice --dir`
   keeps refusing a folder that holds any of its files (exit 8). The
-  `me-preview` sidecar only creates files. Its `--replace` help:
-  `Permit replacing files in DIR that have the names this command writes.
-  Other files in DIR are left alone.` The `--out DIR` help adds:
-  `If DIR already holds a file this command writes, nothing is written (exit
-  8) unless --replace is given.`
+  `me-preview` sidecar only creates files.
   Tests (today = the installed release on 2026-12-13): `printf old > r.txt;
   ms encode --phrase - --out r.txt < p.txt` exits 8 and `r.txt` holds `old`
   (today rc 0, and `r.txt` holds the ms1); `printf old > r.txt; ms encode
@@ -1876,10 +1878,12 @@ written to stdout (--out - is stdout and does not count)`), refuses `--out -` wi
   such flag); `mkdir m; ms gen-man --out m; ms gen-man --out m` exits 8 at the
   second run (today rc 0), and `ms gen-man --out m --replace` then exits 0
   (today rc 64); `ms encode --phrase - --replace --out n.txt < p.txt
-  2>&1 >/dev/null | grep -c replaced` prints 0, and `n.txt` starts with
+  2>&1 >/dev/null | grep -c replaced` prints 0, and `head -c 3 n.txt` prints
   `ms1` (today: rc 64, no such flag, and no `n.txt`);
   `ms encode --phrase - --replace --out /dev/null < p.txt 2>&1 >/dev/null |
-  grep -c replaced` prints 0 (today 0: rc 64).
+  grep -c replaced` prints 0 (today 0: rc 64); `mk vectors --replace 2>&1
+  >/dev/null | grep -c -- '--replace requires --out DIR'` prints 1 (today 0:
+  rc 64, `unexpected argument`).
 - **J9. An error names a file by its flag and never prints file contents.**
   Form: `the --in file`, `the --keys file`, `the file named on stdin`, and for
   a positional `the FILE argument` (`the first/second FILE argument` where a
