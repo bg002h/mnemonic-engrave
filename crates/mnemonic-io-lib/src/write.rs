@@ -59,6 +59,7 @@ enum Step {
     Sync,
     Rename,
     DirSync,
+    Metadata,
 }
 
 #[cfg(test)]
@@ -823,6 +824,15 @@ mod tests {
                 r.map(|()| "Ok".to_string())
             }
             "W34" => write_private(Path::new("/dev/fd/1/."), b"NEW\n").map(|()| "Ok".to_string()),
+            "D2" => write_private(Path::new("/dev/stdout"), b"NEW\n").map(|()| "Ok".to_string()),
+            "D3" => {
+                FAULT.with(|c| c.set(Some(Step::Chmod)));
+                write_private(Path::new("/dev/stdout"), b"NEW\n").map(|()| "Ok".to_string())
+            }
+            "D7" => {
+                FAULT.with(|c| c.set(Some(Step::Metadata)));
+                write_private(Path::new("/dev/stdout"), b"NEW\n").map(|()| "Ok".to_string())
+            }
             "S7" => Ok(show(same_file(
                 Endpoint::Path(&target),
                 &[Endpoint::Stdout],
@@ -1981,5 +1991,147 @@ mod tests {
         let e = write_private(&t, b"SECRET").unwrap_err();
         assert_eq!(e.raw_os_error(), Some(21), "got {e}");
         assert!(names(d.path()).is_empty());
+    }
+    /// Root skip (FIX_io_lib_0_1_6 §4): a temp file is created and, when its uid is 0,
+    /// `<id> SKIP (root)` is printed and the row returns (a root user may chmod a device).
+    #[cfg(unix)]
+    fn root_skip(id: &str) -> bool {
+        use std::os::unix::fs::MetadataExt;
+        let d = tempfile::tempdir().unwrap();
+        let t = d.path().join("probe");
+        std::fs::write(&t, b"x").unwrap();
+        if std::fs::metadata(&t).unwrap().uid() == 0 {
+            eprintln!("{id} SKIP (root)");
+            return true;
+        }
+        false
+    }
+
+    /// D1: a character device is written into; its mode is not changed.
+    #[cfg(unix)]
+    #[test]
+    fn stream_write_private_into_dev_null_succeeds() {
+        if root_skip("D1") {
+            return;
+        }
+        write_private(Path::new("/dev/null"), b"NEW\n").unwrap();
+    }
+
+    /// D2: an alias whose descriptor 1 is `/dev/null` is written.
+    #[cfg(unix)]
+    #[test]
+    fn stream_an_alias_with_fd_1_on_dev_null_is_written() {
+        if root_skip("D2") {
+            return;
+        }
+        let null = std::fs::OpenOptions::new()
+            .write(true)
+            .open("/dev/null")
+            .unwrap();
+        let out = run_child("D2", Path::new(""), Stdio::from(null), None);
+        let err = String::from_utf8_lossy(&out.stderr).to_string();
+        assert!(err.contains("child-result: Ok"), "child stderr: {err}");
+        assert_eq!(out.status.code(), Some(0), "child stderr: {err}");
+    }
+
+    /// D3: an alias on a regular file whose chmod fails is refused.
+    #[cfg(unix)]
+    #[test]
+    fn stream_an_alias_on_a_regular_file_whose_chmod_fails_is_refused() {
+        let d = tempfile::tempdir().unwrap();
+        let f = d.path().join("f");
+        std::fs::write(&f, b"OLD\n").unwrap();
+        let w = std::fs::OpenOptions::new().write(true).open(&f).unwrap();
+        let out = run_child("D3", Path::new(""), Stdio::from(w), None);
+        let err = String::from_utf8_lossy(&out.stderr).to_string();
+        assert!(
+            err.contains("child-result: Err raw_os_error=none"),
+            "child stderr: {err}"
+        );
+        assert_eq!(out.status.code(), Some(3), "child stderr: {err}");
+        let got = std::fs::read(&f).unwrap();
+        assert!(
+            !String::from_utf8_lossy(&got).contains("NEW\n"),
+            "the refused write reached the file: {got:?}"
+        );
+    }
+
+    /// D4: a FIFO keeps its own mode.
+    #[cfg(unix)]
+    #[test]
+    fn stream_a_fifo_keeps_its_own_mode() {
+        use std::io::Read;
+        let d = tempfile::tempdir().unwrap();
+        let t = d.path().join("pipe");
+        let st = Command::new("mkfifo")
+            .args(["-m", "644"])
+            .arg(&t)
+            .status()
+            .unwrap();
+        assert!(st.success(), "mkfifo failed");
+        let rp = t.clone();
+        let reader = std::thread::spawn(move || {
+            let mut v = Vec::new();
+            std::fs::File::open(rp)
+                .unwrap()
+                .read_to_end(&mut v)
+                .unwrap();
+            v
+        });
+        write_private(&t, b"fifo-bytes").unwrap();
+        assert_eq!(reader.join().unwrap(), b"fifo-bytes");
+        assert_eq!(mode_of(&t), 0o644);
+    }
+
+    /// D5: a direct write to a regular file whose chmod fails is refused and
+    /// leaves the file as it was.
+    #[cfg(unix)]
+    #[test]
+    fn stream_a_direct_write_to_a_regular_file_whose_chmod_fails_is_refused() {
+        let d = tempfile::tempdir().unwrap();
+        let f = d.path().join("f");
+        std::fs::write(&f, b"old").unwrap();
+        std::fs::set_permissions(&f, std::fs::Permissions::from_mode(0o644)).unwrap();
+        FAULT.with(|c| c.set(Some(Step::Chmod)));
+        let r = write_direct(&f, b"new");
+        FAULT.with(|c| c.set(None));
+        let e = r.expect_err("the injected chmod must refuse");
+        assert_eq!(e.to_string(), "injected at Chmod");
+        assert_eq!(std::fs::read(&f).unwrap(), b"old");
+        assert_eq!(mode_of(&f), 0o644);
+    }
+
+    /// D6: a direct write whose metadata call fails is refused.
+    #[cfg(unix)]
+    #[test]
+    fn stream_a_direct_write_whose_metadata_fails_is_refused() {
+        if root_skip("D6") {
+            return;
+        }
+        FAULT.with(|c| c.set(Some(Step::Metadata)));
+        let r = write_direct(Path::new("/dev/null"), b"new");
+        FAULT.with(|c| c.set(None));
+        let e = r.expect_err("the injected metadata failure must refuse");
+        assert_eq!(e.to_string(), "injected at Metadata");
+    }
+
+    /// D7: an alias whose metadata call fails is refused.
+    #[cfg(unix)]
+    #[test]
+    fn stream_an_alias_whose_metadata_fails_is_refused() {
+        if root_skip("D7") {
+            return;
+        }
+        let null = std::fs::OpenOptions::new()
+            .write(true)
+            .open("/dev/null")
+            .unwrap();
+        let out = run_child("D7", Path::new(""), Stdio::from(null), None);
+        let err = String::from_utf8_lossy(&out.stderr).to_string();
+        assert!(
+            err.contains("child-result: Err raw_os_error=none"),
+            "child stderr: {err}"
+        );
+        assert_eq!(out.status.code(), Some(3), "child stderr: {err}");
     }
 }
