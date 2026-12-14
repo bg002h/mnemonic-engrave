@@ -865,6 +865,17 @@ mod tests {
                 FAULT.with(|c| c.set(Some(Step::Metadata)));
                 write_private(Path::new("/dev/stdout"), b"NEW\n").map(|()| "Ok".to_string())
             }
+            "N12" => (|| -> std::io::Result<String> {
+                write_private_new(&target.join("a"), b"A")?;
+                FAULT.with(|c| c.set(Some(Step::Link)));
+                let r = write_private_new(&target.join("b"), b"B");
+                FAULT.with(|c| c.set(None));
+                r?;
+                File::create(target.join("c"))?;
+                Ok("Ok".to_string())
+            })(),
+            "N17" => write_private_new(Path::new("/dev/stdout"), b"via-dev-stdout")
+                .map(|()| "Ok".to_string()),
             "S7" => Ok(show(same_file(
                 Endpoint::Path(&target),
                 &[Endpoint::Stdout],
@@ -2165,5 +2176,549 @@ mod tests {
             "child stderr: {err}"
         );
         assert_eq!(out.status.code(), Some(3), "child stderr: {err}");
+    }
+    /// `run_child` run under `umask 0` (N12): `sh -c 'umask 0; exec "$0" "$@"'`, same
+    /// env, stdin piped, stdout and stderr piped.
+    #[cfg(unix)]
+    fn run_child_umask0(row: &str, target: &Path) -> Output {
+        let exe = std::env::current_exe().unwrap();
+        Command::new("sh")
+            .arg("-c")
+            .arg("umask 0; exec \"$0\" \"$@\"")
+            .arg(&exe)
+            .args(["--exact", "write::tests::child", "--nocapture"])
+            .env("MNEMONIC_IO_LIB_CHILD", row)
+            .env("MNEMONIC_IO_LIB_TARGET", target)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .output()
+            .unwrap()
+    }
+
+    fn set_fault(s: Option<Step>) {
+        FAULT.with(|c| c.set(s));
+    }
+
+    #[cfg(unix)]
+    fn mkfifo(p: &Path) {
+        let st = Command::new("mkfifo").arg(p).status().unwrap();
+        assert!(st.success(), "mkfifo failed");
+    }
+
+    /// A thread that reads the FIFO `p` to its end.
+    #[cfg(unix)]
+    fn fifo_reader(p: &Path) -> std::thread::JoinHandle<Vec<u8>> {
+        use std::io::Read;
+        let rp = p.to_path_buf();
+        std::thread::spawn(move || {
+            let mut v = Vec::new();
+            std::fs::File::open(rp)
+                .unwrap()
+                .read_to_end(&mut v)
+                .unwrap();
+            v
+        })
+    }
+
+    /// N1: a regular file is refused and left untouched.
+    #[test]
+    fn new_refuses_a_regular_file_and_leaves_it_untouched() {
+        let d = tempfile::tempdir().unwrap();
+        let t = d.path().join("t");
+        std::fs::write(&t, b"old").unwrap();
+        #[cfg(unix)]
+        std::fs::set_permissions(&t, std::fs::Permissions::from_mode(0o644)).unwrap();
+        let e = write_private_new(&t, b"new").unwrap_err();
+        assert_eq!(e.kind(), io::ErrorKind::AlreadyExists);
+        assert_eq!(e.raw_os_error(), None);
+        assert_eq!(std::fs::read(&t).unwrap(), b"old");
+        #[cfg(unix)]
+        assert_eq!(mode_of(&t), 0o644);
+        assert_eq!(names(d.path()), vec!["t".to_string()]);
+    }
+
+    /// N2: a symlink is refused; the link and its target are untouched.
+    #[cfg(unix)]
+    #[test]
+    fn new_refuses_a_symlink_and_leaves_the_link_and_its_target_untouched() {
+        let d = tempfile::tempdir().unwrap();
+        let real = d.path().join("real");
+        let link = d.path().join("link");
+        std::fs::write(&real, b"old").unwrap();
+        std::os::unix::fs::symlink("real", &link).unwrap();
+        let e = write_private_new(&link, b"new").unwrap_err();
+        assert_eq!(e.kind(), io::ErrorKind::AlreadyExists);
+        assert_eq!(std::fs::read(&real).unwrap(), b"old");
+        assert!(std::fs::symlink_metadata(&link)
+            .unwrap()
+            .file_type()
+            .is_symlink());
+        assert_eq!(std::fs::read_link(&link).unwrap(), Path::new("real"));
+        assert_eq!(
+            names(d.path()),
+            vec!["link".to_string(), "real".to_string()]
+        );
+    }
+
+    /// N3: a dangling symlink is refused and its target is not created.
+    #[cfg(unix)]
+    #[test]
+    fn new_refuses_a_dangling_symlink_and_creates_no_target() {
+        let d = tempfile::tempdir().unwrap();
+        let link = d.path().join("link");
+        std::os::unix::fs::symlink("missing", &link).unwrap();
+        let e = write_private_new(&link, b"new").unwrap_err();
+        assert_eq!(e.kind(), io::ErrorKind::AlreadyExists);
+        assert_eq!(names(d.path()), vec!["link".to_string()]);
+    }
+
+    /// N4: a hard link is refused and both names are untouched.
+    #[cfg(unix)]
+    #[test]
+    fn new_refuses_a_hard_link_and_leaves_both_names_untouched() {
+        use std::os::unix::fs::MetadataExt;
+        let d = tempfile::tempdir().unwrap();
+        let a = d.path().join("a");
+        let b = d.path().join("b");
+        std::fs::write(&a, b"old").unwrap();
+        std::fs::hard_link(&a, &b).unwrap();
+        let e = write_private_new(&b, b"new").unwrap_err();
+        assert_eq!(e.kind(), io::ErrorKind::AlreadyExists);
+        assert_eq!(std::fs::read(&a).unwrap(), b"old");
+        assert_eq!(std::fs::read(&b).unwrap(), b"old");
+        let (ma, mb) = (
+            std::fs::metadata(&a).unwrap(),
+            std::fs::metadata(&b).unwrap(),
+        );
+        assert_eq!(ma.ino(), mb.ino());
+        assert_eq!(ma.nlink(), 2);
+    }
+
+    /// N5: a FIFO is written into.
+    #[cfg(unix)]
+    #[test]
+    fn new_writes_into_a_fifo() {
+        let d = tempfile::tempdir().unwrap();
+        let t = d.path().join("pipe");
+        mkfifo(&t);
+        let reader = fifo_reader(&t);
+        write_private_new(&t, b"fifo-bytes").unwrap();
+        assert_eq!(reader.join().unwrap(), b"fifo-bytes");
+        assert_eq!(names(d.path()), vec!["pipe".to_string()]);
+    }
+
+    /// N6: `/dev/null` is written into.
+    #[cfg(unix)]
+    #[test]
+    fn new_writes_into_dev_null() {
+        if root_skip("N6") {
+            return;
+        }
+        write_private_new(Path::new("/dev/null"), b"NEW\n").unwrap();
+    }
+
+    /// N7: an absent name is created owner-only and no temp is left.
+    #[test]
+    fn new_creates_an_absent_name_owner_only_with_no_temp_left() {
+        let d = tempfile::tempdir().unwrap();
+        let t = d.path().join("t");
+        write_private_new(&t, b"fresh").unwrap();
+        assert_eq!(std::fs::read(&t).unwrap(), b"fresh");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            assert_eq!(mode_of(&t), 0o600);
+            assert_eq!(std::fs::metadata(&t).unwrap().nlink(), 1);
+        }
+        assert_eq!(names(d.path()), vec!["t".to_string()]);
+    }
+
+    /// N8: a file planted before the link gets `AlreadyExists` and is unchanged.
+    #[test]
+    fn new_a_file_planted_before_the_link_gets_already_exists_and_is_unchanged() {
+        let d = tempfile::tempdir().unwrap();
+        let t = d.path().join("t");
+        set_fault(Some(Step::Plant));
+        let r = write_private_new(&t, b"new");
+        set_fault(None);
+        let e = r.unwrap_err();
+        assert_eq!(e.kind(), io::ErrorKind::AlreadyExists);
+        assert_eq!(std::fs::read(&t).unwrap(), b"PLANTED");
+        assert_eq!(names(d.path()), vec!["t".to_string()]);
+    }
+
+    /// N9: the fallback creates the file when the link fails.
+    #[test]
+    fn new_falls_back_to_create_new_when_the_link_fails() {
+        let d = tempfile::tempdir().unwrap();
+        let t = d.path().join("t");
+        set_fault(Some(Step::Link));
+        let r = write_private_new(&t, b"fresh");
+        set_fault(None);
+        r.unwrap();
+        assert_eq!(std::fs::read(&t).unwrap(), b"fresh");
+        #[cfg(unix)]
+        assert_eq!(mode_of(&t), 0o600);
+        assert_eq!(names(d.path()), vec!["t".to_string()]);
+    }
+
+    /// N10: the fallback refuses a file planted before its create.
+    #[test]
+    fn new_the_fallback_refuses_a_file_planted_before_its_create() {
+        let d = tempfile::tempdir().unwrap();
+        let t = d.path().join("t");
+        set_fault(Some(Step::LinkPlant));
+        let r = write_private_new(&t, b"new");
+        set_fault(None);
+        let e = r.unwrap_err();
+        assert_eq!(e.kind(), io::ErrorKind::AlreadyExists);
+        assert_eq!(std::fs::read(&t).unwrap(), b"PLANTED");
+        assert_eq!(names(d.path()), vec!["t".to_string()]);
+    }
+
+    /// N11: a fallback failure after its create removes the name.
+    #[test]
+    fn new_a_fallback_failure_after_its_create_removes_the_name() {
+        let d = tempfile::tempdir().unwrap();
+        let t = d.path().join("t");
+        set_fault(Some(Step::FallbackWrite));
+        let r = write_private_new(&t, b"new");
+        set_fault(None);
+        let e = r.unwrap_err();
+        assert_eq!(e.to_string(), "injected at FallbackWrite");
+        assert!(names(d.path()).is_empty());
+    }
+
+    /// N12: owner-only under `umask 0`, for the link path and the fallback.
+    #[cfg(unix)]
+    #[test]
+    fn new_is_owner_only_under_umask_0() {
+        let d = tempfile::tempdir().unwrap();
+        let out = run_child_umask0("N12", d.path());
+        let err = String::from_utf8_lossy(&out.stderr).to_string();
+        assert!(err.contains("child-result: Ok"), "child stderr: {err}");
+        assert_eq!(mode_of(&d.path().join("a")), 0o600);
+        assert_eq!(mode_of(&d.path().join("b")), 0o600);
+        assert_eq!(
+            mode_of(&d.path().join("c")),
+            0o666,
+            "the control: umask 0 did not take effect"
+        );
+    }
+
+    /// N13: a dead writer's temp is swept and no temp is left.
+    #[cfg(unix)]
+    #[test]
+    fn new_sweeps_a_dead_writers_temp_and_leaves_no_temp() {
+        let d = tempfile::tempdir().unwrap();
+        let t = d.path().join("card.txt");
+        let left = d.path().join(format!("card.txt.{}.0.tmp", a_dead_pid()));
+        std::fs::write(&left, b"partial secret").unwrap();
+        write_private_new(&t, b"new").unwrap();
+        assert_eq!(names(d.path()), vec!["card.txt".to_string()]);
+    }
+
+    /// N14: a failure at each step leaves nothing at the name.
+    #[test]
+    fn new_a_failure_at_each_step_leaves_nothing_at_the_name() {
+        let mut steps = vec![Step::CreateTemp];
+        #[cfg(unix)]
+        steps.push(Step::Chmod);
+        steps.push(Step::Write);
+        steps.push(Step::Sync);
+        for step in steps {
+            let d = tempfile::tempdir().unwrap();
+            let t = d.path().join("t");
+            set_fault(Some(step));
+            let r = write_private_new(&t, b"new");
+            set_fault(None);
+            let e = r.unwrap_err();
+            assert_eq!(e.to_string(), format!("injected at {step:?}"));
+            assert!(
+                names(d.path()).is_empty(),
+                "{step:?} left {:?}",
+                names(d.path())
+            );
+        }
+    }
+
+    /// N15: a directory sync failure is not reported.
+    #[cfg(unix)]
+    #[test]
+    fn new_a_directory_sync_failure_is_not_reported() {
+        let d = tempfile::tempdir().unwrap();
+        let t = d.path().join("t");
+        set_fault(Some(Step::DirSync));
+        let r = write_private_new(&t, b"fresh");
+        set_fault(None);
+        r.unwrap();
+        assert_eq!(std::fs::read(&t).unwrap(), b"fresh");
+        assert_eq!(names(d.path()), vec!["t".to_string()]);
+    }
+
+    /// N16: a trailing-slash name fails before any temp is written.
+    #[cfg(unix)]
+    #[test]
+    fn new_a_trailing_slash_name_fails_before_any_temp() {
+        let d = tempfile::tempdir().unwrap();
+        let t = d.path().join("x/");
+        let e = write_private_new(&t, b"SECRET").unwrap_err();
+        assert_eq!(e.raw_os_error(), Some(21), "got {e}");
+        assert!(names(d.path()).is_empty());
+    }
+
+    /// N17: `/dev/stdout` is written as an alias.
+    #[cfg(unix)]
+    #[test]
+    fn new_writes_into_dev_stdout_as_an_alias() {
+        let out = run_child("N17", Path::new(""), Stdio::piped(), None);
+        let so = String::from_utf8_lossy(&out.stdout).to_string();
+        let se = String::from_utf8_lossy(&out.stderr).to_string();
+        assert!(so.contains("via-dev-stdout"), "child stdout: {so}");
+        assert!(se.contains("child-result: Ok"), "child stderr: {se}");
+    }
+
+    /// N18: a directory, a socket and a link loop fail with the open's error.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn new_a_directory_a_socket_and_a_link_loop_fail_with_the_open_error() {
+        let d = tempfile::tempdir().unwrap();
+        let dir = d.path().join("d");
+        std::fs::create_dir(&dir).unwrap();
+        let s = d.path().join("s");
+        let _listener = std::os::unix::net::UnixListener::bind(&s).unwrap();
+        let lp = d.path().join("loop");
+        std::os::unix::fs::symlink("loop", &lp).unwrap();
+        let x = d.path().join("x");
+        std::os::unix::fs::symlink("d", &x).unwrap();
+        for (p, raw) in [(&dir, 21), (&x, 21), (&s, 6), (&lp, 40)] {
+            let e = write_private_new(p, b"new").unwrap_err();
+            assert_eq!(e.raw_os_error(), Some(raw), "{p:?}: {e}");
+        }
+        assert_eq!(
+            names(d.path()),
+            vec![
+                "d".to_string(),
+                "loop".to_string(),
+                "s".to_string(),
+                "x".to_string()
+            ]
+        );
+        assert!(std::fs::metadata(&dir).unwrap().is_dir());
+    }
+
+    /// N19: a stream replaced by a file after the check is refused.
+    #[cfg(unix)]
+    #[test]
+    fn new_a_stream_replaced_by_a_file_is_refused() {
+        let d = tempfile::tempdir().unwrap();
+        let t = d.path().join("pipe");
+        mkfifo(&t);
+        set_fault(Some(Step::Swap));
+        let r = write_private_new(&t, b"new");
+        set_fault(None);
+        let e = r.unwrap_err();
+        assert_eq!(e.kind(), io::ErrorKind::AlreadyExists);
+        assert_eq!(e.raw_os_error(), None);
+        assert!(std::fs::metadata(&t).unwrap().is_file());
+        assert_eq!(std::fs::read(&t).unwrap(), b"PLANTED");
+    }
+
+    /// E1: an absent name is absent.
+    #[test]
+    fn existing_an_absent_name_is_absent() {
+        let d = tempfile::tempdir().unwrap();
+        assert_eq!(existing(&d.path().join("t")).unwrap(), Existing::Absent);
+    }
+
+    /// E2: a regular file exists.
+    #[test]
+    fn existing_a_regular_file_exists() {
+        let d = tempfile::tempdir().unwrap();
+        let t = d.path().join("t");
+        std::fs::write(&t, b"x").unwrap();
+        assert_eq!(existing(&t).unwrap(), Existing::Exists);
+        assert_eq!(std::fs::read(&t).unwrap(), b"x");
+    }
+
+    /// E3: a hard link exists.
+    #[cfg(unix)]
+    #[test]
+    fn existing_a_hard_link_exists() {
+        let d = tempfile::tempdir().unwrap();
+        let a = d.path().join("a");
+        let b = d.path().join("b");
+        std::fs::write(&a, b"x").unwrap();
+        std::fs::hard_link(&a, &b).unwrap();
+        assert_eq!(existing(&a).unwrap(), Existing::Exists);
+        assert_eq!(existing(&b).unwrap(), Existing::Exists);
+    }
+
+    /// E4: a symlink to a file exists.
+    #[cfg(unix)]
+    #[test]
+    fn existing_a_symlink_to_a_file_exists() {
+        let d = tempfile::tempdir().unwrap();
+        let t = d.path().join("t");
+        let l = d.path().join("l");
+        std::fs::write(&t, b"x").unwrap();
+        std::os::unix::fs::symlink("t", &l).unwrap();
+        assert_eq!(existing(&l).unwrap(), Existing::Exists);
+    }
+
+    /// E5: a dangling symlink exists and its target is not created.
+    #[cfg(unix)]
+    #[test]
+    fn existing_a_dangling_symlink_exists() {
+        let d = tempfile::tempdir().unwrap();
+        let l = d.path().join("l");
+        std::os::unix::fs::symlink("missing", &l).unwrap();
+        assert_eq!(existing(&l).unwrap(), Existing::Exists);
+        assert!(!d.path().join("missing").exists());
+    }
+
+    /// E6: a block device exists.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn existing_a_block_device_exists() {
+        use std::os::unix::fs::FileTypeExt;
+        let dev = std::fs::read_dir("/dev")
+            .unwrap()
+            .flatten()
+            .find(|e| e.file_type().is_ok_and(|t| t.is_block_device()));
+        let Some(dev) = dev else {
+            eprintln!("E6 SKIP (no block device)");
+            return;
+        };
+        assert_eq!(existing(&dev.path()).unwrap(), Existing::Exists);
+    }
+
+    /// E7: a FIFO is a stream, and the call does not block.
+    #[cfg(unix)]
+    #[test]
+    fn existing_a_fifo_is_a_stream() {
+        let d = tempfile::tempdir().unwrap();
+        let t = d.path().join("pipe");
+        mkfifo(&t);
+        assert_eq!(existing(&t).unwrap(), Existing::Stream);
+    }
+
+    /// E8: `/dev/null` is a stream.
+    #[cfg(unix)]
+    #[test]
+    fn existing_dev_null_is_a_stream() {
+        assert_eq!(existing(Path::new("/dev/null")).unwrap(), Existing::Stream);
+    }
+
+    /// E9: a standard-stream alias is a stream.
+    #[cfg(unix)]
+    #[test]
+    fn existing_a_stdio_alias_is_a_stream() {
+        let d = tempfile::tempdir().unwrap();
+        let l = d.path().join("l");
+        std::os::unix::fs::symlink("/dev/stdout", &l).unwrap();
+        let mut paths = vec![
+            PathBuf::from("/dev/stdout"),
+            PathBuf::from("/dev/stderr"),
+            PathBuf::from("/dev/fd/1"),
+            l,
+        ];
+        #[cfg(target_os = "linux")]
+        paths.push(PathBuf::from("/proc/self/fd/1"));
+        for p in paths {
+            assert_eq!(existing(&p).unwrap(), Existing::Stream, "{p:?}");
+        }
+    }
+
+    /// E10: a link chain to a stream is a stream.
+    #[cfg(unix)]
+    #[test]
+    fn existing_a_link_chain_to_a_stream_is_a_stream() {
+        let d = tempfile::tempdir().unwrap();
+        let l1 = d.path().join("l1");
+        let l2 = d.path().join("l2");
+        let m = d.path().join("m");
+        let pipe = d.path().join("pipe");
+        std::os::unix::fs::symlink("l2", &l1).unwrap();
+        std::os::unix::fs::symlink("/dev/null", &l2).unwrap();
+        mkfifo(&pipe);
+        std::os::unix::fs::symlink("pipe", &m).unwrap();
+        assert_eq!(existing(&l1).unwrap(), Existing::Stream);
+        assert_eq!(existing(&m).unwrap(), Existing::Stream);
+    }
+
+    /// E11: a directory is not writable.
+    #[test]
+    fn existing_a_directory_is_not_writable() {
+        let d = tempfile::tempdir().unwrap();
+        assert_eq!(existing(d.path()).unwrap(), Existing::NotWritable);
+    }
+
+    /// E12: a link to a directory is not writable.
+    #[cfg(unix)]
+    #[test]
+    fn existing_a_link_to_a_directory_is_not_writable() {
+        let d = tempfile::tempdir().unwrap();
+        let l = d.path().join("l");
+        std::os::unix::fs::symlink(d.path(), &l).unwrap();
+        assert_eq!(existing(&l).unwrap(), Existing::NotWritable);
+    }
+
+    /// E13: a socket is not writable.
+    #[cfg(unix)]
+    #[test]
+    fn existing_a_socket_is_not_writable() {
+        let d = tempfile::tempdir().unwrap();
+        let s = d.path().join("s");
+        let _listener = std::os::unix::net::UnixListener::bind(&s).unwrap();
+        assert_eq!(existing(&s).unwrap(), Existing::NotWritable);
+    }
+
+    /// E14: a link loop is not writable.
+    #[cfg(unix)]
+    #[test]
+    fn existing_a_link_loop_is_not_writable() {
+        let d = tempfile::tempdir().unwrap();
+        let lp = d.path().join("loop");
+        let a = d.path().join("a");
+        let b = d.path().join("b");
+        std::os::unix::fs::symlink("loop", &lp).unwrap();
+        std::os::unix::fs::symlink("b", &a).unwrap();
+        std::os::unix::fs::symlink("a", &b).unwrap();
+        assert_eq!(existing(&lp).unwrap(), Existing::NotWritable);
+        assert_eq!(existing(&a).unwrap(), Existing::NotWritable);
+    }
+
+    /// E15: an unreadable parent is an error, unchanged.
+    #[cfg(unix)]
+    #[test]
+    fn existing_an_unreadable_parent_is_an_error() {
+        let d = tempfile::tempdir().unwrap();
+        let dir = d.path().join("d");
+        std::fs::create_dir(&dir).unwrap();
+        let x = dir.join("x");
+        std::fs::write(&x, b"x").unwrap();
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o000)).unwrap();
+        if std::fs::metadata(&x).is_ok() {
+            std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700)).unwrap();
+            panic!("precondition: the directory is still readable (running as root?)");
+        }
+        let r = existing(&x);
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700)).unwrap();
+        assert_eq!(r.unwrap_err().kind(), io::ErrorKind::PermissionDenied);
+    }
+
+    /// E16: a link through a regular file is an error (ENOTDIR), unchanged.
+    #[cfg(unix)]
+    #[test]
+    fn existing_a_link_through_a_regular_file_is_an_error() {
+        let d = tempfile::tempdir().unwrap();
+        let f = d.path().join("f");
+        let l = d.path().join("l");
+        std::fs::write(&f, b"x").unwrap();
+        std::os::unix::fs::symlink("f/x", &l).unwrap();
+        let e = existing(&l).unwrap_err();
+        assert_eq!(e.raw_os_error(), Some(20), "got {e}");
     }
 }
