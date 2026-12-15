@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **md-codec moves from 0.48.7 to 0.50.0** (descriptor-mnemonic 309a6f0b, tag md-codec-v0.50.0; Daybreak me-A). `--as md1` now mints
+  through md-codec's checked writer (`md_codec::authoring::split`), which refuses a policy that fails the miniscript type check, a key with
+  no origin and a zero-delay relative lock. No wallet `me` admits reaches those refusals: it caps keys at 20 (15 under a bare `sh`), needs
+  every key's origin to match its depth, and reads no time locks. So every card it minted before is minted the same. Exit codes are
+  unchanged.
 - **Usage and file errors no longer print argument text** (MBG-W7..W9). A usage error names the position
   of the argument, not its text (`error: unrecognized subcommand at position 1 (not echoed)`); a file error
   names the file by its flag (`me: cannot read the --in file: <error>`). A failing `me-preview` render is

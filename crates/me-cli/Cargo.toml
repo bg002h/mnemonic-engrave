@@ -30,21 +30,22 @@ mnemonic-io-lib = { path = "../mnemonic-io-lib" }
 # SPEC_liana_unspendable_internal_key §9a). md-codec is unpublishable while it
 # depends on the rust-miniscript git patch below, so crates.io stopped at 0.42
 # -- which reads no wire version but 4, and fails every version-8 plate.
-# c8cde234 is descriptor-mnemonic `main` after tag `md-codec-v0.48.7` (md-codec
-# 0.48.7: 0.48.6's out-of-order template fix and 0.48.7's encode-decodes-its-own
-# output check; bug hunt 2026-11-25 X7). A rev, not a tag: a tag can be moved, a
-# rev cannot. Same shape as mnemonic-toolkit. The miniscript patch rev below is
-# descriptor-mnemonic's own at this rev (unchanged, ff4732e5).
+# 309a6f0b is the commit tag `md-codec-v0.50.0` points at (md-codec 0.50.0: the
+# `authoring` checked writers `me` mints md1 cards through, me-A; 0.49.x added
+# thresh and fixes; 0.48.7 was c8cde234, bug hunt 2026-11-25 X7). A rev, not a
+# tag: a tag can be moved, a rev cannot. Same shape as mnemonic-toolkit. The
+# miniscript patch rev below is descriptor-mnemonic's own at this rev
+# (unchanged, ff4732e5).
 #
-# F-700 (Refugium plan phase E2): this rev EQUALS mnemonic-refugium's workspace
-# pin, so the Refugium app, which links both, holds ONE md-codec. md-codec moves
-# by tagged release; when mnemonic-refugium re-pins it, this pin follows in the
-# same week. (It was cf35d61a, md-codec 0.47.0; 0.48.x adds API and changes no
-# wire format.)
+# F-700 (Refugium plan phase E2): this rev must equal mnemonic-refugium's
+# workspace pin, so the Refugium app, which links both, holds ONE md-codec.
+# Daybreak me-A moved it to 309a6f0b ahead of mr-A, which pins the same rev.
+# md-codec moves by tagged release. (It was cf35d61a, md-codec 0.47.0; 0.48.x
+# adds API and changes no wire format.)
 #
 # NEEDS the root `[patch.crates-io]` miniscript override: md-codec 0.47+ calls
 # APIs that exist only at that rev (`derive_at_index`, `Terminal::SortedMultiA`).
-md-codec = { git = "https://github.com/bg002h/descriptor-mnemonic", rev = "c8cde2346114ae461cbeb3be93ed9b46b00cc31b" }
+md-codec = { git = "https://github.com/bg002h/descriptor-mnemonic", rev = "309a6f0b2e6c80d0754257f9e7491cf2411698df" }
 # §5.4's `address 0:` line -- the executable check the operator makes before
 # anything is engraved. `md_codec::Descriptor::derive_address` is the derivation
 # (md-codec's `derive` feature is default-on and already in this tree), and its
