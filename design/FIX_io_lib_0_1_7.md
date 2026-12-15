@@ -41,7 +41,7 @@ The 0.1.6 doc comments that 0.1.7 replaces: `write.rs:117-118`, `:120`, `:141`, 
 
 ## 2. Code delta (module `mnemonic_io_lib::write`; no API change)
 
-Appendix A is the GREEN diff (`green.diff`, sha256 `c8bd648d...`, the architect's with rows G5c and G10 and the G8 skip added at review r1, run on `b69d41e5`). Where this doc and
+Appendix A is the GREEN diff (`green.diff`, sha256 `e02883d1...`, the architect's with rows G5c and G10 and the G8 skip added at review r1, run on `b69d41e5`). Where this doc and
 Appendix A differ, **this doc wins**; Appendix A has no module-header text, no version, no CHANGELOG and no spec edits (all
 in §2.6-§2.8), and its test hunks are split between the RED and GREEN commits as §3 says.
 
@@ -179,10 +179,10 @@ me `crates/me-cli/CHANGELOG.md`, `[Unreleased]` `### Fixed`, appended last (afte
 ## 3. Step order (each step one commit; trailers as the repo's)
 
 Setup: save Appendix A to a file, `awk '/^```diff$/{f=1;next} /^```$/{f=0} f' design/FIX_io_lib_0_1_7.md > green.diff`;
-`sha256sum green.diff` must start `c8bd648d`. Env: `MNEMONIC_IO_LIB_REQUIRE_USERNS=1` for every run below (a host with no
+`sha256sum green.diff` must start `e02883d1`. Env: `MNEMONIC_IO_LIB_REQUIRE_USERNS=1` for every run below (a host with no
 user namespace then fails the namespace rows instead of skipping them).
 
-1. **RED.** `{ sed -n 13,16p green.diff; sed -n 150,168p green.diff; sed -n 270,614p green.diff; } > red.patch;
+1. **RED.** `{ sed -n 13,16p green.diff; sed -n 150,168p green.diff; sed -n 270,615p green.diff; } > red.patch;
    git apply red.patch` (the child arm `"G7"`, the `msg={e}` print, and the G block: `shared_fifo_text`, `mkfifo_mode`,
    `refused_any`, `PLANT_LINK`, `PLANT_DIRLINK`, `run_plant`, `PLANT_TTY`, `PTY_PY`, `planted_tty`, rows G0-G10, with G5c). Nothing
    else. Run `cargo nextest run --locked --no-fail-fast -p mnemonic-io-lib -E 'test(/^write::tests::g[0-9]/)'`: rc 100,
@@ -359,7 +359,7 @@ this commit (this commit holds this doc only). Logs: `/scratch/cache/fix-iolib-0
 - `awk` extraction of Appendix A from this file: sha256 `40f5138f06346679...`, equal to the architect's `green.diff`.
 - FOLLOWUPS lines of §9 in a scratch file, `followups-lint.py`: rc 0.
 
-## Appendix A. GREEN diff (`green.diff`, apply on `b69d41e5`; sha256 `c8bd648d...`)
+## Appendix A. GREEN diff (`green.diff`, apply on `b69d41e5`; sha256 `e02883d1...`)
 
 Applies with `git apply` on `b69d41e5`; §2 and §3 win where they differ.
 
@@ -377,7 +377,7 @@ index 2d2e623a..51fec304 100644
          .status()
          .unwrap();
 diff --git i/crates/mnemonic-io-lib/src/write.rs w/crates/mnemonic-io-lib/src/write.rs
-index fdd8a280..f0d04c90 100644
+index fdd8a280..ff4efcd0 100644
 --- i/crates/mnemonic-io-lib/src/write.rs
 +++ w/crates/mnemonic-io-lib/src/write.rs
 @@ -114,10 +114,13 @@ fn fault(step: Step) -> io::Result<()> {
@@ -633,7 +633,7 @@ index fdd8a280..f0d04c90 100644
          }
      }
  
-@@ -3263,4 +3317,344 @@ mod tests {
+@@ -3263,4 +3317,345 @@ mod tests {
          let e = existing(&l).unwrap_err();
          assert_eq!(e.raw_os_error(), Some(20), "got {e}");
      }
@@ -945,6 +945,7 @@ index fdd8a280..f0d04c90 100644
 +        if root_skip("G8") {
 +            return;
 +        }
++        use std::os::unix::fs::MetadataExt;
 +        if !std::fs::metadata("/dev/zero").is_ok_and(|m| m.uid() == 0) {
 +            eprintln!("G8 SKIP: /dev/zero is not root's");
 +            return;
