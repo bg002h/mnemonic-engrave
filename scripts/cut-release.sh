@@ -581,7 +581,7 @@ changelog_c7() {
 # ---------------------------------------------------------- Cargo.lock check
 # lock_diff_check <old-lock> <new-lock> <crate>...
 lock_diff_check() {
-  local old=$1 new=$2
+  local old=$1 new=$2 lbl=${LOCK_LABEL:-Cargo.lock}
   shift 2
   local e=$# ns a r k c v
   ns=$(git diff --no-index --numstat -- "$old" "$new" || true)
@@ -592,7 +592,7 @@ lock_diff_check() {
   if [ "$r" = "-" ]; then r=0; fi
   k=$(( a > r ? a : r ))
   if [ "$a" -ne "$e" ] || [ "$r" -ne "$e" ]; then
-    err "Cargo.lock changed beyond the bumped crates' version lines ($k line(s) changed, $e expected):"
+    err "$lbl changed beyond the bumped crates' version lines ($k line(s) changed, $e expected):"
     { git diff --no-index -U0 -- "$old" "$new" || true; } | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' | indent3 || true
     return 1
   fi
@@ -600,11 +600,11 @@ lock_diff_check() {
     v=${NEWVER[$c]:-}
     [ -n "$v" ] || continue
     if [ "$(awk -v n="$c" '/^name = /{x=$3; gsub(/"/,"",x); nm=x} /^version = /{ if (nm==n) { y=$3; gsub(/"/,"",y); print y; exit } }' "$new")" != "$v" ]; then
-      err "Cargo.lock changed beyond the bumped crates' version lines ($c is not at $v in the new lock; $e expected):"
+      err "$lbl changed beyond the bumped crates' version lines ($c is not at $v in the new lock; $e expected):"
       return 1
     fi
   done
-  say "== Cargo.lock: $k version line(s) changed ($*)"
+  say "== $lbl: $k version line(s) changed ($*)"
 }
 
 # ------------------------------------------------------------- toolkit text
@@ -850,6 +850,26 @@ local_phase() {
       local_fail
     fi
     LOCK_K=${#lockcrates[@]}
+    # 5b. every other tracked Cargo.lock (a detached workspace) that names a bumped crate
+    local dl dd lc named
+    while IFS= read -r dl; do
+      [ -n "$dl" ] && [ "$dl" != Cargo.lock ] || continue
+      named=()
+      for lc in "${lockcrates[@]}"; do
+        if grep -qxF "name = \"$lc\"" "$dl"; then named+=("$lc"); fi
+      done
+      [ "${#named[@]}" -gt 0 ] || continue
+      dd=$(dirname "$dl")
+      touch_file "$dl"
+      git show "HEAD:$dl" >"$GITDIR/cut-release/detached.lock.old"
+      if ! cargo update --workspace --offline --manifest-path "$dd/Cargo.toml" >"$GITDIR/cut-release/update-detached.log" 2>&1; then
+        err "cargo update --workspace --offline --manifest-path $dd/Cargo.toml failed (log $GITDIR/cut-release/update-detached.log); run 'cargo fetch' once online, then retry"
+        local_fail
+      fi
+      if ! LOCK_LABEL=$dl lock_diff_check "$GITDIR/cut-release/detached.lock.old" "$dl" "${named[@]}"; then
+        local_fail
+      fi
+    done < <(git ls-files '*/Cargo.lock')
   else
     LOCK_K=0
   fi
