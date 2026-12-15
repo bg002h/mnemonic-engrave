@@ -56,6 +56,10 @@ fn run(id: &str) -> Out {
         .env("PATH", path)
         .env_remove("DISPLAY")
         .env_remove("WAYLAND_DISPLAY")
+        // script(1) runs its command under $SHELL; a fish login shell moves ~/.cargo/bin first
+        // and the row would run the installed `me` (G-1).
+        .env("SHELL", "/bin/bash")
+        .env_remove("BASH_ENV")
         .stdin(Stdio::null())
         .output()
         .expect("bash runs");
