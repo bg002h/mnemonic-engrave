@@ -997,6 +997,30 @@ mod tests {
         assert!(!e.to_string().contains("non-ASCII"), "{e}");
     }
 
+    /// Q3: the ME-SH03 check runs after the uppercase check, as the doc says
+    /// (section 3.5): a fullwidth UPPERCASE phrase reports NotLowercase.
+    /// Catches moving the non-ASCII check above `c.is_uppercase()`.
+    #[test]
+    fn a_fullwidth_uppercase_mnemonic_still_reports_not_lowercase() {
+        let m = "\u{ff2c}\u{ff25}\u{ff27}\u{ff21}\u{ff2c} winner thank year wave sausage worth useful legal winner thank yellow";
+        assert!(matches!(
+            record_or_mnemonic_err(m).unwrap_err(),
+            record::RecordError::NotLowercase(0)
+        ));
+    }
+
+    /// Q4: ...and after the separator check: a phrase of plain ASCII words joined by
+    /// NBSP (a web copy-paste) reports NonCanonicalSpace ("single-spaced"), not a
+    /// non-ASCII letter. Catches moving the non-ASCII check above non_canonical_separator.
+    #[test]
+    fn an_nbsp_separated_mnemonic_reports_non_canonical_space() {
+        let m = "legal\u{a0}winner thank year wave sausage worth useful legal winner thank yellow";
+        assert!(matches!(
+            record_or_mnemonic_err(m).unwrap_err(),
+            record::RecordError::NonCanonicalSpace(5)
+        ));
+    }
+
     /// The positive control for the test above: without it, a guard that
     /// refused EVERY mnemonic would pass and would break the feature outright.
     #[test]

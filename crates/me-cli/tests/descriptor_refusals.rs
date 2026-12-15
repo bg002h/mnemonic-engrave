@@ -1171,3 +1171,38 @@ fn out_of_range_path_index_is_refused_not_rewritten() {
         assert!(!err.contains("48h"), "{err}");
     }
 }
+
+/// Q1: one key of a multisig has an inconsistent origin, the other agrees. The
+/// wallet-id must still be `none`, because md1 would re-cut the first key.
+/// Catches `d.keys.iter().all(origin_agrees)` -> `.any(` in identify.rs.
+#[test]
+fn e3_one_bad_key_of_a_multisig_has_no_md1_id() {
+    let doc = format!(
+        "wsh(sortedmulti(2,[73c5da0a/84h/0h/7h]{E3_XPUB}/<0;1>/*,[b8688df1/48h/1h/0h/2h]{XPUB2}/<0;1>/*))\n"
+    );
+    for (args, code) in [(&["--as", "md1"][..], 2), (&["--as", "descriptor", "--no-now"][..], 0)] {
+        let out = run(&doc, args);
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(out.status.code(), Some(code), "{err}");
+        assert!(err.contains("wallet-id: none"), "{err}");
+        assert!(!err.contains("template:"), "{err}");
+    }
+}
+
+/// Q2: the depth-0 sentence is only for depth 0. A depth-1 xpub (child number 5h)
+/// whose origin ends in 6h keeps the "ends in" sentence.
+/// Catches `k.depth == 0` -> `k.depth <= 1` in refusal.rs origin_clause.
+#[test]
+fn e3_depth_one_mismatch_keeps_the_ends_in_sentence() {
+    const D1: &str = "xpub67tVq9TLPPoaWoLahG8kjYktYJwEFLEnJhcfr25UkFmkHjvFMfNAQRRii7mJAyCBaz4fuiQAMa5QFKXUaP9mGPybgVUPHRyM1ABLGSPkQLF";
+    let doc = format!("wpkh([73c5da0a/6h]{D1}/<0;1>/*)\n");
+    let out = run(&doc, &["--as", "md1"]);
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(2), "{err}");
+    assert!(
+        err.contains("is an xpub at depth 1 with child number 5h, but its origin `6h` ends in 6h"),
+        "{err}"
+    );
+    assert!(!err.contains("depth-0 xpub requires"), "{err}");
+}
+
