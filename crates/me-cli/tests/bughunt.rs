@@ -414,6 +414,7 @@ fn bughunt_me_01b_pack_out_to_a_fifo_still_writes() {
     let dir = tempfile::tempdir().unwrap();
     let ff = dir.path().join("ff");
     let st = std::process::Command::new("mkfifo")
+        .args(["-m", "600"])
         .arg(&ff)
         .status()
         .unwrap();

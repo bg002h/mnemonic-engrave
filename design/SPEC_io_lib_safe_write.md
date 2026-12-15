@@ -142,8 +142,8 @@ it is classified by steps 1 to 3 like any other name, so a regular file there is
 | run killed mid-write | none | old kept; one 0600 leftover `<name>.<pid>.<n>.tmp` beside it (new, named) until the next write to that name removes it (Unix, step 3b) |
 | rename refused (bind-mounted target, cross-device, busy, Windows sharing) | step 8 fails | the OS error (a bind-mounted target: `Device or resource busy (os error 16)`, measured); temp removed; old kept |
 | directory fsync fails after the rename | step 10 | ignored; `Ok` |
-| FIFO | DIRECT | written through when this user owns it; another user's FIFO: Permission denied (os error 13), nothing written (0.1.6) |
-| char device (`/dev/null`, a tty) | DIRECT | as today: `/dev/null` as non-root refuses with `Operation not permitted (os error 1)` (measured); see section 11 |
+| FIFO | DIRECT | written through when this user owns it and its mode gives group and other no bit; another user's FIFO: Permission denied (os error 13); this user's FIFO with a group or other bit: the 0.1.7 text; nothing written (0.1.7) |
+| char device (`/dev/null`, a tty) | DIRECT | written (`/dev/null` included, 0.1.6); a device neither this user nor root owns, other than `/dev/null`: Permission denied (os error 13), nothing written (0.1.7) |
 | `/dev/stdout` when stdout is a pipe or tty | ALIAS | written into descriptor 1 |
 | `/dev/stdout` (or `/dev/fd/N`, `/proc/self/fd/N`, or a link to one) when stdout is a regular file | ALIAS | written into the stream at its offset; same inode, never truncated, 0600 (CHANGE in 0.1.3; 0.1.2 truncated it) |
 | `/dev/stdout` when stdout is a deleted file | ALIAS | written into descriptor 1 |
@@ -235,7 +235,7 @@ W12-W16 and W18 land in the GREEN commit, with the seam and the temp-name functi
 | W6 `a_read_only_target_is_refused_and_kept` (unix) | GREEN guard | `card.txt` 0400 `old` | `Err` `raw_os_error()` 13; bytes `old`; dir holds only the target | GREEN (os 13, `old`) |
 | W7 `a_symlink_is_written_through_and_stays_a_link` (unix) | GREEN guard | dir A: `link` -> `../B/real` (relative); dir B: `real` = `old` | `real` = `new`, mode 0600; `link` still a symlink with the same text; A holds only `link`, B only `real` | GREEN |
 | W8 `a_dangling_symlink_creates_its_target_owner_only` (unix) | GREEN guard | `link` -> `missing` | `Ok`; `missing` exists, 0600, bytes; `link` still a symlink; dir holds `link` and `missing` only | GREEN |
-| W9 `a_fifo_target_is_written_directly` (unix) | GREEN guard | `mkfifo` (std has none; `std::process::Command::new("mkfifo")`), reader thread | reader receives exactly the bytes; dir holds only the FIFO | GREEN |
+| W9 `a_fifo_target_is_written_directly` (unix) | GREEN guard | `mkfifo -m 600` (std has none; `std::process::Command::new("mkfifo")`), reader thread | reader receives exactly the bytes; dir holds only the FIFO | GREEN |
 | W10 `dev_stdout_on_a_pipe_is_written_directly` (unix) | GREEN guard | child with piped stdout calls `write_private("/dev/stdout", b"via-dev-stdout")` | child stdout contains `via-dev-stdout`; child reports `child-result: Ok` | GREEN |
 | W11 `a_250_byte_file_name_is_written` | GREEN guard | target name of 250 `a` bytes | `Ok`; bytes; dir holds only the target | GREEN |
 | W17 `dev_stdout_on_a_regular_file_is_written_directly` (unix) | GREEN guard | child with stdout = `File` of `f` (holding `OLD`, mode 0644) calls `write_private("/dev/stdout", b"via")` | `f` keeps its inode number, contains `via` (libtest's own stdout lines may precede; never truncated), mode 0600; dir holds only `f` | GREEN |

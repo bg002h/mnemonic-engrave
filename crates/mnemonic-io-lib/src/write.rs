@@ -21,6 +21,10 @@
 //! the moment to add one — not before, and a parameter added speculatively would
 //! be the first place a caller could weaken the mode by accident.
 //!
+//! A FIFO it writes into by name is held to the same rule: one whose mode gives
+//! group or other any bit is refused, since a reader it already let in cannot be
+//! shut out.
+//!
 //! ## Is this output one of my inputs
 //!
 //! [`same_file`] answers that question for the callers that read and write in
@@ -114,10 +118,13 @@ fn fault(step: Step) -> io::Result<()> {
 /// written directly: open; a FIFO or character device is written as it is, with its own
 /// mode (0.1.6: `/dev/null` is written; before, the mode change failed with `Operation not permitted`); anything else gets
 /// `0o600` on the handle, which refuses the write if it fails, and is truncated if it is a regular file; then write.
-/// A FIFO another user owns is refused with `Permission denied` (EACCES) before any byte is written, in any
-/// directory (Unix): a FIFO planted at the output name would hand its owner the bytes.
+/// Before any byte is written, a stream another user could read from is refused, whatever path or symlink reached
+/// it (Unix; asked of the open handle): a FIFO another user owns, and a character device neither this user nor
+/// root owns other than `/dev/null` (a terminal another user opened), with `Permission denied` (EACCES); this
+/// user's FIFO whose mode gives group or other any bit, with `PermissionDenied` and the text "a FIFO other users
+/// could have opened (mode NNN): use a new FIFO made with mkfifo -m 600".
 ///
-/// Errors are the `std::io::Error` of the system call that failed, unmodified, except the EACCES of another user's FIFO.
+/// Errors are the `std::io::Error` of the system call that failed, unmodified, except those refusals.
 /// On non-Unix there are no mode calls and no directory sync.
 pub fn write_private(path: &Path, bytes: &[u8]) -> io::Result<()> {
     #[cfg(unix)]
@@ -138,7 +145,7 @@ pub fn write_private(path: &Path, bytes: &[u8]) -> io::Result<()> {
 pub enum Existing {
     /// Nothing at the name, not even a dangling symlink.
     Absent,
-    /// A standard-stream alias of this process, a FIFO or a character device, named directly or through symlinks. It is written into (except a FIFO another user owns, which the writers refuse) and is never "existing".
+    /// A standard-stream alias of this process, a FIFO or a character device, named directly or through symlinks. It is written into (except a stream another user could read, which the writers refuse) and is never "existing".
     Stream,
     /// A directory, a socket or a symlink loop (more than 40 links), directly or through symlinks: a write to it fails, which is the caller's I/O class.
     NotWritable,
@@ -204,9 +211,9 @@ pub fn existing(path: &Path) -> io::Result<Existing> {
 
 /// Write `bytes` to `path` as a NEW owner-only file, or into a stream; never replace anything.
 ///
-/// A standard-stream alias is written as [`write_private`] writes it. Otherwise `path` is classified with [`existing`]: [`Existing::Exists`] returns `ErrorKind::AlreadyExists` and touches nothing. [`Existing::Stream`] and [`Existing::NotWritable`] are opened in place without creating or truncating and written (a stream keeps its own mode; a FIFO another user owns is refused as [`write_private`] refuses it); a directory, socket or link loop fails at that open with its OS error, and anything else found there (a regular file or a block device: the stream was replaced after the check) returns `ErrorKind::AlreadyExists` with nothing written. [`Existing::Absent`]: the bytes go to a sibling temp `<name>.<pid>.<n>.tmp`, created `0o600` and synced, which is then hard-linked to `path`. A link never replaces, so a file that appeared at `path` meanwhile gets `ErrorKind::AlreadyExists` and is untouched. Where the filesystem has no hard links, `path` is created with `create_new` instead and removed again if the write fails. The temp is removed in every case.
+/// A standard-stream alias is written as [`write_private`] writes it. Otherwise `path` is classified with [`existing`]: [`Existing::Exists`] returns `ErrorKind::AlreadyExists` and touches nothing. [`Existing::Stream`] and [`Existing::NotWritable`] are opened in place without creating or truncating and written (a stream keeps its own mode; a stream another user could read is refused as [`write_private`] refuses it); a directory, socket or link loop fails at that open with its OS error, and anything else found there (a regular file or a block device: the stream was replaced after the check) returns `ErrorKind::AlreadyExists` with nothing written. [`Existing::Absent`]: the bytes go to a sibling temp `<name>.<pid>.<n>.tmp`, created `0o600` and synced, which is then hard-linked to `path`. A link never replaces, so a file that appeared at `path` meanwhile gets `ErrorKind::AlreadyExists` and is untouched. Where the filesystem has no hard links, `path` is created with `create_new` instead and removed again if the write fails. The temp is removed in every case.
 ///
-/// A trailing `/` fails at the open (`Is a directory`) before any temp is written. Errors are the `std::io::Error` of the call that failed, unmodified, except the `AlreadyExists` of an existing name and the EACCES of another user's FIFO. On non-Unix there are no mode calls and no directory sync.
+/// A trailing `/` fails at the open (`Is a directory`) before any temp is written. Errors are the `std::io::Error` of the call that failed, unmodified, except the `AlreadyExists` of an existing name and the refusals of [`write_private`]. On non-Unix there are no mode calls and no directory sync.
 pub fn write_private_new(path: &Path, bytes: &[u8]) -> io::Result<()> {
     #[cfg(unix)]
     {
@@ -231,7 +238,7 @@ pub fn write_private_new(path: &Path, bytes: &[u8]) -> io::Result<()> {
 }
 
 /// Open `path` in place (no create, no truncate): a FIFO or character device is
-/// written as it is, unless [`refuse_foreign_fifo`] refuses it; any other handle
+/// written as it is, unless [`refuse_shared_stream`] refuses it; any other handle
 /// is `AlreadyExists` with nothing written.
 fn open_in_place(path: &Path, bytes: &[u8]) -> io::Result<()> {
     #[cfg(test)]
@@ -245,7 +252,7 @@ fn open_in_place(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let m = f.metadata()?;
     if is_stream_type(&m) {
         #[cfg(unix)]
-        refuse_foreign_fifo(&m, euid())?;
+        refuse_shared_stream(&m, euid())?;
         f.write_all(bytes)
     } else {
         Err(io::Error::from(io::ErrorKind::AlreadyExists))
@@ -382,7 +389,7 @@ fn write_direct(path: &Path, bytes: &[u8]) -> io::Result<()> {
     // A FIFO or character device keeps its own mode and is written as it is.
     if is_stream_type(&m) {
         #[cfg(unix)]
-        refuse_foreign_fifo(&m, euid())?;
+        refuse_shared_stream(&m, euid())?;
         return f.write_all(bytes);
     }
     // F-244. `opts.mode()` above did nothing if `path` already existed, so the
@@ -401,22 +408,54 @@ fn write_direct(path: &Path, bytes: &[u8]) -> io::Result<()> {
     f.write_all(bytes)
 }
 
-/// Refuse a FIFO opened by name that another user owns: EACCES, the error
-/// Linux `fs.protected_fifos` gives an `O_CREAT` open of one in a sticky
-/// world-writable directory, here on every Unix, in every directory, for both
-/// writers (`open_in_place` has no `O_CREAT`, so the kernel never refuses it).
-/// A FIFO this user made is written into. Not refused: a character device (only
-/// root makes one, and in a user namespace `/dev/null` belongs to the overflow
-/// uid) and a descriptor (`write_alias`: the shell that opened it was the
-/// holder's).
+/// Refuse a stream opened by name whose bytes another user could read, asked
+/// of the open handle (`fstat`), never of the name, so the path it was reached
+/// by (a symlink in any component, planted by anyone) does not matter and a
+/// swap after the open changes nothing:
+/// - a FIFO another user owns: EACCES (`Permission denied`);
+/// - a FIFO this user owns whose mode gives group or other any bit (`mode &
+///   0o077`): anyone it let open the FIFO may still hold it open, so a later
+///   chmod does not help. `PermissionDenied` with the text "a FIFO other users
+///   could have opened (mode NNN): use a new FIFO made with mkfifo -m 600";
+/// - a character device neither this user nor root owns, other than the device
+///   `/dev/null` names: EACCES. Any user who opens `/dev/ptmx` owns the
+///   terminal it gets, and can make it writable to all, so another user's
+///   terminal reads back what is written; `/dev/null` is exempt because in a user
+///   namespace it belongs to the overflow uid.
+///
+/// Written: this user's FIFO with no group or other bit, a device this user
+/// or root owns, `/dev/null`, and a descriptor (`write_alias`: the shell that
+/// opened it was the holder's, and nothing here is asked of it).
 #[cfg(unix)]
-fn refuse_foreign_fifo(m: &fs::Metadata, euid: u32) -> io::Result<()> {
+fn refuse_shared_stream(m: &fs::Metadata, euid: u32) -> io::Result<()> {
     use std::os::unix::fs::{FileTypeExt, MetadataExt};
-    if m.file_type().is_fifo() && m.uid() != euid {
-        // EACCES is 13 on Linux, Apple and the BSDs.
+    let t = m.file_type();
+    // EACCES is 13 on Linux, Apple and the BSDs.
+    if t.is_fifo() {
+        if m.uid() != euid {
+            return Err(io::Error::from_raw_os_error(13));
+        }
+        let mode = m.mode() & 0o777;
+        if mode & 0o077 != 0 {
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                format!(
+                    "a FIFO other users could have opened (mode {mode:03o}): \
+                     use a new FIFO made with mkfifo -m 600"
+                ),
+            ));
+        }
+    } else if t.is_char_device() && m.uid() != euid && m.uid() != 0 && !is_dev_null(m) {
         return Err(io::Error::from_raw_os_error(13));
     }
     Ok(())
+}
+
+/// The handle is the device `/dev/null` names (same `st_rdev`).
+#[cfg(unix)]
+fn is_dev_null(m: &fs::Metadata) -> bool {
+    use std::os::unix::fs::{FileTypeExt, MetadataExt};
+    fs::metadata("/dev/null").is_ok_and(|n| n.file_type().is_char_device() && n.rdev() == m.rdev())
 }
 
 /// `NotOwnerSwapped`: the name now holds a regular file, the handle the FIFO.
@@ -1397,7 +1436,11 @@ mod tests {
         use std::io::Read;
         let d = tempfile::tempdir().unwrap();
         let t = d.path().join("pipe");
-        let st = Command::new("mkfifo").arg(&t).status().unwrap();
+        let st = Command::new("mkfifo")
+            .args(["-m", "600"])
+            .arg(&t)
+            .status()
+            .unwrap();
         assert!(st.success(), "mkfifo failed");
         let rp = t.clone();
         let reader = std::thread::spawn(move || {
@@ -2421,7 +2464,7 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         let t = d.path().join("pipe");
         let st = Command::new("mkfifo")
-            .args(["-m", "644"])
+            .args(["-m", "700"])
             .arg(&t)
             .status()
             .unwrap();
@@ -2437,7 +2480,7 @@ mod tests {
         });
         write_private(&t, b"fifo-bytes").unwrap();
         assert_eq!(reader.join().unwrap(), b"fifo-bytes");
-        assert_eq!(mode_of(&t), 0o644);
+        assert_eq!(mode_of(&t), 0o700);
     }
 
     /// D5: a direct write to a regular file whose chmod fails is refused and
@@ -2615,7 +2658,7 @@ mod tests {
     fn new_writes_into_a_fifo() {
         let d = tempfile::tempdir().unwrap();
         let t = d.path().join("pipe");
-        mkfifo(&t);
+        mkfifo_mode(&t, "600");
         let reader = fifo_reader(&t);
         write_private_new(&t, b"fifo-bytes").unwrap();
         assert_eq!(reader.join().unwrap(), b"fifo-bytes");
@@ -2747,11 +2790,11 @@ mod tests {
         refused(&se, &got);
     }
 
-    /// F5: a character device is written whoever owns it: in a user namespace
-    /// `/dev/null` belongs to the overflow uid, not to root.
+    /// F5: `/dev/null` is written whoever owns it: in a user namespace it
+    /// belongs to the overflow uid, not to root (G7: `/dev/zero` is refused there).
     #[cfg(target_os = "linux")]
     #[test]
-    fn a_character_device_another_user_owns_is_written() {
+    fn dev_null_is_written_whoever_owns_it() {
         let d = tempfile::tempdir().unwrap();
         let script = "stat -c 'devnull-uid=%u' /dev/null >&2; \
             timeout 10 \"$0\" --exact write::tests::child --nocapture";
@@ -2778,26 +2821,38 @@ mod tests {
         assert_eq!(String::from_utf8_lossy(&got), "SECRET-BYTES");
     }
 
-    /// F7: the owner test itself, on every Unix (F1-F6 need a user namespace):
-    /// only a FIFO is tested, and only its owner passes.
+    /// F7: the decision itself, on every Unix (F1-F6 and G3-G7 need a user
+    /// namespace): a FIFO passes only for its owner and only with no group or
+    /// other bit; `/dev/null` and a regular file pass for anyone; a device
+    /// root owns passes for any user.
     #[cfg(unix)]
     #[test]
-    fn only_a_fifo_another_user_owns_is_refused() {
+    fn only_a_stream_another_user_could_read_is_refused() {
         use std::os::unix::fs::MetadataExt;
         let d = tempfile::tempdir().unwrap();
         let p = d.path().join("pipe");
-        mkfifo(&p);
+        mkfifo_mode(&p, "600");
+        let q = d.path().join("shared");
+        mkfifo_mode(&q, "604");
         let f = d.path().join("f");
         std::fs::write(&f, b"x").unwrap();
         let fifo = std::fs::metadata(&p).unwrap();
-        assert!(refuse_foreign_fifo(&fifo, fifo.uid()).is_ok());
-        let e = refuse_foreign_fifo(&fifo, fifo.uid().wrapping_add(1)).unwrap_err();
+        assert!(refuse_shared_stream(&fifo, fifo.uid()).is_ok());
+        let e = refuse_shared_stream(&fifo, fifo.uid().wrapping_add(1)).unwrap_err();
         assert_eq!(e.raw_os_error(), Some(13), "got {e}");
+        let shared = std::fs::metadata(&q).unwrap();
+        let e = refuse_shared_stream(&shared, shared.uid()).unwrap_err();
+        assert_eq!(e.kind(), io::ErrorKind::PermissionDenied);
+        assert_eq!(e.to_string(), shared_fifo_text(0o604));
         for m in [
             std::fs::metadata("/dev/null").unwrap(),
             std::fs::metadata(&f).unwrap(),
         ] {
-            assert!(refuse_foreign_fifo(&m, m.uid().wrapping_add(1)).is_ok());
+            assert!(refuse_shared_stream(&m, m.uid().wrapping_add(1)).is_ok());
+        }
+        let zero = std::fs::metadata("/dev/zero").unwrap();
+        if zero.uid() == 0 {
+            assert!(refuse_shared_stream(&zero, 4242).is_ok());
         }
     }
 

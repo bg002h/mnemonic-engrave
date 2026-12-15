@@ -218,7 +218,7 @@ writes `d/sub/card.bin`), `PLANT_TTY` (uid 1 runs `PTY_PY`: `pty.openpty()`, chm
 | G4b | `g4b_replace_refuses_a_planted_directory_link_to_the_holders_own_fifo` | linux | as G4a with `"F3"` | as G3a | P1 |
 | G5a | `g5a_new_refuses_a_planted_link_to_another_users_tty` | linux | `planted_tty("F2", "link")`; stderr contains `tty-uid=1 `; `refused_any`; stderr contains `child-result: Err raw_os_error=13` | `a reader got the bytes: tty-uid=1 mode=666` ... `left: "SECRET-BYTES"` | P2, P8 |
 | G5b | `g5b_replace_refuses_a_planted_link_to_another_users_tty` | linux | as G5a with `"F3"` | as G5a | P2 |
-| G5c | `g5c_another_users_tty_through_the_holders_own_link_is_refused` | linux | `planted_tty("F2", "ownlink")` (the holder links `$1/own.bin` -> uid 1's slave); as G5a | as G5a | P2, P10 |
+| G5c | `g5c_another_users_tty_through_the_holders_own_link_is_refused` | linux | `planted_tty("F2", "ownlink")` (the holder links `$1/own.bin` -> uid 1's slave); as G5a | as G5a | P2, P8, P10 |
 | G6 | `g6_another_users_tty_named_directly_is_refused` | linux | `planted_tty("F3", "direct")`; as G5a | as G5a | P2 |
 | G7 | `g7_a_device_another_user_owns_is_refused` | linux | in a namespace, child `"G7"` writes `/dev/zero` with `write_private_new` then `write_private`; stderr lacks `devzero-uid=0\n`; contains `child-result: Err raw_os_error=13` | `child stderr: devzero-uid=65534` / `child-result: Ok` | P2 |
 
@@ -229,20 +229,20 @@ writes `d/sub/card.bin`), `PLANT_TTY` (uid 1 runs `PTY_PY`: `pty.openpty()`, chm
 | G0 | `g0_its_own_owner_only_fifo_is_written` | unix | `mkfifo -m 700`; `write_private_new` then `write_private`, a reader each: bytes received; mode still `0o700` | P9 |
 | G8 | `g8_a_device_root_owns_is_written` | unix | root skip; `write_private_new` and `write_private` of `/dev/zero`: `Ok` | P4 |
 | G9 | `g9_its_own_tty_is_written` | linux | `PTY_PY` run as this user (no namespace); `write_private_new(<slave>, b"PTY-BYTES")`; the master read `PTY-BYTES` | P3 |
-| G10 | `g10_dev_null_through_a_link_is_written_whoever_owns_it` | linux | in a namespace a link `$1/n` -> `/dev/null` (uid 65534); F2 then F3: `child-result: Ok` | P11 |
+| G10 | `g10_dev_null_through_a_link_is_written_whoever_owns_it` | linux | in a namespace a link `$1/n` -> `/dev/null` (uid 65534); F2 then F3: `child-result: Ok` | P5, P11 |
 
 ### 4.3 Plants (each on the GREEN `write.rs`, one `perl -0pi -e` edit, the io-lib suite, then restored)
 
 | plant | edit (perl substitution on GREEN `write.rs`) | rows red (measured) |
 |---|---|---|
 | P1 no mode clause | `s/if mode & 0o077 != 0 \{/if false \&\& mode \& 0o077 != 0 {/` | 7: G1 G2 G3a G3b G4a G4b F7 |
-| P2 no device clause | `s/\} else if t.is_char_device\(\) && m.uid\(\) != euid/} else if false \&\& t.is_char_device() \&\& m.uid() != euid/` | 4: G5a G5b G6 G7 |
+| P2 no device clause | `s/\} else if t.is_char_device\(\) && m.uid\(\) != euid/} else if false \&\& t.is_char_device() \&\& m.uid() != euid/` | 5: G5a G5b G5c G6 G7 |
 | P3 own device refused | `s/t.is_char_device\(\) && m.uid\(\) != euid && /t.is_char_device() \&\& /` | 1: G9 |
 | P4 root device refused | `s/ && m.uid\(\) != 0 && !is_dev_null/ \&\& !is_dev_null/` | 2: G8 F7 |
-| P5 no `/dev/null` exemption | `s/ && !is_dev_null\(m\) \{/ {/` | 1: F5 |
+| P5 no `/dev/null` exemption | `s/ && !is_dev_null\(m\) \{/ {/` | 2: F5 G10 |
 | P6 asks the path | `s/^        refuse_shared_stream\(&m, euid\(\)\)\?;/        refuse_shared_stream(\&fs::metadata(path)?, euid())?;/mg` | 2: F10 F11 |
 | P7 mask 0o044 | `s/if mode & 0o077 != 0 \{/if mode \& 0o044 != 0 {/` | 1: G2 |
-| P8 write before check (new writer) | `s/(\n\s*#\[cfg\(unix\)\]\n\s*refuse_shared_stream\(&m, euid\(\)\)\?;\n)(\s*)f\.write_all\(bytes\)\n/\n$2f.write_all(bytes)?;$1$2Ok(())\n/` | 8: G1 G3a G4a G5a F8 F2 F1 F10 |
+| P8 write before check (new writer) | `s/(\n\s*#\[cfg\(unix\)\]\n\s*refuse_shared_stream\(&m, euid\(\)\)\?;\n)(\s*)f\.write_all\(bytes\)\n/\n$2f.write_all(bytes)?;$1$2Ok(())\n/` | 9: G1 G3a G4a G5a G5c F8 F2 F1 F10 |
 | P9 mask 0o777 (an owner-only FIFO refused) | `s/if mode & 0o077 != 0 \{/if mode \& 0o777 != 0 {/` | 5: G0 W9 D4 N5 F7 |
 | P10 device clause asks the name's owner (lstat) | (reviewer R2b: plant.py) | 1: G5c |
 | P11 `/dev/null` exempt by name | (reviewer R3) | 1: G10 |
