@@ -2,6 +2,12 @@
 
 All notable changes to mnemonic-io-lib are documented here. Earlier versions are recorded only in mnemonic-engrave's git history.
 
+## [0.1.7] - 2026-12-14
+
+### Security
+
+- `write_private` and `write_private_new` refuse, before any byte, this user's FIFO whose mode gives group or other any bit, and a character device neither this user nor root owns other than `/dev/null` (another user's terminal); the test is on the open handle, so symlinks in the path and a swap after the open do not matter.
+
 ## [0.1.6] - 2026-12-14
 
 ### Added
