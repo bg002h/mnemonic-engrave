@@ -201,6 +201,10 @@ jobs:
           command -v newuidmap >/dev/null || sudo apt-get install -y uidmap
           for f in /etc/subuid /etc/subgid; do grep -q "^$(id -un):" "$f" || echo "$(id -un):100000:65536" | sudo tee -a "$f"; done
           unshare --map-auto --map-root-user setpriv --reuid=1 --regid=1 --clear-groups true
+      # F-653. This workspace has its own lock and cannot inherit the root patch.
+      - name: Check detached test targets (locked, compile only)
+        if: steps.docs.outputs.docs_only != 'true'
+        run: cargo check --locked --manifest-path crates/me-cli/fuzz/Cargo.toml --bins
       - name: Rust test suite (locked; Go on PATH + ME_REQUIRE_GO=1 → oracles run)
         if: steps.docs.outputs.docs_only != 'true'
         run: cargo nextest run --locked --no-fail-fast
