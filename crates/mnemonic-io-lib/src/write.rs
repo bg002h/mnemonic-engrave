@@ -1193,6 +1193,9 @@ mod tests {
             "F6" => {
                 write_private(Path::new("/dev/fd/3"), b"SECRET-BYTES").map(|()| "Ok".to_string())
             }
+            "G7" => write_private_new(Path::new("/dev/zero"), b"NEW\n")
+                .and_then(|()| write_private(Path::new("/dev/zero"), b"NEW\n"))
+                .map(|()| "Ok".to_string()),
             other => panic!("unknown child row {other}"),
         };
         match r {
@@ -1200,7 +1203,7 @@ mod tests {
             Err(e) => {
                 match e.raw_os_error() {
                     Some(n) => eprintln!("child-result: Err raw_os_error={n}"),
-                    None => eprintln!("child-result: Err raw_os_error=none"),
+                    None => eprintln!("child-result: Err raw_os_error=none msg={e}"),
                 }
                 std::process::exit(3);
             }
@@ -3262,5 +3265,346 @@ mod tests {
         std::os::unix::fs::symlink("f/x", &l).unwrap();
         let e = existing(&l).unwrap_err();
         assert_eq!(e.raw_os_error(), Some(20), "got {e}");
+    }
+
+    // ---- architect-iolib-017-1214: rows G1-G9 ----
+
+    /// The refusal text of this user's own FIFO that others could open.
+    #[cfg(unix)]
+    fn shared_fifo_text(mode: u32) -> String {
+        format!(
+            "a FIFO other users could have opened (mode {mode:03o}): \
+             use a new FIFO made with mkfifo -m 600"
+        )
+    }
+
+    #[cfg(unix)]
+    fn mkfifo_mode(p: &Path, mode: &str) {
+        let st = Command::new("mkfifo")
+            .args(["-m", mode])
+            .arg(p)
+            .status()
+            .unwrap();
+        assert!(st.success(), "mkfifo failed");
+    }
+
+    /// Nothing reached the reader, and the child's write failed.
+    #[cfg(target_os = "linux")]
+    fn refused_any(se: &str, got: &[u8]) {
+        assert_eq!(
+            String::from_utf8_lossy(got),
+            "",
+            "a reader got the bytes: {se}"
+        );
+        assert!(se.contains("child-result: Err"), "child stderr: {se}");
+    }
+
+    /// G1: `write_private_new` refuses this user's own FIFO at 0644: PermissionDenied, the text, nothing read.
+    #[cfg(unix)]
+    #[test]
+    fn g1_new_refuses_its_own_fifo_that_others_could_open() {
+        let d = tempfile::tempdir().unwrap();
+        let t = d.path().join("pipe");
+        mkfifo_mode(&t, "644");
+        let reader = fifo_reader(&t);
+        let r = write_private_new(&t, b"fifo-bytes");
+        let got = reader.join().unwrap();
+        assert_eq!(String::from_utf8_lossy(&got), "", "a reader got the bytes");
+        let e = r.unwrap_err();
+        assert_eq!(e.kind(), io::ErrorKind::PermissionDenied);
+        assert_eq!(e.raw_os_error(), None);
+        assert_eq!(e.to_string(), shared_fifo_text(0o644));
+    }
+
+    /// G2: `write_private` refuses it too, at 0620 (a group bit that is not read).
+    #[cfg(unix)]
+    #[test]
+    fn g2_replace_refuses_its_own_fifo_that_others_could_open() {
+        let d = tempfile::tempdir().unwrap();
+        let t = d.path().join("pipe");
+        mkfifo_mode(&t, "620");
+        let reader = fifo_reader(&t);
+        let r = write_private(&t, b"fifo-bytes");
+        let got = reader.join().unwrap();
+        assert_eq!(String::from_utf8_lossy(&got), "", "a reader got the bytes");
+        let e = r.unwrap_err();
+        assert_eq!(e.kind(), io::ErrorKind::PermissionDenied);
+        assert_eq!(e.to_string(), shared_fifo_text(0o620));
+    }
+
+    /// G0: this user's own FIFO at 0700 is written, in both writers, and keeps its mode.
+    #[cfg(unix)]
+    #[test]
+    fn g0_its_own_owner_only_fifo_is_written() {
+        let d = tempfile::tempdir().unwrap();
+        let t = d.path().join("pipe");
+        mkfifo_mode(&t, "700");
+        let reader = fifo_reader(&t);
+        write_private_new(&t, b"fifo-bytes").unwrap();
+        assert_eq!(reader.join().unwrap(), b"fifo-bytes");
+        let reader = fifo_reader(&t);
+        write_private(&t, b"fifo-bytes").unwrap();
+        assert_eq!(reader.join().unwrap(), b"fifo-bytes");
+        assert_eq!(mode_of(&t), 0o700);
+    }
+
+    /// TRIAGE T1 (G3a/G3b): the holder owns a 0644 FIFO; uid 1 plants a symlink
+    /// to it at the output name in directory mode `$2`; uid 1 reads the FIFO.
+    #[cfg(target_os = "linux")]
+    const PLANT_LINK: &str = "set -u; d=\"$1/d\"; \
+        mkdir \"$d\" && chmod \"$2\" \"$d\" && mkfifo -m 644 \"$1/holder\" || exit 9; \
+        setpriv --reuid=1 --regid=1 --clear-groups ln -s \"$1/holder\" \"$d/card.bin\" || exit 8; \
+        setpriv --reuid=1 --regid=1 --clear-groups timeout 5 cat \"$1/holder\" >\"$1/got\" & \
+        MNEMONIC_IO_LIB_TARGET=\"$d/card.bin\" \
+        timeout 10 \"$0\" --exact write::tests::child --nocapture; wait";
+
+    /// G4: uid 1 plants a DIRECTORY link `d/sub` to the holder's directory `h`,
+    /// which holds the holder's 0644 FIFO `card.bin`; the holder writes
+    /// `d/sub/card.bin` (the link is an intermediate component); uid 1 reads.
+    #[cfg(target_os = "linux")]
+    const PLANT_DIRLINK: &str = "set -u; d=\"$1/d\"; h=\"$1/h\"; \
+        mkdir \"$d\" \"$h\" && chmod \"$2\" \"$d\" && chmod 755 \"$h\" \
+        && mkfifo -m 644 \"$h/card.bin\" || exit 9; \
+        setpriv --reuid=1 --regid=1 --clear-groups ln -s \"$h\" \"$d/sub\" || exit 8; \
+        setpriv --reuid=1 --regid=1 --clear-groups timeout 5 cat \"$h/card.bin\" >\"$1/got\" & \
+        MNEMONIC_IO_LIB_TARGET=\"$d/sub/card.bin\" \
+        timeout 10 \"$0\" --exact write::tests::child --nocapture; wait";
+
+    #[cfg(target_os = "linux")]
+    fn run_plant(row: &str, script: &str, dir_mode: &str) -> Option<(String, Vec<u8>)> {
+        let d = tempfile::tempdir().unwrap();
+        let out = in_userns(row, row, d.path(), script, &[dir_mode])?;
+        let se = String::from_utf8_lossy(&out.stderr).to_string();
+        let got = std::fs::read(d.path().join("got")).unwrap_or_default();
+        Some((se, got))
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn g3a_new_refuses_a_planted_link_to_the_holders_own_fifo() {
+        let Some((se, got)) = run_plant("F2", PLANT_LINK, "0777") else {
+            return;
+        };
+        refused_any(&se, &got);
+        assert!(se.contains(&shared_fifo_text(0o644)), "child stderr: {se}");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn g3b_replace_refuses_a_planted_link_to_the_holders_own_fifo() {
+        let Some((se, got)) = run_plant("F3", PLANT_LINK, "0777") else {
+            return;
+        };
+        refused_any(&se, &got);
+        assert!(se.contains(&shared_fifo_text(0o644)), "child stderr: {se}");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn g4a_new_refuses_a_planted_directory_link_to_the_holders_own_fifo() {
+        let Some((se, got)) = run_plant("F2", PLANT_DIRLINK, "0777") else {
+            return;
+        };
+        refused_any(&se, &got);
+        assert!(se.contains(&shared_fifo_text(0o644)), "child stderr: {se}");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn g4b_replace_refuses_a_planted_directory_link_to_the_holders_own_fifo() {
+        let Some((se, got)) = run_plant("F3", PLANT_DIRLINK, "0777") else {
+            return;
+        };
+        refused_any(&se, &got);
+        assert!(se.contains(&shared_fifo_text(0o644)), "child stderr: {se}");
+    }
+
+    /// TRIAGE T2 (G5) and G6: uid 1 owns a pty, makes it 0666, and reads the
+    /// master. `$3` = `link`: the output name is a symlink uid 1 planted to the
+    /// slave; `$3` = `direct`: the holder names the slave itself.
+    #[cfg(target_os = "linux")]
+    const PLANT_TTY: &str = "set -u; d=\"$1/d\"; \
+        mkdir \"$d\" && chmod \"$2\" \"$d\" || exit 9; \
+        setpriv --reuid=1 --regid=1 --clear-groups python3 -I \"$1/pty.py\" \"$d\" & \
+        i=0; while [ ! -e \"$d/ready\" ] && [ $i -lt 100 ]; do sleep 0.1; i=$((i+1)); done; \
+        [ -e \"$d/ready\" ] || exit 8; \
+        if [ \"$3\" = link ]; then t=\"$d/card.bin\"; \
+        elif [ \"$3\" = ownlink ]; then t=\"$1/own.bin\"; ln -s \"$(cat \"$d/name\")\" \"$t\" || exit 7; \
+        else t=$(cat \"$d/name\"); fi; \
+        stat -L -c 'tty-uid=%u mode=%a' \"$t\" >&2; \
+        MNEMONIC_IO_LIB_TARGET=\"$t\" \
+        timeout 10 \"$0\" --exact write::tests::child --nocapture; wait; \
+        cp \"$d/got\" \"$1/got\"";
+
+    #[cfg(target_os = "linux")]
+    const PTY_PY: &str = "import os,pty,sys,select\n\
+d=sys.argv[1]\n\
+m,s=pty.openpty()\n\
+n=os.ttyname(s)\n\
+os.chmod(n,0o666)\n\
+os.symlink(n,d+'/card.bin')\n\
+open(d+'/name','w').write(n)\n\
+open(d+'/ready','w').close()\n\
+r,_,_=select.select([m],[],[],8)\n\
+data=os.read(m,100) if r else b''\n\
+open(d+'/got','wb').write(data)\n";
+
+    #[cfg(target_os = "linux")]
+    fn planted_tty(row: &str, how: &str) -> Option<(String, Vec<u8>)> {
+        let d = tempfile::tempdir().unwrap();
+        std::fs::write(d.path().join("pty.py"), PTY_PY).unwrap();
+        std::fs::set_permissions(
+            d.path().join("pty.py"),
+            std::fs::Permissions::from_mode(0o644),
+        )
+        .unwrap();
+        let out = in_userns(row, row, d.path(), PLANT_TTY, &["0777", how])?;
+        let se = String::from_utf8_lossy(&out.stderr).to_string();
+        let got = std::fs::read(d.path().join("got")).unwrap_or_default();
+        Some((se, got))
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn g5a_new_refuses_a_planted_link_to_another_users_tty() {
+        let Some((se, got)) = planted_tty("F2", "link") else {
+            return;
+        };
+        assert!(se.contains("tty-uid=1 "), "plant did not run: {se}");
+        refused_any(&se, &got);
+        assert!(
+            se.contains("child-result: Err raw_os_error=13"),
+            "child stderr: {se}"
+        );
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn g5b_replace_refuses_a_planted_link_to_another_users_tty() {
+        let Some((se, got)) = planted_tty("F3", "link") else {
+            return;
+        };
+        assert!(se.contains("tty-uid=1 "), "plant did not run: {se}");
+        refused_any(&se, &got);
+        assert!(
+            se.contains("child-result: Err raw_os_error=13"),
+            "child stderr: {se}"
+        );
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn g6_another_users_tty_named_directly_is_refused() {
+        let Some((se, got)) = planted_tty("F3", "direct") else {
+            return;
+        };
+        assert!(se.contains("tty-uid=1 "), "plant did not run: {se}");
+        refused_any(&se, &got);
+        assert!(
+            se.contains("child-result: Err raw_os_error=13"),
+            "child stderr: {se}"
+        );
+    }
+
+    /// G5c: the holder's own link to another user's tty is refused too: the
+    /// handle is asked, not the link (a link-owner test writes it).
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn g5c_another_users_tty_through_the_holders_own_link_is_refused() {
+        let Some((se, got)) = planted_tty("F2", "ownlink") else {
+            return;
+        };
+        assert!(se.contains("tty-uid=1 "), "plant did not run: {se}");
+        refused_any(&se, &got);
+        assert!(
+            se.contains("child-result: Err raw_os_error=13"),
+            "child stderr: {se}"
+        );
+    }
+
+    /// G10: `/dev/null` reached through a link, in a user namespace (the
+    /// overflow uid's), is written by both writers: exempt by device, not name.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn g10_dev_null_through_a_link_is_written_whoever_owns_it() {
+        for row in ["F2", "F3"] {
+            let d = tempfile::tempdir().unwrap();
+            let script = "ln -s /dev/null \"$1/n\" || exit 9; \
+                stat -L -c 'devnull-uid=%u' \"$1/n\" >&2; \
+                MNEMONIC_IO_LIB_TARGET=\"$1/n\" \
+                timeout 10 \"$0\" --exact write::tests::child --nocapture";
+            let Some(out) = in_userns("G10", row, d.path(), script, &[]) else {
+                return;
+            };
+            let se = String::from_utf8_lossy(&out.stderr).to_string();
+            assert!(
+                !se.contains("devnull-uid=0\n"),
+                "/dev/null is root's here: {se}"
+            );
+            assert!(se.contains("child-result: Ok"), "{row}: child stderr: {se}");
+        }
+    }
+
+    /// G7: in a user namespace `/dev/zero` is the overflow uid's, not root's and
+    /// not `/dev/null`: a device another user owns, refused EACCES.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn g7_a_device_another_user_owns_is_refused() {
+        let d = tempfile::tempdir().unwrap();
+        let script = "stat -c 'devzero-uid=%u' /dev/zero >&2; \
+            timeout 10 \"$0\" --exact write::tests::child --nocapture";
+        let Some(out) = in_userns("G7", "G7", d.path(), script, &[]) else {
+            return;
+        };
+        let se = String::from_utf8_lossy(&out.stderr).to_string();
+        assert!(
+            !se.contains("devzero-uid=0\n"),
+            "/dev/zero is root's here: {se}"
+        );
+        assert!(
+            se.contains("child-result: Err raw_os_error=13"),
+            "child stderr: {se}"
+        );
+    }
+
+    /// G8: a device root owns (`/dev/zero`, outside a namespace) is written by both writers.
+    #[cfg(unix)]
+    #[test]
+    fn g8_a_device_root_owns_is_written() {
+        if root_skip("G8") {
+            return;
+        }
+        use std::os::unix::fs::MetadataExt;
+        if !std::fs::metadata("/dev/zero").is_ok_and(|m| m.uid() == 0) {
+            eprintln!("G8 SKIP: /dev/zero is not root's");
+            return;
+        }
+        write_private_new(Path::new("/dev/zero"), b"NEW\n").unwrap();
+        write_private(Path::new("/dev/zero"), b"NEW\n").unwrap();
+    }
+
+    /// G9: this user's own pty, named directly, is written (no namespace).
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn g9_its_own_tty_is_written() {
+        let d = tempfile::tempdir().unwrap();
+        std::fs::write(d.path().join("pty.py"), PTY_PY).unwrap();
+        let mut py = Command::new("python3")
+            .arg("-I")
+            .arg(d.path().join("pty.py"))
+            .arg(d.path())
+            .spawn()
+            .unwrap();
+        let ready = d.path().join("ready");
+        for _ in 0..100 {
+            if ready.exists() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+        let name = std::fs::read_to_string(d.path().join("name")).unwrap();
+        write_private_new(Path::new(&name), b"PTY-BYTES").unwrap();
+        py.wait().unwrap();
+        assert_eq!(std::fs::read(d.path().join("got")).unwrap(), b"PTY-BYTES");
     }
 }
