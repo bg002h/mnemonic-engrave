@@ -1768,10 +1768,13 @@ written to stdout (--out - is stdout and does not count)`), refuses `--out -` wi
   `/dev/stderr`, `/dev/fd/N`, `/proc/self/fd/N`), a FIFO, or a character
   device such as `/dev/null`, named directly or through symbolic links. It is
   written into, with no `--replace` and no `replaced` line; a verb that
-  refuses a stream name keeps that refusal. A FIFO named by path that another
-  user owns is not written, because a FIFO planted at the name would hand its
-  owner the output: io-lib refuses it with `Permission denied`, a write failure
-  (exit 32), and `mr` keeps its refusal of another user's file. A descriptor
+  refuses a stream name keeps that refusal. A stream another user could read
+  is not written: a FIFO named by path that another user owns, this user's
+  FIFO whose mode gives group or other any bit, and a character device neither
+  this user nor root owns other than `/dev/null` (another user's terminal),
+  named directly or through symbolic links, because whoever reads it would get
+  the output: io-lib refuses each before any byte, a write failure (exit 32),
+  and `mr` keeps its refusal of another user's file. A descriptor
   (`--out -`, `/dev/stdout`, `/dev/fd/N`) is written by io-lib whoever owns its
   file; `mr` refuses one that names another user's FIFO. `-` given to `--json-out`,
   `--manifest` or `--heir-file` is the file `./-`, as today, and follows the
@@ -1869,8 +1872,8 @@ written to stdout (--out - is stdout and does not count)`), refuses `--out -` wi
   nowhere.txt d.txt; ms encode --phrase - --out d.txt < p.txt` exits 8 and no
   `nowhere.txt` is made (today rc 0, and it is made); `ms encode --phrase -
   --out /dev/null < p.txt` exits 0 (today rc 32, `ms: cannot write the
-  output: /dev/null: Operation not permitted (os error 1)`); `mkfifo f; cat f
-  > got.txt & ms encode --phrase - --out f < p.txt; wait; grep -c '^ms1'
+  output: /dev/null: Operation not permitted (os error 1)`); `mkfifo -m 600 f;
+  cat f > got.txt & ms encode --phrase - --out f < p.txt; wait; grep -c '^ms1'
   got.txt` prints 1 (passes today); `ms encode --phrase - --replace < p.txt
   2>&1 >/dev/null | grep -c -- '--replace requires --out FILE'` prints 1
   (today 0: rc 64, no such flag); `cp p.txt s; me sysw pack --in s
