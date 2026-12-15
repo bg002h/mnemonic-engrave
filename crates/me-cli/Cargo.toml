@@ -37,11 +37,11 @@ mnemonic-io-lib = { path = "../mnemonic-io-lib" }
 # miniscript patch rev below is descriptor-mnemonic's own at this rev
 # (unchanged, ff4732e5).
 #
-# F-700 (Refugium plan phase E2): this rev EQUALS mnemonic-refugium's workspace
-# pin, so the Refugium app, which links both, holds ONE md-codec. md-codec moves
-# by tagged release; when mnemonic-refugium re-pins it, this pin follows in the
-# same week. (It was cf35d61a, md-codec 0.47.0; 0.48.x adds API and changes no
-# wire format.)
+# F-700 (Refugium plan phase E2): this rev must equal mnemonic-refugium's
+# workspace pin, so the Refugium app, which links both, holds ONE md-codec.
+# Daybreak me-A moved it to 309a6f0b ahead of mr-A, which pins the same rev.
+# md-codec moves by tagged release. (It was cf35d61a, md-codec 0.47.0; 0.48.x
+# adds API and changes no wire format.)
 #
 # NEEDS the root `[patch.crates-io]` miniscript override: md-codec 0.47+ calls
 # APIs that exist only at that rev (`derive_at_index`, `Terminal::SortedMultiA`).

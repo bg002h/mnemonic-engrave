@@ -1,6 +1,6 @@
 //! me-A (md-authoring-adopt-md1-strings): `md1::strings` mints through the
 //! checked writer, so a card the checked writer refuses is not minted.
-//! Keys are the signet-free public test keys of `bh1125.rs`.
+//! Keys are the public test keys of `bh1125.rs`.
 
 use mnemonic_engrave::descriptor::{cascade, md1};
 
