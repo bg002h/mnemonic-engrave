@@ -731,6 +731,15 @@ fn record_or_mnemonic_err(s: &str) -> Result<(), record::RecordError> {
         return Err(record::RecordError::NonCanonicalSpace(pos));
     }
     if passphrase::is_valid(s) {
+        // `is_valid` parses after NFKD, which maps fullwidth and U+017F
+        // letters onto the English words. The device does not (ME-SH03).
+        if let Some(pos) = s
+            .char_indices()
+            .find(|(_, c)| !c.is_ascii())
+            .map(|(i, _)| i)
+        {
+            return Err(record::RecordError::NonAsciiWord(pos));
+        }
         return Ok(());
     }
     Err(record_err)

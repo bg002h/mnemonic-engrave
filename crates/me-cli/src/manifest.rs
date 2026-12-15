@@ -196,20 +196,21 @@ impl Manifest {
             let clause = if e.missing_slots.len() == 1 {
                 format!(
                     "the xpub of key slot {}, and the wallet cannot be restored without it: \
-                     keep an mk1 card (or the seed) for it.",
+                     keep an mk1 card or another md1 card that carries it (or the seed).",
                     missing[0]
                 )
             } else {
                 format!(
                     "the xpubs of key slots {}, and the wallet cannot be restored without \
-                     them: keep an mk1 card (or the seed) for each of them.",
+                     them: keep, for each of them, an mk1 card or another md1 card that \
+                     carries it (or the seed).",
                     missing.join(", ")
                 )
             };
             out.push_str(&format!(
                 "me: NOTE — the md1 policy on {plates} carries the {xpub} of key {slot} {} \
-                 only. It does NOT carry {clause} `me bundle` does not match mk1 cards to \
-                 key slots.\n",
+                 only. It does NOT carry {clause} `me bundle` does not check whether other \
+                 md1 or mk1 cards supply those keys.\n",
                 present.join(", ")
             ));
         }

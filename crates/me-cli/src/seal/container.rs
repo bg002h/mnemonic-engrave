@@ -109,6 +109,11 @@ pub fn decode_section(bytes: &[u8]) -> Result<Vec<String>, ContainerError> {
     if bytes.is_empty() {
         return Ok(Vec::new());
     }
+    // Match SeedHammer seal.SplitSection, including public-only payloads.
+    let n = 1 + bytes.iter().filter(|&&b| b == b'\n').count();
+    if n > MAX_RECORDS {
+        return Err(ContainerError::RecordCount(n));
+    }
     let text = std::str::from_utf8(bytes).map_err(|_| ContainerError::NotUtf8)?;
     let records: Vec<String> = text.split('\n').map(str::to_string).collect();
     for (i, r) in records.iter().enumerate() {
