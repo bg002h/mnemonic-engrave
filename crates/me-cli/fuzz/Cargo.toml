@@ -37,3 +37,7 @@ path = "fuzz_targets/fuzz_run_bundle.rs"
 test = false
 doc = false
 bench = false
+
+# The detached workspace must resolve the same md-codec API as the CLI.
+[patch.crates-io]
+miniscript = { git = "https://github.com/rust-bitcoin/rust-miniscript", rev = "ff4732e5f75aa555682343cb180fa72ee3e8e9d5" }
