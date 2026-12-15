@@ -47,7 +47,9 @@ while IFS=: read -r case inputs; do
     rc=$?
     [ $rc = 0 ] || { bad "$case: exit $rc, want 0"; continue; }
     grep '^me: NOTE' "$LOG/$case.err" >"$LOG/$case.notes"
+    notes_ok=1
     if ! cmp -s "$LOG/$case.notes" "$E/$case.notes"; then
+        notes_ok=0
         bad "$case: NOTE lines differ"; diff "$E/$case.notes" "$LOG/$case.notes" | sed 's/^/    /'
     fi
     if ! python3 -I -c 'import json,sys
@@ -55,7 +57,7 @@ got=json.load(open(sys.argv[1])).get("missing_keys")
 want=json.load(open(sys.argv[2]))
 sys.exit(0 if got==want else 1)' "$LOG/$case.out" "$E/$case.missing.json"; then
         bad "$case: missing_keys differs from $E/$case.missing.json"
-    else
+    elif [ "$notes_ok" = 1 ]; then
         echo "ok   $case"
     fi
 done <"$E/cases.txt"
@@ -98,6 +100,8 @@ for t in \
     keyless_template_lists_every_slot_and_keeps_the_template_note \
     template_and_partial_policies_are_reported_in_plate_order \
     partial_keys_note_fires_with_the_mk1_card_present \
+    partial_keys_note_is_local_to_the_card_with_a_fully_keyed_sibling \
+    two_unchunked_templates_keep_separate_plate_numbers \
     partial_keys_note_single_plate_form \
     partial_keys_taproot_key_on_second_slot_names_slot_zero \
     a_keyless_template_says_the_cosigner_cards_are_missing \

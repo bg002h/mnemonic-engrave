@@ -416,7 +416,7 @@ mod tests {
             sets: Vec::new(),
             plates: Vec::new(),
         };
-        let want = "me: NOTE — the md1 policy on plate 2 carries the xpub of key slot @0 only. It does NOT carry the xpub of key slot @1, and the wallet cannot be restored without it: keep an mk1 card (or the seed) for it. `me bundle` does not match mk1 cards to key slots.\n";
+        let want = "me: NOTE — the md1 policy on plate 2 carries the xpub of key slot @0 only. It does NOT carry the xpub of key slot @1, and the wallet cannot be restored without it: keep an mk1 card or another md1 card that carries it (or the seed). `me bundle` does not check whether other md1 or mk1 cards supply those keys.\n";
         let c = m.checklist();
         assert!(c.contains(want), "partial-keys line missing:\n{c}");
     }

@@ -74,7 +74,7 @@ Append to §6 after the `card_fingerprint` / `card_path` bullet:
 >   - `missing_slots`: one object per slot without an xpub, ascending by `slot`: `{"slot": <index>}` plus
 >     `"fingerprint": "<8 lowercase hex>"` when the card's fingerprint record has an entry **for that slot**;
 >     the key is omitted otherwise, never fabricated.
->   - `me bundle` does not match supplied mk1 cards to slots, so an mk1 card in the bundle does not remove a slot
+>   - `me bundle` reports each policy separately. Other md1 or mk1 cards in the bundle do not remove a slot
 >     from `missing_slots`.
 
 Example (fixture `k1`, xpub on `@0` only, fingerprints on all three slots):
@@ -93,7 +93,7 @@ Append to §7 (after the collision-suffix paragraph):
 > before the key-slots note. An entry whose `present_slots` is empty (a key-less template) prints no such line;
 > the TEMPLATE note covers it. The line is:
 >
->     me: NOTE — the md1 policy on <PLATES> carries the <XPUB> of key <SLOT> <PRESENT> only. It does NOT carry <MISSING-CLAUSE> `me bundle` does not match mk1 cards to key slots.
+>     me: NOTE — the md1 policy on <PLATES> carries the <XPUB> of key <SLOT> <PRESENT> only. It does NOT carry <MISSING-CLAUSE> `me bundle` does not check whether other md1 or mk1 cards supply those keys.
 >
 > - `<PLATES>`: `plate <a>` when the policy has one md1 plate, else `plates <a>-<b>` (first and last of
 >   `md1_plates`, joined by a hyphen-minus).
@@ -101,17 +101,17 @@ Append to §7 (after the collision-suffix paragraph):
 > - `<PRESENT>`: each present slot as `@<i>`, joined by `, `.
 > - `<MISSING-CLAUSE>`, with `<M>` = each missing slot as `@<i> [<fingerprint>]`, or `@<i>` when it has no
 >   fingerprint, joined by `, `:
->   - one missing slot: `the xpub of key slot <M>, and the wallet cannot be restored without it: keep an mk1 card (or the seed) for it.`
->   - two or more: `the xpubs of key slots <M>, and the wallet cannot be restored without them: keep an mk1 card (or the seed) for each of them.`
+>   - one missing slot: `the xpub of key slot <M>, and the wallet cannot be restored without it: keep an mk1 card or another md1 card that carries it (or the seed).`
+>   - two or more: `the xpubs of key slots <M>, and the wallet cannot be restored without them: keep, for each of them, an mk1 card or another md1 card that carries it (or the seed).`
 >
 > The dash after `NOTE` is U+2014, as in the other notes; the backticks around `me bundle` are printed. One line,
 > no wrapping.
 
 Rendered (all measured on a throwaway prototype; these are the exact bytes the gate compares):
 
-    k1     (present @0):        me: NOTE — the md1 policy on plates 1-3 carries the xpub of key slot @0 only. It does NOT carry the xpubs of key slots @1 [b8688df1], @2 [28645006], and the wallet cannot be restored without them: keep an mk1 card (or the seed) for each of them. `me bundle` does not match mk1 cards to key slots.
-    k02    (present @0, @2):    me: NOTE — the md1 policy on plates 1-4 carries the xpubs of key slots @0, @2 only. It does NOT carry the xpub of key slot @1 [b8688df1], and the wallet cannot be restored without it: keep an mk1 card (or the seed) for it. `me bundle` does not match mk1 cards to key slots.
-    k1nofp (no fingerprint @1): me: NOTE — the md1 policy on plates 1-3 carries the xpub of key slot @0 only. It does NOT carry the xpubs of key slots @1, @2 [28645006], and the wallet cannot be restored without them: keep an mk1 card (or the seed) for each of them. `me bundle` does not match mk1 cards to key slots.
+    k1     (present @0):        me: NOTE — the md1 policy on plates 1-3 carries the xpub of key slot @0 only. It does NOT carry the xpubs of key slots @1 [b8688df1], @2 [28645006], and the wallet cannot be restored without them: keep, for each of them, an mk1 card or another md1 card that carries it (or the seed). `me bundle` does not check whether other md1 or mk1 cards supply those keys.
+    k02    (present @0, @2):    me: NOTE — the md1 policy on plates 1-4 carries the xpubs of key slots @0, @2 only. It does NOT carry the xpub of key slot @1 [b8688df1], and the wallet cannot be restored without it: keep an mk1 card or another md1 card that carries it (or the seed). `me bundle` does not check whether other md1 or mk1 cards supply those keys.
+    k1nofp (no fingerprint @1): me: NOTE — the md1 policy on plates 1-3 carries the xpub of key slot @0 only. It does NOT carry the xpubs of key slots @1, @2 [28645006], and the wallet cannot be restored without them: keep, for each of them, an mk1 card or another md1 card that carries it (or the seed). `me bundle` does not check whether other md1 or mk1 cards supply those keys.
 
 `plate <a>` cannot occur on the CLI today (one 65-byte xpub already forces a chunked md1), so its row (T9) is a
 unit test on the renderer; the rule is still normative.
@@ -168,7 +168,10 @@ module. The RED commit must compile (see §8 step 1), so every row fails on an a
 | T6 `keyless_template_lists_every_slot_and_keeps_the_template_note` | k0 | NOTE lines correct (TEMPLATE + key-slots); `missing_keys` absent | `k0.notes` (TEMPLATE note, key-slots note; no partial note); entry with `present_slots: []` and all three slots with fingerprints | templates left out of `missing_keys`; partial note also printed for templates |
 | T7 `template_and_partial_policies_are_reported_in_plate_order` | k1 then k0 (stdin order) | TEMPLATE + key-slots notes only; field absent | `mix.notes`: TEMPLATE note, then the partial note naming `plates 2-4`, then key-slots note; `mix.missing.json`: the k0 entry (`md1_plates [1]`) then the k1 entry (`[2, 3, 4]`) | plate numbers counted per policy from 1; entries in input order instead of plate order; one aggregated entry |
 | T8 `partial_keys_note_fires_with_the_mk1_card_present` | k1 then mk1-slot1 | key-slots note only; field absent | `k1mk.notes` = the k1 line unchanged + key-slots note; `k1mk.missing.json` still lists slot 1 | binding an mk1 card to a slot by fingerprint and dropping it from the list |
-| T9 `partial_keys_note_single_plate_form` (unit) | a `Manifest` built in the test: one entry `md1_plates [2]`, `key_slots 2`, `present_slots [0]`, `missing_slots [{slot 1, no fingerprint}]` | the line is absent (renderer prints nothing for the field) | `checklist()` contains exactly `me: NOTE — the md1 policy on plate 2 carries the xpub of key slot @0 only. It does NOT carry the xpub of key slot @1, and the wallet cannot be restored without it: keep an mk1 card (or the seed) for it. `me bundle` does not match mk1 cards to key slots.` | `plates 2-2`; range rendered from the plate count instead of first/last |
+| T9 `partial_keys_note_single_plate_form` (unit) | a `Manifest` built in the test: one entry `md1_plates [2]`, `key_slots 2`, `present_slots [0]`, `missing_slots [{slot 1, no fingerprint}]` | the line is absent (renderer prints nothing for the field) | `checklist()` contains exactly `me: NOTE — the md1 policy on plate 2 carries the xpub of key slot @0 only. It does NOT carry the xpub of key slot @1, and the wallet cannot be restored without it: keep an mk1 card or another md1 card that carries it (or the seed). `me bundle` does not check whether other md1 or mk1 cards supply those keys.` | `plates 2-2`; range rendered from the plate count instead of first/last |
+
+Additional regressions in step D use k1 followed by k3 (nine public plates, with the missing slots
+reported only for k1) and two copies of k0 (two records whose plate numbers are [1] and [2]).
 
 Unchanged rows that must stay green (named in the gate): `a_keyless_template_says_the_cosigner_cards_are_missing`
 (bundle.rs:901; the F-602 note's text and condition) and `bundle_manifest_golden` (after the §6 re-bless).
@@ -212,11 +215,11 @@ Unchanged rows that must stay green (named in the gate): `a_keyless_template_say
 4. Gate GREEN once on the head; paste its summary into the PR.
 
 Gate (committed): `bash scripts/fix-me-checklist-partial-keys-gate.sh` (needs
-`git submodule update --init third_party/seedhammer`; `--cli` runs step A only). It runs: A the eight CLI cases
+`git submodule update --init third_party/seedhammer`; `--cli` runs step A only). It runs: A the CLI cases listed in `cases.txt`
 against the built `me` (exit 0, exact NOTE lines, exact `missing_keys`); B the fixture producer in `--check`
 mode; C every fixture string present in `tests/partial_keys.rs`; D the whole nextest suite once
-(`ME_REQUIRE_GO=1`, Go on PATH, `--locked`, `--build-jobs 6 -j 6`), no FAIL line, and each of the eleven named
-tests PASS exactly once; E doc-tests, `cargo fmt --check` and the CI `test` job's two clippy runs on 1.85.0.
+(`ME_REQUIRE_GO=1`, Go on PATH, `--locked`, `--build-jobs 6 -j 6`), no FAIL line, and each test named in step D
+must PASS exactly once; E doc-tests, `cargo fmt --check` and the CI `test` job's two clippy runs on 1.85.0.
 **Not covered:** the CI jobs this change does not touch (Go tests of the me-preview sidecar and ndef oracle,
 OTP e2e, shellcheck, SH2 install links, picotool-probe, cross builds; the PR's CI runs them) and wording
 quality.

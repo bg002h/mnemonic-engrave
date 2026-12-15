@@ -581,3 +581,61 @@ fn me_seal_still_writes_version_1() {
     assert_eq!(payload[8], 0x01, "version");
     assert_eq!(payload[11], 0x00, "the reserved byte");
 }
+
+/// ME-SH03: BIP-39 test vector 7f7f.. (test only) with one word written in
+/// letters that NFKD maps onto ASCII. The device parses plain ASCII and would
+/// refuse the payload after the KDF, so `me seal` refuses it and writes nothing.
+const LOOKALIKE_17F: &str =
+    "legal winner thank year wave sau\u{017f}age worth useful legal winner thank yellow";
+const LOOKALIKE_FULLWIDTH: &str = "\u{ff4c}\u{ff45}\u{ff47}\u{ff41}\u{ff4c} winner thank year wave sausage worth useful legal winner thank yellow";
+const ASCII_PHRASE: &str =
+    "legal winner thank year wave sausage worth useful legal winner thank yellow";
+
+#[test]
+fn seal_secret_refuses_an_nfkd_lookalike_mnemonic() {
+    for (record, pos) in [(LOOKALIKE_17F, 32), (LOOKALIKE_FULLWIDTH, 0)] {
+        let dir = tempfile::tempdir().unwrap();
+        let input = dir.path().join("records.txt");
+        std::fs::write(&input, format!("{record}\n")).unwrap();
+        let out = dir.path().join("p.uf2");
+        me().args(["seal", "--seal-secret", "--in"])
+            .arg(&input)
+            .arg("--out")
+            .arg(&out)
+            .assert()
+            .code(2)
+            .stderr(predicate::str::contains(format!(
+                "me: record 0 (records count from 0) in the secret section: record has a \
+                 non-ASCII character at byte {pos} — BIP-39 English words are plain ASCII \
+                 letters, and the machine refuses this record (§6.4)"
+            )));
+        assert!(!out.exists(), "nothing may be written on the refusal path");
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("records.txt");
+    std::fs::write(&input, format!("{ASCII_PHRASE}\n")).unwrap();
+    let out = dir.path().join("p.uf2");
+    me().args(["seal", "--seal-secret", "--in"])
+        .arg(&input)
+        .arg("--out")
+        .arg(&out)
+        .assert()
+        .success();
+    assert!(out.exists(), "the ASCII phrase must still seal");
+}
+
+/// ME-SH03 control: the public-section guard keeps its NFKD parse, so a
+/// lookalike phrase is still secret material there.
+#[test]
+fn plaintext_lookalike_mnemonic_is_still_secret_material() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("p.uf2");
+    me().args(["seal", "--plaintext", LOOKALIKE_FULLWIDTH, "--out"])
+        .arg(&out)
+        .assert()
+        .code(2)
+        .stderr(predicate::str::contains(
+            "me: record 0 is secret material and cannot ride in the public section",
+        ));
+    assert!(!out.exists());
+}

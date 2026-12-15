@@ -473,9 +473,50 @@ fn row_md1_origin_mismatch() {
     );
 }
 
+#[test]
+fn e3_origin_mismatch_has_no_md1_id() {
+    let doc = format!("wpkh([73c5da0a/84h/0h/7h]{E3_XPUB}/<0;1>/*)\n");
+    for (args, code) in [
+        (&[][..], 8),
+        (&["--as", "md1"][..], 2),
+        (&["--as", "descriptor", "--no-now"][..], 0),
+    ] {
+        let out = run(&doc, args);
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(out.status.code(), Some(code), "{err}");
+        assert!(err.contains("wallet-id: none"), "{err}");
+        assert!(err.contains("address 0:"), "{err}");
+        if args.is_empty() {
+            assert!(err.contains("the HAND-COPYABLE plate"), "{err}");
+            assert!(!err.contains("is unavailable for this input"), "{err}");
+        }
+        if args == ["--as", "md1"] {
+            assert!(!err.contains("template:"), "{err}");
+        }
+    }
+}
+
+#[test]
+fn e3_root_envelope_requires_child_zero() {
+    use mnemonic_engrave::descriptor::{admit, cascade, Row};
+    // Exercise the admission predicate directly on a synthetic root envelope.
+    let doc = format!("wpkh([73c5da0a/84h/0h/0h]{E3_XPUB}/<0;1>/*)");
+    let mut d = cascade::cascade(&doc).unwrap();
+    d.keys[0].origin.clear();
+    d.keys[0].depth = 0;
+    d.keys[0].child_number = 0;
+    assert!(admit::md1_refusals(&d, "", "").is_empty());
+    d.keys[0].child_number = 1;
+    let rows = admit::md1_refusals(&d, "", "");
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].row, Row::Md1OriginMismatch);
+    assert!(rows[0].to_string().contains("requires child number 0"));
+}
+
 /// E3's other shapes: an origin longer or shorter than the key's depth is
 /// refused by the depth clause; `--as descriptor` still packs the same input;
-/// and the consistent origin still packs under `--as md1`.
+/// and a matching depth and final child still pack under `--as md1`.
+/// This does not prove the xpub was derived from the stated purpose-84 account.
 #[test]
 fn bh1125_e3_md1_origin_depth_mismatch_refuses_and_the_controls_pack() {
     for (origin, steps) in [("84h/0h/0h/5h", "4 steps"), ("84h", "1 step")] {

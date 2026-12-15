@@ -1248,6 +1248,24 @@ mod rv_rows {
         assert_eq!(cards[0].members.len(), 3);
     }
 
+    #[test]
+    fn rv_exact_total_reaches_record_validation() {
+        let public: Vec<String> = D_PUBLIC.iter().map(|x| s(x)).collect();
+        let short = vec![s("x"); container::MAX_RECORDS - public.len()];
+        let blob = raw_blob(&v(
+            "exact cap",
+            0,
+            BEEF12,
+            100_000,
+            rep([0x0b, 0xad]),
+            rep([0x0c, 0x02]),
+            public,
+            short,
+        ));
+        let e = open(&blob, BEEF12).err().unwrap();
+        assert!(matches!(e, OpenError::Record { index: 0, .. }), "{e:?}");
+    }
+
     /// §6.4 / §14.7: the record cap spans both sections. Five public and
     /// MAX_RECORDS - 4 secret records each fit their section and not the
     /// payload. No byte-legal set of CLASSIFIABLE records gets there (the
