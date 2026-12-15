@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# cut-release.test.sh -- the 86 rows of design/SPEC_cut_release.md section 9.
+# cut-release.test.sh -- the 87 rows of design/SPEC_cut_release.md section 9.
 #
-#   bash scripts/test/cut-release.test.sh            # 86 rows (78 offline cr_, 8 network crn_)
-#   bash scripts/test/cut-release.test.sh --offline  # the 78 offline rows only
+#   bash scripts/test/cut-release.test.sh            # 87 rows (79 offline cr_, 8 network crn_)
+#   bash scripts/test/cut-release.test.sh --offline  # the 79 offline rows only
 #
 # Prints "ok <row>" or "FAIL <row>: <why>" per row and ends with
 # "cut-release.test: <p> passed, <f> failed". Exit 0 iff no row failed and the
-# number of rows run is the expected 86 (78 with --offline).
+# number of rows run is the expected 87 (79 with --offline).
 #
 # Everything runs against local bare repos under $T, a fake gh, a fake
 # push-via-staging and a throwaway minisign key. The network rows (78-85) use
@@ -27,8 +27,8 @@ for a in "$@"; do
         *) echo "usage: $0 [--offline]" >&2; exit 2 ;;
     esac
 done
-EXPECT=86
-[ "$OFFLINE" -eq 0 ] || EXPECT=78
+EXPECT=87
+[ "$OFFLINE" -eq 0 ] || EXPECT=79
 
 CACHEROOT=${XDG_CACHE_HOME:-$HOME/.cache}/cut-release-test
 mkdir -p "$CACHEROOT"
@@ -1112,6 +1112,23 @@ cr_detached_lock() {
     x_out "DRY RUN: would commit 4 file(s): CHANGELOG.md Cargo.lock crates/ms-cli/Cargo.toml crates/ms-cli/fuzz/Cargo.lock"
     x_untouched ms-cli-v0.20.3
 }
+cr_detached_lock_stale() {
+    fresh; fx_ms
+    : >"$FXDIR/crates/ms-cli/src/lib.rs"
+    mkdir -p "$FXDIR/crates/ms-cli/fuzz/src" "$FXDIR/crates/ms-cli/fuzz/aux/src"
+    printf '[package]\nname = "ms-fuzz"\nversion = "0.0.0"\nedition = "2021"\n\n[dependencies]\nms-cli = { path = ".." }\n\n[workspace]\n' >"$FXDIR/crates/ms-cli/fuzz/Cargo.toml"
+    : >"$FXDIR/crates/ms-cli/fuzz/src/lib.rs"
+    (cd "$FXDIR/crates/ms-cli/fuzz" && cargo generate-lockfile --offline >/dev/null 2>&1)
+    # the detached lock is committed stale: the manifest gains a path dependency the lock lacks
+    printf '[package]\nname = "ms-aux"\nversion = "0.0.0"\nedition = "2021"\n' >"$FXDIR/crates/ms-cli/fuzz/aux/Cargo.toml"
+    : >"$FXDIR/crates/ms-cli/fuzz/aux/src/lib.rs"
+    sed -i 's|^ms-cli = { path = ".." }$|ms-cli = { path = ".." }\nms-aux = { path = "aux" }|' "$FXDIR/crates/ms-cli/fuzz/Cargo.toml"
+    fx_commit "detached fuzz workspace, lock stale"; snap
+    run_cr --dry-run ms-cli-v0.20.3
+    x_rc 4
+    x_err "cut-release: crates/ms-cli/fuzz/Cargo.lock was out of date before this release; bring it up to date in its own commit on master (cargo update --workspace --offline --manifest-path crates/ms-cli/fuzz/Cargo.toml), then run this again"
+    x_untouched ms-cli-v0.20.3
+}
 cr_static_rm() {
     fresh
     local hits bad
@@ -1258,7 +1275,7 @@ ROW_LIST=(
     cr_push_release_draft cr_push_trusted_comment cr_push_checksum_mismatch cr_push_wrong_binary_version cr_version_skip
     cr_land_pr_not_clean cr_land_pr_branch_moved cr_follow_on_engrave_demo cr_stale_staging cr_push_gh_fails_after_tag
     cr_cache_root_slash cr_cache_root_relative cr_cache_root_empty cr_cache_tag_slash cr_cache_dir_not_below
-    cr_harness_rm_guards cr_static_rm cr_detached_lock
+    cr_harness_rm_guards cr_static_rm cr_detached_lock cr_detached_lock_stale
 )
 NET_LIST=(
     crn_verify_ms crn_verify_mt crn_verify_md_unsigned crn_verify_engrave_retired crn_verify_all

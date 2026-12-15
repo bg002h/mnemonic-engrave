@@ -256,7 +256,14 @@ EXIT trap.
    --manifest-path`), and changes only by those crates' version lines. It goes
    through `lock_diff_check` with the bumped crates it names, prints
    `== <path>: <k> version line(s) changed (<crates>)`, and is part of the
-   same commit.
+   same commit. On failure of that update: `cut-release: cargo update
+   --workspace --offline --manifest-path <dir>/Cargo.toml failed (log <path>); run
+   'cargo fetch --manifest-path <dir>/Cargo.toml' once online, then retry`. If
+   that lock fails `lock_diff_check`, it was already out of date, so after the
+   diff the tool also prints `cut-release: <path> was out of date before this
+   release; bring it up to date in its own commit on <default branch> (cargo
+   update --workspace --offline --manifest-path <dir>/Cargo.toml), then run this
+   again`, and exits 4.
 5. `lock_diff_check <HEAD:Cargo.lock> Cargo.lock <bumped crates>`. It
    passes when `git diff --numstat` reports k added = k removed = the
    number of bumped crates, and the new lock has each crate's
@@ -670,8 +677,8 @@ A dry run prints the same block, computed from the pre-run state.
 
 The harness prints `ok <row>` or `FAIL <row>: <why>` per row and ends with
 `cut-release.test: <p> passed, <f> failed`. It exits 0 iff f = 0 and the
-number of rows run equals the expected count: 86 by default, 78 with
-`--offline` (rows 1-77 and row 86, `cr_detached_lock`, which is offline and sits
+number of rows run equals the expected count: 87 by default, 79 with
+`--offline` (rows 1-77 and rows 86-87, `cr_detached_lock` and `cr_detached_lock_stale`, which are offline and sit
 after the network rows in this document only; the harness runs it with the
 other offline rows). A row "shows L" when the named stream has L as a whole line.
 `<12>`, `<sha>`, `<c sha>` (commit (c)'s full sha) and `<git-dir>`
@@ -864,6 +871,7 @@ first on PATH; the real key and push-via-staging):
 | 84 | crn_real_ms_dry | as 76 for mnemonic-secret; in the clone, insert `## ms-codec [Unreleased]`,``,`- test.`,`` and `## ms-cli [Unreleased]`,``,`- test.`,`` above the first `## ` line, commit, push to the bare copy; `--dry-run ms-codec-v<Nc> ms-cli-v<N>` | 0; `== pin: crates/ms-cli/Cargo.toml ms-codec =<Xc> -> =<Nc>`, `== Cargo.lock: 2 version line(s) changed (ms-codec ms-cli)`, `== built: ms --version = 'ms <N>'`; tree clean |
 | 85 | crn_real_tk_dry | as 76 for mnemonic-toolkit; if CHANGELOG's `## [Unreleased]` body is empty, add `- test.` under it and commit; `--dry-run mnemonic-toolkit-v<N>` | 0; shows `== toolkit (b): README markers 2,` (prefix), and exactly one of the two `== toolkit (c): check_cli_pins.py` lines; tree clean |
 | 86 | cr_detached_lock | offline row: F-ms plus a detached workspace `crates/ms-cli/fuzz` (own `[workspace]`, own lock, path-depends on ms-cli); `--dry-run ms-cli-v0.20.3` | 0; shows `== Cargo.lock: 1 version line(s) changed (ms-cli)`, `== crates/ms-cli/fuzz/Cargo.lock: 1 version line(s) changed (ms-cli)` and `DRY RUN: would commit 4 file(s): CHANGELOG.md Cargo.lock crates/ms-cli/Cargo.toml crates/ms-cli/fuzz/Cargo.lock`; tracked files as they were |
+| 87 | cr_detached_lock_stale | offline row: as row 86, but the detached workspace's manifest gains a path dependency (`aux`) its committed lock lacks; `--dry-run ms-cli-v0.20.3` | 4; stderr shows `cut-release: crates/ms-cli/fuzz/Cargo.lock was out of date before this release; bring it up to date in its own commit on master (cargo update --workspace --offline --manifest-path crates/ms-cli/fuzz/Cargo.toml), then run this again`; tracked files as they were |
 
 `CUT_RELEASE_SIBLINGS_REAL` defaults to `/scratch/code/shibboleth` and is
 used only for `--reference-if-able`. Fake gh run ids are `1000 + position`
@@ -884,7 +892,7 @@ number of crates passed.
    repo. Engrave's CI does not run the new test: that would mean changing
    `release.yml`, which is out of scope. The test is a local gate.
 5. Gate: `bash scripts/test/cut-release.test.sh` →
-   `cut-release.test: 86 passed, 0 failed` (with gh logged in and
+   `cut-release.test: 87 passed, 0 failed` (with gh logged in and
    `$HOME/.cargo/bin` first on PATH), plus engrave's existing CI green on
    the PR. shellcheck is not on the build machine, so it is not a gate;
    row 50 runs `bash -n`.

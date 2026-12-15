@@ -863,10 +863,11 @@ local_phase() {
       touch_file "$dl"
       git show "HEAD:$dl" >"$GITDIR/cut-release/detached.lock.old"
       if ! cargo update --workspace --offline --manifest-path "$dd/Cargo.toml" >"$GITDIR/cut-release/update-detached.log" 2>&1; then
-        err "cargo update --workspace --offline --manifest-path $dd/Cargo.toml failed (log $GITDIR/cut-release/update-detached.log); run 'cargo fetch' once online, then retry"
+        err "cargo update --workspace --offline --manifest-path $dd/Cargo.toml failed (log $GITDIR/cut-release/update-detached.log); run 'cargo fetch --manifest-path $dd/Cargo.toml' once online, then retry"
         local_fail
       fi
       if ! LOCK_LABEL=$dl lock_diff_check "$GITDIR/cut-release/detached.lock.old" "$dl" "${named[@]}"; then
+        err "$dl was out of date before this release; bring it up to date in its own commit on $DEFAULT (cargo update --workspace --offline --manifest-path $dd/Cargo.toml), then run this again"
         local_fail
       fi
     done < <(git ls-files '*/Cargo.lock')
