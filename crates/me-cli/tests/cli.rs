@@ -462,9 +462,8 @@ fn checklist_disambiguates_two_cards_sharing_an_origin() {
 // `me` at it via the explicit `ME_PREVIEW_BIN` opt-in (F11: discovery is
 // co-located-only + this env var; `$PATH` is no longer searched). They never build
 // the real Go sidecar (that's the Task 10 cross-lang test). Unix-only because the
-// fake is a /bin/sh script; the `me` test binary lives in target/debug, which has
-// no co-located `me-preview`, so discovery is deterministic (only ME_PREVIEW_BIN,
-// where set, or the absence path).
+// fake is a /bin/sh script. Absence tests copy `me` into a fresh directory so
+// a real preview helper beside the developer's binary cannot affect discovery.
 // ---------------------------------------------------------------------------
 
 #[cfg(unix)]
@@ -691,6 +690,31 @@ mod preview {
         fs::remove_dir_all(&outdir).ok();
     }
 
+    /// A bundle file named exactly like the first planned preview must survive.
+    #[test]
+    fn preview_never_overwrites_its_bundle_input() {
+        let bin = tempfile::tempdir().unwrap();
+        write_fake(bin.path(), CRATE_VERSION);
+        for ext in ["svg", "png"] {
+            let dir = tempfile::tempdir().unwrap();
+            let source = dir.path().join(format!("plate-1.{ext}"));
+            let original = input();
+            fs::write(&source, &original).unwrap();
+            let mut cmd = Command::cargo_bin("me").unwrap();
+            cmd.env("ME_PREVIEW_BIN", bin.path().join("me-preview"))
+                .args(["bundle", "--in"])
+                .arg(&source)
+                .arg("--preview")
+                .arg(dir.path());
+            if ext == "png" {
+                cmd.arg("--png");
+            }
+            cmd.assert().code(8);
+            assert_eq!(fs::read(&source).unwrap(), original.as_bytes());
+            assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+        }
+    }
+
     // A1/F8: rendering into a dir that already holds a foreign `plate-*` artifact
     // (e.g. a higher-index plate from a prior run) must refuse fail-closed with
     // exit 8 (an output that would be mixed into; a clean directory waives it),
@@ -819,14 +843,15 @@ mod preview {
 
     #[test]
     fn absent_sidecar_degrades_exit_0_with_note_and_manifest() {
-        // No ME_PREVIEW_BIN opt-in and no co-located sidecar (the `me` test binary
-        // in target/debug has none) -> locate_sidecar() == None -> graceful degrade.
+        // The copy has no co-located sidecar, even after building the real preview.
         // env_remove guards against an ambient ME_PREVIEW_BIN in the runner's env.
         let bindir = unique_dir("absent-bin");
         let outdir = unique_dir("absent-out");
 
-        let assert = Command::cargo_bin("me")
-            .unwrap()
+        let install = tempfile::tempdir().unwrap();
+        let binary = install.path().join("me");
+        fs::copy(env!("CARGO_BIN_EXE_me"), &binary).unwrap();
+        let assert = Command::new(binary)
             .env("PATH", &bindir)
             .env_remove("ME_PREVIEW_BIN")
             .arg("bundle")
@@ -866,8 +891,10 @@ mod preview {
         write_fake(&bindir, CRATE_VERSION); // a valid fake, reachable ONLY via $PATH
         let outdir = unique_dir("planted-out");
 
-        let assert = Command::cargo_bin("me")
-            .unwrap()
+        let install = tempfile::tempdir().unwrap();
+        let binary = install.path().join("me");
+        fs::copy(env!("CARGO_BIN_EXE_me"), &binary).unwrap();
+        let assert = Command::new(binary)
             .env("PATH", &bindir) // the fake is discoverable only on $PATH
             .env_remove("ME_PREVIEW_BIN") // and there is no explicit opt-in
             .arg("bundle")

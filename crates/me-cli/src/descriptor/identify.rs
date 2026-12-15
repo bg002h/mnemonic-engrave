@@ -44,6 +44,7 @@ pub enum Form {
 /// parsed descriptor — the caller decides whether to ask.
 pub fn block(d: &Parsed, form: Option<Form>) -> String {
     let full = admit::admit(d, Path::Md1).is_ok();
+    let origins_agree = d.keys.iter().all(refusal::origin_agrees);
     let mut out: Vec<String> = Vec::new();
 
     // 1–3: the format, the canonical string, the shape. Both tiers.
@@ -58,9 +59,15 @@ pub fn block(d: &Parsed, form: Option<Form>) -> String {
         // honest attempt ERRORS (`AltCountOutOfRange`) and encoding anyway
         // would collapse to a DIFFERENT wallet, whose id would then sit two
         // lines above the compare prompt identifying something else.
-        match md1::build(d).and_then(|b| md1::wallet_id(&b)) {
-            Ok(id) => out.push(format!("wallet-id: {id}")),
-            Err(_) => out.push(
+        // A policy that changes a key's envelope cannot identify this wallet.
+        let id = if origins_agree {
+            md1::build(d).and_then(|b| md1::wallet_id(&b)).ok()
+        } else {
+            None
+        };
+        match id {
+            Some(id) => out.push(format!("wallet-id: {id}")),
+            None => out.push(
                 "wallet-id: none -- this wallet has no md1 policy form; identify it by the \
                  checksum in the descriptor line and by address 0."
                     .to_string(),
@@ -108,7 +115,7 @@ pub fn block(d: &Parsed, form: Option<Form>) -> String {
 
     // 7: for `--as md1`, the template and the placeholder-to-fingerprint map,
     // with §5.3(a′)'s annotation whenever materialisation occurred.
-    if form == Some(Form::Md1) && full {
+    if form == Some(Form::Md1) && full && origins_agree {
         if let Ok(b) = md1::build(d) {
             out.push(format!("template: {}", b.template));
             out.push(format!("keys: {}", slot_map(&b)));

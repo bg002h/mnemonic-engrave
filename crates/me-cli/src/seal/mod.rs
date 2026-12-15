@@ -320,11 +320,7 @@ pub(crate) fn seal_deterministic(
             return Err(SealError::TooLarge(n));
         }
     }
-    if payload.public.len() + payload.secret.len() > container::MAX_RECORDS {
-        return Err(SealError::Container(
-            container::ContainerError::RecordCount(payload.public.len() + payload.secret.len()),
-        ));
-    }
+    container::check_total(&payload.public, &payload.secret).map_err(SealError::Container)?;
 
     let header = Header {
         version: wire::VERSION,
@@ -546,12 +542,7 @@ pub fn open(blob: &[u8], password: &str) -> Result<Opened, OpenError> {
     let plain =
         crypto::open_bytes(&key, &header.iv, aad, sealed).map_err(|_| OpenError::Authentication)?;
     let records = Zeroizing::new(container::decode_section(&plain).map_err(OpenError::Container)?);
-    let total = public.len() + records.len();
-    if total > container::MAX_RECORDS {
-        return Err(OpenError::Container(
-            container::ContainerError::RecordCount(total),
-        ));
-    }
+    container::check_total(&public, &records).map_err(OpenError::Container)?;
     let v2 = header.version == wire::VERSION_V2;
     let titles = match check_secret_section(&records, v2) {
         Ok(t) => t,
@@ -674,11 +665,7 @@ pub(crate) fn seal_v2_deterministic(
             return Err(SealError::TooLarge(n));
         }
     }
-    if payload.public.len() + records.len() > container::MAX_RECORDS {
-        return Err(SealError::Container(
-            container::ContainerError::RecordCount(payload.public.len() + records.len()),
-        ));
-    }
+    container::check_total(&payload.public, &records).map_err(SealError::Container)?;
     let header = Header {
         version: wire::VERSION_V2,
         pw_form,
@@ -744,6 +731,15 @@ fn record_or_mnemonic_err(s: &str) -> Result<(), record::RecordError> {
         return Err(record::RecordError::NonCanonicalSpace(pos));
     }
     if passphrase::is_valid(s) {
+        // `is_valid` parses after NFKD, which maps fullwidth and U+017F
+        // letters onto the English words. The device does not (ME-SH03).
+        if let Some(pos) = s
+            .char_indices()
+            .find(|(_, c)| !c.is_ascii())
+            .map(|(i, _)| i)
+        {
+            return Err(record::RecordError::NonAsciiWord(pos));
+        }
         return Ok(());
     }
     Err(record_err)
@@ -949,6 +945,80 @@ mod tests {
         // The public section is untouched — scrubbing must not eat the data the
         // device needs.
         assert_eq!(p.public, vec!["md1public".to_string()]);
+    }
+
+    /// ME-SH03: a mnemonic that parses only after NFKD is refused, with the
+    /// byte offset of its first non-ASCII character.
+    #[test]
+    fn refuses_a_mnemonic_with_a_non_ascii_letter() {
+        for (m, pos) in [
+            (
+                "legal winner thank year wave sau\u{017f}age worth useful legal winner thank yellow",
+                32,
+            ),
+            (
+                "\u{ff4c}\u{ff45}\u{ff47}\u{ff41}\u{ff4c} winner thank year wave sausage worth useful legal winner thank yellow",
+                0,
+            ),
+        ] {
+            let e = record_or_mnemonic_err(m).unwrap_err();
+            assert_eq!(
+                e.to_string(),
+                format!(
+                    "record has a non-ASCII character at byte {pos} — BIP-39 English words are \
+                     plain ASCII letters, and the machine refuses this record (§6.4)"
+                )
+            );
+        }
+        assert!(record_or_mnemonic_err(
+            "legal winner thank year wave sausage worth useful legal winner thank yellow"
+        )
+        .is_ok());
+    }
+
+    /// ME-SH03 control: the public-section guard stays on the NFKD parse, so
+    /// a lookalike phrase cannot ride in the clear.
+    #[test]
+    fn public_guard_still_catches_a_non_ascii_mnemonic() {
+        let m =
+            "legal winner thank year wave sau\u{017f}age worth useful legal winner thank yellow";
+        assert!(matches!(
+            check_public(&[m.to_string()]),
+            Err(SealError::SecretInPublic(0))
+        ));
+    }
+
+    /// Control for the ME-SH03 check: a non-ASCII record that is not a
+    /// mnemonic keeps its own refusal; the non-ASCII check runs only after
+    /// the NFKD parse says the record is a mnemonic.
+    #[test]
+    fn a_non_ascii_record_that_is_not_a_mnemonic_keeps_its_own_refusal() {
+        let e = record_or_mnemonic_err("caf\u{e9}").unwrap_err();
+        assert!(!e.to_string().contains("non-ASCII"), "{e}");
+    }
+
+    /// Q3: the ME-SH03 check runs after the uppercase check, as the doc says
+    /// (section 3.5): a fullwidth UPPERCASE phrase reports NotLowercase.
+    /// Catches moving the non-ASCII check above `c.is_uppercase()`.
+    #[test]
+    fn a_fullwidth_uppercase_mnemonic_still_reports_not_lowercase() {
+        let m = "\u{ff2c}\u{ff25}\u{ff27}\u{ff21}\u{ff2c} winner thank year wave sausage worth useful legal winner thank yellow";
+        assert!(matches!(
+            record_or_mnemonic_err(m).unwrap_err(),
+            record::RecordError::NotLowercase(0)
+        ));
+    }
+
+    /// Q4: ...and after the separator check: a phrase of plain ASCII words joined by
+    /// NBSP (a web copy-paste) reports NonCanonicalSpace ("single-spaced"), not a
+    /// non-ASCII letter. Catches moving the non-ASCII check above non_canonical_separator.
+    #[test]
+    fn an_nbsp_separated_mnemonic_reports_non_canonical_space() {
+        let m = "legal\u{a0}winner thank year wave sausage worth useful legal winner thank yellow";
+        assert!(matches!(
+            record_or_mnemonic_err(m).unwrap_err(),
+            record::RecordError::NonCanonicalSpace(5)
+        ));
     }
 
     /// The positive control for the test above: without it, a guard that
@@ -1920,12 +1990,77 @@ mod tests {
         assert!(text.contains("two or more"), "{text}");
     }
 
+    #[test]
+    fn seal_writers_accept_8191_and_refuse_8192_section_bytes() {
+        // Standalone, decodable md1 cards from bundle.rs. Including one LF
+        // per card except the last gives 271*30 + 2*31 - 1 = 8191 bytes.
+        let small = "md1yq802gggqpsg5rh7m5mygtq5w9";
+        let large = "md1yq80tgggqps89q34sy5q79h4yrk";
+        let mut section = vec![small.to_owned(); 271];
+        section.extend([large.to_owned(), large.to_owned()]);
+        for bytes in [8191, 8192] {
+            assert_eq!(container::encode_section(&section).unwrap().len(), bytes);
+            let payload = Payload {
+                public: Vec::new(),
+                secret: section.clone(),
+            };
+            for (writer, result) in [
+                ("public", seal_public_only(section.clone())),
+                ("v1", seal(payload.clone(), MIN_ITERATIONS).map(|s| s.blob)),
+                ("v2", seal_v2(payload, None, PASS, 0, MIN_ITERATIONS)),
+            ] {
+                if bytes == 8191 {
+                    let blob = result.unwrap_or_else(|e| panic!("{writer}: {e}"));
+                    let h = Header::decode(&blob).unwrap();
+                    assert_eq!(h.pub_len + h.ct_len, 8191, "{writer}");
+                } else {
+                    assert!(matches!(result, Err(SealError::TooLarge(8192))), "{writer}");
+                }
+            }
+            section[0] = large.to_owned();
+        }
+    }
+
+    #[test]
+    fn open_public_only_checks_count_before_record_admission() {
+        // As in the mixed-section count fixture, short records reach the
+        // count boundary within the byte budget, then fail classification.
+        for n in [container::MAX_RECORDS, container::MAX_RECORDS + 1] {
+            let body = vec!["x"; n].join("\n");
+            let mut blob = Header {
+                version: wire::VERSION,
+                pw_form: 0,
+                iterations: 0,
+                salt: [0; SALT_LEN],
+                iv: [0; IV_LEN],
+                pub_len: body.len() as u32,
+                ct_len: 0,
+            }
+            .encode()
+            .to_vec();
+            blob.extend_from_slice(body.as_bytes());
+            let e = open(&blob, "").err().unwrap();
+            if n == container::MAX_RECORDS {
+                assert!(
+                    matches!(e, OpenError::Public(SealError::RecordAt { index: 0, .. })),
+                    "{e:?}"
+                );
+            } else {
+                assert!(
+                    matches!(e, OpenError::Container(container::ContainerError::RecordCount(m)) if m == n),
+                    "{e:?}"
+                );
+            }
+        }
+    }
+
     /// No section of records that classify can reach the count cap before the
     /// byte cap: the shortest classifiable record is 16 bytes (md1 + 13-symbol
     /// checksum), so an 8,191-byte section holds at most 481 of them, and two
     /// sections at most 962.
     #[test]
     fn arch_count_cap_is_above_any_byte_legal_payload() {
+        assert_eq!(container::MAX_RECORDS, 1024);
         let per_section = (MAX_SECTION_LEN as usize + 1) / (16 + 1);
         assert_eq!(per_section, 481);
         assert!(

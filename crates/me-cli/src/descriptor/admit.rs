@@ -378,8 +378,8 @@ pub fn md1_offenders(d: &Parsed) -> Vec<(usize, String)> {
         .collect()
 }
 
-/// EVERY §5.3 refusal this descriptor earns, in §6's own row order: the (a) row
-/// then the (a″) row, each naming ALL of its offending keys.
+/// Every §5.3 refusal in §6 order. The (a) and (a″) rows come first,
+/// followed by md1-origin-mismatch. Each names all of its offending keys.
 ///
 /// §6 states the mixed case explicitly -- *"both fire, both are true, and both
 /// name the same remedy -- no precedence is needed"* -- and a one-refusal API

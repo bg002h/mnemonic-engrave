@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   was refused although its section was a quarter of the 8191-byte cap; the byte caps (8191 per section, 512 per
   record) are unchanged and are now the limit a wallet can reach. Both refusals name the remedy: seal the records as
   two or more payloads. The device firmware accepts the same count. Exit codes are unchanged.
+- **`me bundle`'s partial-keys note names another md1 card as a source** (Daybreak ME-10). For each key slot the
+  policy lacks, keep an mk1 card or another md1 card that carries it (or the seed); `me bundle` does not check whether
+  other cards supply those keys. Exit codes are unchanged.
+- **An origin mismatch (E3) prints `wallet-id: none`** (ME-15), and `--as md1` prints no `template:` line for it.
+  Exit codes are unchanged.
 
 ### Fixed
 
@@ -33,6 +38,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`--out /dev/null` is written** (mnemonic-io-lib 0.1.6). `me sysw pack --out /dev/null` and the converter's `--out /dev/null` exited 32 with "Operation not permitted"; they now write into the device and exit 0. A FIFO or terminal named by `--out` keeps its own mode.
 - **A stream `--out` is no longer named as a file to read back.** After a write to `/dev/null`, a FIFO, a terminal or `/dev/stdout`, `me sysw pack`'s `re-print it with:` line and `me seal`'s `load:` line named that path, which holds no container (`me sysw show /dev/null` exits 2); they now print `<the file you just wrote>` there, as `me sysw pack` without `--out` does.
 - **A FIFO or terminal another user could read is not written** (mnemonic-io-lib 0.1.7). An `--out` that names this user's FIFO whose mode gives group or other any bit exits 32 with `me: cannot write the output: the --out file: a FIFO other users could have opened (mode NNN): use a new FIFO made with mkfifo -m 600`; a terminal another user owns, named directly or through a symlink, exits 32 with `Permission denied (os error 13)`. Nothing is written. A FIFO made with `mkfifo -m 600` is written as before.
+- **`me seal` refuses a BIP-39 phrase written with lookalike letters** (ME-SH03). A fullwidth or U+017F letter
+  parsed as an English word on the host, and the machine refused the payload after the key derivation; `me seal` now
+  refuses it (exit 2) and names the byte.
+- **md1 refuses a root xpub with a nonzero child number** (ME-16).
 
 ### Added
 

@@ -59,7 +59,10 @@ mk is 10 records. 15 is EPD vector F (three ms1, six mk1, six md1), which this F
 
 **Why 1024.** The shortest record that classifies is 16 bytes (an md1 that is its 13-symbol checksum and no data;
 fork codex32/mdmk.go). One 8191-byte section holds at most (8191 + 1) / (16 + 1) = 481 such records, two sections
-at most 962. 1024 is the smallest power of two above 962. So the count cap never refuses a record set that is
+at most 962. For fully decodable cards, the shortest md1 is 21 bytes. Allowing one LF between records gives
+at most (8191 + 1) / (21 + 1) = 372 records per section and 744 across both sections
+(`agent-reports/emu-seal-maxcount-walk-1213.md` in the coordinator repo).
+1024 is the smallest power of two above 962. So the count cap never refuses a record set that is
 valid and within the byte cap; it stays only as the guard on the pre-split scan and on the `AdmitSection`
 preallocation (at most 1024 x 12 B of slice headers plus 1024 x 36 B of admitted records, about 48 KB, before
 any record is classified). A section of up to 455 records that classify and group allocates more after that: on a

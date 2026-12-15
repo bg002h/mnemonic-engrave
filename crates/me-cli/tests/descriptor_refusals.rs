@@ -473,9 +473,50 @@ fn row_md1_origin_mismatch() {
     );
 }
 
+#[test]
+fn e3_origin_mismatch_has_no_md1_id() {
+    let doc = format!("wpkh([73c5da0a/84h/0h/7h]{E3_XPUB}/<0;1>/*)\n");
+    for (args, code) in [
+        (&[][..], 8),
+        (&["--as", "md1"][..], 2),
+        (&["--as", "descriptor", "--no-now"][..], 0),
+    ] {
+        let out = run(&doc, args);
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(out.status.code(), Some(code), "{err}");
+        assert!(err.contains("wallet-id: none"), "{err}");
+        assert!(err.contains("address 0:"), "{err}");
+        if args.is_empty() {
+            assert!(err.contains("the HAND-COPYABLE plate"), "{err}");
+            assert!(!err.contains("is unavailable for this input"), "{err}");
+        }
+        if args == ["--as", "md1"] {
+            assert!(!err.contains("template:"), "{err}");
+        }
+    }
+}
+
+#[test]
+fn e3_root_envelope_requires_child_zero() {
+    use mnemonic_engrave::descriptor::{admit, cascade, Row};
+    // Exercise the admission predicate directly on a synthetic root envelope.
+    let doc = format!("wpkh([73c5da0a/84h/0h/0h]{E3_XPUB}/<0;1>/*)");
+    let mut d = cascade::cascade(&doc).unwrap();
+    d.keys[0].origin.clear();
+    d.keys[0].depth = 0;
+    d.keys[0].child_number = 0;
+    assert!(admit::md1_refusals(&d, "", "").is_empty());
+    d.keys[0].child_number = 1;
+    let rows = admit::md1_refusals(&d, "", "");
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].row, Row::Md1OriginMismatch);
+    assert!(rows[0].to_string().contains("requires child number 0"));
+}
+
 /// E3's other shapes: an origin longer or shorter than the key's depth is
 /// refused by the depth clause; `--as descriptor` still packs the same input;
-/// and the consistent origin still packs under `--as md1`.
+/// and a matching depth and final child still pack under `--as md1`.
+/// This does not prove the xpub was derived from the stated purpose-84 account.
 #[test]
 fn bh1125_e3_md1_origin_depth_mismatch_refuses_and_the_controls_pack() {
     for (origin, steps) in [("84h/0h/0h/5h", "4 steps"), ("84h", "1 step")] {
@@ -1129,4 +1170,41 @@ fn out_of_range_path_index_is_refused_not_rewritten() {
             String::from_utf8_lossy(&run(&dis_origin_range(), &["--as", mode]).stderr).to_string();
         assert!(!err.contains("48h"), "{err}");
     }
+}
+
+/// Q1: one key of a multisig has an inconsistent origin, the other agrees. The
+/// wallet-id must still be `none`, because md1 would re-cut the first key.
+/// Catches `d.keys.iter().all(origin_agrees)` -> `.any(` in identify.rs.
+#[test]
+fn e3_one_bad_key_of_a_multisig_has_no_md1_id() {
+    let doc = format!(
+        "wsh(sortedmulti(2,[73c5da0a/84h/0h/7h]{E3_XPUB}/<0;1>/*,[b8688df1/48h/1h/0h/2h]{XPUB2}/<0;1>/*))\n"
+    );
+    for (args, code) in [
+        (&["--as", "md1"][..], 2),
+        (&["--as", "descriptor", "--no-now"][..], 0),
+    ] {
+        let out = run(&doc, args);
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(out.status.code(), Some(code), "{err}");
+        assert!(err.contains("wallet-id: none"), "{err}");
+        assert!(!err.contains("template:"), "{err}");
+    }
+}
+
+/// Q2: the depth-0 sentence is only for depth 0. A depth-1 xpub (child number 5h)
+/// whose origin ends in 6h keeps the "ends in" sentence.
+/// Catches `k.depth == 0` -> `k.depth <= 1` in refusal.rs origin_clause.
+#[test]
+fn e3_depth_one_mismatch_keeps_the_ends_in_sentence() {
+    const D1: &str = "xpub67tVq9TLPPoaWoLahG8kjYktYJwEFLEnJhcfr25UkFmkHjvFMfNAQRRii7mJAyCBaz4fuiQAMa5QFKXUaP9mGPybgVUPHRyM1ABLGSPkQLF";
+    let doc = format!("wpkh([73c5da0a/6h]{D1}/<0;1>/*)\n");
+    let out = run(&doc, &["--as", "md1"]);
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(2), "{err}");
+    assert!(
+        err.contains("is an xpub at depth 1 with child number 5h, but its origin `6h` ends in 6h"),
+        "{err}"
+    );
+    assert!(!err.contains("depth-0 xpub requires"), "{err}");
 }

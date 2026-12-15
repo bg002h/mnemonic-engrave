@@ -58,6 +58,9 @@ pub enum RecordError {
     /// accept. Rendering it as §6.4's "payload unreadable" would tell an
     /// operator holding a perfectly good backup that it had been tampered with.
     NonCanonicalSpace(usize),
+    /// A BIP-39 mnemonic that parses only after NFKD (a fullwidth or U+017F
+    /// letter). The device parses the words as plain ASCII and refuses it.
+    NonAsciiWord(usize),
     Unclassifiable(String),
     Invalid(String),
     UndecodableSet(String),
@@ -106,6 +109,11 @@ impl std::fmt::Display for RecordError {
                  device splits on a single space and would refuse this backup AFTER the ~31 s \
                  key derivation, reporting it as unreadable (§6.4). Re-run with the words \
                  single-spaced."
+            ),
+            RecordError::NonAsciiWord(pos) => write!(
+                f,
+                "record has a non-ASCII character at byte {pos} — BIP-39 English words are \
+                 plain ASCII letters, and the machine refuses this record (§6.4)"
             ),
             RecordError::Unclassifiable(e) => write!(f, "unrecognised record: {e}"),
             RecordError::Invalid(e) => write!(f, "invalid record: {e}"),

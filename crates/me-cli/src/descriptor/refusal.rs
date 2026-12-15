@@ -1122,10 +1122,10 @@ pub fn md1_origin_mismatch(slots: &[usize], keys: &[Key], multi: Option<Multi>) 
 
 /// Whether a key's origin agrees with its own depth and child number: the
 /// origin has `depth` steps and, at depth 1 or more, its last step IS the
-/// child number (hardened bit included).
+/// child number (hardened bit included). The root has child number zero.
 pub fn origin_agrees(k: &Key) -> bool {
     k.origin.len() == usize::from(k.depth)
-        && (k.depth == 0 || k.origin.last() == Some(&k.child_number))
+        && k.origin.last().copied().unwrap_or(0) == k.child_number
 }
 
 fn origin_clause(i: usize, k: &Key) -> String {
@@ -1147,6 +1147,12 @@ fn origin_clause(i: usize, k: &Key) -> String {
             key_name(i, k),
             k.depth,
             if n == 1 { "" } else { "s" }
+        )
+    } else if k.depth == 0 {
+        format!(
+            "key {} has child number {}, but a depth-0 xpub requires child number 0",
+            key_name(i, k),
+            step_string(k.child_number)
         )
     } else {
         format!(
