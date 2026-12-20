@@ -83,7 +83,7 @@ S1	14h	"not an md1/mk1/mr1/ms1/mt1 string" and "an md1/mk1/mr1/ms1/mt1 string"	s
 S1	14h	No flag is added or changed. `me seal` and `me bundle` are unchanged.	seal_still_refuses_mr1
 S1	14i	Every `string_vectors` row of	sysw_mr_string_vectors
 S1	14i	(`kit-two-copies-mk1`) given twice	sysw_mdmk_groups_by_runs
-S1	14i	"Which records get refused" gains the mr1 rows of §14g, in lockstep with	TASK ME-1 step 3
+S1	14i	"Which records get refused" gains the mr1 rows of §14g, in lockstep with	not this plan's: built in ME-1 at a151841f (toolkit manual lockstep)
 S1	14i	M in the lead equals the number of plates the kit door cuts	TestKitLeadPlatesEqualCuts
 S1b	14.1	**`me seal` is unchanged.**	me_seal_still_writes_version_1
 S1b	14.1	**Firmware that predates v2 refuses a v2 payload fail-closed**	not this plan's: S1b §14.1 (behaviour of firmware already shipped)
@@ -97,12 +97,12 @@ S1b	14.2	so a payload with `iterations = 50_000` still reads as §6.2's range re
 S1b	14.2	`seal.MinIterationsNWord = 600_000`	TestV2RefusesNWordPayloadBelow600000Iterations
 S1b	14.2	so `errors.Is(err, ErrIterations)` holds for it as for §6.2's range refusal	TestV2RefusesNWordPayloadBelow600000Iterations
 S1b	14.2	For a v1 header `pw_form` is 0 and encodes as the reserved byte	v2_header_round_trips_each_password_form
-S1b	14.3	So a v2 payload holds at most **23 seed records**	TestV2RecordBudget
+S1b	14.3	holds at most **23 seed records**	TestV2RecordBudget
 S1b	14.3	so at most 18 plates titled `SEED <L>` fit (252 bytes;	TestV2RecordBudget
 S1b	14.3	the device and `open` refuse an oversize record exactly as today (§6.4)	TestV2RecordBudget
 S1b	14.3	**The fork (Go).** A behaviour-faithful port of §14.2-§14.6, bound to the same vectors with a provenance pin.	TestV2VectorsMatchTheIndependentGenerator
 S1b	14.4	the five characters `text:` followed by the lower-case hexadecimal of the UTF-8 bytes of a **titles block**	TestV2OpenRoundTripsEachPositiveVector
-S1b	14.4	`<T>` is exactly one of these 33 strings	TestV2TitlesRefusals
+S1b	14.4	`<T>` is exactly one of these 59 strings	TestV2TitlesRefusals
 S1b	14.4	In a v1 payload, and in the public section of any payload, a `text:` record is not a titles record	TestV1OpenTreatsTextRecordsAsRecords
 S1b	14.4	is `A` + the top four bits of its first entropy byte	TestMS1LetterIsTheTopNibbleOfTheEntropy
 S1b	14.4	the first that fails refuses the **whole payload**; every record of both sections is wiped before	TestV2TitlesRefusals
@@ -111,9 +111,9 @@ S1b	14.4	That record is the last record of the encrypted section.	TestV2TitlesRe
 S1b	14.4	The block ends with LF.	TestV2TitlesRefusals
 S1b	14.4	Line 1 is exactly `refugium-plates 2`.	TestV2TitlesRefusals
 S1b	14.4	There is at least one title line.	TestV2TitlesRefusals
-S1b	14.4	test it before calling `DecodeMS1`.	TestMS1LetterIsTheTopNibbleOfTheEntropy
+S1b	14.4	test the threshold, share index and id before calling `DecodeMS1`	TestMS1LetterIsTheTopNibbleOfTheEntropy
 S1b	14.4	The number of title lines equals the number of seed records.	TestV2TitlesRefusals
-S1b	14.4	`KEEP; DO NOT LOAD` is not checked.	TestV2OpenRoundTripsEachPositiveVector
+S1b	14.4	`KEEP; DO NOT LOAD` and the `ROOT` titles are not checked.	TestV2OpenRoundTripsEachPositiveVector
 S1b	14.4	A v2 payload with no titles record is legal	TestUnlockV2TitleOnSteel
 S1b	14.4	**T-1:** `This payload's plate titles do not match its seed records. Nothing was opened.`	TestUnlockV2TitlesRefusalT1
 S1b	14.4	**T-2:** `This payload titles a plate <title>, but that seed's letter is <letter>. Nothing was opened.`	TestUnlockV2TitlesRefusalT2
@@ -149,5 +149,29 @@ S1b	14.8	so `ParseHeader` must accept v2 for a v2 blob to	TestBoundBlobReadsV2
 S1b	14.8	The titles block is decoded	TestV2TitlesRefusals
 S1b	14.8	The firmware still never writes flash (§4.1).	not this plan's: S3 (mr-sitting erases the region)
 S1b	14.8	**Hardware row H-v2**	HW H-v2
-S1b	14.7	refuses an empty list as `Empty` and a title outside the 33 as `Line(i + 2)`	encode_titles_refuses_empty_and_unknown_titles
+S1b	14.7	refuses an empty list as `Empty` and a title outside the 59 as `Line(i + 2)`	encode_titles_refuses_empty_and_unknown_titles
 S1b	14.6	or its entropy is not 16 or 32 bytes, or the string is not an unshared	TestRefugiumSealedMS1TextOnlyFallback
+S1b	14.3	so at most 18 plates titled `SEED <L>` fit	TestV2RecordBudget
+S1b	14.3	a kit of `ROOT 1: OFFLINE PC` and ten `SEED <L>: DEVICE` is exactly 253	TestV2RecordBudget
+S1b	14.3	11 titled `SEED <L>: DEVICE` (249; 12 would be 270)	TestV2RecordBudget
+S1b	14.1	`MaxRecords` 1024 (both sections together, the titles	TestV2RecordBudget
+S1b	14.4	`SEED A: DEVICE` …	TestV2TitleSetIsExactlyThe59
+S1b	14.4	`ROOT 1: OFFLINE PC` … `ROOT 9: OFFLINE PC`, `ROOT: OFFLINE PC`, `KEEP; DO NOT LOAD`	TestV2TitleSetIsExactlyThe59
+S1b	14.4	A **lettered** title is one of the 48 forms `SEED <L>`, `SEED <L>: DEVICE`, `HOT SEED <L>`; its letter is `<L>`.	TestV2TitleSetIsExactlyThe59
+S1b	14.4	returned unchanged by the fork's `backup.TitleString(constant.Font, T)`	TestSealedPlateTitlesSurviveTitleString
+S1b	14.4	if title i is lettered (`SEED <L>`, `SEED <L>: DEVICE` or `HOT SEED <L>`), its letter equals the letter of seed record i	TestV2TitlesRefusals
+S1b	14.4	`Line(n)`: `titles block line <n> is not one of the 59 plate titles`	TestV2TitlesRefusals
+S1b	14.4	`Line(n)`: `titles block line <n> is not one of the 59 plate titles`	v2_titles_refusals
+S1b	14.4	test the threshold, share index and id before calling `DecodeMS1`	TestV2TitlesRefusals
+S1b	14.4	mr-sitting writes `ROOT <n>: OFFLINE PC`	titles_accepts_exactly_the_59_plate_titles
+S1b	14.4	`SEED <L>` and `KEEP; DO NOT LOAD` are	TestV2OpenRoundTripsEachPositiveVector
+S1b	14.9	| N-device-letter |	TestV2TitlesRefusals
+S1b	14.9	| N-id |	TestV2TitlesRefusals
+S1b	14.9	| V2-D |	TestV2OpenRoundTripsEachPositiveVector
+S1b	14.9	| N-device-letter |	v2_titles_refusals
+S1b	14.9	| V2-D |	v2_vectors_match_the_independent_generator
+S1b	14.9	| N-device-letter |	TestUnlockV2TitlesRefusalT2
+S1b	14.9	| N-id |	TestUnlockV2TitlesRefusalT1
+S1b	14.9	| V2-D |	TestUnlockV2TitleOnSteel
+S1b	14.9	| V2-D |	TestRefugiumSealedMS1SeedQR
+S1b	14.9	| V2-D |	TestUnlockV2TitleLeadLine
