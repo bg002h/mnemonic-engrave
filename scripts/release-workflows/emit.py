@@ -1,3 +1,6 @@
+import sys
+sys.stderr.write("retired 2026-11-24 (alpha mode): the deployed .github/workflows/release.yml files are the source of truth; this template is stale and would revert them\n")
+raise SystemExit(2)
 import sys, pathlib
 sys.path.insert(0, '.')
 from gen import gen
@@ -104,7 +107,7 @@ MD_SMOKE = '''          # A REAL acceptance pass, on this platform, using the co
           # --from-policy needs the cli-compiler feature; the manual documents it,
           # so a release binary without it is a regression (F-676).
           POL="$("$BIN" encode --from-policy 'or(pk(@0),and(pk(@1),older(144)))' --context segwitv0 --group-size 0 | grep '^md1' | head -1)"
-          [ "$POL" = "md1ypqqnq5fnf2uqqqqpyq8y3frmejdncm8" ] || { echo "::error::--from-policy failed: $POL"; exit 1; }
+          [ "$POL" = "md1yppqqxpxpgnxj4cqqqqzgq2x0uunlr8zfkk" ] || { echo "::error::--from-policy failed: $POL"; exit 1; }
 
           # BCH repair: four damaged characters, named and corrected
           BADMD1=md1yqfdsqsjuqqpr5e55uzqqgqqqrqqvf4d7h59r2

@@ -6,6 +6,7 @@ pub mod crypto;
 pub mod passphrase;
 pub mod pubhash;
 pub mod record;
+pub mod titles;
 pub mod uf2;
 pub mod wire;
 
@@ -77,12 +78,53 @@ pub enum SealError {
         source: record::RecordError,
     },
     Container(container::ContainerError),
+    /// v1: the passphrase `seal` GENERATED is not a valid mnemonic -- a bug.
+    /// A caller-typed v2 passphrase that fails is [`SealError::Password`].
     Passphrase(String),
+    /// An AEAD failure while sealing -- a bug.
     Crypto(CryptoError),
     Iterations(u32),
     SecretInPublic(usize),
     Empty,
     TooLarge(usize),
+    /// v2 (S1b §14.4): the titles record or its agreement with the seed records.
+    Titles(titles::TitlesError),
+    /// v2 (S1b §14.5): the n-word password's word count or a word off the
+    /// list, or a `pw_form` 0 passphrase without a BIP-39 checksum: the
+    /// caller's words, so invalid input.
+    Password(String),
+    /// v2: `pw_form` is neither 0 nor 6 to 12.
+    PwForm(u8),
+    /// v2: `pw_form` 6 to 12 with fewer than 600,000 iterations.
+    PwFormIterations(u32),
+}
+
+impl SealError {
+    /// The exit code (`SPEC_constellation_exit_codes.md` §3). Exhaustive on
+    /// purpose (R13).
+    ///
+    /// - USAGE (64): the settings -- `--iterations` and the v2 password form.
+    /// - INTERNAL (101): what `seal` cannot reach with a passphrase it
+    ///   generated itself (an invalid generated passphrase, an AEAD failure).
+    /// - INVALID (2): the records -- an input wrong for `seal` whatever the
+    ///   flags.
+    pub fn exit_code(&self) -> u8 {
+        use mnemonic_io_lib::exit;
+        match self {
+            SealError::Iterations(_) | SealError::PwForm(_) | SealError::PwFormIterations(_) => {
+                exit::USAGE
+            }
+            SealError::Passphrase(_) | SealError::Crypto(_) => exit::INTERNAL,
+            SealError::Record(_)
+            | SealError::RecordAt { .. }
+            | SealError::Container(_)
+            | SealError::SecretInPublic(_)
+            | SealError::Empty
+            | SealError::TooLarge(_)
+            | SealError::Titles(_)
+            | SealError::Password(_) => exit::INVALID,
+        }
+    }
 }
 
 impl std::fmt::Display for SealError {
@@ -111,7 +153,15 @@ impl std::fmt::Display for SealError {
             ),
             SealError::Empty => write!(f, "payload is empty"),
             SealError::TooLarge(n) => {
-                write!(f, "section is {n} bytes; the cap is {MAX_SECTION_LEN}")
+                write!(f, "section is {n} bytes; one payload holds at most {MAX_SECTION_LEN} bytes per section. Seal the records as two or more payloads (split the input file and run `me seal` on each part), or pack public md1/mk1 strings unsealed with `me sysw pack`")
+            }
+            SealError::Titles(e) => write!(f, "{e}"),
+            SealError::Password(e) => write!(f, "{e}"),
+            SealError::PwForm(b) => {
+                write!(f, "{}", wire::WireError::PwForm(*b))
+            }
+            SealError::PwFormIterations(n) => {
+                write!(f, "{}", wire::WireError::PwFormIterations(*n))
             }
         }
     }
@@ -208,6 +258,8 @@ pub fn seal_public_only(public: Vec<String>) -> Result<Vec<u8>, SealError> {
         return Err(SealError::TooLarge(bytes.len()));
     }
     let header = Header {
+        version: wire::VERSION,
+        pw_form: 0,
         iterations: 0,
         salt: [0; SALT_LEN],
         iv: [0; IV_LEN],
@@ -268,13 +320,11 @@ pub(crate) fn seal_deterministic(
             return Err(SealError::TooLarge(n));
         }
     }
-    if payload.public.len() + payload.secret.len() > container::MAX_RECORDS {
-        return Err(SealError::Container(
-            container::ContainerError::RecordCount(payload.public.len() + payload.secret.len()),
-        ));
-    }
+    container::check_total(&payload.public, &payload.secret).map_err(SealError::Container)?;
 
     let header = Header {
+        version: wire::VERSION,
+        pw_form: 0,
         iterations,
         salt,
         iv,
@@ -294,8 +344,356 @@ pub(crate) fn seal_deterministic(
     Ok(blob)
 }
 
+/// What [`open`] returns for a payload it opened (S1b §14.7).
+pub struct Opened {
+    pub version: u8,
+    pub pw_form: u8,
+    pub public: Vec<String>,
+    /// The seed records, the titles record excluded.
+    pub secret: Zeroizing<Vec<String>>,
+    /// The titles of a v2 payload that carries a titles record.
+    pub titles: Option<Vec<String>>,
+}
+
+/// Why [`open`] refused (S1b §14.5, §14.7). The first check that fails is the
+/// variant; none returns any record.
+#[derive(Debug)]
+pub enum OpenError {
+    Wire(wire::WireError),
+    /// The public section's refusals as `seal` reports them, before any KDF work.
+    Public(SealError),
+    /// The password's word count is not the header's `pw_form`.
+    PasswordWordCount {
+        got: usize,
+        want: usize,
+    },
+    /// A password word is not on the BIP-39 English list; the position counts
+    /// from 1.
+    PasswordWord(usize),
+    /// `pw_form` 0 and v1: not a checksum-valid BIP-39 mnemonic.
+    Passphrase,
+    Authentication,
+    Container(container::ContainerError),
+    Record {
+        index: usize,
+        source: record::RecordError,
+    },
+    Titles(titles::TitlesError),
+}
+
+impl OpenError {
+    /// The exit code (`SPEC_constellation_exit_codes.md` §3) of an OPEN with a
+    /// password the user typed. Exhaustive on purpose (R13).
+    ///
+    /// - NO (1): [`OpenError::Authentication`] -- the typed password was
+    ///   compared with the container and came out no (test 4). AEAD cannot
+    ///   tell a wrong password from an altered payload (ciphertext, tag or
+    ///   authenticated header), so BOTH are 1, and the message names both
+    ///   ("wrong password, or this payload has been altered"). An altered
+    ///   payload is 2 only where it is caught before the tag: a malformed
+    ///   header, section or record.
+    /// - INVALID (2): everything else -- a malformed header, section or record,
+    ///   or a password that is malformed before any comparison.
+    pub fn exit_code(&self) -> u8 {
+        use mnemonic_io_lib::exit;
+        match self {
+            OpenError::Authentication => exit::NO,
+            OpenError::Wire(_)
+            | OpenError::Public(_)
+            | OpenError::PasswordWordCount { .. }
+            | OpenError::PasswordWord(_)
+            | OpenError::Passphrase
+            | OpenError::Container(_)
+            | OpenError::Record { .. }
+            | OpenError::Titles(_) => exit::INVALID,
+        }
+    }
+}
+
+impl std::fmt::Display for OpenError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            OpenError::Wire(e) => write!(f, "{e}"),
+            OpenError::Public(e) => write!(f, "{e}"),
+            OpenError::PasswordWordCount { got, want } => write!(
+                f,
+                "the password has {got} words; this payload's password has {want}"
+            ),
+            OpenError::PasswordWord(p) => {
+                write!(f, "password word {p} is not on the BIP-39 English list")
+            }
+            OpenError::Passphrase => {
+                write!(f, "passphrase is not a checksum-valid BIP-39 mnemonic")
+            }
+            OpenError::Authentication => {
+                write!(f, "wrong password, or this payload has been altered")
+            }
+            OpenError::Container(e) => write!(f, "{e}"),
+            OpenError::Record { index, source } => write!(
+                f,
+                "record {index} (records count from 0) in the secret section: {source}"
+            ),
+            OpenError::Titles(e) => write!(f, "{e}"),
+        }
+    }
+}
+impl std::error::Error for OpenError {}
+
+/// §14.5's two refusals on a `pw_form` n password, before any KDF work: the word
+/// count, then each word against the BIP-39 English list (positions count from
+/// 1). Returns the normalised password.
+fn check_nword_password(
+    password: &str,
+    n: usize,
+) -> Result<Zeroizing<String>, (usize, Option<usize>)> {
+    let normalised = passphrase::normalise(password);
+    let words: Vec<&str> = if normalised.is_empty() {
+        Vec::new()
+    } else {
+        normalised.split(' ').collect()
+    };
+    if words.len() != n {
+        return Err((words.len(), None));
+    }
+    for (i, w) in words.iter().enumerate() {
+        if bip39::Language::English.find_word(w).is_none() {
+            return Err((words.len(), Some(i + 1)));
+        }
+    }
+    Ok(normalised)
+}
+
+/// The checks on an encrypted section's records, shared by [`open`] and
+/// [`seal_v2`] so that a payload `open` would refuse never leaves the writer.
+/// v1: every record is a constellation record or a mnemonic. v2: the same for
+/// every record that does not begin `text:`, then §14.4's ten checks.
+fn check_secret_section(
+    records: &[String],
+    v2: bool,
+) -> Result<Option<Vec<String>>, SecretSectionError> {
+    for (i, r) in records.iter().enumerate() {
+        if v2 && r.starts_with(titles::TITLES_PREFIX) {
+            continue;
+        }
+        record_or_mnemonic_err(r)
+            .map_err(|source| SecretSectionError::Record { index: i, source })?;
+    }
+    if v2 {
+        titles::check_titles(records).map_err(SecretSectionError::Titles)
+    } else {
+        Ok(None)
+    }
+}
+
+enum SecretSectionError {
+    Record {
+        index: usize,
+        source: record::RecordError,
+    },
+    Titles(titles::TitlesError),
+}
+
+/// Open a v1 or v2 payload (S1b §14.5, §14.7). Every refusal that needs no key
+/// runs before any KDF work: the header, the public section, the password's
+/// word count and words. Nothing is returned on a refusal, and the decrypted
+/// section is wiped.
+pub fn open(blob: &[u8], password: &str) -> Result<Opened, OpenError> {
+    let header = Header::decode(blob).map_err(OpenError::Wire)?;
+    let pub_len = header.pub_len as usize;
+    let ct_len = header.ct_len as usize;
+    let tag = if ct_len > 0 { wire::TAG_LEN } else { 0 };
+    let end = HEADER_LEN + pub_len + ct_len + tag;
+    if blob.len() < end {
+        return Err(OpenError::Wire(wire::WireError::Truncated {
+            got: blob.len(),
+            need: end,
+        }));
+    }
+    let pub_bytes = &blob[HEADER_LEN..HEADER_LEN + pub_len];
+    let public = container::decode_section(pub_bytes).map_err(OpenError::Container)?;
+    check_public(&public).map_err(OpenError::Public)?;
+    if ct_len == 0 {
+        return Ok(Opened {
+            version: header.version,
+            pw_form: header.pw_form,
+            public,
+            secret: Zeroizing::new(Vec::new()),
+            titles: None,
+        });
+    }
+    // The password, before any KDF work.
+    let normalised = if header.version == wire::VERSION_V2 && header.pw_form != 0 {
+        let want = usize::from(header.pw_form);
+        match check_nword_password(password, want) {
+            Ok(n) => n,
+            Err((got, None)) => return Err(OpenError::PasswordWordCount { got, want }),
+            Err((_, Some(pos))) => return Err(OpenError::PasswordWord(pos)),
+        }
+    } else {
+        if !passphrase::is_valid(password) {
+            return Err(OpenError::Passphrase);
+        }
+        passphrase::normalise(password)
+    };
+    // §6.1a: AAD = header ‖ public section, exactly the bytes read.
+    let aad = &blob[..HEADER_LEN + pub_len];
+    let sealed = &blob[HEADER_LEN + pub_len..end];
+    let key = crypto::derive_key(&normalised, &header.salt, header.iterations);
+    let plain =
+        crypto::open_bytes(&key, &header.iv, aad, sealed).map_err(|_| OpenError::Authentication)?;
+    let records = Zeroizing::new(container::decode_section(&plain).map_err(OpenError::Container)?);
+    container::check_total(&public, &records).map_err(OpenError::Container)?;
+    let v2 = header.version == wire::VERSION_V2;
+    let titles = match check_secret_section(&records, v2) {
+        Ok(t) => t,
+        Err(SecretSectionError::Record { index, source }) => {
+            return Err(OpenError::Record { index, source })
+        }
+        Err(SecretSectionError::Titles(e)) => return Err(OpenError::Titles(e)),
+    };
+    let mut secret = Zeroizing::new(Vec::with_capacity(records.len()));
+    for r in records.iter() {
+        if v2 && r.starts_with(titles::TITLES_PREFIX) {
+            continue;
+        }
+        secret.push(r.clone());
+    }
+    Ok(Opened {
+        version: header.version,
+        pw_form: header.pw_form,
+        public,
+        secret,
+        titles,
+    })
+}
+
+/// Seal a v2 payload with fresh salt and IV (S1b §14.3). `words` is the
+/// password: twelve checksum-valid words for `pw_form` 0, n words from the
+/// BIP-39 list for `pw_form` n. `seal_v2` never generates words.
+pub fn seal_v2(
+    payload: Payload,
+    titles: Option<Vec<String>>,
+    words: &str,
+    pw_form: u8,
+    iterations: u32,
+) -> Result<Vec<u8>, SealError> {
+    let mut salt = [0u8; SALT_LEN];
+    let mut iv = [0u8; IV_LEN];
+    rand::rng().fill_bytes(&mut salt);
+    rand::rng().fill_bytes(&mut iv);
+    seal_v2_deterministic(payload, titles, words, pw_form, iterations, salt, iv)
+}
+
+/// The vectors' seam for [`seal_v2`], under §11.4's sole exemption from §7.2.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn seal_v2_deterministic(
+    payload: Payload,
+    titles: Option<Vec<String>>,
+    words: &str,
+    pw_form: u8,
+    iterations: u32,
+    salt: [u8; SALT_LEN],
+    iv: [u8; IV_LEN],
+) -> Result<Vec<u8>, SealError> {
+    // The header's own refusals first, in the reader's order, so that a payload
+    // `open` refuses at the header is never written; all before any KDF work.
+    let n_word = (wire::PW_WORDS_MIN..=wire::PW_WORDS_MAX).contains(&pw_form);
+    if pw_form != 0 && !n_word {
+        return Err(SealError::PwForm(pw_form));
+    }
+    if !(MIN_ITERATIONS..=MAX_ITERATIONS).contains(&iterations) {
+        return Err(SealError::Iterations(iterations));
+    }
+    if n_word && iterations < wire::MIN_ITERATIONS_NWORD {
+        return Err(SealError::PwFormIterations(iterations));
+    }
+    let normalised = if n_word {
+        match check_nword_password(words, usize::from(pw_form)) {
+            Ok(n) => n,
+            Err((got, None)) => {
+                return Err(SealError::Password(format!(
+                    "the password has {got} words; this payload's password has {pw_form}"
+                )))
+            }
+            Err((_, Some(pos))) => {
+                return Err(SealError::Password(format!(
+                    "password word {pos} is not on the BIP-39 English list"
+                )))
+            }
+        }
+    } else {
+        if !passphrase::is_valid(words) {
+            // `Password`, not `Passphrase`: these words were TYPED by the
+            // caller, so a bad checksum is invalid input (2). `Passphrase` is
+            // kept for the v1 path, where `seal` generated the words itself.
+            return Err(SealError::Password(
+                "passphrase is not a checksum-valid BIP-39 mnemonic".into(),
+            ));
+        }
+        passphrase::normalise(words)
+    };
+    check_public(&payload.public)?;
+
+    // The titles record goes last, then the reader's own checks run over the
+    // records as they will be read.
+    let mut records: Zeroizing<Vec<String>> = Zeroizing::new(payload.secret.clone());
+    if let Some(t) = &titles {
+        let refs: Vec<&str> = t.iter().map(String::as_str).collect();
+        records.push(titles::encode_titles(&refs).map_err(SealError::Titles)?);
+    }
+    if records.is_empty() {
+        return Err(SealError::Empty);
+    }
+    check_secret_section(&records, true).map_err(|e| match e {
+        SecretSectionError::Record { index, source } => SealError::RecordAt {
+            section: "secret",
+            index,
+            source,
+        },
+        SecretSectionError::Titles(e) => SealError::Titles(e),
+    })?;
+
+    let pubsec: Zeroizing<String> = if payload.public.is_empty() {
+        Zeroizing::new(String::new())
+    } else {
+        container::encode_section(&payload.public).map_err(SealError::Container)?
+    };
+    let secsec = container::encode_section(&records).map_err(SealError::Container)?;
+    let (pb, sb) = (pubsec.as_bytes(), secsec.as_bytes());
+    for n in [pb.len(), sb.len()] {
+        if n > MAX_SECTION_LEN as usize {
+            return Err(SealError::TooLarge(n));
+        }
+    }
+    container::check_total(&payload.public, &records).map_err(SealError::Container)?;
+    let header = Header {
+        version: wire::VERSION_V2,
+        pw_form,
+        iterations,
+        salt,
+        iv,
+        pub_len: pb.len() as u32,
+        ct_len: sb.len() as u32,
+    };
+    // §6.1a: AAD = header ‖ public section.
+    let mut aad = Vec::with_capacity(HEADER_LEN + pb.len());
+    aad.extend_from_slice(&header.encode());
+    aad.extend_from_slice(pb);
+    let key = crypto::derive_key(&normalised, &salt, iterations);
+    let sealed = crypto::seal_bytes(&key, &iv, &aad, sb).map_err(SealError::Crypto)?;
+    let mut blob = aad;
+    blob.extend_from_slice(&sealed);
+    Ok(blob)
+}
+
 /// A secret-section record is a constellation record OR a BIP-39 mnemonic.
 fn record_or_mnemonic(s: &str) -> Result<(), SealError> {
+    record_or_mnemonic_err(s).map_err(SealError::Record)
+}
+
+/// [`record_or_mnemonic`] with the bare [`record::RecordError`], which is what
+/// [`open`] reports (`OpenError::Record`).
+fn record_or_mnemonic_err(s: &str) -> Result<(), record::RecordError> {
     // Keep the RecordError. It carries the "re-run with --group-size 0"
     // guidance, which is the remedy for the round-3 Critical — and the SECRET
     // section is the DEFAULT path, i.e. exactly where an operator pasting
@@ -316,7 +714,7 @@ fn record_or_mnemonic(s: &str) -> Result<(), SealError> {
         .find(|(_, c)| c.is_uppercase())
         .map(|(i, _)| i)
     {
-        return Err(SealError::Record(record::RecordError::NotLowercase(pos)));
+        return Err(record::RecordError::NotLowercase(pos));
     }
     // The WHITESPACE half of the argument the uppercase guard above makes.
     // `normalise` does two things — it lowercases AND it collapses whitespace
@@ -330,14 +728,21 @@ fn record_or_mnemonic(s: &str) -> Result<(), SealError> {
     // tampering. §6.4 requires that a bundle the device will reject never leave
     // the host, so this belongs on this side.
     if let Some(pos) = non_canonical_separator(s) {
-        return Err(SealError::Record(record::RecordError::NonCanonicalSpace(
-            pos,
-        )));
+        return Err(record::RecordError::NonCanonicalSpace(pos));
     }
     if passphrase::is_valid(s) {
+        // `is_valid` parses after NFKD, which maps fullwidth and U+017F
+        // letters onto the English words. The device does not (ME-SH03).
+        if let Some(pos) = s
+            .char_indices()
+            .find(|(_, c)| !c.is_ascii())
+            .map(|(i, _)| i)
+        {
+            return Err(record::RecordError::NonAsciiWord(pos));
+        }
         return Ok(());
     }
-    Err(SealError::Record(record_err))
+    Err(record_err)
 }
 
 /// Byte offset of the first separator the device's parser could not split on,
@@ -364,9 +769,109 @@ fn non_canonical_separator(s: &str) -> Option<usize> {
 }
 
 #[cfg(test)]
+mod v2_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use std::fmt::Write as _;
+
+    /// The variant's name. No wildcard: a new variant does not compile until
+    /// it is named here, and the table test then fails until it is listed.
+    fn seal_variant(e: &SealError) -> &'static str {
+        match e {
+            SealError::Record(_) => "Record",
+            SealError::RecordAt { .. } => "RecordAt",
+            SealError::Container(_) => "Container",
+            SealError::Passphrase(_) => "Passphrase",
+            SealError::Crypto(_) => "Crypto",
+            SealError::Iterations(_) => "Iterations",
+            SealError::SecretInPublic(_) => "SecretInPublic",
+            SealError::Empty => "Empty",
+            SealError::TooLarge(_) => "TooLarge",
+            SealError::Titles(_) => "Titles",
+            SealError::Password(_) => "Password",
+            SealError::PwForm(_) => "PwForm",
+            SealError::PwFormIterations(_) => "PwFormIterations",
+        }
+    }
+
+    /// R13's table test: EVERY SealError variant, each with its expected
+    /// code written as a literal.
+    #[test]
+    fn every_seal_error_maps_to_its_exit_code() {
+        let table: Vec<(SealError, u8)> = vec![
+            (SealError::Record(record::RecordError::NotLowercase(0)), 2),
+            (
+                SealError::RecordAt {
+                    section: "secret",
+                    index: 0,
+                    source: record::RecordError::NotLowercase(0),
+                },
+                2,
+            ),
+            (SealError::Container(container::ContainerError::NotUtf8), 2),
+            (SealError::Passphrase("x".into()), 101),
+            (SealError::Crypto(CryptoError::TooShort), 101),
+            (SealError::Iterations(1), 64),
+            (SealError::SecretInPublic(0), 2),
+            (SealError::Empty, 2),
+            (SealError::TooLarge(1), 2),
+            (SealError::Titles(titles::TitlesError::Duplicate), 2),
+            (SealError::Password("x".into()), 2),
+            (SealError::PwForm(9), 64),
+            (SealError::PwFormIterations(1), 64),
+        ];
+        let names: std::collections::BTreeSet<_> =
+            table.iter().map(|(e, _)| seal_variant(e)).collect();
+        assert_eq!(names.len(), table.len(), "a variant is listed twice");
+        assert_eq!(names.len(), 13, "the table must list every variant");
+        for (e, want) in table {
+            assert_eq!(e.exit_code(), want, "{e}");
+        }
+    }
+
+    /// R13's table test for the OPEN side (M1): a wrong password on a
+    /// well-formed container is NO (1), never INTERNAL; every other open
+    /// failure is INVALID (2). Every variant, with a literal.
+    #[test]
+    fn every_open_error_maps_to_its_exit_code() {
+        fn name(e: &OpenError) -> &'static str {
+            match e {
+                OpenError::Wire(_) => "Wire",
+                OpenError::Public(_) => "Public",
+                OpenError::PasswordWordCount { .. } => "PasswordWordCount",
+                OpenError::PasswordWord(_) => "PasswordWord",
+                OpenError::Passphrase => "Passphrase",
+                OpenError::Authentication => "Authentication",
+                OpenError::Container(_) => "Container",
+                OpenError::Record { .. } => "Record",
+                OpenError::Titles(_) => "Titles",
+            }
+        }
+        let table: Vec<(OpenError, u8)> = vec![
+            (OpenError::Wire(wire::WireError::TooShort(1)), 2),
+            (OpenError::Public(SealError::Empty), 2),
+            (OpenError::PasswordWordCount { got: 5, want: 6 }, 2),
+            (OpenError::PasswordWord(1), 2),
+            (OpenError::Passphrase, 2),
+            (OpenError::Authentication, 1),
+            (OpenError::Container(container::ContainerError::NotUtf8), 2),
+            (
+                OpenError::Record {
+                    index: 0,
+                    source: record::RecordError::NotLowercase(0),
+                },
+                2,
+            ),
+            (OpenError::Titles(titles::TitlesError::Duplicate), 2),
+        ];
+        let names: std::collections::BTreeSet<_> = table.iter().map(|(e, _)| name(e)).collect();
+        assert_eq!(names.len(), 9, "the table must list every variant");
+        for (e, want) in table {
+            assert_eq!(e.exit_code(), want, "{e}");
+        }
+    }
 
     const PASS: &str = "beef beef beef beef beef beef beef beef beef beef beef beef";
 
@@ -440,6 +945,80 @@ mod tests {
         // The public section is untouched — scrubbing must not eat the data the
         // device needs.
         assert_eq!(p.public, vec!["md1public".to_string()]);
+    }
+
+    /// ME-SH03: a mnemonic that parses only after NFKD is refused, with the
+    /// byte offset of its first non-ASCII character.
+    #[test]
+    fn refuses_a_mnemonic_with_a_non_ascii_letter() {
+        for (m, pos) in [
+            (
+                "legal winner thank year wave sau\u{017f}age worth useful legal winner thank yellow",
+                32,
+            ),
+            (
+                "\u{ff4c}\u{ff45}\u{ff47}\u{ff41}\u{ff4c} winner thank year wave sausage worth useful legal winner thank yellow",
+                0,
+            ),
+        ] {
+            let e = record_or_mnemonic_err(m).unwrap_err();
+            assert_eq!(
+                e.to_string(),
+                format!(
+                    "record has a non-ASCII character at byte {pos} — BIP-39 English words are \
+                     plain ASCII letters, and the machine refuses this record (§6.4)"
+                )
+            );
+        }
+        assert!(record_or_mnemonic_err(
+            "legal winner thank year wave sausage worth useful legal winner thank yellow"
+        )
+        .is_ok());
+    }
+
+    /// ME-SH03 control: the public-section guard stays on the NFKD parse, so
+    /// a lookalike phrase cannot ride in the clear.
+    #[test]
+    fn public_guard_still_catches_a_non_ascii_mnemonic() {
+        let m =
+            "legal winner thank year wave sau\u{017f}age worth useful legal winner thank yellow";
+        assert!(matches!(
+            check_public(&[m.to_string()]),
+            Err(SealError::SecretInPublic(0))
+        ));
+    }
+
+    /// Control for the ME-SH03 check: a non-ASCII record that is not a
+    /// mnemonic keeps its own refusal; the non-ASCII check runs only after
+    /// the NFKD parse says the record is a mnemonic.
+    #[test]
+    fn a_non_ascii_record_that_is_not_a_mnemonic_keeps_its_own_refusal() {
+        let e = record_or_mnemonic_err("caf\u{e9}").unwrap_err();
+        assert!(!e.to_string().contains("non-ASCII"), "{e}");
+    }
+
+    /// Q3: the ME-SH03 check runs after the uppercase check, as the doc says
+    /// (section 3.5): a fullwidth UPPERCASE phrase reports NotLowercase.
+    /// Catches moving the non-ASCII check above `c.is_uppercase()`.
+    #[test]
+    fn a_fullwidth_uppercase_mnemonic_still_reports_not_lowercase() {
+        let m = "\u{ff2c}\u{ff25}\u{ff27}\u{ff21}\u{ff2c} winner thank year wave sausage worth useful legal winner thank yellow";
+        assert!(matches!(
+            record_or_mnemonic_err(m).unwrap_err(),
+            record::RecordError::NotLowercase(0)
+        ));
+    }
+
+    /// Q4: ...and after the separator check: a phrase of plain ASCII words joined by
+    /// NBSP (a web copy-paste) reports NonCanonicalSpace ("single-spaced"), not a
+    /// non-ASCII letter. Catches moving the non-ASCII check above non_canonical_separator.
+    #[test]
+    fn an_nbsp_separated_mnemonic_reports_non_canonical_space() {
+        let m = "legal\u{a0}winner thank year wave sausage worth useful legal winner thank yellow";
+        assert!(matches!(
+            record_or_mnemonic_err(m).unwrap_err(),
+            record::RecordError::NonCanonicalSpace(5)
+        ));
     }
 
     /// The positive control for the test above: without it, a guard that
@@ -677,6 +1256,8 @@ mod tests {
                 container::encode_section(&secret).expect("secret section must encode")
             };
             let header = Header {
+                version: wire::VERSION,
+                pw_form: 0,
                 iterations,
                 salt: s,
                 iv: i,
@@ -1091,26 +1672,16 @@ mod tests {
         assert!(crypto::open_bytes(&key, &h.iv, &bad[..HEADER_LEN], &bad[HEADER_LEN..]).is_err());
     }
 
-    /// §6.4's 1..24 cap is over the TOTAL across both sections — 20 public plus
-    /// 10 secret is legal per-section and illegal combined.
-    /// §6.4's 1..24 cap is over the TOTAL across both sections.
-    ///
-    /// **The public set must actually DECODE**, or this test passes for the
-    /// wrong reason: an earlier version used 20 copies of one md1 chunk, which
-    /// dies in `check_public` with `chunk set incomplete: got 20 chunks,
-    /// expected 3` long before the cap is reached — and deleting the combined-cap
-    /// check entirely left all 52 tests green. Match the specific error, not
-    /// merely `is_err()`.
+    /// The count cap refuses a section that holds more than `MAX_RECORDS`
+    /// records, before the byte cap is consulted. Match the specific error.
     #[test]
-    fn refuses_more_than_24_records_across_both_sections() {
+    fn refuses_more_than_max_records_in_one_section() {
         let all = bip84();
-        let public = all[1..].to_vec(); // 5, decodes
-        let secret: Vec<String> = std::iter::repeat_n(all[0].clone(), 20).collect();
+        let n = container::MAX_RECORDS + 1;
+        let secret: Vec<String> = std::iter::repeat_n(all[0].clone(), n).collect();
         assert!(matches!(
-            seal(Payload { public, secret }, 300_000),
-            Err(SealError::Container(
-                container::ContainerError::RecordCount(25)
-            ))
+            seal(Payload { public: vec![], secret }, 300_000),
+            Err(SealError::Container(container::ContainerError::RecordCount(m))) if m == n
         ));
     }
 
@@ -1357,5 +1928,163 @@ mod tests {
         );
         assert_eq!(v.iter().filter(|r| r.starts_with("ms1")).count(), 3);
         v
+    }
+
+    // ---- architect seal-record-cap-1213 rows ----
+    fn arch_lines(s: &str) -> Vec<String> {
+        s.lines()
+            .filter(|l| !l.is_empty())
+            .map(str::to_string)
+            .collect()
+    }
+
+    /// RED on MAX_RECORDS = 24: the repo's own 7-key rcw wrapper (5 md1 + 21 mk1)
+    /// is refused for its count although its section is 2,181 bytes.
+    #[test]
+    fn arch_seven_key_rcw_wrapper_seals() {
+        let recs = arch_lines(include_str!("../../testdata/arch-rcw-tr-26.txt"));
+        assert_eq!(recs.len(), 26);
+        let r = seal(
+            Payload {
+                public: vec![],
+                secret: recs,
+            },
+            100_000,
+        );
+        assert!(r.is_ok(), "{:?}", r.err());
+    }
+
+    /// The largest wallet the byte cap admits: 30 keys, 95 records, 8,021 bytes.
+    #[test]
+    fn arch_thirty_key_wallet_seals() {
+        let recs = arch_lines(include_str!("../../testdata/arch-tr-30key.txt"));
+        assert_eq!(recs.len(), 95);
+        let r = seal(
+            Payload {
+                public: vec![],
+                secret: recs,
+            },
+            100_000,
+        );
+        assert!(r.is_ok(), "{:?}", r.err());
+    }
+
+    /// 31 keys, 98 records, 8,280 bytes: the byte cap is the bound, and its
+    /// refusal names the remedy.
+    #[test]
+    fn arch_thirty_one_keys_hit_the_byte_cap_with_a_remedy() {
+        let recs = arch_lines(include_str!("../../testdata/arch-tr-31key.txt"));
+        assert_eq!(recs.len(), 98);
+        let Err(e) = seal(
+            Payload {
+                public: vec![],
+                secret: recs,
+            },
+            100_000,
+        ) else {
+            panic!("31 keys sealed")
+        };
+        assert!(matches!(e, SealError::TooLarge(8280)), "{e:?}");
+        let text = e.to_string();
+        assert!(text.contains("8280 bytes"), "{text}");
+        assert!(text.contains("two or more"), "{text}");
+    }
+
+    #[test]
+    fn seal_writers_accept_8191_and_refuse_8192_section_bytes() {
+        // Standalone, decodable md1 cards from bundle.rs. Including one LF
+        // per card except the last gives 271*30 + 2*31 - 1 = 8191 bytes.
+        let small = "md1yq802gggqpsg5rh7m5mygtq5w9";
+        let large = "md1yq80tgggqps89q34sy5q79h4yrk";
+        let mut section = vec![small.to_owned(); 271];
+        section.extend([large.to_owned(), large.to_owned()]);
+        for bytes in [8191, 8192] {
+            assert_eq!(container::encode_section(&section).unwrap().len(), bytes);
+            let payload = Payload {
+                public: Vec::new(),
+                secret: section.clone(),
+            };
+            for (writer, result) in [
+                ("public", seal_public_only(section.clone())),
+                ("v1", seal(payload.clone(), MIN_ITERATIONS).map(|s| s.blob)),
+                ("v2", seal_v2(payload, None, PASS, 0, MIN_ITERATIONS)),
+            ] {
+                if bytes == 8191 {
+                    let blob = result.unwrap_or_else(|e| panic!("{writer}: {e}"));
+                    let h = Header::decode(&blob).unwrap();
+                    assert_eq!(h.pub_len + h.ct_len, 8191, "{writer}");
+                } else {
+                    assert!(matches!(result, Err(SealError::TooLarge(8192))), "{writer}");
+                }
+            }
+            section[0] = large.to_owned();
+        }
+    }
+
+    #[test]
+    fn open_public_only_checks_count_before_record_admission() {
+        // As in the mixed-section count fixture, short records reach the
+        // count boundary within the byte budget, then fail classification.
+        for n in [container::MAX_RECORDS, container::MAX_RECORDS + 1] {
+            let body = vec!["x"; n].join("\n");
+            let mut blob = Header {
+                version: wire::VERSION,
+                pw_form: 0,
+                iterations: 0,
+                salt: [0; SALT_LEN],
+                iv: [0; IV_LEN],
+                pub_len: body.len() as u32,
+                ct_len: 0,
+            }
+            .encode()
+            .to_vec();
+            blob.extend_from_slice(body.as_bytes());
+            let e = open(&blob, "").err().unwrap();
+            if n == container::MAX_RECORDS {
+                assert!(
+                    matches!(e, OpenError::Public(SealError::RecordAt { index: 0, .. })),
+                    "{e:?}"
+                );
+            } else {
+                assert!(
+                    matches!(e, OpenError::Container(container::ContainerError::RecordCount(m)) if m == n),
+                    "{e:?}"
+                );
+            }
+        }
+    }
+
+    /// No section of records that classify can reach the count cap before the
+    /// byte cap: the shortest classifiable record is 16 bytes (md1 + 13-symbol
+    /// checksum), so an 8,191-byte section holds at most 481 of them, and two
+    /// sections at most 962.
+    #[test]
+    fn arch_count_cap_is_above_any_byte_legal_payload() {
+        assert_eq!(container::MAX_RECORDS, 1024);
+        let per_section = (MAX_SECTION_LEN as usize + 1) / (16 + 1);
+        assert_eq!(per_section, 481);
+        assert!(
+            2 * per_section < container::MAX_RECORDS,
+            "{}",
+            container::MAX_RECORDS
+        );
+    }
+
+    /// T-COUNT of FIX_me_seal_record_cap §4, whole string.
+    #[test]
+    fn record_count_refusal_text_is_exact() {
+        assert_eq!(
+            container::ContainerError::RecordCount(1025).to_string(),
+            "1025 records; one payload holds at most 1024. Seal the records as two or more payloads (split the input file and run `me seal` on each part)"
+        );
+    }
+
+    /// T-BYTES of FIX_me_seal_record_cap §4, whole string.
+    #[test]
+    fn too_large_refusal_text_is_exact() {
+        assert_eq!(
+            SealError::TooLarge(8280).to_string(),
+            "section is 8280 bytes; one payload holds at most 8191 bytes per section. Seal the records as two or more payloads (split the input file and run `me seal` on each part), or pack public md1/mk1 strings unsealed with `me sysw pack`"
+        );
     }
 }

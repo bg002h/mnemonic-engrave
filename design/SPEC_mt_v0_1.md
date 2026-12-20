@@ -171,8 +171,10 @@ overturned an earlier assumption and are marked.
 
 1. **`mt` is the constellation's fourth format tool, with the same verbs as the
    others.** Operator ruling 2026-08-23: **`encode`**, plus **`decode`**,
-   **`verify`** and **`inspect`**. `md` and `mk` both carry exactly this set —
-   neither has a verb named `string`, and both call the emit path `encode`.
+   **`verify`** and **`inspect`**; operator ruling 2026-11-28 adds **`repair`**
+   (decision 1f). `md` and `mk` carry all five, `repair` included, and verbs
+   beyond them (uniformity spec section 5b); neither has a verb named `string`, and both
+   call the emit path `encode`.
 
        md encode  ->  descriptor      ->  md1 string(s)
        mk encode  ->  key card        ->  mk1 string(s)
@@ -221,7 +223,8 @@ overturned an earlier assumption and are marked.
    It checks: every string parses, every BCH checksum holds, the set is complete
    (**chunks 1 through `count` present**, i.e. wire indices `0..count-1`), every
    chunk carries the same
-   `chunk_set_id`, and the reassembled transaction re-derives that id.
+   `chunk_set_id` and the same `count`, and the reassembled transaction
+   re-derives that id.
 
    **TWO CHUNKS SHARING AN INDEX IS NOT AN ERROR, AND AN EARLIER DRAFT OF THIS
    LINE MADE IT ONE.** It required *"no duplicates"* — which put this section in
@@ -260,6 +263,13 @@ overturned an earlier assumption and are marked.
    > differ and whose payloads are identical. Post-correction: accept silently,
    > which is right — they engraved a duplicate on purpose and both are good.
    > As-typed: refuse, on a set with nothing wrong with it.
+
+   **A damaged copy `mt` discards still sets 16** (REPAIRED; Brian's ruling
+   2026-11-26, `SPEC_constellation_exit_codes.md` §2b item 2). When the copy
+   `mt` keeps is clean and the copy it discards needed corrections, no
+   corrected value is used, but `mt` tells the operator to re-cut the
+   discarded plate, and 16 is set whenever `mt` tells the operator to
+   re-engrave one. Two clean copies set nothing.
 
    **THE RULE IS OVER `n` CANDIDATES, NOT TWO, AND MAJORITY VOTE IS FORBIDDEN.**
    R6 adversarial I-7. Partition the candidates at an index by BCH-validity,
@@ -372,6 +382,13 @@ overturned an earlier assumption and are marked.
          Chunk 7 is at its correction limit. One more damaged symbol in
          that string and this transaction is unrecoverable. Re-cut it.
 
+         For an elided chunk whose count includes a restored prefix symbol,
+         `mt` prints instead:
+
+           Chunk 7 is at its correction limit. Its repair count includes a
+           restored prefix: check the full plate's prefix and this plate
+           separately.
+
    **`verify` LOCALISES every correction, and stops there.** Operator ruling
    2026-08-23, from walking Journey C: *"verify highlights the location of the
    errors and it is on the user to not be an idiot and check typing and
@@ -416,6 +433,21 @@ overturned an earlier assumption and are marked.
    inventing a refusal would overrule the operator on their own plate. What
    changes is that the margin is **stated**, so re-cutting one string is a
    decision they can make rather than one they never knew was available.
+
+   **`repair` prints the corrected strings.** Operator ruling 2026-11-28 ("Find
+   incomplete command line features" thread): `mt` gets a `repair` verb that
+   prints the corrected `mt1` strings, reported as unverified. The reason is
+   recovery parity: an operator who has repaired an `md1`, `mk1` or `ms1` plate
+   reaches for the same verb on an `mt1` one. Until this ruling the only way to
+   get a corrected string out of `mt` was to re-encode the transaction, which
+   needs the transaction an operator holding only steel does not have, and
+   nothing told them so. `verify` is unchanged: it localises and stops.
+   `repair` is the step after it, specified in decision 1f.
+
+   > **The refusal of "diffing against `encode`'s original output" above is
+   > unaffected.** `repair` takes the strings typed back from the steel, as
+   > `verify` does. It never asks for a retained file, so it does not depend
+   > on keeping the bearer instrument the engraving exists to replace.
 
    **WHEN EVERY CHECKSUM HOLDS AND THE TRANSACTION STILL DOES NOT RE-DERIVE.**
    Journey C, step 3. The spec required this check from the start and stated
@@ -510,6 +542,8 @@ overturned an earlier assumption and are marked.
    form is unusually strong: because the content id **is** the txid (§10.13 c),
    `mt` compares hashes rather than structures. `md verify` can only re-encode
    and diff.
+   The `OK` line is printed only after that comparison passes. A failed
+   comparison prints the notices and then the refusal, never the `OK` line.
 
    > **It compares the FULL 32-byte txid, not the 20-bit set id, and an earlier
    > version of this paragraph implied otherwise while claiming to "prove
@@ -574,16 +608,20 @@ overturned an earlier assumption and are marked.
    | state | how `mt` knows | what the recoverer does |
    | --- | --- | --- |
    | **LIVE** | `gettxout` returns a value | the input is unspent **in the UTXO set**. A conflicting spend may already sit in a mempool this node did not consult — see below |
-   | **DEAD** | `null`, **and** the parent is **CONFIRMED** (`getrawtransaction <parent> true` returns `confirmations ≥ 1`) | the input was spent by someone else. **The plate is scrap** |
+   | **DEAD** | `null`, **and** the parent is **CONFIRMED** (`getrawtransaction <parent> true` returns `confirmations ≥ 1`), **and** the node reported a synced `-txindex` (`getindexinfo`) before `mt` asked about this transaction | the input was spent by someone else. **The plate is scrap** |
    | **PENDING** | `null`, and the parent is **not found — or is found only in the mempool** | the parent has not confirmed. **The plate may still become live** — find out what happened to the parent |
    | **UNKNOWN** | `null`, and no `-txindex` | `mt` cannot distinguish DEAD from PENDING and says so |
+   | **UNKNOWN** | the node gave **no usable answer**: a `gettxout` call failed or its reply was neither null nor an object whose `value` is an amount; or a `getrawtransaction` call failed with anything but Core's not-found (exit 5), or its reply is not an object whose `confirmations`, if present, is a non-negative integer — for an input's parent, or for the transaction itself, which is asked first | `mt` has no answer and says so, and never prints DEAD on it. A DEAD proved by another input still stands. `encode` warns and proceeds, as with no node |
+   | **UNKNOWN** | `null`, the parent is **CONFIRMED**, and the node has **not reported a synced `-txindex`** (building, absent, or `getindexinfo` gave no answer; Bitcoin Core before 0.21 has no `getindexinfo`, so on such a node this row is final until the node is upgraded) | `mt` cannot tell "already mined" (a building index answers "not found" for a transaction above its frontier) from DEAD, and says so; never DEAD, never §8.5's "build a new transaction". `encode` warns and proceeds |
 
    **The parent lookup needs `-txindex`**, which most nodes do not run:
    `getrawtransaction` *"only returns a transaction if it is in the mempool. If
    `-txindex` is enabled"* it resolves any confirmed transaction. So `mt` uses
    the index when it is there and **reports UNKNOWN rather than guessing** when
    it is not — never printing DEAD on evidence that cannot distinguish it from
-   PENDING.
+   PENDING. `mt` supports Bitcoin Core 0.21 or newer, with -txindex for full node checks.
+
+   **A failed call is not a null (bughunt-1119 C1).** `bitcoin-cli` prints nothing and exits 0 for a null result, and exits with the error code's absolute value for an RPC error, so "empty, exit 0" is `gettxout`'s "not in the UTXO set" and a non-zero exit is no answer at all. Replies are parsed as JSON, never by substring; a value is an amount only when it is non-negative, has at most 8 decimals and is at most 21,000,000 BTC. `getindexinfo` is asked before this transaction's own lookup; a `mediantime` is read only as a JSON integer.
 
    > **LIVE MEANS "UNSPENT IN THE UTXO SET", NOT "UNSPENT" — R6 adversarial
    > I-3.** `include_mempool` is `false` by ruling (§6a), so `gettxout` answers
@@ -679,8 +717,8 @@ overturned an earlier assumption and are marked.
    > verdict, its duplicate and unreadable notices, and its margin report.
    | `TX` | **always** | the **txid** — double-SHA-256 of the decoded transaction **with marker, flag and witnesses stripped**. Needs no node and no network. **Not** a hash of the engraved bytes; see the note below |
    | `OUT` | **always** | the transaction itself |
-   | `FEE` | a node is reachable, **or** the input was a PSBT carrying values | inputs minus outputs — the transaction alone carries no input values (§6a). **Carries the WEAKEST provenance of any input, inline**: `(CLAIMED — no input value verified)` when any input's value is neither chain-fetched nor txid-bound |
-   | `LOCKTIME` | **always**; the `current height` clause needs a node | `nLockTime`, plus §8.4's threshold rule and the season projection. **Wording is §8.4's five normative spellings, by reference — this row may not invent a sixth** |
+   | `FEE` | a node is reachable, **or** the input was a PSBT carrying values | inputs minus outputs — the transaction alone carries no input values (§6a). **Carries the WEAKEST provenance of any input, inline**: `(CLAIMED — no input value verified)` when no input's value is chain-fetched or txid-bound, `(CLAIMED — at least one input value unverified)` when some are and some are not |
+   | `LOCKTIME` | **always**; the `current height` clause needs a node | `nLockTime`, plus §8.4's threshold rule and the season projection, then one `RELATIVE LOCK` line per input carrying a BIP-68 relative lock (§8.4, amended 2026-11-25). **Wording is §8.4's normative spellings, by reference — five for `nLockTime` and the `RELATIVE LOCK` line — and this row may not invent another** |
    | `INPUTS` | **always**; the value and provenance columns need a node | outpoints from the transaction, values from `gettxout` |
    | `STATUS` | **always** — `UNKNOWN` with no node | the liveness table above: `SPENT — ALREADY CONFIRMED` first, then LIVE / DEAD / PENDING / UNKNOWN |
 
@@ -688,10 +726,13 @@ overturned an earlier assumption and are marked.
    > is the same drift as I-8 in the opposite direction.** The `LOCKTIME` row
    > ended `— PASSED`, which is not among §8.4's five permitted spellings, and
    > §8.4 exists to establish that **`mt` cannot make a claim about
-   > spendability at all**: a BIP-68 relative timelock lives in `OP_CSV` inside
-   > the witness script, a relative-locked spend carries `nLockTime = 0`, and
-   > reading it means evaluating the sending wallet's script — out of scope by
-   > ruling.
+   > spendability at all**: it reads the lock fields and evaluates no script,
+   > and whether a transaction is spendable depends on scripts, fees and
+   > unspent inputs. *(Amended 2026-11-25, bug hunt E2: this note said a BIP-68
+   > relative timelock "lives in `OP_CSV` inside the witness script" and that
+   > reading it means evaluating the sending wallet's script. That was wrong —
+   > BIP-68 is a rule on each input's `nSequence` field, and §8.4 now reads
+   > it.)*
    >
    > **This project's own RCW fixture has exactly such a leaf** (`OP_CSV`,
    > 32,768 blocks, ~7 months). A transaction spending it with `nLockTime` at a
@@ -801,6 +842,17 @@ overturned an earlier assumption and are marked.
 
        mt decode < plates.txt > tx.hex \
          && bitcoin-cli sendrawtransaction "$(cat tx.hex)"
+
+   Under `SPEC_constellation_exit_codes.md` a plate the BCH code corrected
+   exits **16** (REPAIRED) even when every check passes, and so does a set
+   holding a damaged copy of a chunk that `mt` discards for a clean one,
+   because `mt` then tells the operator to re-cut that plate. This one-liner
+   therefore stops on such a set and does not broadcast it. To broadcast a set that
+   verified with corrections, after reading the stderr report that names them,
+   test the exit status with the repaired bit masked off:
+
+       mt decode < plates.txt > tx.hex; rc=$?
+       [ $(( rc & ~16 )) -eq 0 ] && bitcoin-cli sendrawtransaction "$(cat tx.hex)"
 
    This closes the pipe `mt` sits in the middle of: **hex or PSBT in
    (§8.2e), `mt1` strings onto steel, hex back out.** Everything human goes to
@@ -1149,6 +1201,203 @@ overturned an earlier assumption and are marked.
        string 9: corrected `b` -> `6` at position 16. Checksum STILL INVALID.
                  mt1qzrf8xk2v9d7b4...
                                 ^ here        <- could not resolve
+
+1f. **`mt repair` prints the corrected strings, and says they are CORRECTED, not
+   verified.** Operator ruling 2026-11-28 (§1.1's `repair` paragraph has the
+   reasoning). The exit code of a corrected complete set that re-derives its id
+   is **16**, as the exit-code spec's section 7d argues (*"So `mt` reports 16,
+   never 20"*). That was an operator card when this section was written; the
+   plan that moves `repair` to `mnemonic` (mnemonic-toolkit
+   `design/SPEC_repair_move.md`, assumption A4, 2026-11-29) records it as
+   settled, and nothing waits on it.
+
+       mt repair [--in PATH | -] [--out PATH] [--elide-prefix] [--group-size N]
+                 [--separator S] [--allow-world-readable] [--allow-argv-secret]
+
+   **Input** is read exactly as `verify` reads it: standard input by default,
+   `--in <path>`, `--in -` or `-`; split, stripped, transliterated and de-elided by
+   §1.1e's rules. Bearer material on the command line is used with a warning
+   before any parse (§8.2f), and the warning names `mt repair`.
+
+   **stdout is the corrected strings and nothing else**: one string per chunk
+   present, in chunk order, one line each. The default layout is canonical —
+   the full `mt1` string, lowercase, ungrouped — and is byte-equal to the line
+   `mt encode` printed for that chunk by default. `--elide-prefix`,
+   `--group-size` and `--separator` reproduce a drawer's layout with
+   `mt encode`'s own renderer, so a re-cut plate matches the plates beside it.
+   **Under `repair`, elision is by chunk number, not by output line**: chunk 1
+   is printed full and every other chunk elided, so a partial set without
+   chunk 1 prints every line elided. `repair`'s output is for re-cutting
+   plates, not a self-describing set. `--separator` passes `encode`'s guard
+   (whitespace only, never a newline), judged before any input is read (64).
+
+   **No `--json`, `--quiet`, `--transaction`, `--bitcoin-cli` or `--offline`**
+   (each is usage, 64). `repair` never asks a node. `decode` and `inspect`
+   offer `--json`, but `repair`'s stdout is the strings themselves, as
+   `encode`'s is. This differs on purpose from `md repair` and `mk repair`,
+   which print a "# Repair report" on stdout and offer `--json`: an `mt1`
+   string is bearer, and stdout carries what gets engraved.
+
+   **The output is bearer, like `encode`'s**, and gets `encode`'s channel
+   rules, all judged before any input is read:
+
+   - the output (`--out`, else stdout) is never the input (`--in`, else
+     stdin): refused, 8 (§8.2i). A repair written over the file of strings
+     typed from the damaged plates would destroy the record of them. This
+     holds when the strings come from stdin (`-`, `--in -` or by default):
+     `repair` is an exception to uniformity spec section 6j J8, beside
+     `ms hashlock --random`, and `encode` is not;
+   - a world-readable stdout file is **refused** (8) unless
+     `--allow-world-readable` (§8.2h), as `encode` refuses it and unlike
+     `decode`, which warns: the output is what gets engraved. It is judged
+     where `encode` judges it, when stdout is redirected, and before reading,
+     so it is 8 alone;
+   - `--out <PATH>` writes through `encode`'s writer: created 0600, and it
+     **overwrites** (§8.2h, the 2026-08-26 ruling; uniformity spec section 6b). A
+     failed write adds 32.
+
+   **stderr** carries the notice below, then the transliteration notices, the
+   duplicate and unreadable-string notices, and the margin report, in the
+   plate coordinates the operator typed (§1.1). When the strings went to a
+   file or a pipe (`--out`, or stdout redirected), the bearer warning follows
+   them, after the write. Under `repair` that warning's last paragraph says
+   to keep the file with the damaged plates until the plates are re-cut and
+   the transaction has confirmed, and only then to destroy it; it never says
+   "cut and verified", as `encode`'s does, because verifying a re-cut is
+   circular (below).
+
+   **Shapes and exit codes.** An `mt1` set is always chunked, so every input
+   is a set, and a set of `count = 1` is complete. REPAIRED (16) is set only
+   after every check below has passed: a refusal after a correction is 2,
+   never 18 (exit-code spec R1's `repair` exception). §1.1's duplicate rule
+   holds in complete and partial sets alike: identical copies print one line;
+   a damaged copy discarded for a clean one sets 16 (§1.1); two valid copies
+   that differ are 2.
+
+   | row | input | exit | stdout |
+   | --- | --- | --- | --- |
+   | R0 | (before reading) the same file as input and output, a world-readable stdout file | 8 | nothing |
+   | R0 | (before reading) a `--separator` that is not whitespace, or holds a newline | 64 | nothing |
+   | R1 | complete set, content id re-derives, at least one correction or a damaged duplicate discarded | 16 | every string |
+   | R2 | complete set, re-derives, nothing corrected | 0 | every string |
+   | R3 | complete set that fails reassembly (chunk lengths), does not parse as a transaction, has bytes after it, or fails the content id | 2 | nothing; stderr gets `verify`'s ranked suspect list |
+   | R4 | partial set: one set id, one count, chunk lengths some conforming encoder writes, fewer distinct chunks than the count, every string readable | 16 if corrected or a damaged duplicate discarded, else 0 | each chunk present, in chunk order |
+   | R5 | malformed: set ids or counts that disagree, valid copies of one chunk that differ, chunk lengths no conforming encoder writes (a partial set), or a string whose padding bits do not round-trip (either shape) | 2 | nothing |
+   | R6 | a string `mt` cannot read (uncorrectable, or a malformed chunk header — an unknown version or a chunk number beyond the count — which the header rejects, clean or corrected) in a set complete without it | as R1 or R2 (an unreadable spare keeps 0, Brian 2026-11-26) | the set |
+   | R7 | a string `mt` cannot read, where the rest is partial | 2 | nothing |
+   | R8 | empty input, non-UTF-8 input, a pasted txid, `ms1` material, every line elided | 2 | nothing |
+   | R9 | a failed stdout or `--out` write after a printed repair | 48 if corrected (R1 rule 2), 32 if clean | — |
+   | R10 | usage (`--json`, any flag `repair` does not take) | 64 | nothing |
+
+   A partial set's chunk lengths are checked as far as a partial set allows.
+   With `b` the length every non-final chunk present shares (they must agree)
+   and `last` the final chunk's: (a) both present: some total `L` has
+   `chunk::plan(L) == (count, b, last)`; (b) non-final chunks only: some `L`
+   has `plan(L).count == count` and `bytes_per_chunk == b`; (c) the final
+   chunk only: some `L` has `plan(L).count == count` and
+   `last_chunk_bytes == last`. A complete set is checked by `decode`'s rule.
+
+   **Padding.** A string whose padding bits are not zero is BCH-valid and no
+   conforming encoder writes it. `verify` accepts it at 0; `repair` refuses it
+   (2), because repair's output is what gets engraved and is canonical by
+   construction only if re-encoding the chunk gives the same string. After a
+   correction, non-zero padding is the likeliest sign that the correction is
+   wrong, so the refusal says so.
+
+   **What `repair` does NOT prove.** BCH corrects up to 4 symbols a string; a
+   string damaged in more than 4 places can be "corrected" into a different
+   valid string. On a complete set the content id re-derives, which shows the
+   chunks belong to the transaction they name — but the id is blind to the
+   witness (the signatures, §1.1), so a miscorrection there gives a
+   transaction that will not broadcast. On a partial set nothing is checked
+   against the transaction at all: a corrected string's chunk number, count
+   and set id are unconfirmed, because a miscorrection can keep a damaged
+   header whatever position it repaired. **Exit 0 from a partial repair means
+   no correction was applied, not that anything was checked.**
+
+   **KEEP THE DAMAGED PLATES.** The damaged original is the only evidence if a
+   correction was wrong: it can be re-read by eye. Running `mt verify` on
+   plates re-cut from repair's output proves only that the re-cut matches the
+   output — it is circular. So `repair` never tells the operator to verify the
+   re-cut, and for a partial set it never says to run `verify` now.
+
+   **The notice — NORMATIVE wording.** A corrected complete set (R1):
+
+       mt repair: CORRECTED — 14 chunks, set 0x0e17e, transaction re-derives its id.
+         These strings are CORRECTED, not verified. BCH repaired 2 chunks. A string
+         damaged in more than 4 places can be "repaired" into a different valid string,
+         and the id check does not cover the witness (the signatures).
+         KEEP the damaged plates. Do not discard or re-use them until this transaction
+         has confirmed: they are the only evidence if a correction was wrong.
+         Running mt verify on plates re-cut from these strings proves only that the
+         re-cut matches these strings.
+
+         string 3 of the input → chunk 2 of 14   (1 symbol corrected)
+         string 9 of the input → chunk 7 of 14   (4 symbols corrected)
+
+   When the only repair was a damaged duplicate discarded (no printed string
+   corrected), the second to fourth lines (the "CORRECTED, not verified …
+   witness" sentence, which is about a printed string corrected) are replaced
+   by:
+
+         No printed string needed correction. mt discarded a damaged copy of
+         chunk 7 and printed the copy that needed none: re-cut the discarded plate.
+
+   (`damaged copies of chunks 3, 7 and printed the copies that needed none:
+   re-cut the discarded plates` for more than one.) The KEEP and `mt verify`
+   sentences stay.
+
+   A partial set (R4), corrected or clean, always leads with:
+
+       mt repair: PARTIAL — chunks 2, 7 of 14, set 0x0e17e. These strings are UNCHECKED.
+         The transaction cannot be checked until every chunk is present. KEEP the
+         damaged plates. When every plate is found, run mt verify on the whole set.
+         string 1 of the input → chunk 2 of 14
+         string 2 of the input → chunk 7 of 14   (4 symbols corrected)
+         String 2 was corrected: its chunk number, count and set id are unconfirmed
+         until the set is complete.
+
+   The map has one line per chunk printed. Every corrected string gets the
+   "unconfirmed" sentence, wherever its corrections landed; when one landed
+   in the header (data-part offset below 11, the symbols after `mt1`), the
+   line `A correction in string 2 landed in its header.` follows it. A clean
+   partial set ends `No correction applied.`; a damaged duplicate discarded
+   gives the duplicate sentence above.
+
+   A clean complete set (R2):
+
+       mt repair: no correction applied — 14 chunks, set 0x0e17e, transaction re-derives its id.
+
+   followed, where they apply, by `mt read some characters differently
+   (below); the printed strings carry what mt read.`, `A duplicate copy was
+   set aside (below).` and `A string mt could not read was set aside (below);
+   the set is complete without it.` The unreadable-string notice under
+   `repair` does not say "the strings mt has just verified": it says to re-cut
+   from the string `mt` printed for that chunk.
+
+   **Verb ownership: `repair` moves to `mnemonic`** (Brian, 2026-11-28: *"work
+   on mnemonic repair and then move and update docs"*; mnemonic-toolkit
+   `design/SPEC_repair_move.md`). Under that spec's option A (decided, Brian 2026-11-29):
+
+   - `mnemonic repair` takes an `mt1` set from positionals, `--in FILE` lines or stdin, as one set (positionals first, in argument order, then file lines); `--mt1` is optional, because an `mt1` string routes by its HRP (Brian, 2026-11-29, Batch 5b). It runs
+     this section's code in process, through mt-cli's library
+     (`mt_cli::repair::run`), so its stdout, stderr and exit status are this
+     section's. Only the self-name differs: the notice's lead and each
+     refusal's header line read `mnemonic repair`, and the write-failure line
+     reads `mnemonic: cannot write the output: …` (§8.2i). Every other line,
+     `mt repair` inside a refusal's explanation included, is unchanged.
+   - `mt repair` stays and works as written here, then becomes **hidden** in
+     the release after the toolkit's: it leaves `mt --help`, still runs with
+     the same output and exit status, and prints one stderr note naming
+     `mnemonic repair --mt1`. It is removed in `mt`'s first minor release after its hide release (Brian, 2026-11-29; mnemonic-toolkit `design/SPEC_repair_move.md` §6.4).
+   - **Where the note goes.** After everything above, and before the
+     write-failure line, which stays the last stderr line (§8.2i). The notice
+     still leads stderr, because the note is never first. The note never
+     changes the exit status, and a failed write of the note adds nothing.
+   - `mt`'s argv classifier (§8.2f) is exported unchanged, as
+     `mt_cli::argv::argv_carrier`, so `mnemonic` classifies the same tokens.
+     `mnemonic` and `mt` both use what it names with a warning (Brian, 2026-11-29, Batch 5); the toolkit spec (§1.2, §3.2) lists every difference.
+   - `mr repair` is not part of this move: `mr1` is in scope (Brian, 2026-11-29: mr-codec is published in `bg002h/mnemonic-refugium-alpha`). Its design, including whether `mr repair` is hidden and removed on the same schedule, is decided in a revision of mnemonic-toolkit `design/SPEC_repair_move.md` before the mr1 build (§9 there); until then `mr repair` is unchanged.
 
 2. **Its own repository**, `mnemonic-transaction`, with **`mt-cli` and
    `mt-codec`** — matching the constellation's pattern exactly, and not a
@@ -1763,7 +2012,7 @@ fields, **152 characters**, 6 lines — measured,
 > (`RESULTS_legend_budget_2026-08-22.txt`), so §4's reservation does not move.
 
 | `FROM WALLET <8 hex>` | 20 | wallet id or seed fingerprint. The transaction does **not** say what it spends *from* (§6). **Optional — loudly warned when absent** (§10.4) |
-| `LOCKED TO BLOCK <n> ~<SEASON> <year>` / `LOCKED UNTIL <t>` | 35 | the single most actionable fact. Reads **`NO TIMELOCK`** when there is no enforced `nLockTime`. **A statement about the transaction's fields, never about spendability** — `mt` does not evaluate scripts, so it reports the lock it read and lets the reader conclude (§8.4) |
+| `LOCKED TO BLOCK <n> ~<SEASON> <year>` / `LOCKED UNTIL <t>` | 35 | the single most actionable fact. Reads **`NO TIMELOCK`** when there is no enforced `nLockTime` **and no input carries a BIP-68 relative lock**; each relative-locked input adds a `RELATIVE LOCK <n> BLOCKS ON INPUT <i>` / `RELATIVE LOCK <s> SECONDS ON INPUT <i>` line, and `NO TIMELOCK` is then not printed (§8.4, amended 2026-11-25). **A statement about the transaction's fields, never about spendability** — `mt` does not evaluate scripts, so it reports the lock it read and lets the reader conclude (§8.4) |
 | `TO <wallet id, fp or label>  <amount>` | 34 | names the destination **wallet**, not one truncated address — operator ruling, §10.4. **Optional — loudly warned when blank.** A free-text label is allowed **only behind an explicit flag**, since nothing can check it against the transaction |
 
 > **`PLATE n OF m` WAS A FIELD HERE AND IS DELETED — R8 coverage C-3.** §0a had
@@ -1968,6 +2217,17 @@ what it could not check:
     The transaction may already be unspendable, and cutting 1,242
     characters by hand is not quick. Consider re-running with a node
     before you start.
+
+**Offline means no `bitcoin-cli` is run**: either `--offline` (Brian's
+ruling 2026-11-26, `SPEC_constellation_exit_codes.md` §2b item 1), with which
+`mt` never runs `bitcoin-cli`, even one on `PATH`, or no `--bitcoin-cli` on
+the command line and none on `PATH`. That run prints the warning above (under
+`--offline` its headline says no node was asked, not that none was reachable)
+and its exit status is unaffected (0 when every offline check passes). A
+`--bitcoin-cli` path the operator names that does not exist, cannot be
+started, fails, or gives a reply mt cannot read adds 32 (IO) per
+`SPEC_constellation_exit_codes.md` R9 (see (b1)); naming a missing path is not
+a way to go offline. `--offline` together with `--bitcoin-cli` is usage (64).
 
 > **THAT WARNING IS ENCODE-SHAPED, AND THE RECOVERY PATH NEEDS ITS OWN.**
 > Operator ruling 2026-08-23 — *"warn about what cannot be confirmed"* — applied
@@ -2206,21 +2466,57 @@ exactly as permanent, as a machine-engraved one.
      artifact meant to be broadcast in 2040, the same mistake as engraving a
      dollar figure (§9). `mt` reports the rate and warns:
 
-           WARNING: fee rate is 3.2 sat/vB.
+           WARNING: fee rate is 3.2 sat/vB (448 sat over 140 vB).
 
            This transaction may be engraved and then sit for years. A fee has
            to be high enough to motivate a miner AT THE TIME IT IS BROADCAST,
-           and nobody knows what that will be. If it turns out too low, the
-           holder may need CPFP -- spending one of this transaction's outputs
-           with a high-fee child, which needs no key from the signer -- or
-           out-of-band submission directly to a miner, which bypasses relay
-           policy entirely.
+           and nobody knows what that will be. The rate uses the input values
+           in the report; check any marked CLAIMED. If this transaction has
+           not been broadcast, the signers can rebuild it at a higher fee and
+           re-sign it before you engrave it. If the fee turns out too low
+           later, the holder may need CPFP -- spending one of this
+           transaction's outputs with a high-fee child, which needs a key for
+           that output but none from the original signers; the fee and size
+           above give the combined rate -- or out-of-band submission directly
+           to a miner, which bypasses relay policy entirely. Neither is
+           guaranteed.
 
      **The 10 sat/vB threshold is a heuristic and will age**, which is fine here
      for a reason worth stating: it is consumed **at encode time, by a human who
      is present**, and is never engraved. A number that ages is only dangerous
      on steel;
-   - **no duplicate outpoints**, and **`vin` non-empty**.
+   - **A WARNING, never a refusal, for a possibly dust output.** `mt` checks
+     every output at encode time and warns when one may be below Bitcoin
+     Core's dust threshold:
+
+           WARNING: possible dust at output {n} ({v} sat).
+
+           Below {t} sat, Bitcoin Core's default relay policy (dust relay fee
+           3 sat/vB) treats this output as dust, and a node may refuse to relay
+           this transaction. Check the output with the signing wallet before
+           engraving. Relay policy can change.
+
+     Relay policy is not `mt`'s to enforce: whether the output is intended is
+     the signers' decision, so the transaction is still encoded;
+   - **A WARNING, never a refusal, when an output pays back to an input's
+     script.** At encode time `mt` compares each output's script with the
+     scripts of the inputs (taken from the full previous transaction where
+     the PSBT carries it, else from the PSBT's own claim) and warns on a
+     match. `{source}` is `in its previous transaction` or `as claimed by the
+     PSBT`:
+
+           WARNING: output {n} matches input {input}'s script {source}.
+
+           This may send {} sat back to the source. If the source wallet
+           becomes unavailable, that amount may be inaccessible. Check the
+           intended recipient and recovery path before engraving. Script
+           equality alone cannot identify a wallet or detect other change.
+
+     A matching script may be deliberate change, so `mt` never refuses it:
+     the output's intent is the signers' decision, and the transaction is
+     still encoded;
+   - **no duplicate outpoints**, and **`vin` non-empty**;
+   - **`vout` non-empty, every output at most 21,000,000 BTC, and the outputs' running total at most 21,000,000 BTC** (bughunt-1119 FIX-E, ruling T17), checked in Core's `CheckTransaction` order: `vin`, then `vout`, then each output's value and the running total in index order, then duplicate outpoints. The first hit is refused, naming the output or the range of outputs. Every output sum is a checked sum. `inspect` never refuses: it prints the same finding as the first warning.
 
    > **The spec convicts itself here.** §3 rejected the `lean` PSBT form on the
    > grounds that *"the safe API a recoverer reaches for refuses it"*. That API
@@ -2344,7 +2640,7 @@ exactly as permanent, as a machine-engraved one.
    Where a PSBT input carries `non_witness_utxo` — the **whole previous
    transaction**, which BIP-174 requires for legacy inputs — `mt` hashes it and
    requires the result to equal that input's `previous_output.txid`, then reads
-   the value from `output[vout]`. A mismatch is a refusal naming both txids.
+   the value from `output[vout]`. A mismatch is a refusal naming both txids. A record whose hash matches but which has no output at the input's `vout` is also refused, always: it proves the outpoint does not exist, so no witness_utxo and no --input-value can make it valid (bughunt-1119 FIX-E, ruling T16).
 
    **This is a hash comparison, not script evaluation**, so it sits inside the
    2026-08-23 scope ruling (§8.4): `mt` never executes a script, never asks a
@@ -2437,6 +2733,7 @@ exactly as permanent, as a machine-engraved one.
    | §8.1 finalized | ✓ | ✓ | ✓ |
    | §8.6 satisfaction binds outputs | ✓ | ✓ | ✓ |
    | §8.2b value balance | ✓ | **✗** | **✓ via `gettxout`** |
+   | §8.2b outputs in range | ✓ | ✓ | ✓ |
    | the fee | ✓ | **unknown** | **✓** |
 
        WARNING: this is a raw signed transaction, not a PSBT.
@@ -2452,26 +2749,82 @@ exactly as permanent, as a machine-engraved one.
    **`mt` never refuses the bytes — it refuses to pretend it checked something
    it did not.** This supersedes the earlier PSBT-only input ruling.
 
-2f. **A PSBT or transaction passed as a COMMAND-LINE ARGUMENT** → **refuse**,
-   and tell the operator how to clean up. Operator ruling 2026-08-23.
+2f. **A PSBT, transaction or `mt1` string passed as a COMMAND-LINE ARGUMENT**
+   → **use it as given, with a WARNING** that names the private channel and the
+   history-purge recipe. Operator ruling 2026-08-23 refused it (exit 8);
+   changed by Brian's ruling 2026-11-29 (Batch 5/5b;
+   mnemonic-transaction `design/FIX_mt_argv_1130.md`), which moves it to
+   accept and warn.
 
    **A finalized transaction is a BEARER artifact** — anyone holding it can
    broadcast it, exactly like the plate it becomes. As an argument it lands in
    the shell's history file in plaintext and in `ps` output for every user on
-   the machine. `mt` reads from a **file or stdin** only.
+   the machine. `mt` prefers a **file or stdin**; an argument works, once,
+   with this warning on stderr, before anything else the call prints:
 
-       mt encode: refusing a transaction passed as a command-line argument.
+       warning: argument 2 (444 characters) looks like a bearer string (a
+       signed transaction, a PSBT or an mt1 string); it is now in your shell
+       history. It was taken as transaction or PSBT input.
+         Use a private channel next time:
+               mt encode --in FILE   (or mt encode < FILE)
 
-         It is now in your shell history and was visible in `ps` while this
-         ran. A finalized transaction is BEARER: anyone who reads it can
-         broadcast it.
+       TO PURGE WHAT ALREADY LEAKED -- match on the COMMAND, never on the
+       secret ...
+             zsh:    fc -W; sed -i '/\bmt encode\b/d' "$HISTFILE"; \
+                     h=$HISTSIZE; HISTSIZE=0; HISTSIZE=$h; fc -R
+             bash:   history -w; sed -i '/\bmt encode\b/d' "$HISTFILE"; \
+                     history -c; history -r
+             fish:   history clear-session
 
-         Remove it:  history -d 512 && fc -W        # zsh
-         Then re-run: mt encode < tx.psbt
+   The warning names the argument by position and length and **never prints
+   it**. The ending is "It was taken as transaction or PSBT input." (encode)
+   or "It was taken as mt1 input." when the call read the argument, and "It
+   was not taken as …; the channel below names what reads it." when it did
+   not (an option's value, a clap error, a call with no verb, a refusal
+   before any read). One warning per argument, in argument order; then one
+   channel header and one channel line per kind; then the purge block once.
+   A message that follows from the same value later (a `cannot read the --in file`
+   refusal, a parser error) prints without a second purge block.
 
-   The purge command is **specific to the operator's shell**, detected from
-   `$SHELL`. Two limits stated rather than papered over: it cannot know who
-   read the history before now, and it cannot reach backups.
+   **Use.** The classified tokens are removed from argv before the argument
+   parser and handed to the verb as `--in` content; a classified token that is
+   the value of an option the verb defines stays that option's value (and is
+   warned about, not taken). On `decode`, `verify`, `inspect` and `repair`
+   the arguments and any `--in` file are ONE set: once any positional is
+   warned, every positional except a bare `-` is a line of the set, and a
+   reader refusal (2) after an unwarned later positional adds `if these are
+   groups of one string, quote them as one argument: mt <verb> '<group>
+   <group> …'`. A positional beginning `mt1`, `mtl` or `mti` (any length,
+   the reader's confusables allowed) is warned about and read on those four
+   verbs. `encode` reads one transaction: argument material beside `--in` or
+   `-` is the §10.10 refusal (64, before any read), `` `--in` names a file
+   and argument N (L characters) is a transaction typed on the command line,
+   and mt reads exactly one input`` (with `--in -`: `` `--in -` names standard input``, D1a). Lines read from `-` or `--in` never
+   warn. `--allow-argv-secret` is accepted and changes nothing.
+
+   **EVERY shell's recipe is printed, and none is detected from `$SHELL`** —
+   changed 2026-08-27, P1 row 8, when the recipes moved to the shared
+   `mnemonic_io_lib::remedy`. Detection was worse than useless here: `$SHELL`
+   is the operator's LOGIN shell and says nothing about the shell that is
+   actually holding the leaked entry in memory, which is the only one the
+   recipe works in. Printing all three costs four lines and cannot point at
+   the wrong one.
+
+   **What was printed before did not work, and that is why this changed.** The
+   old text offered zsh `history -d $HISTCMD && fc -W`: on zsh 5.9.2 `-d`
+   prints timestamps, so the builtin rejects the invocation and the entry stays
+   where it was. It offered fish `history delete --contains <tx>`, which has to
+   be handed the material at a prompt that records what is typed — removing one
+   copy of the secret by writing a second. Both are RUN, under real interactive
+   shells on a pty, in `crates/mt-cli/tests/history_purge.rs`.
+
+   The recipes match on the **command**, never on the secret, and the surface
+   is `mt` plus the verb only when one was typed — §8.2f runs before clap, so
+   `mt <transaction>` leaks a line with no verb in it, and a pattern fixed at
+   `mt encode` would match nothing and purge nothing.
+
+   Two limits stated rather than papered over: it cannot know who read the
+   history before now, and it cannot reach backups.
 
    > **The siblings' precedent does not transfer, and the reason is the whole
    > point.** `md verify <STRINGS>...` and `mk verify [MK1_STRINGS]...` do take
@@ -2480,19 +2833,170 @@ exactly as permanent, as a machine-engraved one.
    > transaction is bearer, where it costs the money. Same shape, different
    > hazard class.
 
+   **What the warning recognises** (C2, 2026-11-28; widened 2026-11-29 by the
+   L1 review's C1 and I2). The `mt1` strings a transaction becomes are bearer
+   too, so an argument is warned about when it reads as a PSBT, a raw transaction,
+   an `mt1` string or an elided `mt1` chunk. Each argument is classified on
+   its own, with the value of a `--flag=value` (or `name=value`) argument read
+   on its own, after this normalisation: every whitespace character, every
+   Unicode format character (zero-width space and joiners, the byte-order
+   mark, the soft hyphen, the direction marks) and every dash (`-`, U+2010 to
+   U+2015, U+2212) removed, then a leading or trailing run of quotes,
+   backticks, brackets, `.`, `,`, `;` and `:` trimmed. This is wider than what
+   `read_strings` strips (§1.1e strips whitespace only, not `-`) on purpose:
+   the guard has to catch what an operator copies off a plate, a note or a
+   chat window, not only what `mt` prints. Case is kept for the PSBT stem and
+   folded for the `mt1` arms. So:
+
+   - a **PSBT** is an argument beginning `cHNidP`, and a **raw transaction**
+     is 100 or more hex digits of either parity (one character lost in the
+     copy leaves it the transaction);
+   - a **grouped** string, as `encode --group-size` prints it, quoted as one
+     argument (`mt repair "mt1p 9h8j qq9q …"`), with spaces, tabs or dashes,
+     in any case, with the prefix's `1` misread as `l` or `i`, and several
+     strings in one argument, is warned about as an `mt1` string: `mt1` followed by
+     at least 37 symbols, where each piece between `mt1` prefixes (its own
+     edge punctuation trimmed, so `S, S` is two strings) is in the bech32
+     alphabet **or the reader's confusables** `1`, `b`, `i` and `o`, at most 4
+     of them in a piece. `read_strings` repairs exactly those (`1` and `i` to
+     `l`, `o` to `0`, `b` to `6` or `8`), so a plate read with one `0` typed
+     as `o`, the input `mt repair` exists for, is a bearer string here as it
+     is there. A piece needing more than 4 is past BCH's correction. A value that begins with the prefix (no elided chunk before it) must also be laid out as strings are printed or copied, whether or not it uses a confusable: a new string starts at each group that begins `mt1`, `mtl` or `mti`, a group that is only the prefix is not counted, and each string's groups are unbroken, or of one length with the last no longer. That keeps `mt1-…` and
+     `mtl-…` file names and labels out (`mt1-plates-scanned-…-at-the-bank`,
+     `--to-label "MTL quarterly payment …"`): their
+     words are ragged, and a plate copied with a typo keeps its grouping.
+     **What is still warned about:** an unbroken name of `mt1` and 37 or more
+     letters and digits with at most 4 of `1`, `b`, `i`, `o` and no `.`
+     (`mt1strings2026augusttwentythirdcopyatthebank`). It is
+     indistinguishable from a string with a typo, and the warning is the
+     safe reading; rename the file;
+   - an **elided** chunk, as `--elide-prefix` prints strings 2..n with no
+     `mt1`, is warned about when its normalised form is **at least 37 symbols, all
+     in the bech32 alphabet, and not all hexadecimal**, and the argument is
+     **laid out as `mt` prints a chunk or an operator copies one**: each line
+     unbroken, or split into groups of one length with the last no longer.
+     `mt` takes no material positionally, so a shape rule is enough. Every
+     chunk but a set's last is at least 50 symbols elided (§3b's balanced
+     split gives it 21 or more payload bytes); a last chunk under 37 symbols
+     holds at most 12 bytes, which is not a transaction on its own, and any
+     other chunk on the same command line still warns about it. This arm takes no
+     confusables, since with no prefix to anchor it that would warn about prose.
+     The alphabet excludes `1`, `b`, `i`, `o` and every character a path or
+     number is made of, so a filename, an `INDEX:AMOUNT`, a txid (all hex:
+     §10.10) and any HRP'd string (md1, mk1, ms1, bc1) are not taken for a
+     chunk; and a sentence has words of ragged length, so a `--to-label`
+     with no `b`, `i` or `o` in it is not taken for one either.
+
+   **What it does not recognise, and why that leaks nothing.** A string
+   grouped with a separator other than whitespace or a dash (`.`, `/`, `_`,
+   `:`), a piece with more than 4 confusables, an elided chunk or a
+   confusable piece with ragged groups, an elided chunk with a confusable in it, an `mt1` string whose groups are ragged, an `mt1` string with a confusable after an elided chunk in the same argument, and two strings joined by punctuation inside a piece are not
+   classified. Two rules keep them off stderr.
+
+   *The argument parser never prints an argument back.* Every parser error
+   that would carry an argument's value (an invalid value, an unexpected
+   argument, an unrecognised subcommand, a wrong number of values) is replaced
+   by `mt`'s own usage text, exit 64:
+
+       error: argument 2 (85 characters) is not a value mt accepts for '[-]'
+
+         mt does not print the argument back. If it held a transaction or an
+         mt1 string, it is now in your shell history: purge it as below, and
+         re-run with the material in a file or on stdin.
+
+       TO PURGE WHAT ALREADY LEAKED -- …
+
+       For more information, try '--help'.
+
+   *`mt`'s own messages name a dense value by position.* Every refusal,
+   warning or error line of `mt`'s that shows a path or flag value the
+   operator typed (`--separator …`, the `mt: replaced` line, the `--out` write
+   failure and the bearer warning naming the written file, the same-file
+   refusal, the file-mode warning, `--transaction`, `--bitcoin-cli`,
+   `--input-value` and its index and amount) shows it through one rule: a value that, with every character but letters and
+   digits removed, holds 37 or more of them, or 100 or more hex digits, is
+   shown as *the `--in` value (argument 3, 85 characters)*, and a refusal
+   then carries the purge recipe; any other value is shown as typed. In
+   that alphabet every letter and digit counts (bech32 plus the confusables
+   `1`, `b`, `i`, `o` is all of them), so a path with 37 letters and digits
+   is named by position too: a long path costs the operator its name in the
+   message, never a bearer string on stderr.
+
+   The legend's `--from`, `--to` and `--to-label` are the operator's own
+   words, printed so the plate can be labelled, and prose is dense by that
+   count. They are named by position only when dense **and** some word of
+   them (split at whitespace and dashes, punctuation removed) is 16 or more
+   letters and digits that are not a hex id under 100 digits, as an
+   unbroken bearer string is however `.`, `/`, `_` or `:` split it (Brian,
+   2026-12-01: kept as built). A label whose words are all under 16 letters
+   and digits, hyphenated or not, and a fingerprint or 64-digit wallet id,
+   print as typed; a dense label with one longer word
+   (`Payment for the internationalization consulting retainer`) is named by
+   position. The bearer shapes the legend still prints are an `mt1` string
+   and an elided chunk split by spaces or dashes into groups all under 16
+   symbols: the ragged ones, which neither arm classifies, and the even
+   ones, which the warning names; the label is the operator's to check.
+
+   It names the argument by its position on the command line and its length,
+   and the option it was given to, never its content. The purge paragraph and
+   recipe appear when the argument is 16 or more characters. An unexpected
+   argument or subcommand is still named as the parser names it (`error:
+   unexpected argument '--out' found`) only when it is shaped like a
+   mistyped option and cannot be a bearer fragment: within two edits of one
+   of `mt`'s own option or verb names, or `--` and at most 10 lowercase
+   letters and dashes (`--nosuchflag`); an unquoted group (`hcnewzkd`) or
+   `--qqpzry…` is named by position. A missing value says `a value is
+   required for '<option>' but none was supplied`. What the parser adds from
+   `mt`'s own definitions (`[possible values: …]`, a suggested option or
+   verb) is kept, and its reason (`invalid digit found in string`) is kept
+   for a value under 16 characters. `--help`, `--version` and errors that
+   carry no value (a missing required argument) print as the parser prints
+   them. What the classifier does not name is not taken, so the operator
+   re-runs with the material in a file.
+
+   The intake runs on raw argv **before** the argument parser, and the
+   warning prints the length only. Taken tokens go to the verb as `--in`
+   content (a dash or edge punctuation read as the space it stands for, a
+   format character dropped), never back to the parser. The old
+   `--in was given too` two-source warning is gone: with `--in` and argument
+   material, the readers take one set and `encode` refuses (above).
+
 2g. **The source file is readable by anyone but its owner** → **warn loudly.**
    Operator ruling 2026-08-23. `mt` checks `mode & 0o077 == 0` — no group bits,
    no other bits — accepting `600`, `400`, `700` and warning on `644`, `640`,
    `604`.
 
-       WARNING: /home/bcg/tx.psbt is mode 0644 — readable by every user
-                on this machine.
+       WARNING: /home/bcg/tx.psbt is mode 0644 — its permissions grant read
+                to group and others.
 
          A finalized transaction is BEARER. Anyone who can read this file
          can broadcast it. It is exactly as dangerous as the plate you are
          about to cut.
 
          chmod 600 /home/bcg/tx.psbt
+
+   **THE SENTENCE IS DERIVED FROM THE MODE, NOT FROM THE RULE'S NAME — F-260,
+   built as P1 row 11 at BOTH mode sites.** Two corrections are folded into the
+   example above, and the first of them was already shipped and unrecorded here:
+
+   - *"readable by every user on this machine"* asserts a reachability the guard
+     never established. POSIX requires search permission on every directory in a
+     path, so a 0644 file beneath a 0700 home directory cannot be opened by
+     anyone else. **F-252**, corrected in the code on 2026-08-25 and not in this
+     paragraph until now.
+   - *"grant read to group and others"* is hard-coded to a rule mt does not even
+     use. mt's mask is `0o077`; that sentence describes `0o044`. At mode
+     **0620** it is false twice over — `0620 & 0o044 == 0`, so no read bit is
+     set outside the owner, and nothing at all is granted to `other`. mt is
+     right to refuse and warn at 0620, and its reason is the one that makes its
+     mask wider than `me`'s: **someone who can WRITE the file can alter the
+     strings before they are cut into metal.**
+
+   So both messages now compute their clause: `0620` reads *"its permissions
+   grant write to the group"*, `0664` reads *"grant read and write to the group
+   and read to others"*, and the hazard sentence that follows branches on what
+   is actually granted rather than asserting a read. The same applies to §8.2h
+   below.
 
    **It works in more cases than "a named file", which was worth checking.**
    Verified by experiment: with `mt encode < tx.psbt` an `fstat` on fd 0 still
@@ -2515,11 +3019,13 @@ exactly as permanent, as a machine-engraved one.
    the mode, so it cried wolf on a `0600` file and warned no harder on a `0644`
    one.
 
-       mt: stdout is a world-readable file, and these strings are BEARER.
+       mt: stdout is a file of mode 0644 — its permissions grant read to
+           group and others.
 
          Anyone who can read that file can broadcast this transaction. It is
          the engraving, in a form that copies itself.
 
+           --out <FILE>              mt creates it owner-only (0600)
            umask 077                 then re-run; the shell creates it 0600
            chmod 600 <file>          then re-run — `>` keeps the mode
            --allow-world-readable    proceed anyway
@@ -2531,11 +3037,43 @@ exactly as permanent, as a machine-engraved one.
    whole of the remedy. **You warn about damage done and refuse damage you are
    about to do.**
 
-   **THE REMEDIES ARE THE SHELL'S, because `mt encode` HAS NO `--out`** — and a
-   first draft of this section advised one. `mt`'s stdout **is** the strings by
-   ruling (§3b), so there is no path for `mt` to open and create owner-only the
-   way `me` does. A refusal naming a flag that does not exist is worse than one
-   naming none: it sends the operator to `--help` to find it.
+   **`mt encode` HAS `--out` — REVERSED 2026-08-27 by section 6b of
+   `SPEC_constellation_cli_uniformity`, built as P1 row 10.** This paragraph
+   used to read *"the remedies are the shell's, because `mt encode` has no
+   `--out`"*, and argued from `mt`'s stdout being the strings *by ruling (§3b)*.
+
+   **That citation was checked and §3b does not say it.** §3b rules *which
+   stream* carries the artifact — stdout the artifact, stderr what the human
+   must see — which is a rule about streams, not about whether a file channel
+   exists. So the old sentence contradicted nothing except its own restatement
+   of §3b.
+
+   The reason to add the channel is §8.2h itself: `umask` and `chmod` are
+   remedies that exist **because** there was no `--out`, and neither creates the
+   file owner-only in the run the operator just made. `--out` does, through the
+   shared crate's `write_private` — which also tightens a target that **already
+   exists**, since `OpenOptions::mode()` binds on create only and re-running a
+   command is the case an operator actually hits (F-244).
+
+   Since mnemonic-io-lib 0.1.3 that write goes to a temp file beside the target
+   and is renamed over it, so a failed write leaves an existing file's bytes as
+   they were and creates nothing at a new name. The `--out` warning is printed
+   only after the write succeeded. A failed write prints `mt: cannot write the
+   output: <path>: <error>` and adds 32 (IO) to the exit status
+   (`SPEC_constellation_exit_codes.md` R8). mt then looks at the path again: if a
+   regular file was there and is still the same file with the same size and
+   modification time, the line ends `. <path> is unchanged.`; if nothing was
+   there and nothing is there now, it ends `. Nothing was written.`; otherwise
+   (a device, or a standard-stream name such as `/dev/stdout` that is written in
+   place) it says nothing about the disk.
+
+   **It OVERWRITES**, ruled by the operator 2026-08-26, and **it is on `encode`
+   and `repair` alone**: the uniformity spec's section 6b reasons entirely about the refusal this section defines,
+   and that refusal fires from `encode` and from `repair`, whose output is
+   also strings to engrave (decision 1f, 2026-11-28).
+
+   The shell remedies stay, below `--out`, for an operator who cannot change the
+   command line.
 
    **KEYED ON MODE BITS, NOT ON "is it a file".** `mode & 0o077 == 0` passes.
    **CHARACTER DEVICES are exempt** — a terminal and `/dev/null` persist nothing,
@@ -2547,7 +3085,8 @@ exactly as permanent, as a machine-engraved one.
    >
    > | destination | mode | leaks? |
    > | --- | --- | --- |
-   > | anonymous pipe (`\|`) | **0600** | no — the mode test passes it unaided |
+   > | anonymous pipe (`\|`) | 0600 on Linux; 0660 with st_nlink 0 on macOS | no — it has no name: Linux passes the mode test, and io-lib exempts a FIFO with st_nlink 0 |
+   > | named FIFO unlinked after open | its mode, st_nlink 0 | no — no path to open; exempt |
    > | **named FIFO** (`mkfifo`) | **0666** | **yes — a third party reading it receives the bytes, verified** |
    > | `/dev/null` | **0666** | no — character device, persists nothing |
    > | regular file | umask-dependent | yes when group/other-readable |
@@ -2561,6 +3100,66 @@ exactly as permanent, as a machine-engraved one.
    `shred -u` it once the plates are cut and verified still fires on every
    redirection. The refusal is **additive**: a new check about *who can read it*,
    beside the existing warning about *how long it lasts*.
+
+   **With `--out` that warning names the FILE and says `mt` made it 0600**, and
+   drops the sentence *"stdout is not a terminal"* — which is about a redirect
+   that did not happen, since `--out` writes to a file whether or not stdout is
+   a terminal. The `shred -u` advice is identical and is written once.
+
+   **`mt decode` WARNS at the same destination and still exits 0 — F-275,
+   OPERATOR RULING 2026-08-27, built as P1 row 13.**
+
+   `mt decode` wrote **broadcastable hex** into a mode-0644 stdout at exit 0
+   with no guard and nothing said, while `mt encode` refuses that identical
+   destination. Measured before the fix: 445 bytes, rc 0, **stderr empty**. The
+   inconsistency is itself the hazard: an operator who learned that `mt` refuses
+   a world-readable output will believe `decode` is protected too.
+
+   **It is a WARNING and not a refusal, and the asymmetry with §8.2h is
+   deliberate.** The default umask is 022, so `mt decode > tx.hex` creates the
+   file 0644 — the *ordinary* invocation, on every default machine — and a
+   refusal that fires on the normal path is one an operator learns to override
+   by reflex. `encode` can refuse because the operator has `--out`, `umask` and
+   `chmod` to reach for and because what it writes is about to be cut into
+   metal; the recovery path has no second chance.
+
+   **`--out` is NOT what closes it**, and that is ruled rather than omitted.
+   §6b's `--out` reasoning is entirely about the refusal `encode` prints;
+   giving `decode` the channel would half-close a hazard while reading as a
+   whole fix.
+
+   The exit code is **0, asserted unchanged**, and the artifact is asserted
+   byte-for-byte against a 0600 control — so a refusal smuggled in as a warning
+   is a test failure rather than a shipped regression. A **0600 control emits
+   nothing**, and an anonymous pipe has no name (0600 on Linux; 0660 with st_nlink 0 on
+   macOS, exempt), so the documented pipeline gets no mode warning. The wording is derived from the mode exactly as at the two `encode`
+   sites; under `--json` it becomes an entry in the `warnings` array rather than
+   prose printed beside the document. `--quiet` does not suppress it: warnings
+   are never suppressed, on any verb.
+
+   `verify` and `inspect` gain nothing: they are report verbs and write no
+   artifact to stdout.
+
+2i. **The output is one of the inputs** → **refuse**, before anything is read.
+   The output is `encode`'s and `repair`'s `--out` (else stdout) and the stdout
+   of `decode` and `inspect`; the input is `--in` (else stdin). On `encode`, stdin is not compared with an `--out`
+   FILE (uniformity spec section 6j J8: `-` is never the same file as an output) unless that FILE names a standard
+   stream (`/dev/stdin`, `/dev/fd/N`); `repair` compares it (decision 1f, a 6j J8 exception). Same file means the same path, a
+   symlink or a hard link (device and inode), or two absent paths naming one
+   place. `verify` writes no stdout and is not checked. Refusal text:
+   FIX_bh1119_mt_output_writes section 4.
+
+   **A failed stdout write.** A reader that closes the pipe early only stops the
+   output; the exit code is the verb's own. Any other stdout write error, from a
+   verb or from `--help`/`--version` (a full disk, a read-only stdout), prints
+   `mt: cannot write the output: <error>` on stderr and adds 32 (IO) to the
+   verb's own exit status (R8). That line is the last stderr line: a hidden
+   `mt repair`'s deprecation note (decision 1f, "Verb ownership") comes just
+   before it. Under `mnemonic repair --mt1` the toolkit prints the same line
+   as `mnemonic: cannot write the output: <error>`, once. A failed stderr
+   write changes nothing: `verify`'s verdict is its exit code, and `decode
+   --json`'s report, which goes to stderr like the text report, is not checked;
+   the hex on stdout is.
 
 3. **An unsigned or unfinalized transaction offered for engraving** → refuse. It
    cannot be broadcast, so it is not a backup.
@@ -2581,6 +3180,7 @@ exactly as permanent, as a machine-engraved one.
    | --- | --- | --- |
    | `nLockTime` | transaction field | **yes** |
    | `nSequence`, per input | transaction field | **yes** |
+   | `nVersion` (decides whether BIP-68 applies) | transaction field | **yes** |
    | current block height | `bitcoind` if reachable, else absent | yes when present |
 
    **`nLockTime` IS NOT ALWAYS A BLOCK HEIGHT, and an earlier version of this
@@ -2615,6 +3215,15 @@ exactly as permanent, as a machine-engraved one.
        NO TIMELOCK                      current height 963663
        nLockTime 900000 present but NOT ENFORCED (all inputs final)
        LOCKED TO BLOCK 900000           current height unknown (no node)
+
+   plus, after the `nLockTime` line, one line per input carrying a BIP-68
+   relative lock (the amendment at the end of this section):
+
+       RELATIVE LOCK 32768 BLOCKS ON INPUT 0   counted from the block that confirms the coin it spends
+       RELATIVE LOCK 51200 SECONDS ON INPUT 1   counted from the block that confirms the coin it spends
+
+   When `nLockTime` locks nothing (`nLockTime = 0`), the `RELATIVE LOCK` lines
+   replace the `NO TIMELOCK` line rather than follow it.
 
    > **THESE FIVE ARE THE `stderr` REPORT'S SPELLINGS. THE LEGEND'S ARE
    > DIFFERENT, AND THIS SECTION NEVER SAID SO — F-239.** Forty lines below,
@@ -2700,7 +3309,12 @@ exactly as permanent, as a machine-engraved one.
 
    - **Legend:** `LOCKED TO BLOCK <n> ~<SEASON> <year>` for a height,
      **`LOCKED UNTIL <time>`** for a timestamp, or **`NO TIMELOCK`** — that exact
-     spelling, 11 characters, normative everywhere.
+     spelling, 11 characters, normative everywhere. Then one line per
+     relative-locked input, **`RELATIVE LOCK <n> BLOCKS ON INPUT <i>`** or
+     **`RELATIVE LOCK <s> SECONDS ON INPUT <i>`** (`<s>` = the 16-bit value
+     × 512, `<i>` counting from 0); `NO TIMELOCK` is never engraved beside one,
+     so with `nLockTime = 0` those lines are the whole lock legend (amended
+     2026-11-25, below).
 
      > **This string existed in TWO spellings across four sites — `NO TIMELOCK`
      > and `NO BLOCK TIMELOCK`, 11 versus 17 characters — and §8.4 contradicted
@@ -2772,7 +3386,8 @@ exactly as permanent, as a machine-engraved one.
 
    **The legend keeps `LOCKED TO BLOCK <n>` and OMITS the `~<SEASON> <year>`
    estimate.** `NO TIMELOCK` is reserved for a transaction with `nLockTime = 0`
-   or with all inputs final.
+   or with all inputs final, **and no input carrying a BIP-68 relative lock**
+   (amended 2026-11-25).
 
    > **This section said `NO TIMELOCK`, and §8.4 forty lines away said `LOCKED
    > TO BLOCK 900000, current height 963663` — for the same transaction — R6
@@ -2845,27 +3460,96 @@ exactly as permanent, as a machine-engraved one.
    a script read, so it stays in scope. `nSequence` appeared nowhere in the
    534-line draft that first specified this rule.
 
-   > **What `mt` therefore CANNOT see, disclosed rather than glossed.** A BIP-68
-   > **relative** timelock lives in the witness script as `OP_CSV`, and a
-   > relative-locked spend has **`nLockTime = 0`**. Reading it means evaluating
-   > the sending wallet's script, which is out of scope by ruling. One of the
-   > RCW's own taproot leaves is exactly this — `OP_CSV` with `008000` = 32,768
-   > blocks, roughly seven months (`RESULTS_rcw_2026-08-22.txt`).
-   >
-   > **`mt` will therefore OVER-WARN on such transactions**, which is the safe
-   > direction: it says a plate might be spendable when it is not, and the
-   > operator — who chose the wallet — can disregard it. The unsafe direction,
-   > false reassurance, is closed by the `nSequence` rule above.
-   >
-   > **This is why the legend states an OBSERVATION, not a conclusion.** An
-   > earlier draft engraved `IMMEDIATELY SPENDABLE`, which is a positive claim
-   > about spendability that `mt` can no longer substantiate — engrave it on a
-   > `OP_CSV`-locked transaction and the steel permanently asserts something
-   > false. A `stderr` warning is disposable; a legend line is forever. The
-   > legend now reads **`NO TIMELOCK`**: precisely true about the fields
-   > `mt` read, and silent about scripts it did not.
-5. **`gettxout` returns `null` for any input, AND the parent is confirmed** →
-   refuse, when a node is reachable. The output was spent or never existed. See
+   **AMENDED 2026-11-25 (bug hunt E2; mnemonic-transaction T1) — `mt` READS
+   BIP-68 RELATIVE LOCKS, because they are FIELDS.** The note this replaces said
+   a BIP-68 relative timelock "lives in the witness script as `OP_CSV`", that
+   reading it "means evaluating the sending wallet's script, which is out of
+   scope by ruling", and that the legend `NO TIMELOCK` was therefore "precisely
+   true about the fields `mt` read". **The protocol fact was wrong.** Checked
+   against the authoritative text:
+
+   - **BIP-68, Specification:** the rule applies to "transactions with an
+     nVersion greater than or equal to 2"; "If bit (1 << 31) of the sequence
+     number is not set, then the sequence number is interpreted as an encoded
+     relative lock-time"; bit (1 << 22) selects "units of 512 seconds
+     granularity", otherwise "a number of blocks"; "a mask of 0x0000ffff MUST be
+     applied to the sequence field"; the lock counts from "the mining date of
+     the output it is spending"; "A relative … lock-time of zero indicates an
+     input which can be included in any block"; and the rules "are not applied
+     to the nSequence field of the input of the coinbase transaction".
+   - **Bitcoin Core, `CalculateSequenceLocks`
+     (`src/consensus/tx_verify.cpp`):** BIP-68 is enforced when `tx.version >=
+     2` with the version unsigned (`static_cast<uint32_t>` in releases where
+     the field was signed), and an input with `SEQUENCE_LOCKTIME_DISABLE_FLAG`
+     set is skipped.
+   - **BIP-112:** `OP_CHECKSEQUENCEVERIFY` only makes a script FAIL unless the
+     spending input's `nSequence` already encodes at least the lock. The lock
+     is enforced on the field; the opcode only forces the spender to set it.
+
+   So a relative lock is a **field read, the same class as the `nSequence`
+   finality rule above** that this section already calls in scope, and `mt`
+   reads every input's `nSequence` already. The old text produced exactly the
+   failure this section exists to close. A pre-signed recovery or inheritance
+   spend through an `older(N)` path — the shape this tool is most often used
+   for, and the shape of this project's own RCW leaf (`OP_CSV` with `008000` =
+   32,768 blocks, `RESULTS_rcw_2026-08-22.txt`) — has `nLockTime = 0` and
+   `nSequence = N`. `mt` printed `LOCKTIME  NO TIMELOCK` and suggested
+   engraving **`NO TIMELOCK`** beside it. A recoverer who trusts the plate
+   broadcasts early, is refused `non-BIP68-final`, and has nothing on the steel
+   that says when the transaction becomes valid. It never over-warned, as the
+   old note claimed; it engraved something false.
+
+   **The rule.** For a transaction whose `nVersion`, read as an unsigned 32-bit
+   integer, is 2 or more, every non-coinbase input whose `nSequence` has bit 31
+   clear and a non-zero low 16 bits carries a relative lock of that value — in
+   blocks, or in units of 512 seconds when bit 22 is set. Bits 16–21 and 23–30
+   are ignored, as BIP-68 masks them. `mt` reports each such input, in input
+   order:
+
+   | surface | spelling |
+   | --- | --- |
+   | the `stderr` REPORT | `RELATIVE LOCK <n> BLOCKS ON INPUT <i>   counted from the block that confirms the coin it spends`, or `… <s> SECONDS …` |
+   | the engraved LEGEND | `RELATIVE LOCK <n> BLOCKS ON INPUT <i>`, or `RELATIVE LOCK <s> SECONDS ON INPUT <i>` |
+
+   `<n>` is the 16-bit value; `<s>` is the value × 512, so the plate states
+   seconds rather than a unit a stranger must look up; `<i>` counts from 0, as
+   every input index `mt` prints does. The `nLockTime` line keeps its five
+   spellings and comes first; **`NO TIMELOCK` is never printed or engraved
+   beside a relative lock**, so with `nLockTime = 0` the `RELATIVE LOCK` lines
+   are the whole lock report and legend. A relative row carries **no `current
+   height` clause and no season estimate**: the lock counts from the block that
+   confirmed the coin each input spends, which the transaction does not
+   contain, so the chain height alone says nothing about it (§8.4 compares like
+   with like). The negative-subtraction warning above does not say "Treat it as
+   spendable now" when a relative lock is present; it says the relative lock
+   still binds. With no node, the "has the locktime passed?" line reads
+   `UNKNOWN`, not `N/A`, when a relative lock is present.
+
+   **What `mt` still does not see.** It evaluates no script, so it does not
+   check that a relative lock matches what the spending script demands, nor
+   that an `OP_CLTV` in a script matches `nLockTime`. Those decide whether the
+   transaction is valid at all, not when, and a transaction that fails them is
+   one no node accepts at any height. That is the scope ruling above,
+   unchanged.
+
+   **This is why the legend states an OBSERVATION, not a conclusion.** An
+   earlier draft engraved `IMMEDIATELY SPENDABLE`, which is a positive claim
+   about spendability that `mt` cannot substantiate. A `stderr` warning is
+   disposable; a legend line is forever. The lock lines state what the fields
+   say and nothing else.
+
+   **Cost.** A `RELATIVE LOCK` line is 37 characters for the RCW leaf
+   (`RELATIVE LOCK 32768 BLOCKS ON INPUT 0`), against `NO TIMELOCK`'s 11, and a
+   transaction with several relative-locked inputs gets one line each. The
+   legend budget figures (`RESULTS_legend_budget_2026-08-22.txt`) measure a
+   legend with one lock line and were not re-measured for this amendment; the
+   legend is a suggestion and the device chooses the plate layout. The mt1
+   strings and their wire format do not change: the legend is cut beside the
+   strings, not encoded in them.
+5. **`gettxout` returns `null` for any input, AND the parent is confirmed, AND
+   the node reported a synced `-txindex` before `mt` asked about this
+   transaction (§6a)** → refuse, when a node is reachable; otherwise `mt` warns
+   and proceeds. The output was spent or never existed. See
    §6a's limitation and §10.5 for the IBD case.
 
    > **The `and the parent is confirmed` clause is not a refinement, it is the
@@ -2934,6 +3618,26 @@ exactly as permanent, as a machine-engraved one.
       > element is the control block, second-last the leaf script — and count
       > signatures only among the remaining elements. **This is still a
       > heuristic and the spec does not claim otherwise.**
+      >
+      > **Script path and pushes, exactly (bughunt FIX-A).** A witness is a
+      > taproot script-path spend when, after removing an annex (BIP-341: the
+      > last element begins `0x50` and at least two elements are present),
+      > **two or more** elements remain and the last is shaped like a control
+      > block (`33 + 32m` bytes, first byte `0xc0` or `0xc1`). A
+      > signature-shaped element is judged by where it sits. In a taproot
+      > witness (after removing an annex, exactly one element, or a script
+      > path as above) only a 64-byte Schnorr element or a 65-byte one with an
+      > explicit sighash byte counts. In any other witness and in a
+      > `scriptSig` only a DER ECDSA element `30 <len>` of 9 to 73 bytes
+      > including its trailing sighash byte counts, so a 64-byte `30 3d` ECDSA
+      > signature is ECDSA and a 64- or 65-byte witnessScript or public key is
+      > not a signature. The last element of any other witness is its
+      > witnessScript or public key (BIP-141) and is never counted. A one-element segwit v0 witness reads as a taproot
+      > key path; without the spent output `mt` cannot tell them apart. The
+      > walk over a `scriptSig` treats every push opcode as a push: `OP_0` (an
+      > empty element), direct pushes `0x01`-`0x4b`, `OP_PUSHDATA1/2/4`, and
+      > `OP_1NEGATE` and `OP_1`-`OP_16` (small-integer elements); any other
+      > opcode ends the walk.
       >
       > **Limited by §8.2's removal.** Without a script engine `mt` inspects the
       > spending structure **structurally** — it can tell that a stack element is
@@ -3103,14 +3807,17 @@ signed PSBT.
 
     | | |
     | --- | --- |
-    | verbs | **`encode`**, `decode`, `verify`, `inspect` — matching `md` and `mk` |
-    | **input** | a finalized PSBT (preferred) **or a raw signed transaction** (§8.2e) — from a **file or stdin**, never a command-line argument (§8.2f) |
+    | verbs | **`encode`**, `decode`, `verify`, `inspect` — matching `md` and `mk` — and `repair` (decision 1f, operator ruling 2026-11-28) |
+    | **input** | a finalized PSBT (preferred) **or a raw signed transaction** (§8.2e) — from a **file or stdin**; a command-line argument is used with a warning (§8.2f) |
     | `mt encode` output | the **codex32 string on stdout**, lowercase, ungrouped — hand engraving |
     | stderr | every warning and refusal a human must see (§3b) |
 
+    `mt` also has a hidden `gui-schema` verb (GUI tabs spec §6, Brian 2026-12-02): it prints the CLI's flag surface as one line of JSON for mnemonic-gui, is not in the verb list above, is not shown in `--help`, and is not a verb a person runs.
+
     > **A `mt qr` output row sat in this table until 2026-08-23, and the table
     > CONTRADICTED ITSELF:** the `verbs` row lists `encode`, `decode`, `verify`,
-    > `inspect` — `mt qr` is not among them — while the row below described what
+    > `inspect` (and, since 2026-11-28, `repair`) — `mt qr` is not among them —
+    > while the row below described what
     > `mt qr` emits. **A CLI surface cannot describe the output of a verb it
     > does not offer.** The row moved to `design/SPEC_mt_qr_DEFERRED.md` with
     > the rest of the deferred material.
@@ -3317,7 +4024,7 @@ signed PSBT.
        > **`-stdin` is not optional, and the reason is §8.2f.** Arguments go on
        > **stdin, one per line**, never on the command line: a `bitcoin-cli
        > gettxout <txid> 0 false` invocation puts the txid in `ps` for every
-       > user on the machine. That is the same leak §8.2f refuses for
+       > user on the machine. That is the same leak §8.2f warns about for
        > transactions — smaller, since a txid is not a bearer instrument, but
        > free to avoid. `bitcoin-cli`'s own help calls `-stdin` *"recommended
        > for sensitive information"*.
@@ -3331,8 +4038,25 @@ signed PSBT.
        > yields **empty output and exit 0**, which is the `null` this spec's
        > liveness table reads.
        >
-       > **The only flag is `--bitcoin-cli <path>`**, for a binary not on
-       > `PATH`. Absent and not found → §6a's no-node warning, unchanged.
+       > **The flags are `--bitcoin-cli <path>`**, for a binary not on
+       > `PATH`, **and `--offline`** (Brian's ruling 2026-11-26), with which
+       > `mt` runs no `bitcoin-cli` at all, even one on `PATH`, and takes
+       > §6a's no-node path. With no `--bitcoin-cli`, a `bitcoin-cli` absent
+       > from `PATH` → §6a's no-node warning, unchanged, and the exit status is
+       > unaffected (0 when every offline check passes): that, and
+       > `--offline`, are the offline case. `--offline` with `--bitcoin-cli`
+       > is usage (64), judged from the command line alone. A
+       > **named** `--bitcoin-cli` is a helper the operator asked for, so per
+       > `SPEC_constellation_exit_codes.md` R9 it adds 32 (IO) when the path
+       > does not exist or cannot be spawned, when it exits non-zero other
+       > than with an RPC error reply mt already interprets, when it breaks
+       > the pipe, or when its reply cannot be parsed. Naming a path that does
+       > not exist is therefore not an offline switch; `--offline` is.
+       >
+       > A **default** `bitcoin-cli`, found on `PATH` without being named,
+       > that then fails (the node is down, the call errors, the reply cannot
+       > be read) is an optional helper the operator did not ask for: mt
+       > warns that it has no answer and the exit status is unaffected (R9).
 
     b2. **`--elide-prefix` (`mt encode`) emits the set's invariant 8 characters
        on the first string only** (§3b). It changes the **display** form, never
@@ -3345,6 +4069,29 @@ signed PSBT.
        warnings would let a script engrave a plate whose hazards nobody saw,
        which is the opposite of what §0a's stderr split is for. It does **not**
        relax §1.1a's rule that stdout stays empty unless every check passes.
+       Under `--quiet`, `decode` prints on stderr everything its loud form
+       prints after the report, in the same order: the no-node warning when no
+       node is reachable, the misread-character, duplicate, unreadable-string
+       and correction notices, and the stdout-mode warning.
+
+       **Under `--json`, every notice is one single-line string in the
+       `warnings` array, the same on `decode` and `inspect`.** A duplicate
+       reads `chunk {n} was present twice; kept the copy needing {k}
+       corrections`, with `; the discarded copy needed {d}: re-cut it`
+       appended when the discarded copy needed {d} ≥ 1 corrections. Each repaired chunk reads `chunk {n} needed {c} of 4
+       corrections`, with `; NO MARGIN LEFT` appended when {c} ≥ 4, in the
+       order of the prose margin report (most corrections first), after the
+       duplicate entries and, in `decode`, before the stdout-mode headline; in `inspect`, §8.2b's output-range warning, when present, is the first entry;
+       the JSON omits the prose's before-and-after detail. Control characters
+       U+0000-U+001F inside any JSON string are escaped (RFC 8259 §7).
+       **`--json` with `--quiet` is refused** (§10.10, exit 64, usage): one asks for
+       the report as a document and the other for no report. **`--quiet` on
+       `inspect` or `verify` is refused** (§10.10, exit 64, usage), with or without
+       `--json`: their output is their report.
+       `mt verify --bitcoin-cli` is refused as usage (exit 64): verify never asks a node.
+       `mt verify --offline` is refused as usage (exit 64) for the same reason: verify is
+       always offline, and a flag it would accept and ignore is refused, as `--json`,
+       `--quiet` and `--bitcoin-cli` are there.
 
     **THE FLAG SPELLINGS — RULED 2026-08-23.** Operator-approved; sibling
     precedent taken verbatim wherever it exists, so an operator who knows `md`
@@ -3352,18 +4099,21 @@ signed PSBT.
 
     | flag | takes | serves |
     | --- | --- | --- |
-    | `--in <path>` | a path; **stdin** when absent | the PSBT or raw transaction (§8.2e). Never a command-line argument (§8.2f) |
+    | `--in <path>` | a path, or `-` for stdin; **stdin** when absent | the PSBT or raw transaction (§8.2e). A command-line argument is used with a warning, and refused beside `--in` (§8.2f, §10.10). Stdin is read at most once: two stdin readers in one command (two `-`, `--in -` beside `-`, or `--transaction -` while the strings come from stdin) are refused before any read, 64, §10.10 (uniformity spec section 6j J2). At a terminal `decode`, `verify` and `inspect` print one stderr line naming what they read before they read stdin (6j J3); `encode` keeps its welcome. A file that cannot be read is named `the --in file`, never by its path (6j J9) |
     | `--from <id>` | wallet id or fingerprint | §5's `FROM` field |
     | `--to <id>` | wallet id or fingerprint | §5's `TO` field |
     | `--to-label <text>` | free text | §10.4 — **a separate flag IS the ruling**: it makes the label an act of assertion rather than something that quietly appears |
     | `--input-value <index>:<amount>` | **repeatable, per input** | §8.2c. Per-input because a single total has two readings that differ by a whole input — deleted as a defect earlier the same day |
-    | `--group-size <n>` | count | grouping for hand engraving (§1.1e). **`md`'s spelling, unchanged** |
-    | `--separator <s>` | string | grouping separator. **`md`'s spelling, unchanged** |
-    | `--elide-prefix` | — | §3b |
+    | `--group-size <n>` | count | grouping for hand engraving (§1.1e). **`md`'s spelling, unchanged**. `encode` and `repair` |
+    | `--separator <s>` | string | grouping separator. **`md`'s spelling, unchanged**. `encode` and `repair`; whitespace only, never a newline (64) |
+    | `--elide-prefix` | — | §3b. `encode` and `repair`; under `repair`, by chunk number (decision 1f) |
+    | `--out <path>` | a path, or `-` for stdout | `encode` and `repair`: write the artifact to a file created 0600, which **overwrites**; replacing an existing file prints `mt: replaced <path>` on stderr (6j J8). `--out -` is stdout and is judged as stdout is (§8.2h); a file named `-` is `./-` (§8.2h, uniformity spec sections 6b, 6j J6) |
+    | `--allow-world-readable` | — | `encode` and `repair`: proceed though stdout is a world-readable file (§8.2h) |
     | `--quiet` | — | suppresses the inspection report only; never warnings or refusals |
-    | `--transaction <psbt\|hex>` | on `verify` | §1.1's full-txid comparison |
+    | `--transaction <psbt\|hex>` | on `verify`; a path, or `-` for stdin | §1.1's full-txid comparison. `-` while the strings also come from stdin is refused, 64 (6j J2); a file that cannot be read is named `the --transaction file` (6j J9) |
     | `--json` | — | machine-readable report. `md` has it |
     | `--bitcoin-cli <path>` | a path | only for a binary not on `PATH` — see (b1) |
+    | `--offline` | — | `encode`, `decode`, `inspect`: never run `bitcoin-cli` — see (b1). Refused with `--bitcoin-cli`, and on `verify` (64) |
 
     > **Two spellings are deliberate departures, recorded so they are not read
     > as oversights.** `md verify` calls the equivalent of `--transaction`
@@ -3372,8 +4122,23 @@ signed PSBT.
     > `--rpc`** — (b1) rules that `bitcoin-cli` already holds the node's
     > location.
 
-    **Still unspecified, and deliberately: exit codes beyond 0.** `0 = every
-    check passed` is fixed in (b); the rest of the code space is implementation's.
+    **Exit codes: `SPEC_constellation_exit_codes.md` §3** (the constellation's
+    shared scheme; it replaces "the rest of the code space is implementation's").
+    `0 = every check passed` is fixed in (b), and under that spec's decision 5
+    it also means **no BCH correction was used**: a corrected set adds 16, summed
+    with any other bit (a corrected set that then fails a check is 17 or 18;
+    the exception is `repair`, which prints nothing on a failed check and
+    exits 2 alone, exit-code spec R1 and decision 1f).
+    16 is also set whenever `mt` tells the operator to re-engrave a plate, as
+    for a damaged copy it discards for a clean one (§1.1's duplicate rule;
+    Brian's ruling 2026-11-26).
+    A flag combination that is wrong on the command line alone is usage (64),
+    checked before input is read; a malformed input (a pasted txid, an
+    unparseable PSBT) is 2; a check that came out no (`mt verify --transaction`
+    naming another transaction; `mt encode` when the node proves an input
+    spent or contradicts a value) is 1; a refusal a flag waives is 8; a failed
+    write adds 32; a bug is 101. The list is a summary; the exit-code spec's
+    ordered tests decide.
     **The refusal-message format is RULED** — §8's preamble, three parts, with a
     machine-parseable verdict line. It was declared unspecified here while being
     the one item P5's tests assert against (R11 I4). Each input the table above requires needs some flag —
@@ -3382,8 +4147,8 @@ signed PSBT.
     them** — (b1) deleted it, because `bitcoin-cli` already holds it. Naming them
     is a CLI-design task, not a codec one. **Exit codes are the exception that
     should not wait**: §1.1a's documented pipeline now depends on a non-zero
-    exit, so `0 = every check passed` is fixed here and the rest of the code
-    space is left to implementation.
+    exit, so `0 = every check passed` is fixed here, and the rest of the code
+    space follows `SPEC_constellation_exit_codes.md` §3.
 
 11. **SETTLED** — How many codex32 characters fit a hand-engraved plate. Reasoning in §12.11.
 
@@ -3802,7 +4567,8 @@ The BCH corrector's existence was read from `crates/md-codec/src/bch_decode.rs` 
 5. ~~Should `mt` require the node to be out of IBD before trusting
    `gettxout`?~~ **CLOSED — OUT OF SCOPE**, operator ruling 2026-08-23. `mt`
    asks the node it is given and reports what it is told; vouching for the
-   node's sync state is not `mt`'s job. §8.5's refusal stands as written, and
+   node's sync state is not `mt`'s job. §8.5's refusal stands as written (rule 5 now also needs §6a's synced-`-txindex`
+   condition, bughunt-1119 C1), and
    §6a already records that a `null` cannot distinguish "spent" from "this node
    does not know yet".
 

@@ -139,6 +139,33 @@ fn partial_keys_note_fires_with_the_mk1_card_present() {
     run_case("k1mk", &[K1, MK1_SLOT1]);
 }
 
+#[test]
+fn partial_keys_note_is_local_to_the_card_with_a_fully_keyed_sibling() {
+    // Both policies are present. The first policy still lacks the same slots,
+    // but the checklist cannot say that they are missing from the bundle.
+    let stderr = run_case("k1", &[K1, K3]);
+    assert_eq!(
+        stderr.lines().next().unwrap(),
+        "me: backup needs 9 public plates, plus one ms1 plate per seed you hold:"
+    );
+}
+
+#[test]
+fn two_unchunked_templates_keep_separate_plate_numbers() {
+    // Repeating a whole, unchunked template means two physical plates.
+    let out = Command::cargo_bin("me")
+        .unwrap()
+        .arg("bundle")
+        .write_stdin(format!("{}\n{}\n", K0[0], K0[0]))
+        .assert()
+        .success();
+    let manifest: serde_json::Value = serde_json::from_slice(&out.get_output().stdout).unwrap();
+    let records = manifest["missing_keys"].as_array().unwrap();
+    assert_eq!(records.len(), 2);
+    assert_eq!(records[0]["md1_plates"], serde_json::json!([1]));
+    assert_eq!(records[1]["md1_plates"], serde_json::json!([2]));
+}
+
 /// Review N3: D2 is shape-independent. A taproot `tr(@0, pk(@1))` md1 keyed on
 /// `@1` only names `@0`.
 #[test]

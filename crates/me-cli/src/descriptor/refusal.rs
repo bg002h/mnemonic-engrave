@@ -23,11 +23,11 @@
 //!   Those live in the doc comment beside the constructor, which is where a
 //!   reader who needs them is looking anyway.
 
-use super::cascade::{Branch, Derivation, Key, KeyVersion, Multi, Network, Parsed, Script};
+use super::cascade::{Branch, Derivation, Key, KeyVersion, Multi, Network, Script};
 
 /// One row of §6's table.
 ///
-/// All 35 are named, and each has a test in `tests/descriptor_refusals.rs` that
+/// All 36 are named, and each has a test in `tests/descriptor_refusals.rs` that
 /// reaches it and asserts its TEXT: the vocabulary and the row tests are one
 /// set, and a half-vocabulary is what PLAN-r4's NEW-M6 predicted would drift.
 ///
@@ -71,6 +71,63 @@ pub enum Row {
     UseSiteOutOfSet,
     Md1NoWildcard,
     MultiRecordDescriptor,
+    /// Amended 2026-11-25 (bug hunt E3): under `--as md1`, a key whose origin
+    /// contradicts its own depth or child number.
+    Md1OriginMismatch,
+}
+
+impl Row {
+    /// The exit-code class of this §6 row (`SPEC_constellation_exit_codes.md`
+    /// §3). Exhaustive on purpose (R13): a new row does not compile until it is
+    /// classified.
+    ///
+    /// - REFUSED (8): [`Row::AsOmitted`] -- the tool declines to choose a
+    ///   packing for the operator, and `--as` waives it -- and
+    ///   [`Row::MixedNetwork`], a network contradiction inside the file
+    ///   (test 3; decision 1's HARD mismatch).
+    /// - INVALID (2): every other row. Each is a fact about the wallet or the
+    ///   file -- unparseable, inadmissible, or not representable on the path
+    ///   asked for -- and no flag waives the rule behind it.
+    pub fn class(self) -> mnemonic_io_lib::exit::Bits {
+        use mnemonic_io_lib::exit::Bits;
+        match self {
+            Row::AsOmitted | Row::MixedNetwork => Bits::REFUSED,
+            Row::Unparseable
+            | Row::EmptyFile
+            | Row::WhitespaceOnly
+            | Row::JsonInnerMalformed
+            | Row::BlueWalletNoName
+            | Row::BlueWalletNoFormat
+            | Row::BlueWalletZeroCosigners
+            | Row::BlueWalletPolicyCount
+            | Row::BlueWalletNoOrigin
+            | Row::BlueWalletBadFingerprint
+            | Row::MultiUnderDescriptor
+            | Row::Miniscript
+            | Row::Md1FixedIndex
+            | Row::ThresholdExceedsKeys
+            | Row::ThresholdBelowOne
+            | Row::KeyCountExceeded
+            | Row::KeyIdentity
+            | Row::KeyIdentityDuplicate
+            | Row::UnsupportedKeyVersion
+            | Row::TaprootMultisig
+            | Row::PromotionPathNotInferable
+            | Row::PromotionAccountNotZero
+            | Row::PromotionFingerprintNoPath
+            | Row::PromotionMultisigCosignerKey
+            | Row::PromotionTestnetKey
+            | Row::BitcoinAddress
+            | Row::MultiInSingleKeyScript
+            | Row::KeyInScriptSlot
+            | Row::UseSiteHardened
+            | Row::UseSiteNonConsecutive
+            | Row::UseSiteOutOfSet
+            | Row::Md1NoWildcard
+            | Row::MultiRecordDescriptor
+            | Row::Md1OriginMismatch => Bits::INVALID,
+        }
+    }
 }
 
 impl Row {
@@ -110,6 +167,7 @@ impl Row {
         Row::UseSiteOutOfSet,
         Row::Md1NoWildcard,
         Row::MultiRecordDescriptor,
+        Row::Md1OriginMismatch,
     ];
 
     /// The slug the shared vector file names this row by.
@@ -150,6 +208,7 @@ impl Row {
             Row::UseSiteOutOfSet => "use-site-out-of-set",
             Row::Md1NoWildcard => "md1-no-wildcard",
             Row::MultiRecordDescriptor => "multi-record-descriptor",
+            Row::Md1OriginMismatch => "md1-origin-mismatch",
         }
     }
 }
@@ -533,6 +592,29 @@ pub fn json_missing_descriptor(label: &str, keys: &str) -> Refusal {
              field -- {keys_line}. The label was \"{label}\". The problem is the \
              missing field, not a descriptor string: re-export from your wallet \
              software with the descriptor included."
+        ),
+    )
+}
+
+/// §6 row 5's DUPLICATE-member half (FIX_me_descriptor_input_strict, bughunt-1119
+/// I2, ruling T31). Go's `encoding/json` lets the last matching member win and the
+/// host took the exact-case one, so the two read different wallets; no reading is
+/// safe to pick. Same row; the remedy is to re-export or to keep one member.
+pub fn json_duplicate_member(names: &[String]) -> Refusal {
+    let list = names
+        .iter()
+        .map(|n| format!("`{}`", quote_operator(n)))
+        .collect::<Vec<_>>()
+        .join(", ");
+    Refusal::new(
+        Row::JsonInnerMalformed,
+        format!(
+            "the `{{label, descriptor}}` JSON names one field more than once: {list}. \
+             A wallet export names each field once, and field names match without \
+             regard to case, so this file does not say which value is meant. \
+             Re-export from your wallet software. If you edit the file instead, keep \
+             only the member whose value is your wallet's, and check the quorum and \
+             address `me` prints next."
         ),
     )
 }
@@ -1002,6 +1084,97 @@ pub fn md1_no_wildcard(slots: &[usize], keys: &[Key], remedy: &str) -> Refusal {
     )
 }
 
+/// §6's `md1-origin-mismatch` row (amended 2026-11-25, bug hunt E3; ruled
+/// by Brian). md1 keeps
+/// only a key's ORIGIN and rebuilds the xpub's depth and child number from it
+/// (the pubkeys TLV carries chain code and key data, no envelope), so a key
+/// whose origin contradicts its own depth -- or, at depth 1 or more, whose
+/// origin's last step is not its child number -- would be cut with a
+/// derivation it was not made at. `me` cannot tell which of the two is wrong,
+/// so it refuses and names the path that carries the key as given.
+///
+/// `slots` must be non-empty and every slot must fail [`origin_agrees`].
+pub fn md1_origin_mismatch(slots: &[usize], keys: &[Key], multi: Option<Multi>) -> Refusal {
+    let clauses = slots
+        .iter()
+        .map(|i| origin_clause(*i, &keys[*i]))
+        .collect::<Vec<_>>()
+        .join(", and ");
+    // `multi` is carried by `--as md1` alone (conjunct 1), so for it the
+    // descriptor remedy would be false; name the only fix that works.
+    let remedy = if multi == Some(Multi::Unsorted) {
+        "This is a `multi` policy, which only `--as md1` carries, so no `me` path \
+         engraves it as written: correct the origin, or re-export the key, so the two \
+         agree."
+    } else {
+        "Use `--as descriptor`, which carries the key exactly as given."
+    };
+    Refusal::new(
+        Row::Md1OriginMismatch,
+        format!(
+            "md1 cannot carry this wallet as written: {clauses}. md1 keeps only the \
+             origin and rebuilds each key's depth and child number from it, so the card \
+             would record a derivation this key was not made at -- a signer deriving \
+             there gets a DIFFERENT key. {remedy}"
+        ),
+    )
+}
+
+/// Whether a key's origin agrees with its own depth and child number: the
+/// origin has `depth` steps and, at depth 1 or more, its last step IS the
+/// child number (hardened bit included). The root has child number zero.
+pub fn origin_agrees(k: &Key) -> bool {
+    k.origin.len() == usize::from(k.depth)
+        && k.origin.last().copied().unwrap_or(0) == k.child_number
+}
+
+fn origin_clause(i: usize, k: &Key) -> String {
+    let path = k
+        .origin
+        .iter()
+        .map(|e| step_string(*e))
+        .collect::<Vec<_>>()
+        .join("/");
+    let origin = if k.origin_explicit {
+        format!("`{path}`")
+    } else {
+        format!("`{path}` (implied by the script; the input gave no `[…]` origin)")
+    };
+    if k.origin.len() != usize::from(k.depth) {
+        let n = k.origin.len();
+        format!(
+            "key {} is an xpub at depth {}, but its origin {origin} has {n} step{}",
+            key_name(i, k),
+            k.depth,
+            if n == 1 { "" } else { "s" }
+        )
+    } else if k.depth == 0 {
+        format!(
+            "key {} has child number {}, but a depth-0 xpub requires child number 0",
+            key_name(i, k),
+            step_string(k.child_number)
+        )
+    } else {
+        format!(
+            "key {} is an xpub at depth {} with child number {}, but its origin {origin} \
+             ends in {}",
+            key_name(i, k),
+            k.depth,
+            step_string(k.child_number),
+            step_string(*k.origin.last().unwrap_or(&0))
+        )
+    }
+}
+
+/// One BIP-32 step as `84h` / `0`.
+fn step_string(e: u32) -> String {
+    if e >= super::cascade::HARDENED {
+        format!("{}h", e & !super::cascade::HARDENED)
+    } else {
+        e.to_string()
+    }
+}
+
 /// `key @0 ([fp/path]xpub…) uses `/0/*`` — one clause per offender.
 fn offending_keys(slots: &[usize], keys: &[Key]) -> String {
     slots
@@ -1126,11 +1299,65 @@ fn purpose_gloss(path: &[u32]) -> &'static str {
     }
 }
 
-/// A one-line rendering of a parsed descriptor's shape, for a refusal that
-/// needs to name the form the operator wrote.
-pub fn form_of(d: &Parsed) -> String {
-    match (d.script, d.multi) {
-        (s, None) => s.descriptor_form().to_string(),
-        (s, Some(m)) => format!("{}({}(…))", s.descriptor_form(), m.spelling()),
+#[cfg(test)]
+mod exit_class_tests {
+    use super::Row;
+
+    /// R13's table test: every §6 row, each with its expected code as a
+    /// literal (not a restated predicate). It must cover [`Row::ALL`] exactly.
+    #[test]
+    fn every_row_maps_to_its_exit_class() {
+        let table: &[(Row, u8)] = &[
+            (Row::Unparseable, 2),
+            (Row::EmptyFile, 2),
+            (Row::WhitespaceOnly, 2),
+            (Row::AsOmitted, 8),
+            (Row::JsonInnerMalformed, 2),
+            (Row::BlueWalletNoName, 2),
+            (Row::BlueWalletNoFormat, 2),
+            (Row::BlueWalletZeroCosigners, 2),
+            (Row::BlueWalletPolicyCount, 2),
+            (Row::BlueWalletNoOrigin, 2),
+            (Row::BlueWalletBadFingerprint, 2),
+            (Row::MultiUnderDescriptor, 2),
+            (Row::Miniscript, 2),
+            (Row::Md1FixedIndex, 2),
+            (Row::ThresholdExceedsKeys, 2),
+            (Row::ThresholdBelowOne, 2),
+            (Row::KeyCountExceeded, 2),
+            (Row::KeyIdentity, 2),
+            (Row::KeyIdentityDuplicate, 2),
+            (Row::MixedNetwork, 8),
+            (Row::UnsupportedKeyVersion, 2),
+            (Row::TaprootMultisig, 2),
+            (Row::PromotionPathNotInferable, 2),
+            (Row::PromotionAccountNotZero, 2),
+            (Row::PromotionFingerprintNoPath, 2),
+            (Row::PromotionMultisigCosignerKey, 2),
+            (Row::PromotionTestnetKey, 2),
+            (Row::BitcoinAddress, 2),
+            (Row::MultiInSingleKeyScript, 2),
+            (Row::KeyInScriptSlot, 2),
+            (Row::UseSiteHardened, 2),
+            (Row::UseSiteNonConsecutive, 2),
+            (Row::UseSiteOutOfSet, 2),
+            (Row::Md1NoWildcard, 2),
+            (Row::MultiRecordDescriptor, 2),
+            (Row::Md1OriginMismatch, 2),
+        ];
+        assert_eq!(table.len(), Row::ALL.len(), "the table must list every row");
+        for &row in Row::ALL {
+            assert!(
+                table.iter().any(|(r, _)| *r == row),
+                "{row:?} is not in the table"
+            );
+        }
+        for &(row, want) in table {
+            assert_eq!(
+                Some(row.class()),
+                mnemonic_io_lib::exit::Bits::from_code(want),
+                "{row:?}"
+            );
+        }
     }
 }

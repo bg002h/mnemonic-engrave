@@ -359,6 +359,35 @@ fn refuses_a_world_readable_named_fifo() {
     );
 }
 
+/// A FIFO with no name has no path a third party can open, so its mode means
+/// nothing: every anonymous pipe on macOS (st_nlink 0, mode 0660) and a named
+/// fifo unlinked after it was opened, which is how Linux makes one here.
+#[test]
+fn does_not_refuse_an_unnamed_fifo() {
+    let dir = tempfile::tempdir().unwrap();
+    let p = dir.path().join("gone");
+    std::process::Command::new("mkfifo")
+        .arg(&p)
+        .status()
+        .unwrap();
+    fs::set_permissions(&p, fs::Permissions::from_mode(0o666)).unwrap();
+    let sink = open_fifo_rdwr(&p);
+    fs::remove_file(&p).unwrap();
+
+    let res = Command::new(me_bin())
+        .args(["sysw", "pack", "--no-passphrase", TEXT])
+        .stdout(Stdio::from(sink))
+        .stderr(Stdio::piped())
+        .output()
+        .unwrap();
+
+    assert!(
+        res.status.success(),
+        "a fifo nobody can open by name cannot leak; stderr: {}",
+        String::from_utf8_lossy(&res.stderr)
+    );
+}
+
 /// NEAR MISS, and the sharpest one yet: `/dev/null` is mode **0666**. A guard
 /// that looks only at permission bits refuses `me … > /dev/null`, which is one
 /// of the most ordinary things anyone does with a CLI. Character devices persist

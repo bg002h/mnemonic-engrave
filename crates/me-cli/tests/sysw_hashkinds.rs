@@ -188,6 +188,7 @@ fn the_producer_rule_reaches_the_wire_not_just_the_helper() {
             .args([
                 "sysw",
                 "pack",
+                "--no-now",
                 "--in",
                 &recs.display().to_string(),
                 "--out",

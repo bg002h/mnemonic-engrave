@@ -17,6 +17,7 @@ pub mod coverage;
 /// operator believes it holds.
 pub mod expect;
 pub mod identity;
+pub mod mr;
 pub mod mt;
 pub mod overwrite;
 pub mod passphrase;
@@ -63,7 +64,12 @@ pub struct Payload {
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum SyswError {
+    /// A container's header (or `bound`) is malformed. Read from an input,
+    /// so INVALID, including an out-of-range iteration count in a header.
     Wire(wire::WireError),
+    /// `pack`'s `iterations` ARGUMENT is out of range: a setting, so USAGE.
+    /// Kept apart from `Wire(Iterations)`, which is a header that was READ.
+    Iterations(u32),
     /// A record `classify` cannot place. Fails CLOSED: better refused at
     /// creation with a name than mis-filed into the wrong section.
     ///
@@ -79,9 +85,18 @@ pub enum SyswError {
     /// A second VALID `now:` record, at this index; the payload-wide rule
     /// (§6a) is enforced where the whole payload is seen.
     SecondNow(usize),
+    /// An AEAD failure while SEALING, with a key `pack` derived itself: a bug.
+    /// The OPEN side has its own variant, [`SyswError::OpenFailed`].
     Crypto,
-    /// A sealed payload was handed no passphrase, or vice versa.
+    /// [`open`] was handed NO passphrase for a sealed container: the
+    /// passphrase is missing, not wrong (the name predates [`SyswError::OpenFailed`];
+    /// a wrong one is `OpenFailed`). Only `open` raises it; `pack` never does.
+    /// INVALID (2): the call's input is incomplete.
     PassphraseMismatch,
+    /// [`open`]: the tag did not verify under the passphrase given. AEAD cannot
+    /// tell a wrong passphrase from a tampered container, so this is the one
+    /// answer for both.
+    OpenFailed,
     /// The passphrase normalises to nothing. Not a strength judgement — the
     /// DEVICE reads an empty passphrase as "none supplied", so such a payload
     /// could never be opened on the machine it is for.
@@ -89,11 +104,15 @@ pub enum SyswError {
     /// A token the device's keyboard cannot produce. Same class as
     /// [`SyswError::EmptyPassphrase`]: not about strength, about whether the
     /// resulting payload can ever be opened on the machine it is for. Carries
-    /// the offending token so the operator is told WHICH word to change.
-    NotEnterableOnDevice(String),
+    /// the first offending word's position (from 1) so the operator is told
+    /// WHICH word to change, never the word: it is part of a passphrase
+    /// (me-sysw-passphrase-nonword-echo).
+    NotEnterableOnDevice(usize),
     /// Normalised passphrase longer than `[passphrase-bounds]` (§12.5) allows.
     PassphraseTooLong(usize),
     NotUtf8,
+    /// An mr1 set that breaks S1 §14c (or an mr1 card split by another record).
+    MrSet(mr::Refusal),
     /// A record that classifies `Preimage` or `Phrase` in a payload that did
     /// not pass `--pack-preimage` (H6 §3.2 item 2, §8.1.1).
     ///
@@ -105,6 +124,87 @@ pub enum SyswError {
     /// `--phrase-looks-like-digest-ok` (F-677; `ms hashlock`'s F-539 stop).
     /// Carries the width, never the phrase: the phrase is SECRET.
     PhraseLooksLikeDigest(usize, usize),
+    /// A record that classifies but whose SPELLING is not the one `pack` would
+    /// write (FIX_me_admission_canonical; SPEC §5.3.3). Carries the index and
+    /// which rule, never any content of the record.
+    NotCanonical(usize, Spelling),
+}
+
+impl SyswError {
+    /// The exit code (`SPEC_constellation_exit_codes.md` §3), by its ordered
+    /// tests. Exhaustive on purpose (R13): a new variant, or a new
+    /// [`UnknownReason`], does not compile until it is classified.
+    ///
+    /// - USAGE (64): an `--iterations` value out of range -- a setting.
+    /// - REFUSED (8): a refusal a flag waives -- an unsigned input
+    ///   (`--allow-unsigned-inputs`, the spec's worked example), a preimage
+    ///   carrier (`--pack-preimage`), a digest-shaped phrase
+    ///   (`--phrase-looks-like-digest-ok`).
+    /// - INTERNAL (101): states `pack` cannot reach with a passphrase it built
+    ///   itself (an AEAD failure while SEALING, a sealing/passphrase mismatch).
+    /// - INVALID (2): everything else -- the input is wrong for this verb
+    ///   whatever the flags.
+    pub fn exit_code(&self) -> u8 {
+        use mnemonic_io_lib::exit;
+        match self {
+            SyswError::Iterations(_) => exit::USAGE,
+            SyswError::Wire(
+                wire::WireError::Iterations(_)
+                | wire::WireError::TooShort(_)
+                | wire::WireError::BadMagic
+                | wire::WireError::UnknownVersion(_)
+                | wire::WireError::UnknownKdf(_)
+                | wire::WireError::UnknownAead(_)
+                | wire::WireError::SectionTooLong,
+            ) => exit::INVALID,
+            SyswError::Unclassifiable(_, reason) => match reason {
+                UnknownReason::UnsignedInputs(_) => exit::REFUSED,
+                UnknownReason::NonHexBody(_)
+                | UnknownReason::NotATransaction(_)
+                | UnknownReason::Bip93OutsideTheProfile(_)
+                | UnknownReason::PreimagePlate { .. }
+                | UnknownReason::TagKindMismatch
+                | UnknownReason::Unrecognised
+                | UnknownReason::Composer(_)
+                | UnknownReason::Mr(_) => exit::INVALID,
+            },
+            SyswError::PreimageNotAdmitted(..) | SyswError::PhraseLooksLikeDigest(..) => {
+                exit::REFUSED
+            }
+            SyswError::Crypto => exit::INTERNAL,
+            // The OPEN side (library API only; no `me` verb opens). An AEAD
+            // failure is NO (1, test 4) whether the passphrase was wrong OR the
+            // ciphertext or authenticated header was altered: the tag cannot
+            // tell the two apart, nothing is released either way, and the
+            // message names both. A sealed container handed no passphrase is an
+            // incomplete input (2, test 6).
+            SyswError::OpenFailed => exit::NO,
+            SyswError::PassphraseMismatch => exit::INVALID,
+            SyswError::TooLarge(_)
+            | SyswError::SecondNow(_)
+            | SyswError::EmptyPassphrase
+            | SyswError::NotEnterableOnDevice(_)
+            | SyswError::PassphraseTooLong(_)
+            | SyswError::NotUtf8
+            | SyswError::MrSet(_)
+            | SyswError::NotCanonical(..) => exit::INVALID,
+        }
+    }
+}
+
+/// Which spelling rule (SPEC §5.3.3) refused a record. First match wins, in
+/// declaration order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Spelling {
+    /// The record contains LF or CR.
+    LineBreak,
+    /// The record begins or ends with whitespace (`char::is_whitespace`).
+    Padding,
+    /// A BIP-39 mnemonic whose words are not separated by single U+0020.
+    MnemonicSeparator,
+    /// A `text:` or `pass:` record whose body does not decode to UTF-8; carries
+    /// the prefix.
+    NotUtf8Body(&'static str),
 }
 
 /// The 4-character id of a kind-`0x03` record, as far as admission cares.
@@ -208,10 +308,37 @@ pub enum UnknownReason {
     /// One of the composer's three prefixes with a body that fails §6a; the
     /// error carries which class and, for `key:`, the detail.
     Composer(composer_records::ComposerRecordError),
+    /// An `mr1` candidate that failed S1 §14b, with the facts its sentence
+    /// names (§14g: `{n}` and `{p}`). An mr1 string is public, so carrying its
+    /// first four characters leaks nothing.
+    Mr(MrFailure),
+}
+
+/// Which §14b check an mr1 candidate failed, and the two facts a sentence reads
+/// off the record.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MrFailure {
+    pub reason: mr::MrReason,
+    /// The record's length in characters (`{n}`).
+    pub len: usize,
+    /// The record's first 4 characters (`{p}`).
+    pub prefix: String,
 }
 
 /// Which reason applies, decided where the record is still in hand.
 fn unknown_reason(record: &str) -> UnknownReason {
+    // S1 §14b: an mr1 candidate that failed the string rule is `Unknown` with
+    // that rule's reason. No other arm below can claim an `mr1` record.
+    if mr::is_candidate(record) {
+        if let Err(reason) = mr::check_string(record) {
+            let t = record.trim();
+            return UnknownReason::Mr(MrFailure {
+                reason,
+                len: t.chars().count(),
+                prefix: t.chars().take(4).collect(),
+            });
+        }
+    }
     if record.starts_with(record::TX_PREFIX) {
         return match record::decode_body(record) {
             Err(_) => UnknownReason::NonHexBody(record::TX_PREFIX),
@@ -359,13 +486,23 @@ pub fn classify_with(record: &str, adm: Admission) -> record::Class {
             Err(_) => Class::Unknown,
         };
     }
-    if bip39::Mnemonic::parse_normalized(record).is_ok() {
+    if bip39::Mnemonic::parse_in_normalized(bip39::Language::English, record).is_ok() {
         return Class::Mnemonic;
     }
     // Before validate_record: mt1's HRP is unknown to seal's validator, and
     // the strict check is self-contained.
     if mt::valid_mt(record) {
         return Class::Mt;
+    }
+    // S1 §14b: directly after the mt1 arm. No earlier arm can match an mr1
+    // string, so no record changes class. A candidate that fails the rule is
+    // `Unknown` with its reason (`unknown_reason`), never `Unrecognised`.
+    if mr::is_candidate(record) {
+        return if mr::check_string(record).is_ok() {
+            Class::Mr
+        } else {
+            Class::Unknown
+        };
     }
     // H6 §3.2 item 1: CLASSIFICATION IS UNCONDITIONAL. A preimage plate is a
     // preimage plate whatever the admission, exactly as a `key:` record is a
@@ -487,7 +624,7 @@ pub fn pack_deterministic_with(
     // refusal that arrives after that ceremony teaches them the note is
     // worthless.
     if !(wire::MIN_ITERATIONS..=wire::MAX_ITERATIONS).contains(&iterations) {
-        return Err(SyswError::Wire(wire::WireError::Iterations(iterations)));
+        return Err(SyswError::Iterations(iterations));
     }
 
     // NOT a strength rule — those warn and proceed (spec §13 D3), and this must
@@ -522,9 +659,9 @@ pub fn pack_deterministic_with(
     // more) and this is only the wordlist half. Two words remain legal and stay
     // below the cliff, which is what decision 8 restored and F2 exists to warn
     // about.
-    for tok in normalised.split_whitespace() {
+    for (i, tok) in normalised.split_whitespace().enumerate() {
         if bip39::Language::English.find_word(tok).is_none() {
-            return Err(SyswError::NotEnterableOnDevice(tok.to_string()));
+            return Err(SyswError::NotEnterableOnDevice(i + 1));
         }
     }
     // No secret records: nothing to encrypt, so the unsealed container (the
@@ -535,6 +672,36 @@ pub fn pack_deterministic_with(
         return bound(blob);
     }
     seal_with(payload, pub_bytes, header, pass, iterations, salt, iv)
+}
+
+/// SPEC §5.3.3 spelling rules for one record that classified; see [`admit_check`].
+/// Public for `me`'s argv guard, which lifts `--allow-argv-secret` only for a
+/// record `sysw pack` would admit as written (architect-me-bip93-r2-1208 Q1).
+pub fn spelling_fault(r: &str, class: record::Class) -> Option<Spelling> {
+    if r.contains(['\n', '\r']) {
+        return Some(Spelling::LineBreak);
+    }
+    if r.chars().next().is_some_and(char::is_whitespace)
+        || r.chars().next_back().is_some_and(char::is_whitespace)
+    {
+        return Some(Spelling::Padding);
+    }
+    match class {
+        record::Class::Mnemonic => {
+            let canonical = r.split_whitespace().collect::<Vec<_>>().join(" ");
+            (r != canonical).then_some(Spelling::MnemonicSeparator)
+        }
+        record::Class::FreeText | record::Class::Passphrase => {
+            record::decode_text(r).is_err().then(|| {
+                Spelling::NotUtf8Body(if r.starts_with(record::PASS_PREFIX) {
+                    record::PASS_PREFIX
+                } else {
+                    record::TEXT_PREFIX
+                })
+            })
+        }
+        _ => None,
+    }
 }
 
 /// Admission, and **the only place it is decided** (F-246).
@@ -555,6 +722,12 @@ pub fn admit_check(records: &[String], adm: Admission) -> Result<(), SyswError> 
         let class = classify_with(r, adm);
         if matches!(class, record::Class::Unknown) {
             return Err(SyswError::Unclassifiable(i, unknown_reason(r)));
+        }
+        // SPEC §5.3.3: the spelling that will be WRITTEN, not only its class.
+        // Admission only; `classify_with` keeps its broad reading. First match
+        // wins; no refusal names any content of the record.
+        if let Some(why) = spelling_fault(r, class) {
+            return Err(SyswError::NotCanonical(i, why));
         }
         // H6 §3.2 item 2. A SECOND refusal rule, beside the `Unknown` one and
         // deliberately NOT a `Class::Unknown` / `UnknownReason`: the record is
@@ -580,6 +753,11 @@ pub fn admit_check(records: &[String], adm: Admission) -> Result<(), SyswError> 
             }
         }
     }
+    // S1 §14c: after every record is placed, the mr1 chunk-set rule over the
+    // payload. Only the strings that passed §14b reach it.
+    if records.iter().any(|r| mr::is_candidate(r)) {
+        mr::check_sets(records).map_err(SyswError::MrSet)?;
+    }
     Ok(())
 }
 
@@ -587,6 +765,9 @@ fn split(
     records: Vec<String>,
     adm: Admission,
 ) -> Result<(Payload, Vec<u8>, wire::Header), SyswError> {
+    // Wrapped so a refusal below drops a secret record wiped, not freed as
+    // is; the loop moves each record out into its own wrapper.
+    let mut records = Zeroizing::new(records);
     // Admission first, so the partition below is total: every record is either
     // secret or public by the time it runs.
     admit_check(&records, adm)?;
@@ -597,7 +778,7 @@ fn split(
         return Err(SyswError::SecondNow(nows[1]));
     }
     let mut payload = Payload::default();
-    for r in records {
+    for r in std::mem::take(&mut *records) {
         // SPEC_hashlock_kinds §6: "Input is liberal, output is conservative."
         // THE PRODUCER RULE HAPPENS HERE, not in `hash_record` alone -- an
         // explicit `hash:sha256:<64hex>` is ACCEPTED on input and must never
@@ -688,14 +869,18 @@ fn bound(blob: Vec<u8>) -> Result<Vec<u8>, SyswError> {
 /// Padding moves neither the identity nor the digest: both bound themselves by
 /// the header's declared total.
 ///
-/// Refuses what [`bound`] refuses: a blob larger than the region, and one the
-/// reader would not parse. A caller holding something that is not a container
-/// gets an error here, not a region image of it.
+/// Refuses what [`bound`] refuses (a blob larger than the region, and one
+/// `Header::parse` would not parse) and also one shorter than its header
+/// declares (the `TooShort` `open` returns). A caller holding something that is
+/// not a container gets an error here, not a region image of it.
 pub fn region_image(blob: &[u8]) -> Result<Zeroizing<Vec<u8>>, SyswError> {
     if blob.len() > wire::REGION_LEN {
         return Err(SyswError::TooLarge(blob.len()));
     }
-    wire::Header::parse(blob).map_err(SyswError::Wire)?;
+    let h = wire::Header::parse(blob).map_err(SyswError::Wire)?;
+    if blob.len() < h.total_len() {
+        return Err(SyswError::Wire(wire::WireError::TooShort(blob.len())));
+    }
     let mut img = Zeroizing::new(vec![0xFFu8; wire::REGION_LEN]);
     img[..blob.len()].copy_from_slice(blob);
     Ok(img)
@@ -725,7 +910,7 @@ pub fn open(blob: &[u8], passphrase: Option<&str>) -> Result<Payload, SyswError>
     let normalised = crate::seal::passphrase::normalise(pass);
     let key = crate::seal::crypto::derive_key(&normalised, &h.salt, h.iterations);
     let pt =
-        crate::seal::crypto::open_bytes(&key, &h.iv, aad, ct).map_err(|_| SyswError::Crypto)?;
+        crate::seal::crypto::open_bytes(&key, &h.iv, aad, ct).map_err(|_| SyswError::OpenFailed)?;
     let secret = split_records(&pt)?
         .into_iter()
         .map(Zeroizing::new)
@@ -744,6 +929,125 @@ fn split_records(b: &[u8]) -> Result<Vec<String>, SyswError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The variant's name, nested reasons included. No wildcard: a new
+    /// variant does not compile until it is named here, and the table test
+    /// then fails until the table holds it.
+    fn sysw_variant(e: &SyswError) -> &'static str {
+        match e {
+            SyswError::Wire(w) => match w {
+                wire::WireError::TooShort(_) => "Wire::TooShort",
+                wire::WireError::BadMagic => "Wire::BadMagic",
+                wire::WireError::UnknownVersion(_) => "Wire::UnknownVersion",
+                wire::WireError::UnknownKdf(_) => "Wire::UnknownKdf",
+                wire::WireError::UnknownAead(_) => "Wire::UnknownAead",
+                wire::WireError::SectionTooLong => "Wire::SectionTooLong",
+                wire::WireError::Iterations(_) => "Wire::Iterations",
+            },
+            SyswError::Unclassifiable(_, r) => match r {
+                UnknownReason::NonHexBody(_) => "Unclassifiable::NonHexBody",
+                UnknownReason::NotATransaction(_) => "Unclassifiable::NotATransaction",
+                UnknownReason::UnsignedInputs(_) => "Unclassifiable::UnsignedInputs",
+                UnknownReason::Bip93OutsideTheProfile(_) => {
+                    "Unclassifiable::Bip93OutsideTheProfile"
+                }
+                UnknownReason::PreimagePlate { .. } => "Unclassifiable::PreimagePlate",
+                UnknownReason::TagKindMismatch => "Unclassifiable::TagKindMismatch",
+                UnknownReason::Unrecognised => "Unclassifiable::Unrecognised",
+                UnknownReason::Composer(_) => "Unclassifiable::Composer",
+                UnknownReason::Mr(_) => "Unclassifiable::Mr",
+            },
+            SyswError::Iterations(_) => "Iterations",
+            SyswError::TooLarge(_) => "TooLarge",
+            SyswError::SecondNow(_) => "SecondNow",
+            SyswError::Crypto => "Crypto",
+            SyswError::PassphraseMismatch => "PassphraseMismatch",
+            SyswError::OpenFailed => "OpenFailed",
+            SyswError::EmptyPassphrase => "EmptyPassphrase",
+            SyswError::NotEnterableOnDevice(_) => "NotEnterableOnDevice",
+            SyswError::PassphraseTooLong(_) => "PassphraseTooLong",
+            SyswError::NotUtf8 => "NotUtf8",
+            SyswError::MrSet(_) => "MrSet",
+            SyswError::PreimageNotAdmitted(..) => "PreimageNotAdmitted",
+            SyswError::PhraseLooksLikeDigest(..) => "PhraseLooksLikeDigest",
+            SyswError::NotCanonical(..) => "NotCanonical",
+        }
+    }
+
+    /// R13's table test: EVERY SyswError variant (nested reasons included),
+    /// each with its expected code written as a literal.
+    #[test]
+    fn every_sysw_error_maps_to_its_exit_code() {
+        use wire::WireError as W;
+        use UnknownReason as U;
+        let un = |r| SyswError::Unclassifiable(0, r);
+        let table: Vec<(SyswError, u8)> = vec![
+            (SyswError::Wire(W::TooShort(1)), 2),
+            (SyswError::Wire(W::BadMagic), 2),
+            (SyswError::Wire(W::UnknownVersion(9)), 2),
+            (SyswError::Wire(W::UnknownKdf(9)), 2),
+            (SyswError::Wire(W::UnknownAead(9)), 2),
+            (SyswError::Wire(W::SectionTooLong), 2),
+            (SyswError::Wire(W::Iterations(1)), 2),
+            (SyswError::Iterations(1), 64),
+            (un(U::NonHexBody("x")), 2),
+            (un(U::NotATransaction(tx::TxError::Truncated)), 2),
+            (un(U::UnsignedInputs(vec![0])), 8),
+            (un(U::Bip93OutsideTheProfile(0)), 2),
+            (
+                un(U::PreimagePlate {
+                    id: PreimageId::HashOtherCase,
+                    x_len: None,
+                }),
+                2,
+            ),
+            (un(U::TagKindMismatch), 2),
+            (un(U::Unrecognised), 2),
+            (
+                un(U::Composer(
+                    composer_records::ComposerRecordError::KeyNetwork,
+                )),
+                2,
+            ),
+            (
+                un(U::Mr(MrFailure {
+                    reason: mr::MrReason::Case,
+                    len: 1,
+                    prefix: "mr1x".into(),
+                })),
+                2,
+            ),
+            (SyswError::TooLarge(1), 2),
+            (SyswError::SecondNow(1), 2),
+            (SyswError::Crypto, 101),
+            (SyswError::PassphraseMismatch, 2),
+            (SyswError::OpenFailed, 1),
+            (SyswError::EmptyPassphrase, 2),
+            (SyswError::NotEnterableOnDevice(1), 2),
+            (SyswError::PassphraseTooLong(1), 2),
+            (SyswError::NotUtf8, 2),
+            (
+                SyswError::MrSet(mr::Refusal {
+                    reason: mr::Reason::SetCount,
+                    detail: mr::Detail::Record(0),
+                }),
+                2,
+            ),
+            (
+                SyswError::PreimageNotAdmitted(0, record::Class::Codex32Secret),
+                8,
+            ),
+            (SyswError::PhraseLooksLikeDigest(0, 64), 8),
+            (SyswError::NotCanonical(0, Spelling::Padding), 2),
+        ];
+        let names: std::collections::BTreeSet<_> =
+            table.iter().map(|(e, _)| sysw_variant(e)).collect();
+        assert_eq!(names.len(), table.len(), "a variant is listed twice");
+        assert_eq!(names.len(), 30, "the table must list every variant");
+        for (e, want) in table {
+            assert_eq!(e.exit_code(), want, "{e:?}");
+        }
+    }
 
     const PASS: &str = "abandon abandon abandon abandon abandon abandon";
     const ITER: u32 = wire::MIN_ITERATIONS;
@@ -801,7 +1105,7 @@ mod tests {
         let blob = pack(vec![secret.to_string()], Some(PASS), ITER).unwrap();
         assert_eq!(
             open(&blob, Some("wrong words here friend now")).unwrap_err(),
-            SyswError::Crypto
+            SyswError::OpenFailed
         );
         assert_eq!(
             open(&blob, None).unwrap_err(),
@@ -864,7 +1168,7 @@ mod tests {
         tampered[at..at + b.len()].copy_from_slice(b.as_bytes());
         assert_eq!(
             open(&tampered, Some(PASS)).unwrap_err(),
-            SyswError::Crypto,
+            SyswError::OpenFailed,
             "a valid-for-valid public swap must fail the tag"
         );
     }
@@ -921,6 +1225,37 @@ mod tests {
             region_image(&[0u8; 64]).unwrap_err(),
             SyswError::Wire(_)
         ));
+    }
+
+    /// R1 (FIX_me_inspection_fail_open, bh-me-I7): a container missing its
+    /// last public byte is refused with the error `open` returns.
+    #[test]
+    fn region_image_refuses_a_blob_missing_its_last_public_byte() {
+        let blob = pack(vec!["text:6869".into()], None, wire::MIN_ITERATIONS).unwrap();
+        assert_eq!(blob.len(), 61);
+        assert_eq!(
+            region_image(&blob[..60]).unwrap_err(),
+            SyswError::Wire(wire::WireError::TooShort(60))
+        );
+    }
+
+    /// R2 (FIX_me_inspection_fail_open, bh-me-I7): a sealed container missing
+    /// its last tag byte is refused likewise.
+    #[test]
+    fn region_image_refuses_a_sealed_blob_missing_its_last_tag_byte() {
+        let blob = pack(
+            vec!["text:6162".into(), "pass:6869".into()],
+            Some(PASS),
+            wire::MIN_ITERATIONS,
+        )
+        .unwrap();
+        let h = wire::Header::parse(&blob).unwrap();
+        assert!(h.sealed());
+        assert_eq!(h.total_len(), blob.len());
+        assert_eq!(
+            region_image(&blob[..blob.len() - 1]).unwrap_err(),
+            SyswError::Wire(wire::WireError::TooShort(blob.len() - 1))
+        );
     }
 
     /// C1, as a property rather than two cases: whatever `pack` emits, the
@@ -1327,5 +1662,192 @@ mod tests {
     #[test]
     fn empty_is_below() {
         assert!(!cliff_above(""));
+    }
+
+    // ---- FIX_me_admission_canonical §6 (SPEC §5.3.3): admission spelling ----
+
+    const M: &str = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
+    const D: &str = "md1yqpqqxqq8xtwhw4xwn4qh";
+    const MS1: &str = "ms10entrsqq3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zym4y84zxyuwtkl";
+    const MT1: &str =
+        "mt1p9h8jqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023skwkeud2229sax";
+
+    fn adm() -> Admission {
+        Admission::default()
+    }
+
+    /// The trimmed bluewallet-sh document (L1): a multi-line text that classifies
+    /// `Descriptor`.
+    fn bluewallet_doc() -> String {
+        let raw = include_str!("../../testdata/descriptor_seam_vectors.json");
+        let doc: serde_json::Value = serde_json::from_str(raw).unwrap();
+        let input = doc["vectors"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["name"] == "formats-happy/bluewallet-sh-fixture")
+            .expect("row formats-happy/bluewallet-sh-fixture")["input"]
+            .as_str()
+            .unwrap()
+            .trim()
+            .to_string();
+        assert!(input.contains('\n'), "the fixture must be multi-line");
+        input
+    }
+
+    fn refused(records: &[&str]) -> SyswError {
+        let v: Vec<String> = records.iter().map(|s| s.to_string()).collect();
+        admit_check(&v, adm()).expect_err("must be refused")
+    }
+
+    fn is_nc(e: &SyswError, idx: usize, want: Spelling) -> bool {
+        matches!(e, SyswError::NotCanonical(i, w) if *i == idx && *w == want)
+    }
+
+    /// R4, L1.
+    #[test]
+    fn admission_refuses_a_record_with_a_line_break() {
+        let m_wrapped = format!("{}\n{}", &M[..47], &M[48..]);
+        let doc = bluewallet_doc();
+        for r in [format!("{D}\r"), format!("\n{D}"), m_wrapped, doc] {
+            assert!(
+                !matches!(classify_with(&r, adm()), record::Class::Unknown),
+                "precondition: classifies"
+            );
+            let e = refused(&[&r]);
+            assert!(is_nc(&e, 0, Spelling::LineBreak), "{e:?}");
+        }
+        // Mid-record breaks in an md1 stay Unclassifiable (§7 item 3).
+        for mid in [
+            format!("{}\n{}", &D[..10], &D[10..]),
+            format!("{}\r{}", &D[..10], &D[10..]),
+        ] {
+            let e = refused(&[&mid]);
+            assert!(
+                matches!(e, SyswError::Unclassifiable(0, UnknownReason::Unrecognised)),
+                "{e:?}"
+            );
+        }
+    }
+
+    /// R7-R10, L2, L3.
+    #[test]
+    fn admission_refuses_a_padded_record() {
+        for pad in [" ", "\t", "\u{a0}"] {
+            for r in [format!("{pad}{D}"), format!("{D}{pad}")] {
+                let e = refused(&[&r]);
+                assert!(is_nc(&e, 0, Spelling::Padding), "{pad:?}: {e:?}");
+            }
+        }
+        for plain in [MS1, MT1] {
+            for r in [format!(" {plain}"), format!("{plain} ")] {
+                assert!(
+                    !matches!(classify_with(&r, adm()), record::Class::Unknown),
+                    "precondition: {r} classifies"
+                );
+                let e = refused(&[&r]);
+                assert!(is_nc(&e, 0, Spelling::Padding), "{e:?}");
+            }
+        }
+        for r in [format!("{D} "), format!(" {D}")] {
+            let e = pack(vec![r], None, ITER).unwrap_err();
+            assert!(is_nc(&e, 0, Spelling::Padding), "{e:?}");
+        }
+        // An Unknown record keeps its more specific sentence (§7 item 3).
+        let e = refused(&["text:6869 "]);
+        assert!(
+            matches!(
+                e,
+                SyswError::Unclassifiable(0, UnknownReason::NonHexBody("text:"))
+            ),
+            "{e:?}"
+        );
+    }
+
+    /// R1-R3, L4.
+    #[test]
+    fn admission_refuses_a_mnemonic_without_single_space_separators() {
+        let m2 = M.replacen(' ', "  ", 1);
+        let mt = M.replacen(' ', "\t", 1);
+        let mn = M.replacen(' ', "\u{a0}", 1);
+        let all_doubled = M.replace(' ', "  ");
+        for r in [m2, mt, mn, all_doubled] {
+            assert!(matches!(classify_with(&r, adm()), record::Class::Mnemonic));
+            let e = refused(&[&r]);
+            assert!(is_nc(&e, 0, Spelling::MnemonicSeparator), "{e:?}");
+        }
+        admit_check(&[M.to_string()], adm()).expect("M itself is admitted");
+    }
+
+    /// R5, R6, L5, L6.
+    #[test]
+    fn admission_refuses_a_text_or_pass_body_that_is_not_utf8() {
+        let e = refused(&["text:ff"]);
+        assert!(is_nc(&e, 0, Spelling::NotUtf8Body("text:")), "{e:?}");
+        let e = refused(&["pass:ff"]);
+        assert!(is_nc(&e, 0, Spelling::NotUtf8Body("pass:")), "{e:?}");
+        let e = refused(&["text:c0af"]);
+        assert!(is_nc(&e, 0, Spelling::NotUtf8Body("text:")), "{e:?}");
+        let six = record::encode_pass("abandon abandon abandon abandon abandon abandon");
+        admit_check(&["text:c3a9".to_string(), (*six).clone()], adm())
+            .expect("valid UTF-8 admitted");
+        let tx = format!("tx:{}", TX_HEX);
+        admit_check(&[tx], adm()).expect("a tx: record is bytes and stays admitted");
+    }
+
+    const TX_HEX: &str = "020000000001017c8da925af70e49a12b0cea7b639df5037c87b7fa61f262b86ac32c47aa3ba1a0000000000fdffffff02404b4c0000000000160014c1de0dd435d1d4ad97ed1f51d63f91c800cc4eab3ea1b92901000000160014751097c299d6354fbb2c5a84512dd708f2902f5e0247304402207debc7d89984c7717940b622504318d2c184966a618b32cf8b700d0f125b3ffa02206ef875f9c0b5931e0ea1cf0c109bdb8512835c8e51526f99b3419929a2ea7259012103718f5fd45b926226357e2b0400574b41a32d0bf0ae69a02eebea5fbc542ff52060000000";
+
+    /// Rule order: LF, padding, separator, UTF-8; first failing record reported.
+    #[test]
+    fn admission_rule_order_is_line_break_padding_separator_utf8() {
+        let m2 = M.replacen(' ', "  ", 1);
+        let e = refused(&[&format!(" {m2}")]);
+        assert!(is_nc(&e, 0, Spelling::Padding), "{e:?}");
+        let e = refused(&[&format!("{m2}\n")]);
+        assert!(is_nc(&e, 0, Spelling::LineBreak), "{e:?}");
+        let e = refused(&[D, "text:c3a9", &m2]);
+        assert!(is_nc(&e, 2, Spelling::MnemonicSeparator), "{e:?}");
+    }
+
+    /// L1 through `pack`.
+    #[test]
+    fn pack_refuses_a_multi_line_descriptor_document() {
+        let e = pack(vec![bluewallet_doc()], None, ITER).unwrap_err();
+        assert!(is_nc(&e, 0, Spelling::LineBreak), "{e:?}");
+    }
+
+    /// L2, L3 refused; L7's plain records on the wire.
+    #[test]
+    fn pack_refuses_a_padded_card_and_writes_the_plain_one() {
+        for r in [format!("{D} "), format!(" {D}")] {
+            let e = pack(vec![r], None, ITER).unwrap_err();
+            assert!(is_nc(&e, 0, Spelling::Padding), "{e:?}");
+        }
+        let recs = vec![D.to_string(), "text:c3a9".to_string()];
+        let blob = pack(recs.clone(), None, ITER).unwrap();
+        let p = open(&blob, None).unwrap();
+        assert_eq!(p.public, recs);
+        assert!(
+            blob.windows(D.len()).any(|w| w == D.as_bytes()),
+            "the plain card is on the wire byte for byte"
+        );
+    }
+
+    /// L8.
+    #[test]
+    fn classification_of_non_canonical_spellings_is_unchanged() {
+        let m2 = M.replacen(' ', "  ", 1);
+        let mt = M.replacen(' ', "\t", 1);
+        let mn = M.replacen(' ', "\u{a0}", 1);
+        for r in [&m2, &mt, &mn] {
+            assert!(matches!(classify(r), record::Class::Mnemonic), "{r:?}");
+        }
+        assert!(matches!(classify(&format!("{D} ")), record::Class::MdMk));
+        assert!(matches!(
+            classify(&bluewallet_doc()),
+            record::Class::Descriptor
+        ));
+        assert!(matches!(classify("text:ff"), record::Class::FreeText));
+        assert!(matches!(classify("pass:ff"), record::Class::Passphrase));
     }
 }

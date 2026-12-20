@@ -151,10 +151,14 @@ fn refuses_an_ms1_too_long_for_the_seed_plate() {
     assert_eq!(MS1_91.chars().count(), 91, "vector is not 91 characters");
     let dir = tempfile::tempdir().unwrap();
     let out = dir.path().join("p.uf2");
+    // From a file: on argv the guard's ms1-shape arm refuses it first, even
+    // under --allow-argv-secret (architect-me-bip93-r1-1208 Q1).
+    let src = dir.path().join("r.txt");
+    std::fs::write(&src, format!("{MS1_91}\n")).unwrap();
     me().args([
         "seal",
-        ARGV_OK,
-        MS1_91,
+        "--in",
+        src.to_str().unwrap(),
         "--seal-secret",
         "--out",
         out.to_str().unwrap(),
@@ -384,8 +388,10 @@ fn printed_hash_matches_me_hash_regardless_of_surrounding_whitespace() {
 /// the record. Rewriting the `plaintext` binding in `run_seal_cli` to
 /// `.map(|s| s.trim().to_string())` makes the CLI ACCEPT a CR-bearing record —
 /// exit 0, UF2 written, blob and hash both correct — and left the entire suite
-/// green. §6.4 says CRLF is rejected, not tolerated; without this test that
-/// normative refusal can be deleted with nothing to notice. The mutation-table
+/// green. §6.4 says a CR anywhere in a record is refused (`me seal` removes one
+/// CR before each LF of its input first, §6j J4, so a CRLF file seals; this test
+/// passes the record on argv, which no line ending touches); without this test
+/// that normative refusal can be deleted with nothing to notice. The mutation-table
 /// row for it once named a manual `me seal` invocation, which is not a killer —
 /// the same defect round 3 graded C-2.
 ///
@@ -414,7 +420,7 @@ fn refuses_a_record_carrying_a_cr() {
     .assert()
     .failure()
     .stderr(predicate::str::contains(
-        "record 2 contains '\\r', which is the record separator",
+        "record 2 contains a carriage return (CR); only one CR directly before a line end is removed",
     ));
     assert!(!out.exists(), "a refused seal must not leave a file behind");
 }
@@ -521,4 +527,115 @@ fn me_hash_reproduces_both_shapes() {
         .stdout(predicate::str::contains(
             "a26e d22b b747 dfd0 2367 06ad 14c1 9679",
         ));
+}
+
+/// S1 test 28, sealed half (§14d): the Sealed Payload container still refuses an
+/// mr1 record. GUARD: green before `ClassMr` exists, and it must stay green.
+#[test]
+fn seal_still_refuses_mr1() {
+    let raw = std::fs::read("../../design/vectors/sysw_mr_v1_vectors.json").unwrap();
+    let d: serde_json::Value = serde_json::from_slice(&raw).unwrap();
+    let single = d["string_vectors"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|v| v["name"] == "single-card")
+        .unwrap()["record"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("p.uf2");
+    let a = me()
+        .args(["seal", "--plaintext", &single, "--out"])
+        .arg(&out)
+        .assert()
+        .failure();
+    let err = String::from_utf8_lossy(&a.get_output().stderr).to_string();
+    assert!(
+        err.contains("unrecognized HRP 'mr' (expected md, mk, ms, or mt)"),
+        "{err}"
+    );
+    assert!(!out.exists(), "a refused run must write nothing");
+}
+
+/// S1b §14.10: `me seal` is unchanged and still writes version 1. GUARD: green
+/// before the v2 library exists, and it must stay green.
+#[test]
+fn me_seal_still_writes_version_1() {
+    let dir = tempfile::tempdir().unwrap();
+    let inp = dir.path().join("secret.txt");
+    // A16, S1b §14.9's 16-byte ms1, and a newline.
+    std::fs::write(&inp, "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f\n").unwrap();
+    let out = dir.path().join("p.uf2");
+    me().args(["seal", "--seal-secret", "--in"])
+        .arg(&inp)
+        .arg("--out")
+        .arg(&out)
+        .assert()
+        .success();
+    let uf2 = std::fs::read(&out).unwrap();
+    // The first block's payload starts at byte 32 of the block.
+    let payload = &uf2[32..];
+    assert_eq!(&payload[..8], b"MNEMBLOB");
+    assert_eq!(payload[8], 0x01, "version");
+    assert_eq!(payload[11], 0x00, "the reserved byte");
+}
+
+/// ME-SH03: BIP-39 test vector 7f7f.. (test only) with one word written in
+/// letters that NFKD maps onto ASCII. The device parses plain ASCII and would
+/// refuse the payload after the KDF, so `me seal` refuses it and writes nothing.
+const LOOKALIKE_17F: &str =
+    "legal winner thank year wave sau\u{017f}age worth useful legal winner thank yellow";
+const LOOKALIKE_FULLWIDTH: &str = "\u{ff4c}\u{ff45}\u{ff47}\u{ff41}\u{ff4c} winner thank year wave sausage worth useful legal winner thank yellow";
+const ASCII_PHRASE: &str =
+    "legal winner thank year wave sausage worth useful legal winner thank yellow";
+
+#[test]
+fn seal_secret_refuses_an_nfkd_lookalike_mnemonic() {
+    for (record, pos) in [(LOOKALIKE_17F, 32), (LOOKALIKE_FULLWIDTH, 0)] {
+        let dir = tempfile::tempdir().unwrap();
+        let input = dir.path().join("records.txt");
+        std::fs::write(&input, format!("{record}\n")).unwrap();
+        let out = dir.path().join("p.uf2");
+        me().args(["seal", "--seal-secret", "--in"])
+            .arg(&input)
+            .arg("--out")
+            .arg(&out)
+            .assert()
+            .code(2)
+            .stderr(predicate::str::contains(format!(
+                "me: record 0 (records count from 0) in the secret section: record has a \
+                 non-ASCII character at byte {pos} — BIP-39 English words are plain ASCII \
+                 letters, and the machine refuses this record (§6.4)"
+            )));
+        assert!(!out.exists(), "nothing may be written on the refusal path");
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("records.txt");
+    std::fs::write(&input, format!("{ASCII_PHRASE}\n")).unwrap();
+    let out = dir.path().join("p.uf2");
+    me().args(["seal", "--seal-secret", "--in"])
+        .arg(&input)
+        .arg("--out")
+        .arg(&out)
+        .assert()
+        .success();
+    assert!(out.exists(), "the ASCII phrase must still seal");
+}
+
+/// ME-SH03 control: the public-section guard keeps its NFKD parse, so a
+/// lookalike phrase is still secret material there.
+#[test]
+fn plaintext_lookalike_mnemonic_is_still_secret_material() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("p.uf2");
+    me().args(["seal", "--plaintext", LOOKALIKE_FULLWIDTH, "--out"])
+        .arg(&out)
+        .assert()
+        .code(2)
+        .stderr(predicate::str::contains(
+            "me: record 0 is secret material and cannot ride in the public section",
+        ));
+    assert!(!out.exists());
 }

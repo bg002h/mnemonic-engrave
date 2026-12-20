@@ -80,6 +80,9 @@ pub struct Built {
 pub enum BuildError {
     /// The codec refused the descriptor. Carries its own message.
     Codec(md_codec::Error),
+    /// The checked writer (`md_codec::authoring`) refused to mint the card.
+    /// Carries its own message.
+    Authoring(md_codec::authoring::AuthoringError),
     /// `descriptor_to_template` could not render the tree.
     Render(md_codec::RenderError),
     /// A shape [`Purpose::Encode`] cannot carry. Unreachable from `main.rs`,
@@ -91,6 +94,7 @@ impl std::fmt::Display for BuildError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Codec(e) => write!(f, "{e}"),
+            Self::Authoring(e) => write!(f, "{e}"),
             Self::Render(e) => write!(f, "{e}"),
             Self::Unrepresentable(i) => {
                 write!(f, "key @{i}'s use-site path has no md1 form")
@@ -102,6 +106,12 @@ impl std::fmt::Display for BuildError {
 impl From<md_codec::Error> for BuildError {
     fn from(e: md_codec::Error) -> Self {
         Self::Codec(e)
+    }
+}
+
+impl From<md_codec::authoring::AuthoringError> for BuildError {
+    fn from(e: md_codec::authoring::AuthoringError) -> Self {
+        Self::Authoring(e)
     }
 }
 
@@ -390,7 +400,7 @@ fn wrap(tag: Tag, inner: Node) -> Node {
 /// `sysw::classify` calls them — no new class, and the three programs that
 /// admit a descriptor record admit these already.
 pub fn strings(b: &Built) -> Result<Vec<String>, BuildError> {
-    Ok(md_codec::split(&b.descriptor)?)
+    Ok(md_codec::authoring::split(&b.descriptor)?)
 }
 
 /// §5.4's `wallet-id:` — the WalletPolicyId over the (a′)-materialised policy,

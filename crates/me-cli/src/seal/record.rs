@@ -58,6 +58,9 @@ pub enum RecordError {
     /// accept. Rendering it as §6.4's "payload unreadable" would tell an
     /// operator holding a perfectly good backup that it had been tampered with.
     NonCanonicalSpace(usize),
+    /// A BIP-39 mnemonic that parses only after NFKD (a fullwidth or U+017F
+    /// letter). The device parses the words as plain ASCII and refuses it.
+    NonAsciiWord(usize),
     Unclassifiable(String),
     Invalid(String),
     UndecodableSet(String),
@@ -106,6 +109,11 @@ impl std::fmt::Display for RecordError {
                  device splits on a single space and would refuse this backup AFTER the ~31 s \
                  key derivation, reporting it as unreadable (§6.4). Re-run with the words \
                  single-spaced."
+            ),
+            RecordError::NonAsciiWord(pos) => write!(
+                f,
+                "record has a non-ASCII character at byte {pos} — BIP-39 English words are \
+                 plain ASCII letters, and the machine refuses this record (§6.4)"
             ),
             RecordError::Unclassifiable(e) => write!(f, "unrecognised record: {e}"),
             RecordError::Invalid(e) => write!(f, "invalid record: {e}"),
@@ -190,8 +198,9 @@ pub fn validate_record(s: &str) -> Result<RecordKind, RecordError> {
             //
             // `Codex32String` derives `zeroize::ZeroizeOnDrop` and takes the
             // `String` by value, so the copy this makes IS scrubbed — on the
-            // success path. On its error path the copy is dropped unscrubbed,
-            // but a string that fails the codex32 checksum is not a seed.
+            // success path. On its error path the copy is zeroed when freed
+            // (zero_free.rs, me's global allocator); a string that fails the
+            // codex32 checksum is not a seed in any case.
             let len = s.chars().count();
             if len > MAX_ENGRAVEABLE_MS1_LEN
                 && ms_codec::codex32::Codex32String::from_string(s.to_string()).is_ok()
@@ -254,7 +263,8 @@ pub fn validate_record(s: &str) -> Result<RecordKind, RecordError> {
 ///
 /// `Codex32String` derives `zeroize::ZeroizeOnDrop` and takes the `String` by
 /// value, so the copy this makes IS scrubbed on the success path — the only
-/// path that can return `true`.
+/// path that can return `true`. On the error path the copy is zeroed when
+/// freed (zero_free.rs).
 pub fn bip93_outside_the_profile(s: &str) -> bool {
     let s = s.trim();
     matches!(classify(s), Ok(Format::Ms))
@@ -440,6 +450,22 @@ pub fn decode_public_set(records: &[&str]) -> Result<(), RecordError> {
 /// dropped-secret bug. Nothing about the body, the signature or the emitted
 /// bytes changes, so Sealed Payload's behaviour cannot move.
 pub(crate) fn chunk_key(s: &str, kind: RecordKind) -> Result<(char, Option<u32>), RecordError> {
+    chunk_header(s, kind).map(|(hrp, h)| (hrp, h.map(|(csid, _, _)| csid)))
+}
+
+/// A chunk header's `(chunk_set_id, count, index)`.
+pub(crate) type ChunkFields = (u32, u8, u8);
+
+/// [`chunk_key`] with the rest of the chunk header: `(hrp, Some((chunk_set_id,
+/// count, index)))` for a chunked string, `(hrp, None)` for a single-string
+/// card. The run grouping of `[mdmk-decode]` (S1 §14d) needs the count to know
+/// when a group is full and the index to name a card's first and last string.
+/// `chunk_key` is this with the count and index dropped, so the two cannot
+/// disagree about which strings group.
+pub(crate) fn chunk_header(
+    s: &str,
+    kind: RecordKind,
+) -> Result<(char, Option<ChunkFields>), RecordError> {
     use md_codec::bitstream::BitReader;
     use md_codec::ChunkHeader;
     use mk_codec::string_layer::{decode_string, StringLayerHeader};
@@ -451,7 +477,12 @@ pub(crate) fn chunk_key(s: &str, kind: RecordKind) -> Result<(char, Option<u32>)
             let mut r = BitReader::new(&bytes);
             // A non-chunked md1 fails the chunked-flag read; that is the signal,
             // not an error.
-            Ok(('d', ChunkHeader::read(&mut r).ok().map(|h| h.chunk_set_id)))
+            Ok((
+                'd',
+                ChunkHeader::read(&mut r)
+                    .ok()
+                    .map(|h| (h.chunk_set_id, h.count, h.index)),
+            ))
         }
         RecordKind::Mk => {
             let d = decode_string(s).map_err(|e| RecordError::Invalid(e.to_string()))?;
@@ -460,7 +491,12 @@ pub(crate) fn chunk_key(s: &str, kind: RecordKind) -> Result<(char, Option<u32>)
             Ok((
                 'k',
                 match h {
-                    StringLayerHeader::Chunked { chunk_set_id, .. } => Some(chunk_set_id),
+                    StringLayerHeader::Chunked {
+                        chunk_set_id,
+                        total_chunks,
+                        chunk_index,
+                        ..
+                    } => Some((chunk_set_id, total_chunks, chunk_index)),
                     StringLayerHeader::SingleString { .. } => None,
                     // StringLayerHeader is #[non_exhaustive], so this arm is
                     // MANDATORY — it will not compile without it. Fail closed: an

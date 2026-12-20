@@ -50,20 +50,21 @@ fn pty(args: &str) -> (i32, String) {
     (code, s)
 }
 
-/// `me sysw pack` with stdout on a terminal refuses, **at exit 2**.
+/// `me sysw pack` with stdout on a terminal refuses, **at exit 8** (REFUSED: a
+/// different destination, `--out`, waives it).
 ///
 /// This is the assertion the P0 move carries with it: it passes before the
 /// five functions move into `me`'s lib half and must pass after. Mutating
-/// `refuse_write_block`'s `WriteBlock::Terminal` arm from `EXIT_USAGE` to
-/// `EXIT_REFUSED` turns it RED — verified in both directions, which is what
+/// `refuse_write_block`'s `WriteBlock::Terminal` arm from REFUSED to any other
+/// class turns it RED — verified in both directions, which is what
 /// distinguishes it from the greps, which are green on an untouched tree and
 /// therefore cannot fail.
 #[test]
-fn a_terminal_destination_is_refused_at_exit_2() {
+fn a_terminal_destination_is_refused_at_exit_8() {
     let (code, out) = pty("sysw pack --no-passphrase text:6869");
     assert_eq!(
-        code, 2,
-        "the terminal refusal is EXIT_USAGE (2); got {code}. \
+        code, 8,
+        "the terminal refusal is REFUSED (8); got {code}. \
          Output was:\n{out}"
     );
     assert!(
@@ -127,7 +128,7 @@ fn a_wipe_image_is_never_called_bearer() {
          is F-259. Output was:\n{out}"
     );
     assert_eq!(
-        code, 2,
+        code, 8,
         "the terminal refusal STAYS -- 64 KB of binary across a scrollback is \
          worth refusing whatever the secrecy -- so the digit does not move; only \
          the false claim goes. Got {code}. Output was:\n{out}"
@@ -144,9 +145,43 @@ fn a_wipe_image_is_never_called_bearer() {
 #[test]
 fn a_real_container_is_still_called_bearer() {
     let (code, out) = pty("sysw pack --no-passphrase text:6869");
-    assert_eq!(code, 2, "unchanged: {out}");
+    assert_eq!(code, 8, "unchanged: {out}");
     assert!(
         out.contains("BEARER"),
         "deleting the label is not the fix -- it must survive where it is true: {out}"
     );
+}
+
+/// me-4 (architect-secmn-stops-mr1-rest-1207, me-sysw-passphrase-nonword-echo):
+/// a typed passphrase word that is not a BIP-39 word is named by its
+/// position, never printed. The word goes in at `--passphrase-ask`'s prompt
+/// through a real pty, a second after the start so the prompt has turned
+/// echo off first.
+#[test]
+fn a_passphrase_nonword_is_named_by_position_not_echoed() {
+    let me = assert_cmd::cargo::cargo_bin("me").display().to_string();
+    assert!(!me.contains('\'') && !me.contains(' '), "{me}");
+    let dir = tempfile::tempdir().expect("tempdir");
+    let out_path = dir.path().join("p.bin");
+    let recs = dir.path().join("recs.txt");
+    std::fs::write(
+        &recs,
+        "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\n",
+    )
+    .expect("records file");
+    let cmd = format!(
+        "(sleep 1; printf 'abandon stapelzz\\n') | script -qec \"'{me}' sysw pack --passphrase-ask --out '{}' --in '{}'\" /dev/null",
+        out_path.display(),
+        recs.display()
+    );
+    let o = Command::new("sh").arg("-c").arg(&cmd).output().expect("sh");
+    let mut s = String::from_utf8_lossy(&o.stdout).into_owned();
+    s.push_str(&String::from_utf8_lossy(&o.stderr));
+    assert_eq!(o.status.code(), Some(2), "exit 2 (INVALID); output:\n{s}");
+    assert!(!s.contains("stapelzz"), "the typed word is printed:\n{s}");
+    assert!(
+        s.contains("the passphrase's word 2 (words count from 1) is not a BIP-39 word. The device offers only a word keyboard, so a payload sealed with this could never be opened on it. Use BIP-39 words (2 or more), or --no-passphrase."),
+        "{s}"
+    );
+    assert!(!out_path.exists(), "nothing written");
 }

@@ -1,11 +1,11 @@
 # The constellation's release workflows, from one generator
 
 `emit.py` writes `.github/workflows/release.yml` into each CLI repo from the
-single template in `gen.py`. Four hand-maintained copies of an 80-line build
+single template in `gen.py`. Five hand-maintained copies of an 80-line build
 matrix drift; one generator does not.
 
 ```sh
-python3 emit.py        # rewrites all four, then YAML-parses each
+python3 emit.py        # rewrites all five, then YAML-parses each
 ```
 
 ## What differs per repo, and why
@@ -13,9 +13,10 @@ python3 emit.py        # rewrites all four, then YAML-parses each
 | repo | binary | targets | why |
 | --- | --- | --- | --- |
 | `descriptor-mnemonic` | `md` | all five | shipped no binaries, only man pages |
-| `mnemonic-secret` | `ms` | macOS ×2, Windows | already ships **static musl** Linux builds, which are a better Linux artifact than a glibc-linked one |
+| `mnemonic-secret` | `ms` | macOS ×2, Windows | already ships **static musl** Linux builds (the `musl-binaries` job in `man-release.yml`), which are a better Linux artifact than a glibc-linked one |
 | `mnemonic-key` | `mk` | macOS ×2, Windows | same — `musl-binaries.yml` already covers Linux |
 | `mnemonic-transaction` | `mt` | all five | shipped nothing |
+| `mnemonic-toolkit` | `mnemonic` | macOS ×2, Windows | already ships static musl Linux builds (`reproducible-musl-build.yml`) |
 
 `mnemonic-engrave` keeps its own hand-written workflow: it has a Go sidecar and
 generates Go-module `THIRD_PARTY_LICENSES`, neither of which this template

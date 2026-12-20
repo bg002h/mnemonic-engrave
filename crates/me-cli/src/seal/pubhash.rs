@@ -21,7 +21,7 @@ const LABEL: &[u8] = b"MNEMBLOB/pub/v1";
 /// `SHA-256(LABEL ‖ 0x00 ‖ sealed ‖ public_record_count ‖ input)[..16]`
 ///
 /// `sealed` is what makes a downgrade visible. `public_record_count` is the
-/// count of records in the PUBLIC section — **not** §6.4's `1..24` cap, which
+/// count of records in the PUBLIC section — **not** §6.4's `1..1024` cap, which
 /// counts both sections; vector D is 5 public of 6 total and the two produce
 /// different digests.
 pub fn public_data_hash(records: &[&str], sealed: bool) -> [u8; 16] {

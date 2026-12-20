@@ -7,8 +7,139 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **md-codec moves from 0.48.7 to 0.50.0** (descriptor-mnemonic 309a6f0b, tag md-codec-v0.50.0; Daybreak me-A). `--as md1` now mints
+  through md-codec's checked writer (`md_codec::authoring::split`), which refuses a policy that fails the miniscript type check, a key with
+  no origin and a zero-delay relative lock. No wallet `me` admits reaches those refusals: it caps keys at 20 (15 under a bare `sh`), needs
+  every key's origin to match its depth, and reads no time locks. So every card it minted before is minted the same. Exit codes are
+  unchanged.
+- **Usage and file errors no longer print argument text** (MBG-W7..W9). A usage error names the position
+  of the argument, not its text (`error: unrecognized subcommand at position 1 (not echoed)`); a file error
+  names the file by its flag (`me: cannot read the --in file: <error>`). A failing `me-preview` render is
+  reported by plate file name and exit code; the sidecar's own message is no longer shown, because it can
+  name the `--preview` directory. Exit codes are unchanged.
+- **`me seal` accepts up to 1024 records** (it accepted 24; Brian 2026-12-13). A 7-key wallet backup (26 records)
+  was refused although its section was a quarter of the 8191-byte cap; the byte caps (8191 per section, 512 per
+  record) are unchanged and are now the limit a wallet can reach. Both refusals name the remedy: seal the records as
+  two or more payloads. The device firmware accepts the same count. Exit codes are unchanged.
+- **`me bundle`'s partial-keys note names another md1 card as a source** (Daybreak ME-10). For each key slot the
+  policy lacks, keep an mk1 card or another md1 card that carries it (or the seed); `me bundle` does not check whether
+  other cards supply those keys. Exit codes are unchanged.
+- **An origin mismatch (E3) prints `wallet-id: none`** (ME-15), and `--as md1` prints no `template:` line for it.
+  Exit codes are unchanged.
+
 ### Fixed
 
+- **The script contract (§6j J3, J4, J6, J8).** `--out -` is stdout, as if `--out` were not given, on the converter,
+  `sysw pack` and `sysw wipe` (it used to create a file named `-`); `seal` refuses it (exit 64). An `--out` or
+  `--manifest` that is the `--in` file is refused (exit 8). Replacing an existing file prints `me: replaced <path>`.
+  One leading UTF-8 BOM is ignored by the converter, `bundle` and `seal`. `--out -` beside `--stdout`, `--hex` or
+  `--base64` on the converter is that encoding to stdout. `seal` accepts CRLF line endings. A stdin read at a terminal
+  prints one line saying what it reads and how to end it; what is typed is shown (no read turns echo off; a holder must see the seed they type).
+- **`--in -` reads stdin** (§6j J1) on `me`, `ndef`, `bundle`, `seal` and `sysw pack`, as no `--in` does;
+  it used to open a file named `-` (exit 32). `me sysw show -` reads the container from stdin. A file named `-` is
+  `./-`.
+- **`--out /dev/null` is written** (mnemonic-io-lib 0.1.6). `me sysw pack --out /dev/null` and the converter's `--out /dev/null` exited 32 with "Operation not permitted"; they now write into the device and exit 0. A FIFO or terminal named by `--out` keeps its own mode.
+- **A stream `--out` is no longer named as a file to read back.** After a write to `/dev/null`, a FIFO, a terminal or `/dev/stdout`, `me sysw pack`'s `re-print it with:` line and `me seal`'s `load:` line named that path, which holds no container (`me sysw show /dev/null` exits 2); they now print `<the file you just wrote>` there, as `me sysw pack` without `--out` does.
+- **A FIFO or terminal another user could read is not written** (mnemonic-io-lib 0.1.7). An `--out` that names this user's FIFO whose mode gives group or other any bit exits 32 with `me: cannot write the output: the --out file: a FIFO other users could have opened (mode NNN): use a new FIFO made with mkfifo -m 600`; a terminal another user owns, named directly or through a symlink, exits 32 with `Permission denied (os error 13)`. Nothing is written. A FIFO made with `mkfifo -m 600` is written as before.
+- **`me seal` refuses a BIP-39 phrase written with lookalike letters** (ME-SH03). A fullwidth or U+017F letter
+  parsed as an English word on the host, and the machine refused the payload after the key derivation; `me seal` now
+  refuses it (exit 2) and names the byte.
+- **md1 refuses a root xpub with a nonzero child number** (ME-16).
+
+### Added
+
+- **`me sysw show --path-stdin`** reads the container's file name from stdin, one line, byte for byte.
+
+## [0.15.0] - 2026-12-02
+
+### Added
+
+- **`me ndef`**: the NFC converter has a verb of its own (GUI tabs spec §3.2, Brian 2026-12-02).
+  Bare `me` stays its alias: `me ndef <flags>` and `me <flags>` take the same options and give the
+  same output, exit codes and errors. `me ndef --help` prints the verb's page.
+- **`me gui-schema`** (hidden; not listed in `--help`): one line of JSON describing the flag surface
+  for mnemonic-gui, schema version 5. See `design/DESIGN_me_gui_schema_ndef.md`.
+
+## [0.14.0] - 2026-11-30
+
+### Changed
+
+- **Exit codes follow the constellation exit-code spec** (`SPEC_constellation_exit_codes.md`, rev 5).
+  The numbers come from `mnemonic_io_lib::exit` (0.1.4), and the root `--help` ends with the spec's
+  legend. **Breaking for scripts that test `me`'s exit status:**
+
+  "Was" is the code just before this change. Three rows were also changed by the unreleased fixes
+  below, so v0.13.0 differs there: a non-UTF-8 argument panicked (101); a failed write exited 0,
+  101 or 2 (bh-me-I4); a `--manifest` over a plate preview overwrote it at 0 (bh-me-I10).
+
+  | was | now | what |
+  | --- | --- | --- |
+  | 2 | 64 | a bad command line (clap), no output mode, `--iterations`, a bad `--expect` value, `--fill`, records both on argv and via `--in`, `me hash` with no records |
+  | 2 after reading (sealed) / 0, ignored (public) | 64 | `sysw pack --passphrase-words` outside 2..=24: now judged before any input is read |
+  | 2 (a 101 panic in v0.13.0) | 64 | an argument that is not UTF-8 |
+  | 3 | 8 | a secret or bearer record on argv; `me seal` given seed material without `--seal-secret`; the descriptor row "mixed network" |
+  | 2 | 8 | `--as` omitted for a descriptor (the choice block); a terminal or world-readable stdout; `--manifest` naming a plate preview; a preview directory that already holds plate artifacts |
+  | 3 | 2 | an `ms1` given to the converter or `bundle`; every other descriptor refusal row (from the gate or `--as`) |
+  | 4 | 2 | an invalid md1/mk1/mt1 string to the converter; `bundle`'s invalid, incomplete or transaction input; `sysw pack` record and container refusals, several records under `--as`; `sysw show` on a damaged container |
+  | 4 | 8 | `sysw pack` given an unsigned transaction, a preimage carrier without `--pack-preimage`, or a digest-shaped phrase |
+  | 4 | 1 | `--expect` not met (a check said no) |
+  | 1 | 32 | a failed write: stdout, `--out`, `--manifest` |
+  | 2 | 32 | a failed read (`--in`, `sysw show <file>`), `ME_PREVIEW_BIN` set but missing, a sidecar version mismatch, a preview path that is not a directory, the passphrase prompt failing |
+  | 4 | 32 | the preview sidecar failing to render, or writing no usable file |
+  | 2 | 101 | the manifest cannot be serialised (a bug) |
+  | 2 | 2 | empty input (unchanged) |
+
+  A `--expect` failure and an invalid card in the same run sum (3). The table is pinned by
+  per-type tests (R13) and `tests/exit_digits.rs`.
+
+### Fixed
+
+- **A write the destination refused is no longer reported as success** (bughunt-1119 bh-me-I4, Important;
+  ruling T6). `me sysw pack` and the converter's `--stdout` exited 0, with the pack card and its digest, when
+  stdout was a full disk or a read-only descriptor and nothing reached it; `--hex`, `--base64`, `me bundle`,
+  `me hash` and `me sysw show` panicked (exit 101), also on a closed pipe. Every stdout write is now flushed
+  and checked: a closed pipe only stops the output, any other error prints `me: cannot write the output:
+  <error>` and exits 1, and no card follows. A failed `--out`/`--manifest` write now prints `me: cannot write
+  the output: <path>: <error>` and says whether the file is unchanged, and exits 1 (was exit 2). Through
+  mnemonic-io-lib 0.1.3, `--out /dev/stdout` writes into the open stream and never empties the file behind it.
+- **`me bundle --manifest` can no longer overwrite a plate preview** (bughunt-1119 bh-me-I10, Important).
+  A manifest path that is one of the `--preview` plates (also through a symlink or a hard link) is refused
+  with exit 2 before anything is rendered or written; it used to replace the rendered plate at exit 0.
+- **The packed descriptor keeps an extended key's own depth and child number** (security sweep
+  canonical-keeps-xpub-depth, Important; FOLLOWUPS sh2-me-canonical-depth). `me` rebuilt them from
+  the origin path, so a key whose depth or child number differed from its path (a depth-4 key
+  promoted to `pkh(…)`, or `pkh(<depth-4 xpub>)` with no origin) was packed as an xpub string the
+  holder had never seen, and the device encoded the same input differently. The key material and
+  addresses were never affected. The promotion announcement's last line now reads "The key's version
+  bytes may be normalised (`zpub` becomes `xpub`); its depth, child number and key material are
+  unchanged." Exit codes are unchanged.
+- **`me bundle --preview` trusts the sidecar's version probe only when it exits 0 and prints exactly `me-preview <version>`** (bughunt-1119 bh-me-I19, Important). A probe that exits non-zero is refused with exit 2 and the sidecar's stderr; any other output shape is refused as before for an unreadable version; no plate is rendered. `scripts/build-preview.sh --check` no longer approves a sidecar whose probe exits non-zero, and compares the probe's stdout only. The developer gates bh-me-I12, I13 and I14 (mt1 vector generator, SH2 demo build) are fixed alongside.
+- **A converter option typed before a subcommand is honoured or refused, printed
+  commands quote their path, and `me-preview` refuses a stray operand**
+  (bughunt-1119 bh-me-I3, bh-me-I11 and bh-me-I18, all Important; ruling T32).
+  `me --in f sysw pack ...` read stdin and dropped `--in`; `me --out f seal ...`
+  failed on a missing `--out`. Each of `--in`, `--out` and
+  `--allow-world-readable` before `bundle`, `seal`, `sysw pack` or `sysw wipe`
+  now behaves as if given after it when that subcommand has an option of the
+  same name; a different value given in both places, or an option the
+  subcommand does not have, exits 2 and names the option, before anything is
+  read or written. The pack card's `re-print it with: me sysw show ...` line and
+  `seal`'s `picotool load --verify ...` line print the path as one shell word
+  (quoted when it needs it; a path that is not UTF-8 or carries a control
+  character or a backslash prints `<the file you just wrote>`). `me-preview
+  render` refuses an operand after its flags (exit 1) instead of ignoring
+  everything from it on. Exit codes elsewhere are unchanged.
+- **Descriptor intake refuses a `{label, descriptor}` JSON that names a field
+  twice, and an unhardened path index of 2^31 or more** (bughunt-1119 bh-me-I2
+  and bh-me-I15, both Important; ruling T31). A top-level member named twice,
+  exact or under Go `encoding/json`'s case fold (ASCII case, U+017F, U+212A),
+  made `me` read one wallet and the device another (measured: 2-of-3 against
+  1-of-3); it now exits 3 with its own sentence naming the colliding members.
+  A path index such as `2147483696` was silently rewritten as the hardened
+  `48h` in the backup's recorded origin; it is now refused with the existing
+  "is not a path" texts. Exit codes elsewhere are unchanged.
 - **`me bundle` names the cosigner keys a partly keyed md1 does not carry**
   (bughunt-1119 bh-me-C1, Critical). A 2-of-3 md1 carrying one xpub got a
   checklist that said nothing about the other two, at exit 0; F-602 had
@@ -17,6 +148,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   it), and the manifest gains `missing_keys`: one entry per md1 policy that
   lacks any xpub, key-less templates included. Exit codes and all other fields
   are unchanged.
+- **`me sysw show` refuses a public section that is not UTF-8, and `sysw::region_image` refuses a short
+  container** (bughunt-1119 bh-me-I8 and bh-me-I7, both Important). `show` printed an identity, skipped the digest
+  and the records in silence, and exited 0; it now exits 4 and names the file offset where UTF-8 decoding first
+  fails, and prints no identity or digest. `region_image` padded a container shorter than its header declares into
+  a full region image the reader then refused; it now returns the `TooShort` error `open` returns. Exit codes
+  elsewhere are unchanged.
+- **`me sysw pack` refuses a record whose spelling differs from the one it would write**
+(bughunt-1119 bh-me-I1, I6, I9 and I17, all Important; closes F-245). A record with a line break, leading or
+trailing whitespace, a BIP-39 mnemonic whose words are not separated by single spaces, or a `text:`/`pass:` body
+that is not UTF-8 used to pack at exit 0 and was written as given: padding was engraved, a wrapped record came back
+as several, and the device did not recognise the seed. Each now exits 4 with a sentence naming the rule, before any
+passphrase is generated. One byte-order mark at the start of `--in` or stdin is now removed (it used to be refused).
+Classification and readers are unchanged.
 
 ## [0.13.0] - 2026-11-04
 

@@ -19,7 +19,8 @@
 //! 1. **No record-shaped input ever hears descriptor vocabulary or a changed
 //!    exit code.** Well-formed records of the six shapes the shipped classifier
 //!    admits, and mistyped attempts at them, keep the SHIPPED refusal
-//!    unchanged: exit 4, record vocabulary.
+//!    unchanged: exit 2 (INVALID; exit 4 before the constellation exit-code
+//!    spec), record vocabulary.
 //! 2. **Every admitted descriptor spelling reaches the descriptor surfaces.**
 //!    §4's four formats, all fifteen §4.5 rows, all five of conjunct 7's
 //!    use-site spellings, and descriptor content buried behind other records.
@@ -332,11 +333,10 @@ pub fn remedy_no_wildcard(d: &Parsed) -> String {
 /// §4.5, NORMATIVE: promotion is **announced, not silent**. The operator
 /// supplied one line and is getting a whole wallet.
 ///
-/// It prints BOTH forms (R0's I5): the canonical re-encoding rebuilds an xpub's
-/// depth and child-number bytes from the invented origin path, so for any key
-/// whose true depth is not 3 the inferred descriptor contains a base58 string
-/// the operator has never seen — and the one check the announcement exists for
-/// is "is that my key?".
+/// It prints BOTH forms (R0's I5): the canonical re-encoding keeps the key's own
+/// depth and child number, so the two forms differ only by version bytes
+/// (`zpub` to `xpub`), `'` to `h` and the checksum, and the one check the
+/// announcement exists for is "is that my key?".
 pub fn promotion_announcement(d: &Parsed) -> Option<String> {
     if !d.promoted {
         return None;
@@ -346,8 +346,8 @@ pub fn promotion_announcement(d: &Parsed) -> Option<String> {
         "this is a single extended key, and `me` inferred a whole wallet from it:\n      \
          key as supplied: {}\n      \
          inferred wallet: {}\n      \
-         The key's serialisation was normalised (version and depth bytes rebuilt from \
-         the origin path); the key material itself is unchanged.",
+         The key's version bytes may be normalised (`zpub` becomes `xpub`); its depth, \
+         child number and key material are unchanged.",
         k.as_supplied,
         d.encode()
     ))
@@ -380,6 +380,7 @@ pub fn select_cause(document: &str, errs: &Errors) -> Refusal {
             Some(JsonError::MissingDescriptor { label, keys }) => {
                 refusal::json_missing_descriptor(label, keys)
             }
+            Some(JsonError::DuplicateMember { names }) => refusal::json_duplicate_member(names),
             _ => refusal::unparseable(Some((
                 Branch::Json,
                 "the document is not a `{label, descriptor}` object".to_string(),
@@ -599,7 +600,7 @@ fn head(flag: &str, shipped: bool) -> String {
     }
 }
 
-/// §5.1's `--as`-omitted text, at `EXIT_USAGE`. **It states the CHOICE**,
+/// §5.1's `--as`-omitted text, at `EXIT_REFUSED` (8: `--as` waives it). **It states the CHOICE**,
 /// because an operator holding a wallet export does not know which they want.
 ///
 /// A value the BUILD does not carry is marked inline, so the block never offers

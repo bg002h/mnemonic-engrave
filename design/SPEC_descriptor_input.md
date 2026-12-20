@@ -40,7 +40,7 @@ one narrow residual.
 this text was written while it had not.** The build-conditional half of the
 spec is now history: `--as descriptor` packs §5.2's record, so §5.1's window
 refusal has no build state to fire in and RETIRED with §6's
-`window-not-in-build` row (§6 is **35** rows), §5.3's window substitution
+`window-not-in-build` row (§6 was then **35** rows; **36** since the 2026-11-25 `md1-origin-mismatch` row), §5.3's window substitution
 never fires, and neither the choice block nor the clap help marks a value.
 The `--as`-omitted gate is consulted on IDENTIFICATION rather than after
 record classification fails, because `sysw::classify` now has a descriptor
@@ -559,6 +559,7 @@ Shapes the Go parser **accepts and should not**, measured:
 | `wsh(sortedmulti(5,…))` with 2 keys | ACCEPT, threshold 5 | **unsatisfiable — funds locked forever** |
 | `sh(sortedmulti(2, 16 keys))` | ACCEPT, derives an address | 547-byte redeemScript exceeds the 520-byte script-element limit — **unspendable** (BIP-383: ≤ 15 keys when the `sortedmulti` is DIRECTLY under `sh`) |
 | `wsh(sortedmulti(2, 21 keys))` | ACCEPT, derives an address | exceeds `OP_CHECKMULTISIG`'s 20-key limit — **unspendable** |
+| an unhardened path index of 2^31 or more — `[fp/2147483696/…]`, `Derivation: m/…/2147483650`, `…/2147483696/*` | ACCEPT, read as the hardened index 48 (2) | BIP-32 reserves 0 to 2^31-1 for normal children and BIP-380 lists `…/2147483648` as invalid; the backup would record a path the holder did not write. `me` refuses it (§6 row 1, the branch's "is not a path" reason) — FIX_me_descriptor_input_strict D7. |
 | `sh(wpkh(sortedmulti(2,…)))` | ACCEPT (`P2SH_P2WPKH`, `SortedMulti`) | a single-key wrapper around a multi; the device cannot even derive an address from it (measured: `address: multisig script: Nested Segwit (P2SH-P2WPKH): unsupported descriptor`) |
 | `tr(sortedmulti(2,…))` | ACCEPT | taproot multisig is `multi_a`/`sortedmulti_a` (BIP-387); `tr(sortedmulti(…))` is not a descriptor |
 | `wpkh(sortedmulti(2,…))`, `pkh(sortedmulti(2,…))` | ACCEPT | a single-key script wrapping a multi |
@@ -594,6 +595,8 @@ Measured properties, all of which `me` must reproduce or consciously decline:
 case-insensitively, exactly as the device does — a host that required lowercase
 `descriptor` would refuse a file the device takes, which is a usability defect
 rather than a safety one, but is still a needless divergence.
+
+**AMENDED (FIX_me_descriptor_input_strict, bughunt-1119 I2, ruling T31): a member named twice is REFUSED.** Go's `encoding/json` lets the LAST matching member win and folds case with Unicode simple folding (beyond ASCII, U+017F `ſ` ≡ `s` and U+212A KELVIN SIGN ≡ `k`); `me`'s lookup took the exact-case member first. With two members for one field the two sides read different wallets (measured: host 2-of-3, device 1-of-3). No reading is safe to pick, so `me` refuses a top-level object in which two member names are equal under that fold, exact repeats included, whatever the field. Nested values are not inspected. The check runs before field lookup. §6 row 5 carries the text.
 
 ### 4.5 Format 4 — the promoted bare key, and why it needs its own scrutiny
 
@@ -673,16 +676,19 @@ one line and is getting a wallet, and §5.4's host-side-first rule means they se
 it first.
 
 **The announcement echoes the operator's key AS SUPPLIED, alongside the
-inferred descriptor — R0's I5.** The canonical re-encoding rebuilds an xpub's
-depth and child-number bytes from the (invented) origin path
-(`Key.ExtendedKey()`, `bip380/bip380.go:94–105`), so for any key whose true
-depth is not 3 the inferred descriptor contains a base58 string the operator
-has never seen — measured: a depth-4 cosigner xpub promoted to `pkh(…)`
-re-serialises to a different `xpub6Bq…`. The one check the announcement exists
-for is "is that my key?", and printing only the normalised form makes that
-check fail on a correct result. So the announcement prints both — `key as
-supplied: <verbatim>` and `inferred wallet: <canonical>` — with one line
-stating the serialisation was normalised and the key material is unchanged.
+inferred descriptor — R0's I5.** The canonical re-encoding keeps the key's own
+depth and child-number bytes, as the device does since the sh2 bug hunt
+(`Key.ExtendedKey()` uses the parsed key's `xpubDepth` and `xpubChildNumber`,
+`bip380/bip380.go:102-118` at fork `65717c5`), but it rewrites a `zpub`'s
+version bytes as `xpub` and `'` as `h`, so the inferred descriptor can still
+differ from what the operator typed. *(AMENDED 2026-11-23,
+FIX_sec_canonical_keeps_xpub_depth: until then `me` rebuilt depth and child
+number from the origin path, so a depth-4 cosigner xpub promoted to `pkh(…)`
+was packed as a different `xpub6Bq…`.)* The one check the announcement exists
+for is "is that my key?", so the announcement prints both — `key as supplied:
+<verbatim>` and `inferred wallet: <canonical>` — with one line stating that
+only the version bytes may be normalised and that the depth, child number and
+key material are unchanged.
 
 ### 4.6 Whitespace — where the host is deliberately more forgiving
 
@@ -1070,10 +1076,13 @@ with its BIP-380 checksum — as one record of class `Descriptor`.
 The record is the canonical form, not the operator's bytes: it is single-line by
 construction (§4.6), it is what the device's own parser round-trips, and it is
 what §7's vectors are stated over. "Canonical" is a real transformation,
-measured four ways (R0's C5): SLIP-132 versions normalise (`zpub` → `xpub`),
-`'` → `h` (`bip32.Path.Encode`), the checksum is recomputed, and an xpub's
-depth/child-number bytes are rebuilt from the origin path — so the base58
-string itself can change. §5.1's help text says so: the operator is choosing
+measured three ways (R0's C5): SLIP-132 versions normalise (`zpub` → `xpub`),
+`'` → `h` (`bip32.Path.Encode`), and the checksum is recomputed — so the base58
+string itself can change, in its version bytes only. An xpub's own depth and
+child-number bytes are kept, as the device keeps them. *(AMENDED 2026-11-23,
+FIX_sec_canonical_keeps_xpub_depth: R0's C5 measured a fourth transformation,
+depth and child number rebuilt from the origin path; the device dropped it in
+the sh2 bug hunt and `me` drops it here.)* §5.1's help text says so: the operator is choosing
 between two artefacts and must not be told one of them is their bytes.
 
 **This path requires a device change, and the spec says so rather than
@@ -1380,7 +1389,8 @@ understood. `me` prints to stderr:
   (walk W10; that uniform base is what makes the id identical under both
   `--as` values — computing over the literal childless input diverges per
   flag, measured `24bcacf5…` vs `3bf32c0e…`, R0 r9's I2). **Emitted only
-  when the wallet HAS an md1 policy form.** For a wallet md1 cannot
+  when the wallet HAS an md1 policy form.** An origin mismatch suppresses
+  the template and uses the same `wallet-id: none` line below. For a wallet md1 cannot
   represent — (a)/(a″) shapes; deeper tails never reach this line, being
   partial-tier (r13's M1b) — the line is instead:
   *"wallet-id: none — this wallet has no md1 policy form; identify it by
@@ -1530,7 +1540,7 @@ row names the mandatory wrapper change instead (R0 r6's NEW-M4; r7's NEW-I2).
 | an **empty file** | the SHIPPED `me 0.7.0` refusal is kept verbatim (R0's I7) — *"no records in `<file>`: pass them on argv, with --in, or on stdin. An EMPTY input is what a FAILED upstream command leaves behind…"* — which already names the C-1 composition hazard. **`EXIT_USAGE` (2)**, measured at fold time (rc=2, 0 stdout bytes); this spec records the existing behaviour rather than silently regressing a tested surface. |
 | a file of only whitespace | reaches the same shipped "no records" path (blank records are skipped) — same message, **`EXIT_USAGE` (2)**. |
 | **`--as` omitted** (input at least one `--as` value CARRIES in this build) | §5.1's text. **`EXIT_USAGE` (2)**, not 3 — nothing was refused, a choice was not made. For an input nothing carries, the input's own refusal fires directly at (3) — the §4.7 admission refusal, or the neither-path refusal for admitted-but-uncarried wallets (§5.4's carriage rule, r12–r13). **AMENDED 2026-08-29 (S2): which inputs reach which arm MOVED, though the rule did not.** With `--as descriptor` shipped, every admitted descriptor is carried by at least one value, so the four `md1-split/*` rows §5.3 refuses — `/0/*`, `<0;1>`, and the two mixed shapes — exit **2** here rather than 3; their §5.3 refusals are still reachable, through an explicit `--as md1`. The "nothing carries it" arm now needs a wallet BOTH values refuse: `wsh(multi(…/0/*))` is §7's witness for it. |
-| a **wrapper whose inner descriptor is malformed — or absent** | the wrapper is named, then the inner error, then the position: *"the `{label, descriptor}` JSON parsed, and its `descriptor` field did not: `bip380: script: missing ')'`. The label was `"…"`. The problem is in the descriptor string, not the JSON."* *(AMENDED 2026-08-29, F-438: an ABSENT or null `descriptor` key gets its own sentence — "…parsed and carries no `descriptor` field — its keys are: `…`. The problem is the missing field, not a descriptor string: re-export from your wallet software with the descriptor included." — because the sibling sentence is false for that input, and the walk measured it sending operators to inspect a string that does not exist. Same row; the cause and remedy split.)* |
+| a **wrapper whose inner descriptor is malformed — or absent** | the wrapper is named, then the inner error, then the position: *"the `{label, descriptor}` JSON parsed, and its `descriptor` field did not: `bip380: script: missing ')'`. The label was `"…"`. The problem is in the descriptor string, not the JSON."* *(AMENDED 2026-08-29, F-438: an ABSENT or null `descriptor` key gets its own sentence — "…parsed and carries no `descriptor` field — its keys are: `…`. The problem is the missing field, not a descriptor string: re-export from your wallet software with the descriptor included." — because the sibling sentence is false for that input, and the walk measured it sending operators to inspect a string that does not exist. Same row; the cause and remedy split.)* *(AMENDED, FIX_me_descriptor_input_strict: a member named twice gets its own sentence — "…names one field more than once: `descriptor`, `Descriptor`. A wallet export names each field once, and field names match without regard to case, so this file does not say which value is meant. Re-export from your wallet software. If you edit the file instead, keep only the member whose value is your wallet's, and check the quorum and address `me` prints next." Same row, `EXIT_REFUSED` (3).)* |
 | a **BlueWallet file with no `Name:`** | *"this is a BlueWallet setup file — it has `Policy`, `Derivation` and `Format` headers and `N` cosigner lines — but no `Name:` header, and the device requires one. Add a line `Name: <anything>`."* This is the case §4.2 measured as producing the generic message today, with the real reason destroyed. |
 | a BlueWallet file with no `Format:` | *"…no `Format:` header, so the script type is undefined. Add `Format: P2WSH` (or `P2SH`, or `P2WSH-P2SH`)."* §4.2 defect 1. |
 | a BlueWallet file with **zero cosigner lines** | *"this BlueWallet file has headers but no cosigner lines (`<8-hex-fingerprint>: <xpub>`). There is no wallet here to pack — was the export truncated? Re-export from the coordinator."* §4.2 rule 2 (F-419, written from the walk). |
@@ -1562,6 +1572,7 @@ row names the mandatory wrapper change instead (R0 r6's NEW-M4; r7's NEW-I2).
 | any **other use-site path shape** — a bare fixed index, `/0/1/*` | *"use-site paths `me` ACCEPTS: absent, `/*`, `/i/*`, `<i;i+1>`, `<i;i+1>/*`. This one is outside the set the device is measured to handle."* ("accepts" not "packs" — admission is build-independent; which flag packs which member is §5.3's and the window's business, R0 r9's I4.) §4.7 conjunct 7 (closed set). |
 | a **multipath with no trailing wildcard** (`<0;1>`) under **`--as md1`** | *"md1 cannot carry this wallet as written: key `@N` (`[<fp/path>]xpub…`) uses `<0;1>` with no trailing wildcard, which has no md1 form — encoding it would silently produce the `<0;1>/*` wallet, which derives DIFFERENT addresses. Use `--as descriptor`, which carries `/<0;1>` exactly."* **AMENDED 2026-08-29 (S2):** as the row above — the substitution is gone and this is the shipped text, with the offender spelled as the encoder writes it (`/<0;1>`, leading slash included, matching the cause clause in the same sentence). §5.3(a″) (R0 r2's NEW-C1; key named per R0 r4's NEW-M4; the `multi`-form remedy replacement of the previous row applies here identically). |
 | a **multi-record input whose records include a descriptor**, `--as` absent | *"record `N` is a wallet descriptor. A descriptor is packed ALONE: run `me sysw pack --as <descriptor\|md1>` with just the descriptor — one container cannot yet carry a descriptor plus other records. The other records pack without `--as`, as usual."* (The capability gap is F-414 — named here, not in the quoted text, per the walk-W5 rule.) **`EXIT_INVALID` (4)**, as today. Applies ONLY when the whole input does not parse as one descriptor (§5.1's discriminator — a multi-line BlueWallet or JSON file parses whole and gets the "--as decides" block — or, if nothing carries it, its own direct refusal per §5.4's carriage rule — instead); naming `--as` here would send the operator to a whole-file read that refuses with a message false about the file (R0 r2's NEW-I5, measured). |
+| a key whose **origin contradicts its own depth or child number** under **`--as md1`** — the origin does not have `depth` steps, or (depth ≥ 1) its last step is not the xpub's child number, or a root key has a nonzero child number | *"md1 cannot carry this wallet as written: key `@N` (`[<fp/path>]xpub…`) is an xpub at depth `D` with child number `C`, but its origin `<path>` ends in `E`. md1 keeps only the origin and rebuilds each key's depth and child number from it, so the card would record a derivation this key was not made at — a signer deriving there gets a DIFFERENT key. Use `--as descriptor`, which carries the key exactly as given."* For a depth mismatch the key clause reads *"is an xpub at depth `D`, but its origin `<path>` has `n` steps"*; an origin the script implied (no `[…]` block) is followed by *"(implied by the script; the input gave no `[…]` origin)"*; several offenders are joined with ", and ". For a root key (depth 0) with a nonzero child number it reads *"has child number `C`, but a depth-0 xpub requires child number 0"*. For a `multi`-form policy the remedy sentence is replaced: *"This is a `multi` policy, which only `--as md1` carries, so no `me` path engraves it as written: correct the origin, or re-export the key, so the two agree."* **ADDED 2026-11-25 (bug hunt E3; ruled by Brian).** md1's pubkeys TLV carries chain code and key data only, so a decoder rebuilds the xpub's depth and child number from the origin; `me` cannot tell whether the origin or the xpub's own bytes are wrong, and an origin on steel is permanent. `--as descriptor` is unaffected (`FIX_sec_canonical_keeps_xpub_depth`: the descriptor record carries the key as given and adds no warning). Exit 3, as the other §5.3 md1 rows. Slug `md1-origin-mismatch`. |
 
 **Two rules that bind every row above.** Both come from
 `SPEC_constellation_cli_uniformity`:

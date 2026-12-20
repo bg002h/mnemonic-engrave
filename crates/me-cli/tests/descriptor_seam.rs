@@ -43,7 +43,7 @@ use sha2::Digest as _;
 /// header, and `scripts/descriptor-seam-vectors/README.md` for the regenerate
 /// + re-pin recipe.
 const SEAM_VECTORS_SHA256: &str =
-    "34093bfd3aa8f303670098838ff6fe76c7cb7485199338088f795d9e15b0674b";
+    "31d817f6b6d9cca5f5ff670727fb50b3e93af0a86b427c33bbbef21ae9e97af0";
 
 const PATH: &str = "testdata/descriptor_seam_vectors.json";
 
@@ -317,10 +317,18 @@ fn the_row_schema_holds_on_every_row() {
                 "{n}: unknown outcome {outcome:?}"
             );
             let exit = r["exit_code"].as_u64().unwrap();
+            // The exit-code spec's classes (`SPEC_constellation_exit_codes.md`
+            // §3): the choice block is REFUSED (8, `--as` waives it), a §6 row
+            // is its own class (`Row::class`: INVALID 2, or REFUSED 8 for a
+            // network contradiction), and a record or multi-record refusal is
+            // an INVALID input (2).
             let want = match outcome {
-                "as-decides" => 2,
-                "descriptor-refusal" => 3,
-                "record-refusal" | "multi-record" => 4,
+                "as-decides" => 8,
+                "descriptor-refusal" => match r["refusal_row"].as_str() {
+                    Some("mixed-network") | Some("as-omitted") => 8,
+                    _ => 2,
+                },
+                "record-refusal" | "multi-record" => 2,
                 _ => unreachable!(),
             };
             assert_eq!(exit, want, "{n}: outcome {outcome} does not exit {want}");
@@ -368,7 +376,7 @@ fn the_row_schema_holds_on_every_row() {
     }
     // Every slug in the vocabulary is spelled once, and the vocabulary covers
     // §6's 36 data rows.
-    assert_eq!(slugs.len(), 35, "the §6 refusal vocabulary is 35 rows");
+    assert_eq!(slugs.len(), 36, "the §6 refusal vocabulary is 36 rows");
 }
 
 #[test]
@@ -752,9 +760,10 @@ fn every_admitted_rows_canonical_classifies_as_a_descriptor_record() {
 
 /// The `refusal_row` vocabulary is one set, held in two places, and this is
 /// what stops them drifting: the file's `refusal_rows` map and the library's
-/// `Row` enum must name exactly the same 35 slugs (PLAN-r4's NEW-M6). §6's
+/// `Row` enum must name exactly the same 36 slugs (PLAN-r4's NEW-M6). §6's
 /// per-row text tests key to these. **S2 subtracted one** —
-/// `window-not-in-build`, whose build state no longer exists.
+/// `window-not-in-build`, whose build state no longer exists — and bug hunt
+/// 2026-11-25 E3 added `md1-origin-mismatch`.
 #[test]
 fn the_refusal_row_vocabulary_is_the_same_set_on_both_sides() {
     let d = doc();
@@ -768,7 +777,7 @@ fn the_refusal_row_vocabulary_is_the_same_set_on_both_sides() {
         .iter()
         .map(|r| r.slug())
         .collect();
-    assert_eq!(in_code.len(), 35, "the §6 vocabulary is 35 rows");
+    assert_eq!(in_code.len(), 36, "the §6 vocabulary is 36 rows");
     assert_eq!(
         on_disk, in_code,
         "the file's refusal_rows and `descriptor::Row` name different sets"
@@ -873,13 +882,13 @@ fn classify_run(code: i32, err: &str) -> &'static str {
     if is_record_refusal(err) {
         return "record-refusal";
     }
-    if code == 2 && err.contains("`--as` decides how it is packed") {
+    if code == 8 && err.contains("`--as` decides how it is packed") {
         return "as-decides";
     }
-    if code == 4 && err.contains("is a wallet descriptor. A descriptor is packed ALONE") {
+    if code == 2 && err.contains("is a wallet descriptor. A descriptor is packed ALONE") {
         return "multi-record";
     }
-    if code == 3 {
+    if code == 2 || code == 8 {
         return "descriptor-refusal";
     }
     "unclassified"
@@ -916,7 +925,11 @@ fn the_md1_column_matches_the_representability_rules() {
                     mnemonic_engrave::descriptor::Path::Md1,
                 )
                 .is_ok()
-                    && mnemonic_engrave::descriptor::admit::md1_offenders(p).is_empty()
+                    // EVERY md1 refusal, not only §5.3's `md1_offenders`: review
+                    // r2 of the 2026-11-25 bug hunt found E3's new
+                    // `md1-origin-mismatch` row falsifying this column while the
+                    // narrower predicate still passed.
+                    && mnemonic_engrave::descriptor::admit::md1_refusals(p, "", "").is_empty()
             }
             Err(_) => false,
         };

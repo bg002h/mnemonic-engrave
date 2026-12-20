@@ -12,23 +12,24 @@ xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCH[exit 0]
 === 1. The card set ===
 
 $ /scratch/code/shibboleth/descriptor-mnemonic/target/release/md encode tr(@0/48'/0'/0'/2'/<0;1>/*,{{pk(@1/48'/0'/1'/2'/<0;1>/*),pk(@2/48'/0'/2'/2'/<0;1>/*)},pk(@3/48'/0'/3'/2'/<0;1>/*)}) --key @0=xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf --key @1=xpub6DzhyrnFFYQ1HimDiM388xHnDiRPNdZJFBmmxge3Y1WWcHLtMJLfRuhRHqnQCPbTj3fGKTuKFLHzzwpJkp5Dtc3UtLKZKaVZe1yqMBXd6Vk --key @2=xpub6EGx8sPr9FxPPE1rbZazhqWwpMXA3Hf5DYKtZbL7c4BSddzmQktp96UaTvecEkoCZysuaj79GMCFZYT1KKk7Ph2M3Kf5g8B82KZ8TZ9SKQR --key @3=xpub6E6Z3Ss5TXJYNJp4U1q3NZ3pCn82i7KXQAKUtNnzLJ3cCdchQeSdFvXemizaHUF7wNwRQAB8mPdoZhGHLiv49cWPtCnoJY3Az3E8JKxH9Mq --fingerprint @0=73c5da0a --fingerprint @1=73c5da0a --fingerprint @2=73c5da0a --fingerprint @3=73c5da0a --force-chunked
+md1fkhuqrs9q6tvyyy5jmpprjjtvyy49ykcgfw2sqrqg3g55j52cvgs883w6pfw0za5z5u796ayrwvv2k4yg7s
+md1fkhuqrsdq4h83w6pgtyzsthgx8egtq4pcwl6u5p2us6r6zsnl2rd0q6gghvalgy07r0ck54cn4ywnjh6nrr
+md1fkhuqrs4mrqgdrha0m7umapumfj075dhzfzvynh66n94j5lcxlmx9ayav9mj0jjejcxy5wfrp8fs75nns9s
+md1fkhuqrslluycagp8vv3nmlgam2ug04zw29zsq0u7st858yacpa3hqfysjj3vzpkjnmfvwzwthg79wxw0krk
+md1fkhuqr3xcs6he5skltczfzylx0ndtm9fdvtp6hyhaca0wl55lszst97f5wsrzqdxyxcqzsdm9rkuezcref9
+md1fkhuqr3daj78ussl537esfl5pljrjg55pypuu3qktly4fazhvn9phjf8pelz5wehnrnxhgr73vdxsn7uezn
+md1fkhuqr3jw8d59k03eu6d7x7nza0ynr9p5d3exan7jvup3kx8742q6d662qzwwx3qg6rmwyjljawmuh6d4ac
+md1fkhuqr3egdls899kx6k89kfkaz2az67ajl8hyy967je7sks39z80kl7quz6axuvpqkrsg24zgatsln
 chunk-set-id: 0xb5f80
-md1fk huqrs 9q6tv yyy5j mpprj jtvyy 49ykc gfw2s qrqg3 g55j5 2cvgs 883w6 pfw0z a5z5u 796ay rwvv2 k4yg7 s
-md1fk huqrs dq4h8 3w6pg tyzst hgx8e gtq4p cwl6u 5p2us 6r6zs nl2rd 0q6gg hvalg y07r0 ck54c n4ywn jh6nr r
-md1fk huqrs 4mrqg drha0 m7uma pumfj 075dh zfzvy nh66n 94j5l cxlmx 9ayav 9mj0j jejcx y5wfr p8fs7 5nns9 s
-md1fk huqrs lluyc agp8v v3nml gam2u g04zw 29zsq 0u7st 858ya cpa3h qfysj j3vzp kjnmf vwzwt hg79w xw0kr k
-md1fk huqr3 xcs6h e5skl tczfz ylx0n dtm9f dvtp6 hyhac a0wl5 5lszs t97f5 wsrzq dxyxc qzsdm 9rkue zcref 9
-md1fk huqr3 daj78 ussl5 37esf l5plj rjg55 pypuu 3qktl y4faz hvn9p hjf8p elz5w ehnrn xhgr7 3vdxs n7uez n
-md1fk huqr3 jw8d5 9k03e u6d7x 7nza0 ynr9p 5d3ex an7jv up3kx 8742q 6d662 qzwwx 3qg6r mwyjl jawmu h6d4a c
-md1fk huqr3 egdls 899kx 6k89k fkaz2 az67a jl8hy y967j e7sks 39z80 kl7qu z6axu vpqkr sg24z gatsl n
 note: stdout is watch-only — public keys only, cannot spend
+warning: this card will carry master-key fingerprints. A fingerprint identifies the seed behind a key and links the card to that seed's other wallets: anyone who reads the card learns it. Leave the fingerprints out if you do not need them to tell slots apart.
 [exit 0]
 
 The operator carries 8 md1 chunks.
 
 === 2. What the device must prove to ===
 
-$ /scratch/code/shibboleth/descriptor-mnemonic/target/release/md inspect md1fk huqrs 9q6tv yyy5j mpprj jtvyy 49ykc gfw2s qrqg3 g55j5 2cvgs 883w6 pfw0z a5z5u 796ay rwvv2 k4yg7 s md1fk huqrs dq4h8 3w6pg tyzst hgx8e gtq4p cwl6u 5p2us 6r6zs nl2rd 0q6gg hvalg y07r0 ck54c n4ywn jh6nr r md1fk huqrs 4mrqg drha0 m7uma pumfj 075dh zfzvy nh66n 94j5l cxlmx 9ayav 9mj0j jejcx y5wfr p8fs7 5nns9 s md1fk huqrs lluyc agp8v v3nml gam2u g04zw 29zsq 0u7st 858ya cpa3h qfysj j3vzp kjnmf vwzwt hg79w xw0kr k md1fk huqr3 xcs6h e5skl tczfz ylx0n dtm9f dvtp6 hyhac a0wl5 5lszs t97f5 wsrzq dxyxc qzsdm 9rkue zcref 9 md1fk huqr3 daj78 ussl5 37esf l5plj rjg55 pypuu 3qktl y4faz hvn9p hjf8p elz5w ehnrn xhgr7 3vdxs n7uez n md1fk huqr3 jw8d5 9k03e u6d7x 7nza0 ynr9p 5d3ex an7jv up3kx 8742q 6d662 qzwwx 3qg6r mwyjl jawmu h6d4a c md1fk huqr3 egdls 899kx 6k89k fkaz2 az67a jl8hy y967j e7sks 39z80 kl7qu z6axu vpqkr sg24z gatsl n
+$ /scratch/code/shibboleth/descriptor-mnemonic/target/release/md inspect md1fkhuqrs9q6tvyyy5jmpprjjtvyy49ykcgfw2sqrqg3g55j52cvgs883w6pfw0za5z5u796ayrwvv2k4yg7s md1fkhuqrsdq4h83w6pgtyzsthgx8egtq4pcwl6u5p2us6r6zsnl2rd0q6gghvalgy07r0ck54cn4ywnjh6nrr md1fkhuqrs4mrqgdrha0m7umapumfj075dhzfzvynh66n94j5lcxlmx9ayav9mj0jjejcxy5wfrp8fs75nns9s md1fkhuqrslluycagp8vv3nmlgam2ug04zw29zsq0u7st858yacpa3hqfysjj3vzpkjnmfvwzwthg79wxw0krk md1fkhuqr3xcs6he5skltczfzylx0ndtm9fdvtp6hyhaca0wl55lszst97f5wsrzqdxyxcqzsdm9rkuezcref9 md1fkhuqr3daj78ussl537esfl5pljrjg55pypuu3qktly4fazhvn9phjf8pelz5wehnrnxhgr73vdxsn7uezn md1fkhuqr3jw8d59k03eu6d7x7nza0ynr9p5d3exan7jvup3kx8742q6d662qzwwx3qg6rmwyjljawmuh6d4ac md1fkhuqr3egdls899kx6k89kfkaz2az67ajl8hyy967je7sks39z80kl7quz6axuvpqkrsg24zgatsln
 template: tr(@0/<0;1>/*,{{pk(@1/<0;1>/*),pk(@2/<0;1>/*)},pk(@3/<0;1>/*)})
 n: 4
 wallet-policy-mode: true
@@ -41,24 +42,27 @@ origins:
   @3: [73c5da0a/48'/0'/3'/2']
 wallet-policy-id: 4e67c6fd8220c32e51c9ad9947e24141
 wallet-policy-id-fingerprint: 0x4e67c6fd
-note: stdout is a keyless descriptor template (no keys)
+note: stdout is watch-only — public keys only, cannot spend
+note: the fingerprints shown are privacy-sensitive: a fingerprint identifies the seed behind a key and links this card to that seed's other wallets.
 [exit 0]
 
 $ /scratch/code/shibboleth/descriptor-mnemonic/target/release/md address --template tr(@0/48'/0'/0'/2'/<0;1>/*,{{pk(@1/48'/0'/1'/2'/<0;1>/*),pk(@2/48'/0'/2'/2'/<0;1>/*)},pk(@3/48'/0'/3'/2'/<0;1>/*)}) --key @0=xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf --key @1=xpub6DzhyrnFFYQ1HimDiM388xHnDiRPNdZJFBmmxge3Y1WWcHLtMJLfRuhRHqnQCPbTj3fGKTuKFLHzzwpJkp5Dtc3UtLKZKaVZe1yqMBXd6Vk --key @2=xpub6EGx8sPr9FxPPE1rbZazhqWwpMXA3Hf5DYKtZbL7c4BSddzmQktp96UaTvecEkoCZysuaj79GMCFZYT1KKk7Ph2M3Kf5g8B82KZ8TZ9SKQR --key @3=xpub6E6Z3Ss5TXJYNJp4U1q3NZ3pCn82i7KXQAKUtNnzLJ3cCdchQeSdFvXemizaHUF7wNwRQAB8mPdoZhGHLiv49cWPtCnoJY3Az3E8JKxH9Mq --fingerprint @0=73c5da0a --fingerprint @1=73c5da0a --fingerprint @2=73c5da0a --fingerprint @3=73c5da0a --count 2
 bc1p2cycz66cyzltrvy5xd6v6g0jz3m5f9tjtz0aqkx9a5xet23su5rsa4mewu
 bc1pa4sqhg0qw69zhqyaw3wv75ke49rwdf9cdc4taah3z5p58lp3zc8se4amnr
+note: network mainnet (--network, default mainnet): an md1 card does not record its network
 note: stdout is watch-only — public keys only, cannot spend
 [exit 0]
 
 $ /scratch/code/shibboleth/descriptor-mnemonic/target/release/md address --template tr(@0/48'/0'/0'/2'/<0;1>/*,{{pk(@1/48'/0'/1'/2'/<0;1>/*),pk(@2/48'/0'/2'/2'/<0;1>/*)},pk(@3/48'/0'/3'/2'/<0;1>/*)}) --key @0=xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf --key @1=xpub6DzhyrnFFYQ1HimDiM388xHnDiRPNdZJFBmmxge3Y1WWcHLtMJLfRuhRHqnQCPbTj3fGKTuKFLHzzwpJkp5Dtc3UtLKZKaVZe1yqMBXd6Vk --key @2=xpub6EGx8sPr9FxPPE1rbZazhqWwpMXA3Hf5DYKtZbL7c4BSddzmQktp96UaTvecEkoCZysuaj79GMCFZYT1KKk7Ph2M3Kf5g8B82KZ8TZ9SKQR --key @3=xpub6E6Z3Ss5TXJYNJp4U1q3NZ3pCn82i7KXQAKUtNnzLJ3cCdchQeSdFvXemizaHUF7wNwRQAB8mPdoZhGHLiv49cWPtCnoJY3Az3E8JKxH9Mq --fingerprint @0=73c5da0a --fingerprint @1=73c5da0a --fingerprint @2=73c5da0a --fingerprint @3=73c5da0a --change --count 2
 bc1pq67e92udm4tldq48jjdaravtekrw6k7u9apf6alhq2sfe8m9t6hsseycm5
 bc1pf0lcpa0n7whukgcapvl022964qyu40h4cq7uc06puphjl28ntf3q9uck2h
+note: network mainnet (--network, default mainnet): an md1 card does not record its network
 note: stdout is watch-only — public keys only, cannot spend
 [exit 0]
 
 === 3. Read the card set back, as the device will ===
 
-$ /scratch/code/shibboleth/descriptor-mnemonic/target/release/md decode md1fk huqrs 9q6tv yyy5j mpprj jtvyy 49ykc gfw2s qrqg3 g55j5 2cvgs 883w6 pfw0z a5z5u 796ay rwvv2 k4yg7 s md1fk huqrs dq4h8 3w6pg tyzst hgx8e gtq4p cwl6u 5p2us 6r6zs nl2rd 0q6gg hvalg y07r0 ck54c n4ywn jh6nr r md1fk huqrs 4mrqg drha0 m7uma pumfj 075dh zfzvy nh66n 94j5l cxlmx 9ayav 9mj0j jejcx y5wfr p8fs7 5nns9 s md1fk huqrs lluyc agp8v v3nml gam2u g04zw 29zsq 0u7st 858ya cpa3h qfysj j3vzp kjnmf vwzwt hg79w xw0kr k md1fk huqr3 xcs6h e5skl tczfz ylx0n dtm9f dvtp6 hyhac a0wl5 5lszs t97f5 wsrzq dxyxc qzsdm 9rkue zcref 9 md1fk huqr3 daj78 ussl5 37esf l5plj rjg55 pypuu 3qktl y4faz hvn9p hjf8p elz5w ehnrn xhgr7 3vdxs n7uez n md1fk huqr3 jw8d5 9k03e u6d7x 7nza0 ynr9p 5d3ex an7jv up3kx 8742q 6d662 qzwwx 3qg6r mwyjl jawmu h6d4a c md1fk huqr3 egdls 899kx 6k89k fkaz2 az67a jl8hy y967j e7sks 39z80 kl7qu z6axu vpqkr sg24z gatsl n
+$ /scratch/code/shibboleth/descriptor-mnemonic/target/release/md decode md1fkhuqrs9q6tvyyy5jmpprjjtvyy49ykcgfw2sqrqg3g55j52cvgs883w6pfw0za5z5u796ayrwvv2k4yg7s md1fkhuqrsdq4h83w6pgtyzsthgx8egtq4pcwl6u5p2us6r6zsnl2rd0q6gghvalgy07r0ck54cn4ywnjh6nrr md1fkhuqrs4mrqgdrha0m7umapumfj075dhzfzvynh66n94j5lcxlmx9ayav9mj0jjejcxy5wfrp8fs75nns9s md1fkhuqrslluycagp8vv3nmlgam2ug04zw29zsq0u7st858yacpa3hqfysjj3vzpkjnmfvwzwthg79wxw0krk md1fkhuqr3xcs6he5skltczfzylx0ndtm9fdvtp6hyhaca0wl55lszst97f5wsrzqdxyxcqzsdm9rkuezcref9 md1fkhuqr3daj78ussl537esfl5pljrjg55pypuu3qktly4fazhvn9phjf8pelz5wehnrnxhgr73vdxsn7uezn md1fkhuqr3jw8d59k03eu6d7x7nza0ynr9p5d3exan7jvup3kx8742q6d662qzwwx3qg6rmwyjljawmuh6d4ac md1fkhuqr3egdls899kx6k89kfkaz2az67ajl8hyy967je7sks39z80kl7quz6axuvpqkrsg24zgatsln
 tr(@0/<0;1>/*,{{pk(@1/<0;1>/*),pk(@2/<0;1>/*)},pk(@3/<0;1>/*)})
 note: key origins carried by this card (not shown in the template):
   @0: [73c5da0a/48'/0'/0'/2']
@@ -66,13 +70,14 @@ note: key origins carried by this card (not shown in the template):
   @2: [73c5da0a/48'/0'/2'/2']
   @3: [73c5da0a/48'/0'/3'/2']
 note: stdout is a keyless descriptor template (no keys)
+note: the fingerprints shown are privacy-sensitive: a fingerprint identifies the seed behind a key and links this card to that seed's other wallets.
 [exit 0]
 
 === Artifacts for the device half ===
 $ ls -la /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/walletpolicy.md1.txt /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/walletpolicy.id.txt /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/walletpolicy.receive.txt /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/walletpolicy.change.txt
--rw-r--r-- 1 bcg bcg 126 Aug 21 00:21 /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/walletpolicy.change.txt
--rw-r--r-- 1 bcg bcg 115 Aug 21 00:21 /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/walletpolicy.id.txt
--rw-r--r-- 1 bcg bcg 826 Aug 21 00:21 /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/walletpolicy.md1.txt
--rw-r--r-- 1 bcg bcg 126 Aug 21 00:21 /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/walletpolicy.receive.txt
+-rw-r--r-- 1 bcg bcg 126 Dec 13 09:14 /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/walletpolicy.change.txt
+-rw-r--r-- 1 bcg bcg 115 Dec 13 09:14 /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/walletpolicy.id.txt
+-rw-r--r-- 1 bcg bcg 691 Dec 13 09:14 /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/walletpolicy.md1.txt
+-rw-r--r-- 1 bcg bcg 126 Dec 13 09:14 /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/walletpolicy.receive.txt
 [exit 0]
 

@@ -21,7 +21,7 @@ Render a **faithful** host-side image of each public plate a wallet backup will 
 
 ### 4.1 CLI contract (how `me` invokes it; stable, machine-oriented)
 - `me-preview --version` → prints a single line `me-preview <SEMVER>` to stdout, exit 0. `<SEMVER>` MUST equal the `me` crate version it ships with (the lockstep pin). **The `main` package MUST declare `var version string`** — it is the link-time target the build sets via `-X main.version=$VERSION` (§10.2); without the declaration the Go linker silently ignores `-X` and `--version` would print empty, breaking the lockstep (resolves m-2-a).
-- `me-preview render [--mode <text+qr|text|qr>] --format <svg|png> --out <file>` reading the **string from stdin** (public md1/mk1; never argv). Writes the image to `--out` (or stdout if `-`). Exit 0 on success; non-zero with a stderr message on failure (e.g. string too large for ANY mode → the no-fit condition `validateMdmk` hits).
+- `me-preview render [--mode <text+qr|text|qr>] --format <svg|png> --out <file>` reading the **string from stdin** (public md1/mk1; never argv). Writes the image to `--out` (or stdout if `-`). Exit 0 on success; non-zero with a stderr message on failure (e.g. string too large for ANY mode → the no-fit condition `validateMdmk` hits). An operand after the flags (anything `flag` leaves unparsed) is refused before stdin is read: `me-preview: unexpected operand "<arg>"`, then the usage line, exit 1 (bh-me-I18, ruling T32, 2026-11-22).
 - **The sidecar owns mode selection** (so `me` needs no plate-fit logic): with no `--mode`, it replicates `validateMdmk`'s loop — try TEXT+QR, then TEXT, then QR-only — and renders the **first mode that fits a plate** (the device's preferred variant). `--mode` forces a specific one (errors if it doesn't fit). On success it prints the chosen mode to stdout (`mode <text+qr|text|qr>`) so `me` can record it.
 
 ### 4.2 Plate layout — replicate `validateMdmk` against upstream libs
@@ -54,7 +54,13 @@ The sidecar **replicates these exact constants** in a host-side `params.go`, wit
 - Without `--preview`, `me bundle` is byte-for-byte Phase A behavior.
 
 ## 6. Error handling / exit codes (consistent with Phase A: 0/2/3/4)
-- `--preview` + version mismatch, or `--preview <DIR>` unwritable/not-a-dir → exit 2. Sidecar render failure (e.g. string too large for any plate) → surface the sidecar's stderr, exit 4. `me-preview` absent + `--preview` → exit 0 (degrade, with note). `ms1`/validation/integrity failures are unchanged from Phase A (3/4) and happen BEFORE any render.
+- `--preview` + version mismatch, or `--preview <DIR>` unwritable/not-a-dir → exit 2. Sidecar render failure (e.g. string too large for any plate) → `me: me-preview render failed for plate-N.ext in the --preview directory (exit <c>); its own message is not shown because it can name the directory` (the sidecar's stderr is not relayed: MBG-W8, architect-me91-preview-relay-1208), exit 4. `me-preview` absent + `--preview` → exit 0 (degrade, with note). `ms1`/validation/integrity failures are unchanged from Phase A (3/4) and happen BEFORE any render.
+- **The manifest is never a plate preview (bh-me-I10, 2026-11-24).** With `--preview DIR` and `--manifest M`,
+  M that is the same file as a plate preview this run would write (the same path, a symlink to it, a path through a
+  symlinked directory, or a hard link) is refused (before anything is rendered or written when the names show it; otherwise after the plates are rendered and before the manifest is written), also when no sidecar is
+  installed: `me: --manifest names the same file as the plate preview <plate-N.ext> in the --preview directory; write the manifest to a new name`
+  (neither typed path is printed: MBG-W8, architect-me-clap-echo-1208),
+  exit 2.
 
 ## 7. File structure
 - **New** `third_party/seedhammer` — git submodule (`https://github.com/seedhammer/seedhammer.git` @ v1.4.2 / `713aee2`), `.gitmodules` committed.

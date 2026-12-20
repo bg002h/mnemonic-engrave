@@ -439,7 +439,7 @@ fn pack_refuses_a_section_too_long_for_its_own_parser() {
     me().args(["sysw", "pack", "--no-passphrase", "--in"])
         .arg(&f)
         .assert()
-        .code(4)
+        .code(2)
         .stderr(predicate::str::contains(format!(
             "a section caps at {MAX_SECTION_LEN} bytes"
         )));
@@ -513,7 +513,7 @@ fn show_names_every_record_it_holds_including_the_ones_it_will_not_print() {
 
     // The secret is NAMED, so an operator sees that the container carries one.
     assert!(
-        stdout.contains("BIP-39 mnemonic"),
+        stdout.contains("secret record 1: BIP-39 seed phrase, 12 words — not shown"),
         "show does not name the seed this container holds:\n{stdout}"
     );
     // The public record is named too -- "zero record lines" was the defect.
@@ -553,6 +553,106 @@ fn show_on_a_truncated_container_fails_cleanly_without_printing_a_digest() {
     );
 }
 
+const T_UTF8_PREFIX: &str = "me: this file's public section is not UTF-8 text (where UTF-8 decoding first fails, at file offset ";
+const T_UTF8_SUFFIX: &str = "); it is damaged, or it was not written by `me sysw pack`. No identity or digest is shown, because either would be a number for records that cannot be read.";
+
+fn t_utf8(o: usize) -> String {
+    format!("{T_UTF8_PREFIX}{o}{T_UTF8_SUFFIX}")
+}
+
+/// A packed `text:6162` container (public section at offsets 52-60).
+fn plain_container(dir: &std::path::Path) -> Vec<u8> {
+    let f = dir.join("plain.bin");
+    me().args(["sysw", "pack", "--no-passphrase", "text:6162", "--out"])
+        .arg(&f)
+        .assert()
+        .success();
+    std::fs::read(&f).unwrap()
+}
+
+fn sealed_container() -> Vec<u8> {
+    use mnemonic_engrave::sysw;
+    sysw::pack(
+        vec!["text:6162".into(), "pass:6869".into()],
+        Some("abandon abandon abandon abandon abandon abandon"),
+        sysw::wire::MIN_ITERATIONS,
+    )
+    .unwrap()
+}
+
+fn show_bytes(dir: &std::path::Path, bytes: &[u8]) -> std::process::Output {
+    let f = dir.join("show.bin");
+    std::fs::write(&f, bytes).unwrap();
+    me().args(["sysw", "show"])
+        .arg(&f)
+        .assert()
+        .get_output()
+        .clone()
+}
+
+/// R3 (FIX_me_inspection_fail_open, bh-me-I8).
+#[test]
+fn show_refuses_a_public_section_that_is_not_utf8() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut b = plain_container(dir.path());
+    b[60] = 0xff;
+    let o = show_bytes(dir.path(), &b);
+    assert_eq!(o.status.code(), Some(2));
+    let (out, err) = (
+        String::from_utf8_lossy(&o.stdout),
+        String::from_utf8_lossy(&o.stderr),
+    );
+    assert!(err.lines().any(|l| l == t_utf8(60)), "stderr: {err}");
+    assert!(!out.lines().any(|l| l.starts_with("identity:")));
+    assert!(!out.lines().any(|l| l.starts_with("public record")));
+    assert!(digest_line(&err).is_none());
+}
+
+/// R4 (FIX_me_inspection_fail_open): the offset names the first failing byte.
+#[test]
+fn show_names_the_first_bad_byte_of_the_public_section() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut b = plain_container(dir.path());
+    b[52] = 0x80;
+    let o = show_bytes(dir.path(), &b);
+    assert_eq!(o.status.code(), Some(2));
+    let err = String::from_utf8_lossy(&o.stderr);
+    assert!(err.lines().any(|l| l == t_utf8(52)), "stderr: {err}");
+}
+
+/// R5 (FIX_me_inspection_fail_open): a sealed container's public section is
+/// checked the same way.
+#[test]
+fn show_refuses_a_sealed_public_section_that_is_not_utf8() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut b = sealed_container();
+    let h = mnemonic_engrave::sysw::wire::Header::parse(&b).unwrap();
+    assert_eq!(h.pub_len, 9);
+    b[60] = 0xff;
+    let o = show_bytes(dir.path(), &b);
+    assert_eq!(o.status.code(), Some(2));
+    let (out, err) = (
+        String::from_utf8_lossy(&o.stdout),
+        String::from_utf8_lossy(&o.stderr),
+    );
+    assert!(err.lines().any(|l| l == t_utf8(60)), "stderr: {err}");
+    assert!(!out.lines().any(|l| l.starts_with("identity:")));
+}
+
+/// R8 (FIX_me_inspection_fail_open): truncation is reported before UTF-8.
+#[test]
+fn show_reports_truncation_before_an_unreadable_public_section() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut b = sealed_container();
+    b[60] = 0xff;
+    b.pop();
+    let o = show_bytes(dir.path(), &b);
+    assert_eq!(o.status.code(), Some(2));
+    let err = String::from_utf8_lossy(&o.stderr);
+    assert!(err.contains("it is truncated"), "stderr: {err}");
+    assert!(!err.contains("is not UTF-8 text"), "stderr: {err}");
+}
+
 #[test]
 fn an_unplaceable_record_is_named_with_its_index() {
     me().args(["sysw", "pack", "--no-passphrase", MD1, "not a record"])
@@ -586,8 +686,9 @@ fn a_plain_text_pass_body_is_refused_by_body_and_never_echoed() {
         "the refusal must name the real cause: {err}"
     );
     assert!(
-        err.contains("xxd -p"),
-        "and hand over the one-liner that fixes it: {err}"
+        !err.contains("xxd") && !err.contains("printf"),
+        "fixdoc28-n1-pass-remedy-history / s3-remedy-argv: a pass: refusal must not invite \
+         typing the passphrase into a shell command: {err}"
     );
     assert!(
         !err.contains("correct horse"),
@@ -597,6 +698,18 @@ fn a_plain_text_pass_body_is_refused_by_body_and_never_echoed() {
         !err.contains("Addresses are not classifiable here"),
         "and must not explain the gap that did not apply here: {err}"
     );
+}
+
+/// The `text:` prefix keeps its one-liner: only `pass:` is a passphrase.
+#[test]
+fn a_plain_text_text_body_still_gets_the_encode_remedy() {
+    let out = me()
+        .args(["sysw", "pack", "--no-passphrase", "text:hello world"])
+        .assert()
+        .failure();
+    let err = String::from_utf8_lossy(&out.get_output().stderr).into_owned();
+    assert!(err.contains("not lowercase hex"), "{err}");
+    assert!(err.contains("xxd -p"), "{err}");
 }
 
 /// Pre-flash conformance review, I3. Rust models "no passphrase" as `None`, so
@@ -898,14 +1011,14 @@ fn pack_refuses_a_tx_record_that_is_not_a_transaction() {
     me().args(["sysw", "pack", "--no-passphrase"])
         .write_stdin("tx:abab\n")
         .assert()
-        .code(4)
+        .code(2)
         .stderr(predicate::str::contains(
             "not one serialized Bitcoin transaction",
         ));
     me().args(["sysw", "pack", "--no-passphrase"])
         .write_stdin("tx:zz\n")
         .assert()
-        .code(4)
+        .code(2)
         .stderr(predicate::str::contains("not lowercase hex"));
 }
 
@@ -1206,7 +1319,7 @@ const TX_RECORD: &str = "tx:020000000001017c8da925af70e49a12b0cea7b639df5037c87b
 fn a_tx_record_on_argv_is_refused() {
     me().args(["sysw", "pack", "--no-passphrase", TX_RECORD])
         .assert()
-        .code(3)
+        .code(8)
         .stdout(predicate::str::is_empty());
 }
 
@@ -1226,7 +1339,7 @@ fn the_argv_refusal_echoes_neither_the_transaction_nor_a_passphrase() {
     let out = me()
         .args(["sysw", "pack", TX_RECORD])
         .assert()
-        .code(3)
+        .code(8)
         .get_output()
         .clone();
     let err = String::from_utf8_lossy(&out.stderr).to_string();
@@ -1307,7 +1420,7 @@ fn a_tx_record_anywhere_on_argv_is_refused_and_located() {
     let out = me()
         .args(["sysw", "pack", "--no-passphrase", TEXT, MD1, TX_RECORD])
         .assert()
-        .code(3)
+        .code(8)
         .get_output()
         .clone();
     let err = String::from_utf8_lossy(&out.stderr).to_string();
@@ -1326,7 +1439,7 @@ fn a_tx_record_anywhere_on_argv_is_refused_and_located() {
     let out = me()
         .args(["sysw", "pack", "--no-passphrase", TEXT, MD1, "tx:0100"])
         .assert()
-        .code(3)
+        .code(8)
         .get_output()
         .clone();
     let err = String::from_utf8_lossy(&out.stderr).to_string();
@@ -1368,7 +1481,7 @@ fn the_unsigned_refusal_names_the_failing_input_indices() {
         .args(["sysw", "pack", "--no-passphrase"])
         .write_stdin(format!("tx:{TX_MIXED_STRIPPED}\n"))
         .assert()
-        .code(4)
+        .code(8)
         .get_output()
         .clone();
     let err = String::from_utf8_lossy(&out.stderr).to_string();
@@ -1484,7 +1597,7 @@ fn allow_unsigned_inputs_loosens_nothing_else() {
         me().args(["sysw", "pack", "--no-passphrase", "--allow-unsigned-inputs"])
             .write_stdin(format!("{body}\n"))
             .assert()
-            .code(4)
+            .code(2)
             .stderr(predicate::str::contains(want));
     }
 }
@@ -2293,7 +2406,7 @@ fn a_bearer_record_on_argv_outranks_the_write_gate() {
 
     assert_eq!(
         o.status.code(),
-        Some(3),
+        Some(8),
         "R2's code, not the write gate's: {err}"
     );
     assert!(err.contains("ARGV"), "R2 must be the refusal shown: {err}");
@@ -2536,7 +2649,7 @@ fn a_valid_bip93_string_is_told_it_is_bip93_and_not_a_constellation_ms1() {
     }
     // The sentence that was false about this input, gone.
     assert!(
-        !err.contains("not an md1/mk1/ms1/mt1 string"),
+        !err.contains("not an md1/mk1/mr1/ms1/mt1 string"),
         "the classifier sentence is false for a BIP-93 string: {err}"
     );
     assert!(!err.contains(BIP93_SECRET), "the record is echoed: {err}");
@@ -2556,7 +2669,7 @@ fn a_valid_bip93_string_is_told_it_is_bip93_and_not_a_constellation_ms1() {
 fn a_record_of_no_class_at_all_still_names_the_classifier() {
     let err = refuse_one_record("this is not a record of any class");
     assert!(
-        err.contains("not an md1/mk1/ms1/mt1 string"),
+        err.contains("not an md1/mk1/mr1/ms1/mt1 string"),
         "the general refusal must survive: {err}"
     );
     assert!(
@@ -2631,6 +2744,10 @@ fn pack_then_show(dir: &std::path::Path, tag: &str, document: &str, extra: &[&st
 /// three containers whose records are all `MdMk` or `Mt` stayed byte-identical,
 /// which is what proved the coverage pass claims only what no other printer
 /// does. Every future perturbation still goes red.
+///
+/// It moved again for FIX_me_pack_contents (2026-12-08), so the F-598
+/// paragraph's "stayed byte-identical" no longer holds: a `records:` line after
+/// each `identity:`, and the mnemonic line names its word count.
 #[test]
 fn the_descriptor_show_block_leaves_every_other_container_byte_identical() {
     let dir = tempfile::tempdir().unwrap();
@@ -2808,15 +2925,21 @@ fn an_unsigned_tx_record_gets_exactly_one_line() {
 #[cfg(unix)]
 #[test]
 fn pack_does_not_print_a_digest_for_a_write_that_failed() {
-    // /dev/null is writable-but-not-really: `emit` refuses it, which is the
-    // cheapest reproducible failing write there is.
+    // A directory: the open fails `Is a directory`, which is the cheapest
+    // reproducible failing write there is (io-lib 0.1.6 writes into /dev/null).
+    let held = tempfile::tempdir().unwrap();
     let out = me()
         .args(["sysw", "pack", "--no-passphrase", "--no-now"])
-        .args(["--out", "/dev/null"])
+        .arg("--out")
+        .arg(held.path())
         .write_stdin(format!("{TEXT}\n"))
         .output()
         .unwrap();
-    assert!(!out.status.success(), "the write to /dev/null must fail");
+    assert_eq!(
+        out.status.code(),
+        Some(32),
+        "the write to a directory must fail"
+    );
     let err = String::from_utf8_lossy(&out.stderr);
     assert!(
         !err.contains("digest:"),
@@ -2928,4 +3051,424 @@ fn hex_of(s: &str) -> String {
         let _ = write!(acc, "{b:02x}");
         acc
     })
+}
+
+// ── S1 §14: mr1 records, the kit rule and the pack sentences ────────────────
+
+const MR_VECTORS: &str = "../../design/vectors/sysw_mr_v1_vectors.json";
+
+/// The records of the vector `name` in `section` (`string_vectors` rows hold
+/// one `record`; the others hold `records`).
+fn mr_vector(section: &str, name: &str) -> Vec<String> {
+    let raw = std::fs::read(MR_VECTORS).unwrap();
+    let d: serde_json::Value = serde_json::from_slice(&raw).unwrap();
+    let v = d[section]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|v| v["name"] == name)
+        .unwrap_or_else(|| panic!("no vector {name} in {section}"));
+    match v["record"].as_str() {
+        Some(r) => vec![r.to_string()],
+        None => v["records"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| r.as_str().unwrap().to_string())
+            .collect(),
+    }
+}
+
+/// `me sysw pack --no-passphrase --in` over `records`: exit code and stderr.
+fn pack_in(records: &[String]) -> (i32, String) {
+    let dir = tempfile::tempdir().unwrap();
+    let inp = dir.path().join("r.txt");
+    std::fs::write(&inp, records.join("\n") + "\n").unwrap();
+    let out = dir.path().join("p.bin");
+    let a = me()
+        .args(["sysw", "pack", "--no-passphrase", "--in"])
+        .arg(&inp)
+        .arg("--out")
+        .arg(&out)
+        .assert();
+    let o = a.get_output();
+    (
+        o.status.code().unwrap(),
+        String::from_utf8_lossy(&o.stderr).to_string(),
+    )
+}
+
+const KIT_WARNING: &str = "me: this payload is not a kit the device will engrave: ";
+
+/// S1 test 27 (§14g, §14h): each sentence in `me`'s record form; exit 2 for
+/// every string and set refusal; the kit warning once, exit 0, for each
+/// kit-only reason; neither for a payload with no mr1; a set around a secret
+/// record packs.
+#[test]
+fn sysw_pack_prints_mr_sentences() {
+    const R: &str = "(records count from 0)";
+    // (section, vector, the whole sentence after "me: ")
+    let refused: Vec<(&str, &str, String)> = vec![
+        ("string_vectors", "upper", format!("record 0, as given {R} is an mr1 string with capital letters; the mr1 strings of a kit are all lowercase, as mr prints them.")),
+        ("string_vectors", "mixed", format!("record 0, as given {R} is an mr1 string with capital letters; the mr1 strings of a kit are all lowercase, as mr prints them.")),
+        ("string_vectors", "character-b", format!("record 0, as given {R} begins mr1 but holds a character no mr1 string uses.")),
+        ("string_vectors", "too-long", format!("record 0, as given {R} begins mr1 but is 97 characters long; an mr1 string is 17 to 96 characters long.")),
+        ("string_vectors", "too-short", format!("record 0, as given {R} begins mr1 but is 16 characters long; an mr1 string is 17 to 96 characters long.")),
+        ("string_vectors", "checksum", format!("record 0, as given {R} is an mr1 string whose checksum does not match: at least one character is wrong.")),
+        ("string_vectors", "reserved-u", format!("record 0, as given {R} begins mr1u, which no mr1 card or chunk begins with.")),
+        ("string_vectors", "chunk-short", format!("record 0, as given {R} is an mr1 chunk too short to hold its chunk header.")),
+        ("string_vectors", "chunk-pad-long", format!("record 0, as given {R} is an mr1 chunk that does not end the way mr ends a chunk (0 to 4 zero bits after its last byte).")),
+        ("set_vectors", "count", format!("The mr1 card that begins mr1lg2c0 disagrees with itself: record 1, as given {R} says the card has 3 chunks, but its first chunk says 2.")),
+        ("set_vectors", "index", format!("The mr1 card that begins mr1lg2c0 has 2 chunks, numbered 0 to 1, but record 1, as given {R} is numbered 2.")),
+        ("set_vectors", "duplicate", format!("The mr1 card that begins mr1lg2c0 holds chunk 0 twice: records 0 and 1, as given {R}. Each copy of a card holds each chunk once, and a copy must be complete before the next copy starts.")),
+        ("set_vectors", "missing", "The mr1 card that begins mr1lg2c0 is incomplete: chunk 1 of its 2 chunks is missing (chunks are numbered from 0), or a chunk repeated after a complete copy began a second, incomplete copy.".to_string()),
+        ("set_vectors", "slices", "The mr1 card that begins mr1luxgm is not divided into chunks the way mr divides a card, so mr did not write it.".to_string()),
+        ("set_vectors", "id", "The mr1 card that begins mr1lg2c0 does not match its own chunk-set id: its chunks come from different cards, or one was altered.".to_string()),
+        ("set_vectors", "split", format!("The mr1 card that begins mr1lg2c0 is split: record 1, as given {R} sits between its strings but is not part of it. Keep each card's strings together.")),
+    ];
+    for (section, name, sentence) in &refused {
+        let (code, err) = pack_in(&mr_vector(section, name));
+        assert_eq!(code, 2, "{name}: {err}");
+        assert!(
+            err.contains(&format!("me: {sentence}")),
+            "{name}: wanted {sentence:?} in {err}"
+        );
+        assert!(!err.contains(KIT_WARNING), "{name}: {err}");
+    }
+
+    // Kit-only reasons: the warning, once, and the pack goes on.
+    let warned: Vec<(&str, String)> = vec![
+        ("kit-text", format!("record 2, as given {R} is not an md1, mk1 or mr1 string (it is: free text), so this payload is not a kit.")),
+        ("kit-mk1-alone", format!("record 2, as given {R} is an md1 or mk1 string whose card does not decode: it is incomplete or damaged.")),
+        ("kit-mk1-split", format!("The mk1 card that begins mk1qppc9 is split: record 3, as given {R} sits between its strings but is not part of it. Keep each card's strings together.")),
+    ];
+    for (name, sentence) in &warned {
+        let (code, err) = pack_in(&mr_vector("kit_vectors", name));
+        assert_eq!(code, 0, "{name}: {err}");
+        assert_eq!(err.matches(KIT_WARNING).count(), 1, "{name}: {err}");
+        assert!(
+            err.contains(&format!("{KIT_WARNING}{sentence}")),
+            "{name}: wanted {sentence:?} in {err}"
+        );
+    }
+
+    // An eligible kit and a payload with no mr1 print neither.
+    for name in ["kit-2of3", "kit-single", "kit-two-copies", "no-mr1"] {
+        let (code, err) = pack_in(&mr_vector("kit_vectors", name));
+        assert_eq!(code, 0, "{name}: {err}");
+        assert!(!err.contains(KIT_WARNING), "{name}: {err}");
+        assert!(!err.contains("The mr1 card"), "{name}: {err}");
+    }
+
+    // A set given around a secret record packs: they are adjacent in payload
+    // order. The secret makes the payload no kit, so the warning names it.
+    let set = mr_vector("set_vectors", "complete");
+    let around = vec![set[0].clone(), SEED.to_string(), set[1].clone()];
+    let (code, err) = pack_in(&around);
+    assert_eq!(code, 0, "{err}");
+    assert!(
+        err.contains(&format!("{KIT_WARNING}record 1, as given {R} is not an md1, mk1 or mr1 string (it is: BIP-39 mnemonic), so this payload is not a kit.")),
+        "{err}"
+    );
+    assert!(!err.contains("The mr1 card"), "{err}");
+}
+
+/// S1 §14d, §14i: `kit-two-copies-mk1`'s first mk1 card given twice. Each copy
+/// is its own card and confirms: no record is unconfirmed and none is read as
+/// a SECRET.
+#[test]
+fn sysw_mdmk_groups_by_runs() {
+    let kit = mr_vector("kit_vectors", "kit-two-copies-mk1");
+    let first_mk1: Vec<String> = kit
+        .iter()
+        .filter(|r| r.starts_with("mk1"))
+        .take(2)
+        .cloned()
+        .collect();
+    assert_eq!(first_mk1.len(), 2);
+    let twice = [first_mk1.clone(), first_mk1].concat();
+    let dir = tempfile::tempdir().unwrap();
+    let inp = dir.path().join("dupmk.txt");
+    std::fs::write(&inp, twice.join("\n") + "\n").unwrap();
+    let blob = dir.path().join("dupmk.bin");
+    let pack = me()
+        .args(["sysw", "pack", "--no-passphrase", "--in"])
+        .arg(&inp)
+        .arg("--out")
+        .arg(&blob)
+        .assert()
+        .success();
+    let perr = String::from_utf8_lossy(&pack.get_output().stderr).to_string();
+    let show = me().args(["sysw", "show"]).arg(&blob).assert().success();
+    let so = show.get_output();
+    let all = format!(
+        "{perr}{}{}",
+        String::from_utf8_lossy(&so.stdout),
+        String::from_utf8_lossy(&so.stderr)
+    );
+    assert!(!all.contains("md1/mk1 — unconfirmed"), "{all}");
+    assert!(!all.contains("SECRET"), "{all}");
+    assert_eq!(all.matches("md1/mk1 — confirmed").count(), 4, "{all}");
+}
+
+/// S1 §14h: the class is named; the classifier sentence and `pack --help`
+/// name mr1.
+#[test]
+fn sysw_show_names_mr1_string() {
+    let single = mr_vector("string_vectors", "single-card");
+    let dir = tempfile::tempdir().unwrap();
+    let blob = dir.path().join("one.bin");
+    me().args(["sysw", "pack", "--no-passphrase", "--out"])
+        .arg(&blob)
+        .arg(&single[0])
+        .assert()
+        .success();
+    me().args(["sysw", "show"])
+        .arg(&blob)
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("public record 0: mr1 string"));
+    let err = refuse_one_record("this is not a record of any class");
+    assert!(err.contains("not an md1/mk1/mr1/ms1/mt1 string"), "{err}");
+    me().args(["sysw", "pack", "--help"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("an md1/mk1/mr1/ms1/mt1 string"));
+}
+
+// ---- FIX_me_admission_canonical §6 (SPEC §5.3.3): admission spelling, CLI rows ----
+
+const ADM_D: &str = "md1yqpqqxqq8xtwhw4xwn4qh";
+const ADM_M: &str =
+    "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
+
+const T_SEP: &str = "me: record 0, as given (records count from 0) is a BIP-39 mnemonic whose words are not separated by single spaces (a doubled space, a tab or another space character). The device reads a seed only in that spelling and would not recognise this record as one. Separate the words with one ordinary space each and re-run.";
+const T_LF: &str = "me: record 0, as given (records count from 0) contains a line break (LF or CR). A record is one line, and records are stored separated by LF, so this one would be read back as several records. Put the record on one line and delete any stray CR (it does not show on screen; \"$(cat file)\" of a CRLF file keeps one), one record per line (--in or stdin) or per argument, and re-run; to pack a whole descriptor document, pass it with --as.";
+const T_PAD: &str = "me: record 0, as given (records count from 0) begins or ends with whitespace. Records are stored exactly as given, so the whitespace would be engraved as part of this one. Remove it and re-run.";
+const T_UNREC_HEAD: &str =
+    "me: record 0, as given (records count from 0) is not a form this container can place";
+
+fn adm_t_utf8(prefix: &str) -> String {
+    let head = format!("me: record 0, as given (records count from 0) begins `{prefix}` and its body is lowercase hex, but the bytes it decodes to are not UTF-8 text (§5.3.1).");
+    if prefix == "text:" {
+        format!("{head} Encode the text's own UTF-8 bytes:")
+    } else {
+        head
+    }
+}
+
+/// `me sysw pack --no-passphrase` with `stdin` and `args`; returns (exit code,
+/// stderr, the records on the wire if a file was written).
+fn adm_pack(stdin: &[u8], args: &[&str]) -> (i32, String, Option<Vec<u8>>) {
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("o.bin");
+    let mut cmd = me();
+    cmd.args(["sysw", "pack", "--no-passphrase"])
+        .args(args)
+        .arg("--out")
+        .arg(&out);
+    if !stdin.is_empty() {
+        cmd.write_stdin(stdin.to_vec());
+    }
+    let o = cmd.output().unwrap();
+    let wire = out
+        .exists()
+        .then(|| std::fs::read(&out).unwrap()[52..].to_vec());
+    (
+        o.status.code().unwrap(),
+        String::from_utf8_lossy(&o.stderr).into_owned(),
+        wire,
+    )
+}
+
+fn assert_refused(row: &str, got: (i32, String, Option<Vec<u8>>), sentence: &str) {
+    let (rc, err, wire) = got;
+    assert_eq!(rc, 2, "{row}: exit; stderr:\n{err}");
+    assert!(
+        err.lines().any(|l| l == sentence),
+        "{row}: whole-line sentence missing; stderr:\n{err}"
+    );
+    assert!(wire.is_none(), "{row}: an output file was written");
+    assert!(
+        !err.contains("write this down"),
+        "{row}: the passphrase ceremony ran"
+    );
+}
+
+fn assert_packed(row: &str, got: (i32, String, Option<Vec<u8>>), want: &[u8]) {
+    let (rc, err, wire) = got;
+    assert_eq!(rc, 0, "{row}: exit; stderr:\n{err}");
+    assert_eq!(wire.as_deref(), Some(want), "{row}: records on the wire");
+}
+
+/// R1-R3.
+#[test]
+fn pack_refuses_a_mnemonic_without_single_space_separators() {
+    for (row, m) in [
+        ("R1", ADM_M.replacen(' ', "  ", 1)),
+        ("R2", ADM_M.replacen(' ', "\t", 1)),
+        ("R3", ADM_M.replacen(' ', "\u{a0}", 1)),
+    ] {
+        let got = adm_pack(format!("{m}\n").as_bytes(), &["--expect", "mnemonic"]);
+        assert_refused(row, got, T_SEP);
+    }
+    let got = adm_pack(format!("{ADM_M}\n").as_bytes(), &["--expect", "mnemonic"]);
+    assert_packed("C1", got, ADM_M.as_bytes());
+}
+
+/// R4.
+#[test]
+fn pack_refuses_a_wrapped_mnemonic_on_argv() {
+    let w6 = format!("{}\n{}", &ADM_M[..47], &ADM_M[48..]);
+    // architect-me-bip93-r2-1208 Q3: a secret `sysw pack` would not admit as
+    // written is refused by the argv guard (MBG-W3), even under the override.
+    let (rc, err, wire) = adm_pack(b"", &["--allow-argv-secret", "--expect", "mnemonic", &w6]);
+    assert_eq!(rc, 8, "R4: exit; stderr:\n{err}");
+    assert!(
+        err.contains("As written it is not a record `me sysw pack` takes"),
+        "R4: {err}"
+    );
+    assert!(!err.contains("abandon"), "R4 echoed: {err}");
+    assert!(wire.is_none());
+    let (rc, err, wire) = adm_pack(b"", &["--expect", "mnemonic", &w6]);
+    assert_eq!(rc, 8, "without --allow-argv-secret: exit; stderr:\n{err}");
+    assert!(err.contains("SECRET"), "{err}");
+    assert!(wire.is_none());
+}
+
+/// R5, R6, C2.
+#[test]
+fn pack_refuses_text_and_pass_bodies_that_are_not_utf8() {
+    assert_refused("R5", adm_pack(b"text:ff\n", &[]), &adm_t_utf8("text:"));
+    let (rc, err, wire) = adm_pack(b"pass:ff\n", &[]);
+    assert_eq!(rc, 2, "{err}");
+    assert!(
+        err.lines().any(|l| l == adm_t_utf8("pass:")),
+        "R6 sentence:\n{err}"
+    );
+    assert!(
+        !err.contains("Encode the text") && !err.contains("xxd"),
+        "R6: no remedy line:\n{err}"
+    );
+    assert!(wire.is_none());
+    assert_packed("C2", adm_pack(b"text:c3a9\n", &[]), b"text:c3a9");
+}
+
+/// R7-R10, plus `--in` with a padded line.
+#[test]
+fn pack_refuses_padded_records_on_every_channel() {
+    assert_refused("R7", adm_pack(b"", &[&format!("{ADM_D} ")]), T_PAD);
+    assert_refused("R8", adm_pack(b"", &[&format!(" {ADM_D}")]), T_PAD);
+    assert_refused("R9", adm_pack(format!("{ADM_D} \n").as_bytes(), &[]), T_PAD);
+    assert_refused(
+        "R10",
+        adm_pack(format!(" {ADM_D}\n").as_bytes(), &[]),
+        T_PAD,
+    );
+    let dir = tempfile::tempdir().unwrap();
+    let inp = dir.path().join("in.txt");
+    std::fs::write(&inp, format!("{ADM_D} \n")).unwrap();
+    assert_refused(
+        "--in",
+        adm_pack(b"", &["--in", inp.to_str().unwrap()]),
+        T_PAD,
+    );
+}
+
+/// R11, C3, C7.
+#[test]
+fn pack_refuses_a_lone_carriage_return() {
+    assert_refused(
+        "R11",
+        adm_pack(format!("{ADM_D}\r\r\n").as_bytes(), &[]),
+        T_LF,
+    );
+    assert_packed(
+        "C3",
+        adm_pack(format!("{ADM_D}\r\n").as_bytes(), &[]),
+        ADM_D.as_bytes(),
+    );
+    assert_packed(
+        "C7",
+        adm_pack(format!("{ADM_D}\r\n\r\n{ADM_D}\r\n").as_bytes(), &[]),
+        format!("{ADM_D}\n{ADM_D}").as_bytes(),
+    );
+}
+
+/// R12-R14, C5, C6.
+#[test]
+fn pack_strips_one_leading_byte_order_mark_from_a_stream() {
+    let bom = "\u{feff}";
+    assert_packed(
+        "R12",
+        adm_pack(format!("{bom}{ADM_D}\n").as_bytes(), &[]),
+        ADM_D.as_bytes(),
+    );
+    let dir = tempfile::tempdir().unwrap();
+    let inp = dir.path().join("in.txt");
+    std::fs::write(&inp, format!("{bom}{ADM_D}\n")).unwrap();
+    assert_packed(
+        "R13",
+        adm_pack(b"", &["--in", inp.to_str().unwrap()]),
+        ADM_D.as_bytes(),
+    );
+    assert_packed(
+        "R14",
+        adm_pack(format!("{bom}{ADM_D}\n").as_bytes(), &["-", "text:6869"]),
+        format!("{ADM_D}\ntext:6869").as_bytes(),
+    );
+    assert_refused_prefix(
+        "C5",
+        adm_pack(format!("{bom}{bom}{ADM_D}\n").as_bytes(), &[]),
+    );
+    assert_refused_prefix("C6", adm_pack(b"", &[&format!("{bom}{ADM_D}")]));
+}
+
+fn assert_refused_prefix(row: &str, got: (i32, String, Option<Vec<u8>>)) {
+    let (rc, err, wire) = got;
+    assert_eq!(rc, 2, "{row}: exit; stderr:\n{err}");
+    assert!(
+        err.lines().any(|l| l.starts_with(T_UNREC_HEAD)),
+        "{row}: Unrecognised sentence:\n{err}"
+    );
+    assert!(wire.is_none(), "{row}: file written");
+}
+
+/// R16: the refusal comes before the passphrase ceremony.
+#[test]
+fn pack_refuses_before_the_passphrase_ceremony_on_a_spelling_fault() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("o.bin");
+    let m2 = ADM_M.replacen(' ', "  ", 1);
+    let o = me()
+        .args(["sysw", "pack", "--passphrase-words", "6", "--out"])
+        .arg(&out)
+        .write_stdin(format!("{m2}\n"))
+        .output()
+        .unwrap();
+    let err = String::from_utf8_lossy(&o.stderr);
+    assert_eq!(o.status.code(), Some(2), "{err}");
+    assert!(err.lines().any(|l| l == T_SEP), "{err}");
+    assert!(!err.contains("write this down"), "{err}");
+    assert!(!out.exists());
+}
+
+/// me-4 (architect-secmn-stops-mr1-rest-1207): the refusal carries the
+/// position (from 1) of the first word that is not a BIP-39 word, never
+/// the word.
+#[test]
+fn pack_names_a_nonword_passphrase_word_by_position() {
+    use mnemonic_engrave::sysw;
+    for (p, n) in [
+        ("abandon stapelzz", 2usize),
+        ("hunter2 abandon", 1),
+        ("abandon about abou", 3),
+    ] {
+        let e = sysw::pack(vec![SEED.into()], Some(p), 100_000).unwrap_err();
+        assert_eq!(
+            format!("{e:?}"),
+            format!("NotEnterableOnDevice({n})"),
+            "{p:?}"
+        );
+    }
 }

@@ -18,28 +18,50 @@ pub enum PreviewError {
     /// Could not spawn / talk to the sidecar process.
     Spawn(io::Error),
     /// The sidecar ran but exited non-zero (e.g. a string that fits no plate).
-    Render { code: Option<i32>, stderr: String },
+    /// Its stderr is not kept: it can name the `--preview` directory in forms
+    /// `me` cannot match (architect-me91-preview-relay-1208).
+    Render { code: Option<i32>, file: String },
     /// The sidecar exited 0 but the `--out` file is missing, empty, or lacks the
     /// expected SVG/PNG signature — i.e. it produced no usable render (F9).
-    EmptyOutput { path: String, reason: String },
+    EmptyOutput { file: String, reason: String },
     /// The sidecar's `--version` output could not be parsed.
     VersionParse(String),
+}
+
+impl PreviewError {
+    /// The exit code (`SPEC_constellation_exit_codes.md` §3, §7e): the sidecar
+    /// is a helper that was found (or named) and failed, so every arm is IO
+    /// (32) -- including a render that exits non-zero, which can be a crash of
+    /// the sidecar for any reason. Exhaustive on purpose (R13).
+    pub fn exit_code(&self) -> u8 {
+        use mnemonic_io_lib::exit;
+        match self {
+            PreviewError::Spawn(_)
+            | PreviewError::Render { .. }
+            | PreviewError::EmptyOutput { .. }
+            | PreviewError::VersionParse(_) => exit::IO,
+        }
+    }
 }
 
 impl std::fmt::Display for PreviewError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             PreviewError::Spawn(e) => write!(f, "cannot run me-preview: {e}"),
-            PreviewError::Render { code, stderr } => {
+            PreviewError::Render { code, file } => {
                 let c = code
                     .map(|c| c.to_string())
                     .unwrap_or_else(|| "signal".into());
-                write!(f, "me-preview render failed (exit {c}): {}", stderr.trim())
-            }
-            PreviewError::EmptyOutput { path, reason } => {
                 write!(
                     f,
-                    "me-preview produced no usable render at {path}: {reason}"
+                    "me-preview render failed for {file} in the --preview directory (exit {c}); \
+                     its own message is not shown because it can name the directory"
+                )
+            }
+            PreviewError::EmptyOutput { file, reason } => {
+                write!(
+                    f,
+                    "me-preview produced no usable render for {file} in the --preview directory: {reason}"
                 )
             }
             PreviewError::VersionParse(s) => {
@@ -102,26 +124,53 @@ pub fn locate_sidecar(explicit: Option<&Path>) -> Option<PathBuf> {
     locate_in(exe_dir, explicit)
 }
 
-/// Run `<sidecar> --version` and return the parsed semver string.
-///
-/// The sidecar prints `me-preview <version>` to stdout; we strip the `me-preview`
-/// prefix and trim. An empty version (a plain `go build` with no `-ldflags`)
-/// round-trips as `""`, which the caller treats as a mismatch against the crate
-/// version.
+/// Run `<sidecar> --version` and return the version.
+/// The probe must exit 0 and print exactly `me-preview <version>` with at most one
+/// trailing newline (SPEC_me_bundle_phaseB_preview.md §4.1); nothing is trimmed.
+/// A non-zero exit is an error carrying the exit code and the sidecar's stderr.
+/// An empty version (a plain `go build` with no `-ldflags`) round-trips as `""`,
+/// which the caller treats as a mismatch.
 pub fn sidecar_version(path: &Path) -> io::Result<String> {
     let out = Command::new(path).arg("--version").output()?;
+    if !out.status.success() {
+        let code = out
+            .status
+            .code()
+            .map_or_else(|| "signal".to_string(), |c| c.to_string());
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        let stderr = stderr.trim();
+        let mut msg = format!("me-preview --version failed (exit {code})");
+        if !stderr.is_empty() {
+            msg.push_str(": ");
+            msg.push_str(stderr);
+        }
+        return Err(io::Error::other(msg));
+    }
     let stdout = String::from_utf8_lossy(&out.stdout);
-    // Find the first non-empty line that starts with the expected prefix.
-    for line in stdout.lines() {
-        let line = line.trim();
-        if let Some(rest) = line.strip_prefix("me-preview") {
-            return Ok(rest.trim().to_string());
+    let line = stdout.strip_suffix('\n').unwrap_or(&stdout);
+    if !line.contains('\n') {
+        if let Some(rest) = line.strip_prefix("me-preview ") {
+            return Ok(rest.to_string());
         }
     }
     Err(io::Error::new(
         io::ErrorKind::InvalidData,
         format!("unexpected --version output: {stdout:?}"),
     ))
+}
+
+/// The path `render_plate` writes plate `idx` to: `DIR/plate-<idx>.svg`
+/// (`.png` under `png`). The one place the name is built, so the manifest check
+/// in `me bundle` (bh-me-I10) plans exactly the paths the render loop writes.
+pub fn plate_path(dir: &Path, idx: usize, png: bool) -> PathBuf {
+    dir.join(plate_file_name(idx, png))
+}
+
+/// The plate's file name (`plate-N.svg` or `plate-N.png`), the part of its path
+/// `me` itself chose.
+fn plate_file_name(idx: usize, png: bool) -> String {
+    let ext = if png { "png" } else { "svg" };
+    format!("plate-{idx}.{ext}")
 }
 
 /// Render one plate via the sidecar.
@@ -140,9 +189,8 @@ pub fn render_plate(
     idx: usize,
     png: bool,
 ) -> Result<String, PreviewError> {
-    let ext = if png { "png" } else { "svg" };
     let format = if png { "png" } else { "svg" };
-    let out_path = dir.join(format!("plate-{idx}.{ext}"));
+    let out_path = plate_path(dir, idx, png);
     match std::fs::remove_file(&out_path) {
         Ok(()) => {}
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
@@ -157,17 +205,17 @@ pub fn render_plate(
         .arg(out_path.as_os_str())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
+        .stderr(Stdio::null())
         .spawn()
         .map_err(PreviewError::Spawn)?;
 
     // Pipe the public string to the sidecar's stdin, then close it so the
     // sidecar's io.ReadAll returns. Drop the handle (close) before waiting to
-    // avoid a deadlock if the sidecar's stdout/stderr buffers fill.
+    // avoid a deadlock if the sidecar's stdout buffer fills.
     //
     // A `BrokenPipe` here means the sidecar exited before consuming stdin (e.g.
     // it bailed on a bad flag). That is NOT our failure to report — fall through
-    // to `wait_with_output` so the child's real exit status + stderr surface as
+    // to `wait_with_output` so the child's real exit status surfaces as
     // a `Render` error instead of masking it with the write's EPIPE.
     {
         let mut stdin = child
@@ -184,9 +232,14 @@ pub fn render_plate(
 
     let out = child.wait_with_output().map_err(PreviewError::Spawn)?;
     if !out.status.success() {
+        // The sidecar's stderr is discarded (`Stdio::null()` above): its error
+        // can name the `--preview` directory as typed, as its dirname or as a
+        // resolved path, and no scrub catches every form. `me` names the file
+        // by its plate name and the directory by its flag (FIX_me_argv_echo_class
+        // MBG-W8, architect-me91-preview-relay-1208).
         return Err(PreviewError::Render {
             code: out.status.code(),
-            stderr: String::from_utf8_lossy(&out.stderr).into_owned(),
+            file: plate_file_name(idx, png),
         });
     }
 
@@ -205,7 +258,10 @@ pub fn render_plate(
 /// a fixed buffer.
 fn validate_render_output(out_path: &Path, png: bool) -> Result<(), PreviewError> {
     let empty = |reason: String| PreviewError::EmptyOutput {
-        path: out_path.to_string_lossy().into_owned(),
+        file: out_path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default(),
         reason,
     };
     let meta =
@@ -254,6 +310,34 @@ fn trim_leading_ascii_ws(b: &[u8]) -> &[u8] {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// R13's table test: a sidecar failure is IO (32), whatever its kind.
+    #[test]
+    fn every_preview_error_is_io() {
+        let table = [
+            PreviewError::Spawn(io::Error::other("x")),
+            PreviewError::Render {
+                code: Some(1),
+                file: "p".into(),
+            },
+            PreviewError::EmptyOutput {
+                file: "p".into(),
+                reason: "r".into(),
+            },
+            PreviewError::VersionParse("v".into()),
+        ];
+        let mut seen = [false; 4];
+        for e in table {
+            seen[match e {
+                PreviewError::Spawn(_) => 0,
+                PreviewError::Render { .. } => 1,
+                PreviewError::EmptyOutput { .. } => 2,
+                PreviewError::VersionParse(_) => 3,
+            }] = true;
+            assert_eq!(e.exit_code(), 32, "{e}");
+        }
+        assert!(seen.iter().all(|&x| x), "the table must list every variant");
+    }
     use std::ffi::OsStr;
     use std::fs;
 

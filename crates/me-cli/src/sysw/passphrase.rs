@@ -73,7 +73,7 @@ mod tests {
             let mut non_mnemonic = 0;
             for _ in 0..32 {
                 let p = generate(n).unwrap();
-                if bip39::Mnemonic::parse_normalized(&p).is_err() {
+                if bip39::Mnemonic::parse_in_normalized(bip39::Language::English, &p).is_err() {
                     non_mnemonic += 1;
                 }
             }

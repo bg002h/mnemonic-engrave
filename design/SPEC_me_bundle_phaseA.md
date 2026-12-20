@@ -92,7 +92,7 @@ Each is surfaced verbatim alongside the human framing "set `<chunk_set_id>` is i
   - `missing_slots`: one object per slot without an xpub, ascending by `slot`: `{"slot": <index>}` plus
     `"fingerprint": "<8 lowercase hex>"` when the card's fingerprint record has an entry **for that slot**;
     the key is omitted otherwise, never fabricated.
-  - `me bundle` does not match supplied mk1 cards to slots, so an mk1 card in the bundle does not remove a slot
+  - `me bundle` reports each policy separately. Other md1 or mk1 cards in the bundle do not remove a slot
     from `missing_slots`.
 
 Example (fixture `k1`, xpub on `@0` only, fingerprints on all three slots):
@@ -149,7 +149,7 @@ in entry order, the checklist prints one line. These lines come after the F-602 
 before the key-slots note. An entry whose `present_slots` is empty (a key-less template) prints no such line;
 the TEMPLATE note covers it. The line is:
 
-    me: NOTE — the md1 policy on <PLATES> carries the <XPUB> of key <SLOT> <PRESENT> only. It does NOT carry <MISSING-CLAUSE> `me bundle` does not match mk1 cards to key slots.
+    me: NOTE — the md1 policy on <PLATES> carries the <XPUB> of key <SLOT> <PRESENT> only. It does NOT carry <MISSING-CLAUSE> `me bundle` does not check whether other md1 or mk1 cards supply those keys.
 
 - `<PLATES>`: `plate <a>` when the policy has one md1 plate, else `plates <a>-<b>` (first and last of
   `md1_plates`, joined by a hyphen-minus).
@@ -157,8 +157,8 @@ the TEMPLATE note covers it. The line is:
 - `<PRESENT>`: each present slot as `@<i>`, joined by `, `.
 - `<MISSING-CLAUSE>`, with `<M>` = each missing slot as `@<i> [<fingerprint>]`, or `@<i>` when it has no
   fingerprint, joined by `, `:
-  - one missing slot: `the xpub of key slot <M>, and the wallet cannot be restored without it: keep an mk1 card (or the seed) for it.`
-  - two or more: `the xpubs of key slots <M>, and the wallet cannot be restored without them: keep an mk1 card (or the seed) for each of them.`
+  - one missing slot: `the xpub of key slot <M>, and the wallet cannot be restored without it: keep an mk1 card or another md1 card that carries it (or the seed).`
+  - two or more: `the xpubs of key slots <M>, and the wallet cannot be restored without them: keep, for each of them, an mk1 card or another md1 card that carries it (or the seed).`
 
 The dash after `NOTE` is U+2014, as in the other notes; the backticks around `me bundle` are printed. One line,
 no wrapping.

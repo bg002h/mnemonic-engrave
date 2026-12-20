@@ -34,7 +34,7 @@ pub enum Decision {
     /// cards (`Class::MdMk`); `--as descriptor` yields exactly one canonical
     /// descriptor string (`Class::Descriptor`, §5.2).
     Pack(Vec<String>),
-    /// One or more §6 rows, at `EXIT_REFUSED`. More than one is §6's
+    /// One or more §6 rows, each classed by `Row::class` (8 or 2; several are OR-ed). More than one is §6's
     /// both-rows-fire case: a descriptor mixing an (a)-shaped and an
     /// (a″)-shaped key matches both §5.3 rows, both are true, and both name the
     /// same remedy.
@@ -119,10 +119,11 @@ fn md1_follower(d: &cascade::Parsed) -> Decision {
         // the codec enforces has already run host-side, conjunct 8 included.
         // Reported as the closed-set row rather than panicking, because a panic
         // on an operator path is never the right answer to a surprise.
-        Err(e) => Decision::Refused(vec![Refusal::new(
-            Row::UseSiteOutOfSet,
-            format!("this wallet could not be encoded as md1 text cards: {e}."),
-        )]),
+        Err(e) => Decision::Refused(vec![Refusal::new(Row::UseSiteOutOfSet, {
+            let m = e.to_string();
+            let dot = if m.ends_with('.') { "" } else { "." };
+            format!("this wallet could not be encoded as md1 text cards: {m}{dot}")
+        })]),
     }
 }
 
