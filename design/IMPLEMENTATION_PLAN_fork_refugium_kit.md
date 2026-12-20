@@ -87,7 +87,7 @@ the two `nix develop --command tinygo build ...` lines as written there, then
 ### ME-2b steps
 1. RED: write `titles_accepts_exactly_the_59_plate_titles`; change the ME test of §8 (its one ME-2b CHANGE line) and the three ROWs §8 lists
    as changed by ME-2b; `all_vectors()` in `seal/v2_tests.rs` gains V2-D, N-device-letter and N-id exactly as §14.9 gives them
-   (records, salts, IVs, iterations, titles records). Run: `cargo nextest run --locked -p mnemonic-engrave --lib
+   (records, salts, IVs, iterations, titles records). Run: `cargo +1.85.0 nextest run --locked -p mnemonic-engrave --lib
    seal::`; the new row and the changed rows fail as their RED cells say (today `encode_titles` refuses `ROOT 1:
    OFFLINE PC` as `Line(2)`; `seal_v2_vectors.json` holds 18 vectors, not 21).
 2. GREEN: `seal/titles.rs` (`is_title` over the 59, `title_letter` for the 48 lettered forms only, `Line(n)`'s
@@ -97,7 +97,7 @@ the two `nix develop --command tinygo build ...` lines as written there, then
 3. The owed flip from the old SH-2 step 3 (the fork's SH-2 is merged at `abfdaa2`): `sysw/coverage.rs` places tests 28-32 as
    `Where::Device` instead of `Where::DeviceUnbuilt`, each with a comment naming its fork test: 28 `TestAdmitMrAtBundleOnly`, 29
    `TestKitMenuOffersEngraveKit`, 30 `TestKitDoorRun`, 31 `TestRefugiumSecretWarningLine`, 32 `TestKitLeadPlatesEqualCuts` (all five exist
-   at `abfdaa2`, `counts` shows them). Run: `cargo nextest run --locked -p mnemonic-engrave --lib sysw::coverage`; it passes before
+   at `abfdaa2`, `counts` shows them). Run: `cargo +1.85.0 nextest run --locked -p mnemonic-engrave --lib sysw::coverage`; it passes before
    and after (the flip is a re-label; no behaviour moves).
 4. No toolkit-manual change: `me seal` and `me hash` are unchanged and no `me` command reads a payload (S1b §14.1).
    Full `me` CI; no FOLLOWUPS edit inside the PR (the closing line is listed in the report, §4).
@@ -107,13 +107,13 @@ the two `nix develop --command tinygo build ...` lines as written there, then
    of ME-2b, SHA-256).
 2. RED: rows of §3 (SH-3) and the changed `TestRejectsBadMagicVersionReservedKDFAndAEAD` (§8). Run `go test
    -count=1 ./seal/` with the rows written: the build fails on the absent symbols first; with stubs returning
-   today's errors every row fails as its RED cell says, except `TestV1StillRefusesANonzeroReservedByte` (a GUARD, green throughout).
+   today's errors every row fails as its RED cell says, except the two GUARDs: `TestV1StillRefusesANonzeroReservedByte` (green throughout) and `TestV1OpenTreatsTextRecordsAsRecords` (green once the N-v1-text vector is vendored).
 3. GREEN: `seal/wire.go` (`VersionV2`, `PwWordsMin/Max`, `MinIterationsNWord`, `ErrPwForm`, `Header.Version`,
    `Header.PwForm`, §14.2 order); a new `seal/titles.go` (decision of this plan, a layout choice: one sentinel
    `ErrTitles` and one struct `TitlesError` carrying the check number 1-10 and its operands, whose `Error()` is
    the Rust Display text of §14.4's table and whose `Is` matches `ErrTitles`; `IsTitle` and `TitleLetter` over the
    59; `ms1Letter`); `seal/open.go` / `seal/unlock_key.go` (the `text:` record leaves §10.2.1 for the titles
-   rule in a v2 encrypted section; `Payload.Titles`; a titles refusal wipes every record first); the "that one
+   rule in a v2 encrypted section; `Payload.Titles`; a titles refusal wipes every record first: on any `TitlesError`, `UnlockWithKey` clears every admitted record, calls `p.Wipe()` (zeroes `p.Public` in place), and calls the new package var `titlesRefusalHook func(admitted []AdmittedRecord)` (nil in production; `seal/titles.go`, §7) with the admitted slice itself after clearing it, then returns the error; `p.Secret` stays empty); the "that one
    stays frozen" comment in `gui/gui.go` above the boot load corrected (S1b §14.11). `MaxRecords` is already 1024
    (`seal/wire.go:60`, PR 36) and stays.
 
@@ -345,7 +345,7 @@ ROW TestMS1LetterIsTheTopNibbleOfTheEntropy | SH-3 | sh | ./seal/ | - | now=0 | 
 - Rule: as the Rust row; the share and a non-`0x00` prefix → not ok. Wipe (§7 `ms1LetterEntropyHook`; secret rows
   `s1b-r2-letter-check-materialise`, `plankits2-r1-s1-wipe-hook-vacuous`): the hook fires exactly once per
   `ms1Letter` call in which `DecodeMS1` returns entropy and never otherwise: once each for `A16`, `A` … `G`, `P` and
-  the row's `0x02` payload, never for the N-share string (the threshold digit is tested first). Also a `0x02`
+  the row's `0x02` payload, never for the N-share string (the threshold digit is tested first), never for `ms10testsqqqqqqqqqqqqqqqqqqqqqqqqqqqqpep4hndkvqa6p` (the N-id string: the id test refuses it, so a builder who tests only the threshold fails the row) and never for `ms12entraqqqqqqqqqqqqqqqqqqqqqqqqqqqqmzgn0vnkuflf8` (a 2-of-n share). Also a `0x02`
   payload with non-zero entropy, `ms10entrsqgqpzyg3zyg3zyg3zyg3zyg3zyg3zzkvk8nkwsv6rl` (`DecodeMS1`: prefix 2,
   language 0, 16 × `0x11`; not ok): the hook fires once, the copy is 16 × `0x11`, and the kept slice is zero after
   `ms1Letter` returns (the row's Rust-mirrored `0x02` payload is all-zero while live). The hook is called with
@@ -356,7 +356,7 @@ ROW TestMS1LetterIsTheTopNibbleOfTheEntropy | SH-3 | sh | ./seal/ | - | now=0 | 
   for any of those vectors fails: a nil capture is not "all zero", and `A16`, `A` and the row's Rust-mirrored
   `0x02` payload are all-zero while live, so `B` … `G`, `P` and the non-zero `0x02` payload carry the wipe proof.
   RED: absent. Mutants: no `clear`; hook not called; hook called with a copy (`bytes.Clone(entropy)`); return on a
-  non-`0x00` prefix before `clear`.
+  non-`0x00` prefix before `clear`; id tested after `DecodeMS1`.
 ROW TestV2VectorsMatchTheIndependentGenerator | SH-3 | sh | ./seal/ | - | now=0 | built=1
 - Rule: every one of the 21 vendored vectors' header, key, tag and blob SHA-256 from the Go code; the file's SHA-256
   equals its provenance entry (D4 (a)). RED: absent. Mutant: AAD without the public section; a vendored file of 18.
@@ -382,13 +382,16 @@ ROW TestV2TitlesRefusals | SH-3 | sh | ./seal/ | - | now=0 | built=1
   N-not-last, N-title-set, N-no-final-lf, N-empty, N-share, N-not-hex, N-mnemonic, N-device-letter, N-id): the `TitlesError` check
   and its Rust Display text, among them check 6's `titles block line <n> is not one of the 59 plate titles`; N-share
   and N-id → `NonMs1Secret(0)` in Go (check 8's threshold, share index and id tests run before `DecodeMS1`); N-device-letter
-  → `Letter` with title `SEED C: DEVICE` and letter `B`; after the error every record of `Payload.Public` and
-  `Payload.Secret` is zero. N-floor-599999 is `TestV2RefusesNWordPayloadBelow600000Iterations`'s and N-v1-text is `TestV1OpenTreatsTextRecordsAsRecords`'s;
+  → `Letter` with title `SEED C: DEVICE` and letter `B`; after the error `TestV2TitlesRefusals` keeps the `titlesRefusalHook` slice (`Opener.Open` returns nil on any error and `p.Secret` is
+  empty after a refusal, so the hook is the only observation point) and asserts, for each of the 14 vectors, that the hook fired once
+  (never fired fails), `len(slice) > 0`, and every byte of the slice is zero. One extra leg uses the SH-3 helper with a public section (the five
+  `D_PUBLIC` cards, then `ms1 B` titled `SEED C`: the N-letter shape) through `Inspect` then `UnlockWithKey`, and asserts the error is
+  `Letter`, `len(p.Public) == 5` and every `p.Public` byte is zero. N-floor-599999 is `TestV2RefusesNWordPayloadBelow600000Iterations`'s and N-v1-text is `TestV1OpenTreatsTextRecordsAsRecords`'s;
   N-public-titles: `Opener.Inspect` refuses it with `*RecordNotPermittedError` (`Index` 0, `Section` public, class unknown
   format) and the KDF fake is never called. RED: absent. Mutant: any one of checks 1-10 dropped (one vector each); the letter check
-  on `SEED <L>` and `HOT SEED <L>` only; the public-section `text:` record treated as a titles record.
+  on `SEED <L>` and `HOT SEED <L>` only; the public-section `text:` record treated as a titles record; no clear of the admitted slice; `p.Wipe()` omitted.
 ROW TestV1OpenTreatsTextRecordsAsRecords | SH-3 | sh | ./seal/ | - | now=0 | built=1
-- Rule: N-v1-text refused as a record (`ErrRecordNotPermitted`, index 1). RED: absent. Mutant: titles on v1.
+- Rule: N-v1-text refused as a record (`ErrRecordNotPermitted`, index 1). GUARD: green today once the vector is vendored (today's `Opener.Open` already returns `ErrRecordNotPermitted`, record 1); "RED: absent" holds only while the symbol is missing. Mutant: titles on v1.
 ROW TestV2TitleSetIsExactlyThe59 | SH-3 | sh | ./seal/ | - | now=0 | built=1
 - Rule: `IsTitle` is true for the 59 titles of §14.4 and false for the ten near-misses of the ME row
   `titles_accepts_exactly_the_59_plate_titles`; `TitleLetter` gives the letter of the 48 lettered forms and none for the ten
@@ -422,15 +425,21 @@ ROW TestUnlockNWordFirstFrame | SH-4 | sh | ./gui/ | - | now=0 | built=1
   takes about 30 seconds." RED: absent. Mutant: floor instead of ceil (600,001 would read 80).
 ROW TestUnlockNWordWrongPasswordBody | SH-4 | sh | ./gui/ | - | now=0 | built=1
 - Rule: V2-A with a wrong word: "Wrong password, or this payload has been altered." then "Check the words and try
-  again." (no public section), then entry again without the notice; V2-C keeps "Wrong passphrase, …". RED: absent.
-  Mutant: notice repeated.
+  again." (no public section), then entry again without the notice; V2-C keeps "Wrong passphrase, …". New leg (S1b §14.5 item 4,
+  "with a public section, the hash lines unchanged"), built with the SH-4 `sealBlobWith` helper: `pw_form` 6, 600,000 iterations, public
+  section the five `D_PUBLIC` cards, encrypted `[A16]`; a wrong word shows "Wrong password, or this payload has been altered.\n\nPublic
+  data hash (5 records, SEALED):\n\na26e d22b b747 dfd0 2367 06ad 14c1 9679\n\nCompare this against the value you recorded." (the hash
+  is V2-C's), then entry again. The in-flight bracket (S1b §14.5 item 5): the entry runs inside the same bracket as `unlockPassphraseFlow`
+  (`unlock_kdf.go:113-120`), and the existing bracket test `TestUnlockPassphraseBracketExcludesTheKDF`
+  (`gui/unlock_passphrase_wipe_test.go`) gains an n-word case (§8). RED: absent. Mutants: notice repeated; the retry body built only
+  from `pw_form`, dropping the hash block.
 ROW TestUnlockNWordPasswordBufferZeroed | SH-4 | sh | ./gui/ | - | now=0 | built=1
 - Rule: the password bytes handed to the deriver fake have capacity 128 and are all zero after success, wrong
   password and Back. RED: absent. Mutant: password built with `strings.Join`.
 ROW TestUnlockV2TitlesRefusalT1 | SH-4 | sh | ./gui/ | - | now=0 | built=1
 - Rule: each T-1 vector (N-count, N-magic, N-two, N-not-last, N-title-set, N-no-final-lf, N-empty, N-share,
   N-not-hex, N-mnemonic, N-id) shows "This payload's plate titles do not match its seed records. Nothing was opened."
-  under "Sealed Payload", then the menu; no plate offered; every record zero. RED: absent. Mutant: fall back to
+  under "Sealed Payload", then the menu; no plate offered. The row asserts the screen text, the menu and that no plate is offered; it does not claim records (the wipe is `TestV2TitlesRefusals`'s, through `titlesRefusalHook`). RED: absent. Mutant: fall back to
   the id title.
 ROW TestUnlockV2TitlesRefusalT2 | SH-4 | sh | ./gui/ | - | now=0 | built=1
 - Rule: N-letter "This payload titles a plate SEED C, but that seed's letter is B. Nothing was opened.";
@@ -444,7 +453,7 @@ ROW TestUnlockV2TitleLeadLine | SH-4 | sh | ./gui/ | - | now=0 | built=1
   OFFLINE PC`; plate `ms1 2/2` (B) lead `title SEED B`; assert on the plate list (`unlockPlateListFlow`, `gui/unlock_platelist.go`): the five
   md1/mk1 entries are listed with their `plateLabel` and no Title. Helper: SH-4 extends `sealBlobWith`
   (`gui/seal_fixture_test.go`) the same way (`Version`, `PwForm`, unnormalised password words, titles list, `text:` record
-  last), sealing under the deriver fake's key with the header still at 600,000 iterations;
+  last), sealing under `seal.DeriveKey(seal.NormalisePassphrase(pw), salt, iterations)` with the header's real iteration count (600,000; §7 KDF);
   `TestSealBlobForTestReproducesEveryVectorByteForByte` gains the four V2 vectors before the leg uses it. This is a
   separate build from SH-3's (a `_test.go` helper in `seal` cannot be imported from `gui`). RED: absent. Mutant: screen
   title replaced by the title; titles indexed by position in `Payload.Secret` (P titled `SEED B`, or a title missing).
@@ -550,7 +559,7 @@ HW H-size | SH-6 | the firmware size recipe (this repo's CLAUDE.md) with `-tags 
   `SeedString.Seed` Go strings (the existing caveat), `bip39.New`'s checksum hash state, the SeedQR digit string
   and `qr.Code.Bitmap` (F-88), `plate.Spline` during the cut (F-83). No BIP-39 seed or BIP-32 key is derived
   (`MasterFingerprint` 0), which closes `s1b-r1-f5-fingerprint-inventory` for the kit path.
-- `seal.ms1Letter(rec)`: tests the threshold digit before `DecodeMS1` (a share is never decoded), keeps
+- `seal.ms1Letter(rec)`: tests the threshold digit, the share index and the id (case-insensitively, `codex32.ParsePrefix`) before `DecodeMS1` (a share is never decoded), keeps
   `entropy[0] >> 4`, and clears `entropy` before return, before the next record is examined or any refusal is
   shown (`s1b-r2-letter-check-materialise`). LIVE: the `codex32.New(string(rec))` string (existing caveat).
 - The titles block: decoded into a fixed 253-byte buffer, not secret, cleared with the records on a refusal.
@@ -581,12 +590,11 @@ marks live in the session (`syswSession`), cleared by LOAD AGAIN and UNLOAD; not
   v2 blobs reach `unlockPayloadFlow` through the existing `payloadReaderFor` / `payloadReaderFrom` seam
   (`gui/unlock_program_test.go`), built by the `sealVector(…).blob` pattern from the vendored
   `seal_v2_vectors.json`. No test reads flash or the network.
-- KDF: the existing `newDeriver` var replaced by a fake that records its password bytes and returns the vector's
-  derived key at once (no 600,000-iteration run in `gui` tests); `seal/` tests run the real KDF on the vectors.
+- KDF: `gui` tests wrap the real `seal.NewDeriver` (the `installKDFCounter` shape, `unlock_kdf_test.go:52`), recording the password bytes and the iteration count. The real 600,000-iteration derivation measured 73 ms on the host (2026-12-20), so no fake key exists and none is added to `seal`. SH-4's `sealBlobWith` extension seals under `seal.DeriveKey(seal.NormalisePassphrase(pw), salt, iterations)` exactly as today, writes the header's real iteration count (600,000, or 600,001 for `TestUnlockNWordFirstFrame`), and reproduces V2-A..V2-D byte for byte. `seal/` tests run the real KDF on the vectors.
 - Word entry: the existing `unlockPassphraseWordsHook` fills the n slots; a short fill plus Back exercises the
   leave path.
 - Wipes: new package vars `unlockSeedQREntropyHook func([]byte)` and `unlockSeedQRWordsHook func(bip39.Mnemonic)`
-  in `gui/unlock_session.go`, and `ms1LetterEntropyHook func([]byte)` in `seal/titles.go`, each nil in production;
+  in `gui/unlock_session.go`, and `ms1LetterEntropyHook func([]byte)` and `titlesRefusalHook func(admitted []AdmittedRecord)` in `seal/titles.go`, each nil in production;
   each is called with the function's own slice while it still holds the secret; tests count the calls, keep the
   slice itself and a copy of its contents taken inside the hook, assert the copy equals the vector and the kept slice
   zero afterwards, and a hook that never fired fails the test (the
@@ -611,6 +619,7 @@ count assertion 18 → 21, its message "sixteen vectors and the two owed ones" �
 CHANGE rv_titles_letters_p_and_top_nibble | ME-2b | me | me-cli | - | its doc comment "all 33 titles" → "all 59 titles"; gains `encode_titles` over `SEED P: DEVICE` and `ROOT: OFFLINE PC`
 CHANGE TestRejectsBadMagicVersionReservedKDFAndAEAD | SH-3 | sh | ./seal/ | - | its `{8, 0x02, ErrUnknownVersion}` case becomes `{8, 0x03, ErrUnknownVersion}`
 CHANGE TestEverySyswConsumptionSiteNamesAnAdmittedClass | SH-2 | sh | ./gui/ | - | the site table gains `bundle_flow.go` `kitCards` for `progBundle` (the kit door), and the class map gains `"ClassMr": sysw.ClassMr`
+CHANGE TestUnlockPassphraseBracketExcludesTheKDF | SH-4 | sh | ./gui/ | - | gains an n-word case: a `pw_form` 6 payload entered inside the same bracket as the twelve words (S1b §14.5 item 5)
 CHANGE TestRefugiumUnlockCodex32PlateIsTextOnly | SH-4 | sh | ./gui/ | refugium | deleted; replaced by `TestRefugiumSealedMS1SeedQR` and `TestRefugiumSealedMS1TextOnlyFallback` (S1b STOP-3: every ms1 gets the SeedQR)
 
 Also re-read in the phase's RED commit, changed only if they pin a changed text (none found by grep at
@@ -646,7 +655,7 @@ fence, an altered vector tag in a spec copy, a bad owner, a missing FOLLOWUPS fi
 runs after the baseline (the phase builds run them), the emulator walks, hardware rows, spec sentences outside S1 §14b-§14g and
 S1b §14.2-§14.8 (plus the §14.7 map line, and the new §14.3, §14.4 and §14.9 lines the map quotes), and the Go and Rust code.
 
-Run 2026-12-20 at the baselines (Claude Sonnet 5.5): `static` 0 failures (79 ROW lines, the 21-vector check); `counts` 87
+Run 2026-12-20 at the baselines (Claude Sonnet 5.5): `static` 0 failures (79 ROW lines, the 21-vector check); `counts` 88
 lines, 0 failures; `probes` 7 of 7 baseline states seen; `selftest` 7 of 7 broken inputs RED; a bare stage and `bogus` exit 2;
 `counts --built SH-3` 15 failures (RED until built); `release` exit 1 as in draft 1 (F-124 and F-123 are OPEN).
 

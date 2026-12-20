@@ -132,6 +132,8 @@ S1b	14.5	`Unlocking. This takes about <S> seconds.`	TestUnlockNWordFirstFrame
 S1b	14.5	`Unlocking. This takes about 30 seconds.`	TestUnlockNWordFirstFrame
 S1b	14.5	`Wrong password, or this payload has been altered.`	TestUnlockNWordWrongPasswordBody
 S1b	14.5	Then entry again (the notice is not repeated).	TestUnlockNWordWrongPasswordBody
+S1b	14.5	with a public section, the hash lines unchanged	TestUnlockNWordWrongPasswordBody
+S1b	14.5	covers this entry exactly as it covers the twelve words	TestUnlockPassphraseBracketExcludesTheKDF
 S1b	14.5	capacity 128, never regrown) and zeroed on every exit	TestUnlockNWordPasswordBufferZeroed
 S1b	14.6	is cut with `backup.EngraveSeedStringSeedQR` unless the next paragraph's exception applies	TestRefugiumSealedMS1SeedQR
 S1b	14.6	The default build is unchanged (`EngraveSeedString`, text + QR of the string).	TestDefaultBuildSealedMS1Unchanged
