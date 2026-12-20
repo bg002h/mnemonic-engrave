@@ -175,3 +175,5 @@ S1b	14.9	| N-id |	TestUnlockV2TitlesRefusalT1
 S1b	14.9	| V2-D |	TestUnlockV2TitleOnSteel
 S1b	14.9	| V2-D |	TestRefugiumSealedMS1SeedQR
 S1b	14.9	| V2-D |	TestUnlockV2TitleLeadLine
+S1b	14.4	`<i>` and `<index>` count the seed records from 0 (the titles record and `md1`/`mk1` records are not counted)	TestUnlockV2TitleOnSteel
+S1b	14.9	| N-public-titles |	TestUnlockHeaderRefusalsUnreadable

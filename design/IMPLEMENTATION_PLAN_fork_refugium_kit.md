@@ -20,7 +20,7 @@
 | S1 vectors | `design/vectors/sysw_mr_v1_vectors.json` at `c4737e8b` (13 string, 12 set, 10 kit) | `c4737e8b` |
 | S1b vectors | `scripts/gen-mnemblob-v2-vectors.py` at `db120afb`: 21 vectors (`--check` run 2026-12-20: "checked 21 vectors, 0 missing"); the ME `seal_v2_vectors.json` holds 18 (no V2-D, N-device-letter, N-id) | `db120afb` |
 | Go | 1.26.4 (`/home/bcg/.local/go/bin`); the flake's Go for TinyGo and `nix run .#build-firmware` | measured 2026-11-22 |
-| Rust | `cargo nextest run --locked`, own `CARGO_TARGET_DIR`, never `--release` | 1,261 lines of `cargo nextest list --workspace` at `a151841f` (2026-12-20) |
+| Rust | `cargo +1.85.0 nextest run --locked` (the pin of ME `release.yml` `RUST_TOOLCHAIN`; a newer toolchain must not leak post-1.85 syntax such as let-chains into the code), own `CARGO_TARGET_DIR`, never `--release` | 1,261 lines of `cargo nextest list --workspace` at `a151841f` (2026-12-20) |
 
 **Precondition for every phase: S1b `db120afb` is on `master`** (it is landing now), and the phase's implementer
 re-reads the merged §14 against the cites here (a plan's GREEN expires, CLAUDE.md). S1 is on `origin/pr/43`; the
@@ -78,14 +78,15 @@ RED commit (its rows written, run, seen failing as the row's RED cell says), GRE
 run as `/scratch/code/shibboleth/mnemonic-engrave/scripts/gui-shard-test.sh ./gui 24` from the fork root),
 `CGO_ENABLED=0 go test -tags oraclelive -run '^$' ./oracle/ ./gui/ ./sysw/ ./cmd/emu/`, `./scripts/test-32bit.sh`,
 `GOOS=js GOARCH=wasm go vet ./cmd/emu/` and the same with `-tags refugium`, `./scripts/refugium-tagged-test.sh`,
+the three GOARCH=arm lines (`CGO_ENABLED=0 GOARCH=arm go test -c -o gui-arm.test ./gui/`, `GOARCH=arm go vet ./md/`, `GOARCH=arm go build ./md/ ./gui/`, as written at `test.yml:142-144`),
 the two `nix develop --command tinygo build ...` lines as written there, then
 `./scripts/refugium-elf-check.sh default.elf refugium.elf`; and `gofmt -l .` lists nothing (measured empty at
 `abfdaa2`, 2026-12-20; the five-file baseline of draft 1 is gone). No `go vet ./...` (measured 10 findings at
 25abe8e; not re-measured).)
 
 ### ME-2b steps
-1. RED: write `titles_accepts_exactly_the_59_plate_titles`; change the four ME tests of §8 (the ME-2b CHANGE
-   lines); `all_vectors()` in `seal/v2_tests.rs` gains V2-D, N-device-letter and N-id exactly as §14.9 gives them
+1. RED: write `titles_accepts_exactly_the_59_plate_titles`; change the ME test of §8 (its one ME-2b CHANGE line) and the three ROWs §8 lists
+   as changed by ME-2b; `all_vectors()` in `seal/v2_tests.rs` gains V2-D, N-device-letter and N-id exactly as §14.9 gives them
    (records, salts, IVs, iterations, titles records). Run: `cargo nextest run --locked -p mnemonic-engrave --lib
    seal::`; the new row and the changed rows fail as their RED cells say (today `encode_titles` refuses `ROOT 1:
    OFFLINE PC` as `Line(2)`; `seal_v2_vectors.json` holds 18 vectors, not 21).
@@ -106,7 +107,7 @@ the two `nix develop --command tinygo build ...` lines as written there, then
    of ME-2b, SHA-256).
 2. RED: rows of §3 (SH-3) and the changed `TestRejectsBadMagicVersionReservedKDFAndAEAD` (§8). Run `go test
    -count=1 ./seal/` with the rows written: the build fails on the absent symbols first; with stubs returning
-   today's errors every row fails as its RED cell says.
+   today's errors every row fails as its RED cell says, except `TestV1StillRefusesANonzeroReservedByte` (a GUARD, green throughout).
 3. GREEN: `seal/wire.go` (`VersionV2`, `PwWordsMin/Max`, `MinIterationsNWord`, `ErrPwForm`, `Header.Version`,
    `Header.PwForm`, §14.2 order); a new `seal/titles.go` (decision of this plan, a layout choice: one sentinel
    `ErrTitles` and one struct `TitlesError` carrying the check number 1-10 and its operands, whose `Error()` is
@@ -194,7 +195,7 @@ ROW ms1_letter_is_the_top_nibble_of_the_entropy | ME-2 | me | me-cli | - | now=1
   absent. Mutant: reading the prefix byte (every letter A).
 ROW v2_vectors_match_the_independent_generator | ME-2 | me | me-cli | - | now=1 | built=1
 - Rule as §14.10, over all 21 vectors of §14.9 (ME-2 built 18; ME-2b adds V2-D, N-device-letter and N-id, and the
-  file holds 21). RED (ME-2b): the 18-entry file and the 18-vector assertion. Mutant: any layout, KDF-input or AAD byte.
+  file holds 21). RED (ME-2b): the 18-entry file and the 18-vector assertion. Mutant: any layout, KDF-input or AAD byte. The writer loop (`for name in ["V2-A", "V2-B", "V2-C"]` in `v2_tests.rs`) gains V2-D, so `seal_v2_deterministic` is checked against V2-D's bytes.
 ROW v2_open_round_trips_each_positive_vector | ME-2 | me | me-cli | - | now=1 | built=1
 - Rule as §14.10 (V2-C sealed hash `a26ed22bb747dfd0236706ad14c19679`; V2-D: secret `[P, B, G]`, titles `ROOT 1: OFFLINE PC`,
   `SEED B: DEVICE`, `HOT SEED G`). RED (ME-2b, V2-D leg): `Err(Titles(Line(2)))`. Mutant: titles left in `secret`; a title set of 33.
@@ -362,18 +363,26 @@ ROW TestV2VectorsMatchTheIndependentGenerator | SH-3 | sh | ./seal/ | - | now=0 
 ROW TestV2OpenRoundTripsEachPositiveVector | SH-3 | sh | ./seal/ | - | now=0 | built=1
 - Rule: as the Rust row through `Opener.Open` (V2-A, V2-B, V2-C, V2-D); `Payload.Titles` nil for V2-C; V2-D's
   titles are `ROOT 1: OFFLINE PC`, `SEED B: DEVICE`, `HOT SEED G`; the titles record is not in `Payload.Secret`.
-  RED: absent. Mutant: titles left in `Secret`; the 33-title set (V2-D refused at line 2).
+  New leg: a v2 payload built in the test (`beef`×6, pw_form 6, 600,000 iterations) whose encrypted section is vector D's
+  five md1/mk1 records, then `P`, then `B`, then titles `ROOT 1: OFFLINE PC`, `SEED B`, opens with `Payload.Titles`
+  `[ROOT 1: OFFLINE PC, SEED B]` and seven records in `Payload.Secret` (md1/mk1 are not seed records, S1b §14.4; the Rust
+  `open` gives the same, run 2026-12-20).
+  RED: absent. Mutant: titles left in `Secret`; the 33-title set (V2-D refused at line 2); check 9 counting all encrypted
+  records (`Count { titles: 2, secrets: 7 }`); check 8 refusing the md1 (`NonMs1Secret(0)`).
 ROW TestV2PasswordNormalisesLikePlatesKey | SH-3 | sh | ./seal/ | - | now=0 | built=1
 - Rule: `Opener.Open(V2-A, "  BEEF\tbeef beef  Beef beef\nbeef ")` opens. RED: absent. Mutant: no normalisation.
 ROW TestV2WrongPasswordFailsAuthentication | SH-3 | sh | ./seal/ | - | now=0 | built=1
 - Rule: `beef`×5 `bacon` fails authentication; nothing in `Payload.Secret`. RED: absent. Mutant: partial plaintext.
 ROW TestV2TitlesRefusals | SH-3 | sh | ./seal/ | - | now=0 | built=1
-- Rule: every N vector of §14.9 (N-not-hex, N-mnemonic, N-device-letter and N-id included): the `TitlesError` check
+- Rule: the 14 N vectors whose §14.9 cell is a `TitlesError` variant (N-count, N-letter, N-hot-letter, N-magic, N-two,
+  N-not-last, N-title-set, N-no-final-lf, N-empty, N-share, N-not-hex, N-mnemonic, N-device-letter, N-id): the `TitlesError` check
   and its Rust Display text, among them check 6's `titles block line <n> is not one of the 59 plate titles`; N-share
   and N-id → `NonMs1Secret(0)` in Go (check 8's threshold, share index and id tests run before `DecodeMS1`); N-device-letter
   → `Letter` with title `SEED C: DEVICE` and letter `B`; after the error every record of `Payload.Public` and
-  `Payload.Secret` is zero. RED: absent. Mutant: any one of checks 1-10 dropped (one vector each); the letter check
-  on `SEED <L>` and `HOT SEED <L>` only.
+  `Payload.Secret` is zero. N-floor-599999 is `TestV2RefusesNWordPayloadBelow600000Iterations`'s and N-v1-text is `TestV1OpenTreatsTextRecordsAsRecords`'s;
+  N-public-titles: `Opener.Inspect` refuses it with `*RecordNotPermittedError` (`Index` 0, `Section` public, class unknown
+  format) and the KDF fake is never called. RED: absent. Mutant: any one of checks 1-10 dropped (one vector each); the letter check
+  on `SEED <L>` and `HOT SEED <L>` only; the public-section `text:` record treated as a titles record.
 ROW TestV1OpenTreatsTextRecordsAsRecords | SH-3 | sh | ./seal/ | - | now=0 | built=1
 - Rule: N-v1-text refused as a record (`ErrRecordNotPermitted`, index 1). RED: absent. Mutant: titles on v1.
 ROW TestV2TitleSetIsExactlyThe59 | SH-3 | sh | ./seal/ | - | now=0 | built=1
@@ -426,12 +435,14 @@ ROW TestUnlockV2TitlesRefusalT2 | SH-4 | sh | ./gui/ | - | now=0 | built=1
   absent. Mutant: letter check only on `SEED <L>`.
 ROW TestUnlockV2TitleLeadLine | SH-4 | sh | ./gui/ | - | now=0 | built=1
 - Rule: V2-A plate 1: title "ms1 1/2", lead "title SEED A" then "SECRET seed material"; plate 2 lead "title KEEP;
-  DO NOT LOAD"; V2-D plate 1 lead "title ROOT 1: OFFLINE PC", plate 2 "title SEED B: DEVICE"; V2-C: lead unchanged. RED:
-  absent. Mutant: screen title replaced by the title.
+  DO NOT LOAD"; V2-D plate 1 lead "title ROOT 1: OFFLINE PC", plate 2 "title SEED B: DEVICE"; V2-C: lead unchanged.
+  New leg over the payload of `TestV2OpenRoundTripsEachPositiveVector`'s md1/mk1 leg: plate `ms1 1/2` (P) lead `title ROOT 1:
+  OFFLINE PC`; plate `ms1 2/2` (B) lead `title SEED B`; the md1/mk1 plates carry no title line. RED: absent. Mutant: screen
+  title replaced by the title; titles indexed by position in `Payload.Secret` (P titled `SEED B`, or a title missing).
 ROW TestUnlockV2TitleOnSteel | SH-4 | sh | ./gui/ | - | now=0 | built=1
 - Rule: default build, V2-A plate 1 is `EngraveSeedString` with Title "SEED A"; V2-D's three plates carry Titles
-  "ROOT 1: OFFLINE PC", "SEED B: DEVICE" and "HOT SEED G"; V2-C plate titled "ENTR". RED: absent. Mutant:
-  `unlockCodex32Plan` keeps the id.
+  "ROOT 1: OFFLINE PC", "SEED B: DEVICE" and "HOT SEED G"; V2-C plate titled "ENTR". New leg, same md1/mk1 payload: plate P has Title `ROOT 1: OFFLINE PC`, plate B has Title
+  `SEED B`. RED: absent. Mutant: `unlockCodex32Plan` keeps the id; titles indexed by position in `Payload.Secret`.
 ROW TestSealedPlateTitlesSurviveTitleString | SH-4 | sh | ./backup/ | - | now=0 | built=1
 - Rule: `backup.TitleString(constant.Font, T)` returns each of the 59 titles of §14.4 unchanged (all 59 measured at `abfdaa2` on
   2026-12-20: 0 changed; `scripts/plan-gate-fork-refugium-kit.sh probes` repeats it) and each is at most `MaxTitleLen` (18)
@@ -479,7 +490,9 @@ ROW TestDefaultBuildSealedMS1Unchanged | SH-4 | sh | ./gui/ | - | now=0 | built=
 ROW TestUnlockHeaderRefusalsUnreadable | SH-4 | sh | ./gui/ | - | now=0 | built=1
 - Rule: a version-3 header and N-floor-599999 each show "Payload unreadable." with no notice and no KDF (deriver
   fake not called). GUARD: both read "Payload unreadable." today (version 2 is refused); the row keeps the floor
-  case unreadable once v2 opens. Mutant: the floor checked after the prompt (the notice would show).
+  case unreadable once v2 opens. N-public-titles also shows "Payload unreadable." with no notice and no KDF (GUARD: today the
+  version refuses it; the row keeps the public-section refusal unreadable once v2 opens). Mutant: the floor checked after the
+  prompt (the notice would show); the public-section `text:` record treated as a titles record.
 
 ### SH-5 (walks; `scripts/emu-kit-walk.sh <walk> <build>` prints the walk's JSON and exits 0 only on `ok:true`)
 WALK kit-default | SH-5 | `scripts/emu-kit-walk.sh kit default` | boot → Load Payload → "Engrave kit now (6 cards, 6 plates)?" → ENGRAVE KIT → card 1 → six plates cut, each "CARD k/6" / "PLATE 1/1" in the plate recorder → "Cards 1 to 6 of this kit are cut." → list shows six " (cut)"
