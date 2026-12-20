@@ -363,10 +363,14 @@ ROW TestV2VectorsMatchTheIndependentGenerator | SH-3 | sh | ./seal/ | - | now=0 
 ROW TestV2OpenRoundTripsEachPositiveVector | SH-3 | sh | ./seal/ | - | now=0 | built=1
 - Rule: as the Rust row through `Opener.Open` (V2-A, V2-B, V2-C, V2-D); `Payload.Titles` nil for V2-C; V2-D's
   titles are `ROOT 1: OFFLINE PC`, `SEED B: DEVICE`, `HOT SEED G`; the titles record is not in `Payload.Secret`.
-  New leg: a v2 payload built in the test (`beef`×6, pw_form 6, 600,000 iterations) whose encrypted section is vector D's
-  five md1/mk1 records, then `P`, then `B`, then titles `ROOT 1: OFFLINE PC`, `SEED B`, opens with `Payload.Titles`
+  New leg: a v2 payload built in the test (`beef`×6, pw_form 6, 600,000 iterations) whose encrypted section is the five md1/mk1
+  records of V1 vector D (the public section of V2-C; `D_PUBLIC` in the ME `v2_tests.rs`), then `P`, then `B`, then titles `ROOT 1: OFFLINE PC`, `SEED B`, opens with `Payload.Titles`
   `[ROOT 1: OFFLINE PC, SEED B]` and seven records in `Payload.Secret` (md1/mk1 are not seed records, S1b §14.4; the Rust
   `open` gives the same, run 2026-12-20).
+  Helper: the payload is sealed by a v2 test helper. SH-3 extends `sealForTest` (`seal/open_test.go`) with `Version:
+  VersionV2`, `PwForm` and the unnormalised password words, and (as the Rust `seal_v2_deterministic` does) takes the titles
+  list and writes the `text:` record last; `TestSealForTestReproducesEveryVector` gains the four V2 vectors (byte for
+  byte) before the md1/mk1 leg uses the helper.
   RED: absent. Mutant: titles left in `Secret`; the 33-title set (V2-D refused at line 2); check 9 counting all encrypted
   records (`Count { titles: 2, secrets: 7 }`); check 8 refusing the md1 (`NonMs1Secret(0)`).
 ROW TestV2PasswordNormalisesLikePlatesKey | SH-3 | sh | ./seal/ | - | now=0 | built=1
@@ -437,11 +441,16 @@ ROW TestUnlockV2TitleLeadLine | SH-4 | sh | ./gui/ | - | now=0 | built=1
 - Rule: V2-A plate 1: title "ms1 1/2", lead "title SEED A" then "SECRET seed material"; plate 2 lead "title KEEP;
   DO NOT LOAD"; V2-D plate 1 lead "title ROOT 1: OFFLINE PC", plate 2 "title SEED B: DEVICE"; V2-C: lead unchanged.
   New leg over the payload of `TestV2OpenRoundTripsEachPositiveVector`'s md1/mk1 leg: plate `ms1 1/2` (P) lead `title ROOT 1:
-  OFFLINE PC`; plate `ms1 2/2` (B) lead `title SEED B`; the md1/mk1 plates carry no title line. RED: absent. Mutant: screen
+  OFFLINE PC`; plate `ms1 2/2` (B) lead `title SEED B`; assert on the plate list (`unlockPlateListFlow`, `gui/unlock_platelist.go`): the five
+  md1/mk1 entries are listed with their `plateLabel` and no Title. Helper: SH-4 extends `sealBlobWith`
+  (`gui/seal_fixture_test.go`) the same way (`Version`, `PwForm`, unnormalised password words, titles list, `text:` record
+  last), sealing under the deriver fake's key with the header still at 600,000 iterations;
+  `TestSealBlobForTestReproducesEveryVectorByteForByte` gains the four V2 vectors before the leg uses it. This is a
+  separate build from SH-3's (a `_test.go` helper in `seal` cannot be imported from `gui`). RED: absent. Mutant: screen
   title replaced by the title; titles indexed by position in `Payload.Secret` (P titled `SEED B`, or a title missing).
 ROW TestUnlockV2TitleOnSteel | SH-4 | sh | ./gui/ | - | now=0 | built=1
 - Rule: default build, V2-A plate 1 is `EngraveSeedString` with Title "SEED A"; V2-D's three plates carry Titles
-  "ROOT 1: OFFLINE PC", "SEED B: DEVICE" and "HOT SEED G"; V2-C plate titled "ENTR". New leg, same md1/mk1 payload: plate P has Title `ROOT 1: OFFLINE PC`, plate B has Title
+  "ROOT 1: OFFLINE PC", "SEED B: DEVICE" and "HOT SEED G"; V2-C plate titled "ENTR". New leg, same md1/mk1 payload (built with the SH-4 `sealBlobWith` helper above): plate P has Title `ROOT 1: OFFLINE PC`, plate B has Title
   `SEED B`. RED: absent. Mutant: `unlockCodex32Plan` keeps the id; titles indexed by position in `Payload.Secret`.
 ROW TestSealedPlateTitlesSurviveTitleString | SH-4 | sh | ./backup/ | - | now=0 | built=1
 - Rule: `backup.TitleString(constant.Font, T)` returns each of the 59 titles of §14.4 unchanged (all 59 measured at `abfdaa2` on
