@@ -2381,8 +2381,9 @@ is 0 and encodes as the reserved byte, so every v1 vector (A-G) encodes byte-ide
 **Record budget.** The titles record is a record: it counts toward `MaxRecords` and must be at most 512 bytes. A v2
 payload from mr-sitting holds at most **23 seed records**, the writer's own budget (`RECORDS_MAX`, kept from when the cap was 24 and no longer derived from it), and its titles block (§14.4) at most **253 bytes** (5 for `text:`, 2 hex
 digits per byte). A block costs `18 + Σ (7 + len(T))` bytes, so at most 18 plates titled `SEED <L>` fit (252 bytes;
-19 would be 265), 13 titled `HOT SEED <L>` (239; 14 would be 256), or 9 titled `KEEP; DO NOT LOAD` (234; 10 would be
-258); mixed titles add up line by line. The writer splits a sitting
+19 would be 265), 13 titled `HOT SEED <L>` (239; 14 would be 256), 11 titled `SEED <L>: DEVICE` (249; 12 would be
+270), 9 titled `ROOT <n>: OFFLINE PC` (243; 10 would be 268), or 9 titled `KEEP; DO NOT LOAD` (234; 10 would be
+258); mixed titles add up line by line (a kit of `ROOT 1: OFFLINE PC` and ten `SEED <L>: DEVICE` is exactly 253). The writer splits a sitting
 whose plates do not fit into more than one payload (spec S3 decides how); the device and `open` refuse an oversize
 record exactly as today (§6.4).
 
@@ -2402,11 +2403,14 @@ title <T> LF            (one line per seed record, in section order; at least on
 
 - Every line, the last included, ends with exactly one LF (`0x0A`); there are no other lines, no blank line, no CR,
   and no space other than the single space after `refugium-plates`, after `title`, and inside `<T>`.
-- `<T>` is exactly one of these 33 strings: `SEED A` … `SEED P`, `HOT SEED A` … `HOT SEED P`, `KEEP; DO NOT LOAD`.
-  These are the only titles mr-sitting makes (`crates/mr-sitting/src/session.rs:33,880,891@2941f216e`); each is at
-  most 18 characters and is returned unchanged by the fork's `backup.TitleString(constant.Font, T)` (all 33 run at
-  `25abe8e` on 2026-11-22: 0 changed). A lettered
-  title is one of the 32 `SEED <L>` / `HOT SEED <L>` forms; its letter is `<L>`.
+- `<T>` is exactly one of these 59 strings: `SEED A` … `SEED P`, `HOT SEED A` … `HOT SEED P`, `SEED A: DEVICE` …
+  `SEED P: DEVICE`, `ROOT 1: OFFLINE PC` … `ROOT 9: OFFLINE PC`, `ROOT: OFFLINE PC`, `KEEP; DO NOT LOAD`. mr-sitting
+  writes `ROOT <n>: OFFLINE PC`, `ROOT: OFFLINE PC`, `SEED <L>: DEVICE` and `HOT SEED <L>` (E-SIT-83, Brian 2026-12-14;
+  mnemonic-refugium `crates/mr-sitting/src/titles.rs` `steel_title@a0ae59345`); `SEED <L>` and `KEEP; DO NOT LOAD` are
+  what it wrote before E-SIT-83 and are still read. Each is at most 18 characters and is returned unchanged by the
+  fork's `backup.TitleString(constant.Font, T)` (all 59 run at `abfdaa2` on 2026-12-20: 0 changed). A **lettered**
+  title is one of the 48 forms `SEED <L>`, `SEED <L>: DEVICE`, `HOT SEED <L>`; its letter is `<L>`. The `ROOT` titles
+  and `KEEP; DO NOT LOAD` are not lettered and are not letter-checked (check 10).
 - In a v1 payload, and in the public section of any payload, a `text:` record is not a titles record: it is refused
   as today (v1 encrypted section: §10.2.1's allow-list; public section: `unrecognised record: unrecognized HRP (expected md, mk, ms, or mt; the text before the first '1' is not shown, because it may be secret)` (the exact text for N-public-titles is in §14.9)). *Amended 2026-11-25
   (bug hunt E1):* the refusal no longer prints the record's opening characters, which may be secret (here, hex of
@@ -2432,11 +2436,11 @@ the refusal is shown, and no plate is offered:
 | 3 | After `text:` there is an even number (at least 2) of characters, each `0-9` or `a-f`, decoding to UTF-8. | `NotHex`: `the titles record is not text: followed by lower-case hex of UTF-8` | T-1 |
 | 4 | The block ends with LF. | `NoFinalLf`: `the titles block must end with a line feed` | T-1 |
 | 5 | Line 1 is exactly `refugium-plates 2`. | `Magic`: `the titles block must start with the line refugium-plates 2` | T-1 |
-| 6 | Every later line is `title ` and one of the 33 titles. | `Line(n)`: `titles block line <n> is not title SEED <A-P>, title HOT SEED <A-P> or title KEEP; DO NOT LOAD` (n counts from 1, the magic line being 1) | T-1 |
+| 6 | Every later line is `title ` and one of the 59 titles. | `Line(n)`: `titles block line <n> is not one of the 59 plate titles` (n counts from 1, the magic line being 1) | T-1 |
 | 7 | There is at least one title line. | `Empty`: `the titles block names no plate` | T-1 |
-| 8 | Every seed record is an ms1 whose codex32 payload begins `0x00` (ms-codec's entr form: an unshared string, `codex32.DecodeMS1` prefix `0x00`, 16, 20, 24, 28 or 32 entropy bytes). unshared means threshold digit `0` (`ms10...`, share index `s`); test it before calling `DecodeMS1`. | `NonMs1Secret(i)`: `titles apply only to ms1 entr records; secret record <i> (records count from 0) is not one` | T-1 |
+| 8 | Every seed record is an ms1 whose codex32 payload begins `0x00` (ms-codec's entr form: an unshared string — threshold digit `0`, share index `s` — whose id is `entr`, compared case-insensitively (`codex32.ParsePrefix`), and whose `codex32.DecodeMS1` prefix is `0x00` with 16, 20, 24, 28 or 32 entropy bytes; test the threshold, share index and id before calling `DecodeMS1`). | `NonMs1Secret(i)`: `titles apply only to ms1 entr records; secret record <i> (records count from 0) is not one` | T-1 |
 | 9 | The number of title lines equals the number of seed records. | `Count { titles, secrets }`: `the titles block names <titles> plates but the encrypted section holds <secrets> seed records` | T-1 |
-| 10 | For each i, if title i is lettered, its letter equals the letter of seed record i. `KEEP; DO NOT LOAD` is not checked. | `Letter { index, title, letter }`: `secret record <index> (records count from 0) is titled <title> but its seed letter is <letter>` | T-2 |
+| 10 | For each i, if title i is lettered (`SEED <L>`, `SEED <L>: DEVICE` or `HOT SEED <L>`), its letter equals the letter of seed record i. `KEEP; DO NOT LOAD` and the `ROOT` titles are not checked. | `Letter { index, title, letter }`: `secret record <index> (records count from 0) is titled <title> but its seed letter is <letter>` | T-2 |
 
 `<i>` and `<index>` count the seed records from 0 (the titles record and `md1`/`mk1` records are not counted).
 
@@ -2538,7 +2542,7 @@ The letter check (§14.4 checks 8 and 10) calls `codex32.DecodeMS1` (check 8 nee
   12 word password` (§14.2).
 - `seal::titles`: `pub const TITLES_PREFIX: &str = "text:"`, `pub const TITLES_MAGIC: &str = "refugium-plates 2"`,
   `pub fn encode_titles(titles: &[&str]) -> Result<String, TitlesError>` (refuses an empty list as `Empty` and a title
-  outside the 33 as `Line(i + 2)`), `pub fn ms1_letter(ms1: &str) -> Option<char>` (`None` for anything that is not such an ms1: a non-ms1, a share, a plain BIP-93 seed, a `0x02` payload), `pub enum TitlesError` (the ten
+  outside the 59 as `Line(i + 2)`), `pub fn ms1_letter(ms1: &str) -> Option<char>` (`None` for anything that is not such an ms1: a non-ms1, a share, a plain BIP-93 seed, a `0x02` payload), `pub enum TitlesError` (the ten
   variants of §14.4).
 - `seal::seal_v2(payload: Payload, titles: Option<Vec<String>>, words: &str, pw_form: u8, iterations: u32) ->
   Result<Vec<u8>, SealError>`: appends the titles record last, then runs §14.4's checks 8-10 and every §9 check on the
@@ -2591,6 +2595,7 @@ Inputs. The ms1 strings are `ms encode --hex -` (ms 0.20.4) of test entropies: `
 | V2-A | `beef` × 6 (6) | — | `A16`, `P`, titles `SEED A`, `KEEP; DO NOT LOAD` | opens |
 | V2-B | `zoo` × 12 (12; not checksum-valid, which proves no checksum is applied) | — | `A` … `G`, titles `SEED A` … `SEED F`, `HOT SEED G` | opens |
 | V2-C | `beef` × 12 (0) | vector D's five | vector D's ms1; no titles record | opens |
+| V2-D | `beef` × 6 (6) | — | `P`, `B`, `G`, titles `ROOT 1: OFFLINE PC`, `SEED B: DEVICE`, `HOT SEED G` | opens |
 | N-count | `beef` × 6 (6) | — | `A16`, `P`, titles `SEED A` | `Count { titles: 1, secrets: 2 }`, T-1 |
 | N-letter | `beef` × 6 (6) | — | `B`, titles `SEED C` | `Letter { index: 0, title: "SEED C", letter: 'B' }`, T-2 |
 | N-hot-letter | `beef` × 6 (6) | — | `G`, titles `HOT SEED F` | `Letter { index: 0, title: "HOT SEED F", letter: 'G' }`, T-2 |
@@ -2606,9 +2611,11 @@ Inputs. The ms1 strings are `ms encode --hex -` (ms 0.20.4) of test entropies: `
 | N-mnemonic | `beef` × 6 (6) | — | the BIP-39 mnemonic `abandon` × 11 `about`, titles `SEED A` | `NonMs1Secret(0)`: `titles apply only to ms1 entr records; secret record 0 (records count from 0) is not one`, T-1 (a mnemonic is a secret record, so it is a seed record, but it is not an ms1 entr record: check 8) |
 | N-v1-text | `beef` × 12 (v1) | — | `A16`, titles `SEED A` | `Record { index: 1, .. }` (a v1 `text:` record is a record, §14.4) |
 | N-public-titles | `beef` × 6 (6) | titles `SEED A` | `A16` | `Public(..)`, before any KDF: `record 0 (records count from 0) in the public section: unrecognised record: unrecognized HRP (expected md, mk, ms, or mt; the text before the first '1' is not shown, because it may be secret)` (amended 2026-11-25, bug hunt E1: no longer echoes the record's opening characters); device `Payload unreadable.` |
+| N-device-letter | `beef` × 6 (6) | — | `B`, titles `SEED C: DEVICE` | `Letter { index: 0, title: "SEED C: DEVICE", letter: 'B' }`, T-2 |
+| N-id | `beef` × 6 (6) | — | `ms10testsqqqqqqqqqqqqqqqqqqqqqqqqqqqqpep4hndkvqa6p`, titles `SEED A` | device (Go): `NonMs1Secret(0)`, T-1. The Rust `open` refuses it earlier, as `Record { index: 0, .. }` (ms-codec: `unknown tag "test"`) |
 
-Salts and IVs: V2-A `feed`×8 / `face`×6; V2-B `deaf`×8 / `fade`×6; V2-C `dead`×8 / `beef`×6; every N vector salt
-`0bad`×8 (N-floor-599999: `0bee`×8), IV `0c01`×6 … `0c0a`×6, N-v1-text `0c0b`×6 (N-floor-599999: `0c0c`×6) N-share `0c0d`×6, N-not-hex `0c0e`×6 and N-mnemonic `0c0f`×6. Every
+Salts and IVs: V2-A `feed`×8 / `face`×6; V2-B `deaf`×8 / `fade`×6; V2-C `dead`×8 / `beef`×6; V2-D `d00d`×8 / `cafe`×6; every N vector salt
+`0bad`×8 (N-floor-599999: `0bee`×8), IV `0c01`×6 … `0c0a`×6, N-v1-text `0c0b`×6 (N-floor-599999: `0c0c`×6) N-share `0c0d`×6, N-not-hex `0c0e`×6, N-mnemonic `0c0f`×6, N-device-letter `0c10`×6 and N-id `0c11`×6. Every
 N vector with offset 11 = 6 carries 600,000 iterations except N-floor-599999, because 100,000 would be refused at the
 header (§14.2) before the titles check each one exists to reach. N-v1-text is a **v1** payload (offset 8 `0x01`; its `pw_form` cell
 is the reserved byte), the only vector here that is not v2. Titles records as encoded:
@@ -2616,6 +2623,7 @@ is the reserved byte), the only vector here that is not v2. Titles records as en
 ```
 V2-A   text:726566756769756d2d706c6174657320320a7469746c65205345454420410a7469746c65204b4545503b20444f204e4f54204c4f41440a
 V2-B   text:726566756769756d2d706c6174657320320a7469746c65205345454420410a7469746c65205345454420420a7469746c65205345454420430a7469746c65205345454420440a7469746c65205345454420450a7469746c65205345454420460a7469746c6520484f54205345454420470a
+V2-D   text:726566756769756d2d706c6174657320320a7469746c6520524f4f5420313a204f46464c494e452050430a7469746c65205345454420423a204445564943450a7469746c6520484f54205345454420470a
 N-letter text:726566756769756d2d706c6174657320320a7469746c65205345454420430a
 N-hot-letter text:726566756769756d2d706c6174657320320a7469746c6520484f54205345454420460a
 N-magic text:726566756769756d2d706c6174657320310a7469746c65205345454420410a
@@ -2623,7 +2631,8 @@ N-title-set text:726566756769756d2d706c6174657320320a7469746c65205345454420510a
 N-no-final-lf text:726566756769756d2d706c6174657320320a7469746c6520534545442041
 N-empty text:726566756769756d2d706c6174657320320a
 N-not-hex text:zz
-(N-count, N-two, N-not-last, N-public-titles, N-share, N-mnemonic, N-v1-text: text:726566756769756d2d706c6174657320320a7469746c65205345454420410a)
+N-device-letter text:726566756769756d2d706c6174657320320a7469746c65205345454420433a204445564943450a
+(N-count, N-two, N-not-last, N-public-titles, N-share, N-mnemonic, N-v1-text, N-id: text:726566756769756d2d706c6174657320320a7469746c65205345454420410a)
 ```
 
 | vector | pw_form | iterations | pub_len | ct_len | records | blob length |
@@ -2631,6 +2640,7 @@ N-not-hex text:zz
 | V2-A | 6 | 600000 | 0 | 242 | 3 | 310 |
 | V2-B | 12 | 600000 | 0 | 763 | 8 | 831 |
 | V2-C | 0 | 100000 | 396 | 75 | 6 | 539 |
+| V2-D | 6 | 600000 | 0 | 395 | 4 | 463 |
 | N-count | 6 | 600000 | 0 | 194 | 3 | 262 |
 | N-letter | 6 | 600000 | 0 | 143 | 2 | 211 |
 | N-hot-letter | 6 | 600000 | 0 | 151 | 2 | 219 |
@@ -2646,12 +2656,15 @@ N-not-hex text:zz
 | N-not-hex | 6 | 600000 | 0 | 58 | 2 | 126 |
 | N-mnemonic | 6 | 600000 | 0 | 161 | 2 | 229 |
 | N-v1-text | 0 | 100000 | 0 | 118 | 2 | 186 |
+| N-device-letter | 6 | 600000 | 0 | 159 | 2 | 227 |
+| N-id | 6 | 600000 | 0 | 118 | 2 | 186 |
 
 | vector | derived key | tag | blob sha256 |
 | --- | --- | --- | --- |
 | V2-A | `1fd820f0f39f26c95fb3f37da90a0d7229211fdab999b398ec993a6bba2e8293` | `feba7555940c2450f55e3094b7126290` | `0e0dc8706b48d1522aaca3a90af983954e6d287284035977181029f94cbac8b2` |
 | V2-B | `f3ff490ac8de9211170403cbfa23f0f3e65f2c941b135afcd1acda721e301243` | `2c8eece9d4799a365066c03a1d46e2c9` | `9b060a4492ce7df8c22db42b9e5c62e66564b0222825b118d47a61399fe6f4ca` |
 | V2-C | `bf2f469f1a0ecb1550956cbcc6074f40801644080d37cd167eb1aec3d6e51c2f` | `253073b0d7b44e98b3ed18065f8ed03b` | `40c57d694562bff204f3f75e703a73018f08fb6c9a81cfa7b9acc68a88ee9b8b` |
+| V2-D | `c2f3af37b336183a4d7e2a30db3de2c4c9d7238df050ef56b49292a0a1467c6e` | `3365708187c0504425bb8695c76c7cbe` | `c836156e29f2e84768fc6e8bbbdf0c2eb94ef54999aa2740da74629a9ce9fa32` |
 | N-count | `c89a222034c1c198d154757ff218c1fe6faa97174ac575493b121fd64d5c8d75` | `88b3a5931833118f3a4a3592a51c21cc` | `4b9f90ed08a15763a4a199f719dcec1369b053b6808f204d8a9f849f54f81076` |
 | N-letter | `c89a222034c1c198d154757ff218c1fe6faa97174ac575493b121fd64d5c8d75` | `bb05491ee2a186d522e1d9446788620e` | `2c7da6bc2af6788cd1f5ad92f55aef7cf549d5064475bdb13f94affc2657f845` |
 | N-hot-letter | `c89a222034c1c198d154757ff218c1fe6faa97174ac575493b121fd64d5c8d75` | `c36fad64eca65f8bef46ece80c2b2337` | `216167ee91fbb37a932d35651e63fab1f11b7a341d7b4f51f67018b80472993f` |
@@ -2667,6 +2680,8 @@ N-not-hex text:zz
 | N-not-hex | `c89a222034c1c198d154757ff218c1fe6faa97174ac575493b121fd64d5c8d75` | `f00d80f68d3a83fbdef6c4f22c0e08b0` | `d2b31db4bc5be9f72ca44431bbcbb1ae9e0d6bfccd068d77e9fdd902aa6aa472` |
 | N-mnemonic | `c89a222034c1c198d154757ff218c1fe6faa97174ac575493b121fd64d5c8d75` | `e9cc62cfdadc2f266d8e4007119e1ead` | `916a9c96ff03cd6b62688d1297adda8d31998454c54e521fb08619f7d562b54c` |
 | N-v1-text | `f9d64e3768933e7640594111d09cd7292a79ad67087e2793b910e5c8a172fede` | `7084c887b52f7df2e780d2aca5e508f2` | `40d0921bb243e842518d4dbf3d7cc7e7f06bf7a75e7a181b2b54836ae244a35c` |
+| N-device-letter | `c89a222034c1c198d154757ff218c1fe6faa97174ac575493b121fd64d5c8d75` | `475b6a9979a04586fcd012ec1ba3d2e2` | `9a546ac87e542850d1c142eeea36d9748c9bdc2eff499e0eb9b731c6ad805601` |
+| N-id | `c89a222034c1c198d154757ff218c1fe6faa97174ac575493b121fd64d5c8d75` | `ff802e2e44ed82fddcc4e472c2e9a691` | `2aae5e5e903245aa47b5258b984d09d2c4500d7510f6f4552e2e40ae4c2d2cf2` |
 
 ```
 V2-A            4d4e454d424c4f4202010106000927c0feedfeedfeedfeedfeedfeedfeedfeed
@@ -2675,6 +2690,8 @@ V2-B            4d4e454d424c4f420201010c000927c0deafdeafdeafdeafdeafdeafdeafdeaf
                 fadefadefadefadefadefade00000000000002fb
 V2-C            4d4e454d424c4f4202010100000186a0deaddeaddeaddeaddeaddeaddeaddead
                 beefbeefbeefbeefbeefbeef0000018c0000004b
+V2-D            4d4e454d424c4f4202010106000927c0d00dd00dd00dd00dd00dd00dd00dd00d
+                cafecafecafecafecafecafe000000000000018b
 N-count         4d4e454d424c4f4202010106000927c00bad0bad0bad0bad0bad0bad0bad0bad
                 0c010c010c010c010c010c0100000000000000c2
 N-letter        4d4e454d424c4f4202010106000927c00bad0bad0bad0bad0bad0bad0bad0bad
@@ -2705,6 +2722,10 @@ N-mnemonic      4d4e454d424c4f4202010106000927c00bad0bad0bad0bad0bad0bad0bad0bad
                 0c0f0c0f0c0f0c0f0c0f0c0f00000000000000a1
 N-v1-text       4d4e454d424c4f4201010100000186a00bad0bad0bad0bad0bad0bad0bad0bad
                 0c0b0c0b0c0b0c0b0c0b0c0b0000000000000076
+N-device-letter 4d4e454d424c4f4202010106000927c00bad0bad0bad0bad0bad0bad0bad0bad
+                0c100c100c100c100c100c10000000000000009f
+N-id            4d4e454d424c4f4202010106000927c00bad0bad0bad0bad0bad0bad0bad0bad
+                0c110c110c110c110c110c110000000000000076
 ```
 
 Header refusals (no crypto; edit V2-A's header bytes, every other byte unchanged): offset 11 to `0x01`, `0x05`,
@@ -2731,7 +2752,7 @@ TRACE rows: the Rule cell is binding. Every row names the plausible wrong implem
 | `rejects_bad_magic_version_reserved_kdf_and_aead` (changed) | ME `seal/wire.rs` | its `(8, 0x02, "version")` case becomes `(8, 0x03, "version")`; all other cases unchanged | — | changes in the v2 RED commit |
 | `ms1_letter_is_the_top_nibble_of_the_entropy` | ME `seal/titles.rs` | `A16`→A, `A`…`G`→A…G, `P`→P; a non-ms1 → `None`; the N-share string, a plain BIP-93 seed and a `0x02` payload → `None` | reading the prefix byte instead of entropy byte 0 (every letter A) | RED (absent) |
 | `v2_vectors_match_the_independent_generator` | ME `seal/mod.rs` | every §14.9 shape and digest row literal, and `seal_v2_vectors.json` drift check | any byte of layout, KDF input or AAD wrong | RED (absent) |
-| `v2_open_round_trips_each_positive_vector` | ME `seal/mod.rs` | V2-A: secret `[A16, P]`, titles `["SEED A", "KEEP; DO NOT LOAD"]`; V2-B: 7 secrets, titles as §14.9; V2-C: 5 public, 1 secret, titles `None`, §6.6 sealed hash `a26ed22bb747dfd0236706ad14c19679` | titles record left in `secret`; hash computed over the version | RED (absent) |
+| `v2_open_round_trips_each_positive_vector` | ME `seal/mod.rs` | V2-A: secret `[A16, P]`, titles `["SEED A", "KEEP; DO NOT LOAD"]`; V2-B: 7 secrets, titles as §14.9; V2-C: 5 public, 1 secret, titles `None`, §6.6 sealed hash `a26ed22bb747dfd0236706ad14c19679`; V2-D: secret `[P, B, G]`, titles `["ROOT 1: OFFLINE PC", "SEED B: DEVICE", "HOT SEED G"]` | titles record left in `secret`; hash computed over the version | RED (absent) |
 | `v2_password_normalises_like_plates_key` | ME `seal/mod.rs` | `open(V2-A, "  BEEF\tbeef beef  Beef beef\nbeef ")` opens | a byte-exact password compare | RED (absent) |
 | `v2_refuses_a_wrong_word_count_before_the_kdf` | ME `seal/mod.rs` | V2-A with iterations set to 2,000,000 in the header, password `beef` × 5: `PasswordWordCount { got: 5, want: 6 }` in under 200 ms | a KDF run before the count check | RED (absent) |
 | `v2_refuses_a_word_off_the_list_before_the_kdf` | ME `seal/mod.rs` | same blob, `beef beef beef beef beef beff`: `PasswordWord(6)` in under 200 ms | no list check | RED (absent) |

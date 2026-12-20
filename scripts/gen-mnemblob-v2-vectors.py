@@ -7,7 +7,7 @@ pins, so a Rust bug cannot also be a vector bug. Inputs are the literal ms1
 strings below (made by `ms encode --hex -`, ms 0.20.4, from test entropies;
 test material only, never a real seed).
 
-Usage:
+Usage: gen-mnemblob-v2-vectors.py [--check FILE]
   gen-mnemblob-v2-vectors.py            print every vector as JSON
   gen-mnemblob-v2-vectors.py --check F  exit 1 unless every value the spec
                                         prints (header hex, key, tag, blob
@@ -37,6 +37,8 @@ MS1 = {
     "G": "ms10entrsqpnxvenxvenxvenxvenxvenxvenxvenxvenxvenxvenxvenxvenxv9jwqcdg9hrrgt",
     "P": "ms10entrsqrllllllllllllllllllllllllllllllllllllllllllllllllll7ydtcvhdp9ycqe",
 }
+# An unshared ms1 whose id is `test`, not `entr` (N-id's record 0; S1b R0 r1 I-2).
+NOT_ENTR_ID = "ms10testsqqqqqqqqqqqqqqqqqqqqqqqqqqqqpep4hndkvqa6p"
 # A BIP-93 K-of-N share (not an entr string): N-share's record 0 (S1b review r1 I-2).
 SHARE = "ms13casha320zyxwvutsrqpnmlkjhgfedca2a8d0zehn8a0t"
 # Vector D's public cards and ms1 (crates/me-cli/testdata/seal_vectors.json).
@@ -75,8 +77,8 @@ def ms1_payload(s):
 
 
 def ms1_letter(s):
-    """None unless s is an unshared entr ms1 (k '0', payload prefix 0x00, 16, 20, 24, 28 or 32 entropy bytes)."""
-    if not s.startswith("ms10"):
+    """None unless s is an unshared entr ms1 (k '0', id entr, payload prefix 0x00, 16, 20, 24, 28 or 32 entropy bytes)."""
+    if not s.startswith("ms10") or s[4:8].lower() != "entr":
         return None
     p = ms1_payload(s)
     if p[0] != 0x00 or len(p) - 1 not in (16, 20, 24, 28, 32):
@@ -158,6 +160,9 @@ def vectors():
         build("V2-B", 12, ZOO12, 600_000, rep("deaf", 8), rep("fade", 6), [],
               seven + [titles_record(t7)]),
         build("V2-C", 0, BEEF12, 100_000, rep("dead", 8), rep("beef", 6), D_PUBLIC, [D_MS1]),
+        build("V2-D", 6, BEEF6, 600_000, rep("d00d", 8), rep("cafe", 6), [],
+              [MS1["P"], MS1["B"], MS1["G"],
+               titles_record(["title ROOT 1: OFFLINE PC", "title SEED B: DEVICE", "title HOT SEED G"])]),
         build("N-count", 6, BEEF6, 600_000, neg_salt, rep("0c01", 6), [],
               [MS1["A16"], MS1["P"], titles_record(["title SEED A"])]),
         build("N-letter", 6, BEEF6, 600_000, neg_salt, rep("0c02", 6), [],
@@ -194,11 +199,20 @@ def vectors():
               [ABANDON12, titles_record(["title SEED A"])]),
         build("N-v1-text", 0, BEEF12, 100_000, neg_salt, rep("0c0b", 6), [],
               [MS1["A16"], titles_record(["title SEED A"])], version=1),
+        # S1b R0 r1 C-1: a `SEED <L>: DEVICE` title is lettered; the letter must match.
+        build("N-device-letter", 6, BEEF6, 600_000, neg_salt, rep("0c10", 6), [],
+              [MS1["B"], titles_record(["title SEED C: DEVICE"])]),
+        # S1b R0 r1 I-2: an ms1 whose id is not `entr` is not an entr record (device NonMs1Secret(0)).
+        build("N-id", 6, BEEF6, 600_000, neg_salt, rep("0c11", 6), [],
+              [NOT_ENTR_ID, titles_record(["title SEED A"])]),
     ]
     return v
 
 
 def main():
+    if sys.argv[1:] != [] and sys.argv[1:] != ["--tables"] and not (len(sys.argv) == 3 and sys.argv[1] == "--check"):
+        print("usage: gen-mnemblob-v2-vectors.py [--check FILE]", file=sys.stderr)
+        sys.exit(2)
     vs = vectors()
     if len(sys.argv) == 3 and sys.argv[1] == "--check":
         text = open(sys.argv[2], encoding="utf-8").read()
