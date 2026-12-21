@@ -323,4 +323,76 @@ mod tests {
             "text:726566756769756d2d706c6174657320320a7469746c65205345454420410a"
         );
     }
+
+    /// The 59 titles of S1b §14.4.
+    fn all_59() -> Vec<String> {
+        let mut v = Vec::new();
+        for l in 'A'..='P' {
+            v.push(format!("SEED {l}"));
+        }
+        for l in 'A'..='P' {
+            v.push(format!("HOT SEED {l}"));
+        }
+        for l in 'A'..='P' {
+            v.push(format!("SEED {l}: DEVICE"));
+        }
+        for n in 1..=9 {
+            v.push(format!("ROOT {n}: OFFLINE PC"));
+        }
+        v.push("ROOT: OFFLINE PC".to_string());
+        v.push("KEEP; DO NOT LOAD".to_string());
+        v
+    }
+
+    /// S1b §14.4: `encode_titles` and the tool's `check_titles` accept exactly
+    /// the 59 titles and refuse everything else as `Line(2)`.
+    #[test]
+    fn titles_accepts_exactly_the_59_plate_titles() {
+        let all = all_59();
+        assert_eq!(all.len(), 59);
+        let recs = |t: &str| {
+            let rec = encode_titles(&[t]).unwrap();
+            vec![rec]
+        };
+        for t in &all {
+            assert!(encode_titles(&[t.as_str()]).is_ok(), "{t}");
+            // check_titles over the same block: refuses only by the later
+            // checks (no seed record, so Count), never by Line.
+            let got = check_titles(&recs(t));
+            assert!(
+                matches!(got, Err(TitlesError::Count { .. })),
+                "{t}: {got:?}"
+            );
+        }
+        for bad in [
+            "SEED Q",
+            "SEED a",
+            "HOT SEED A: DEVICE",
+            "SEED A:DEVICE",
+            "SEED A: DEVICE ",
+            "ROOT 0: OFFLINE PC",
+            "ROOT 10: OFFLINE PC",
+            "ROOT 1: OFFLINE",
+            "ROOT: OFFLINE PC ",
+            "KEEP; DO NOT LOAD ",
+        ] {
+            assert_eq!(
+                encode_titles(&[bad]),
+                Err(TitlesError::Line(2)),
+                "{bad:?}"
+            );
+            // The reader refuses the same strings, hand-built into a block.
+            let block = format!("{TITLES_MAGIC}\ntitle {bad}\n");
+            let rec = format!("{TITLES_PREFIX}{}", hex(block.as_bytes()));
+            assert_eq!(
+                check_titles(&[rec]),
+                Err(TitlesError::Line(2)),
+                "{bad:?}"
+            );
+        }
+        assert_eq!(
+            TitlesError::Line(2).to_string(),
+            "titles block line 2 is not one of the 59 plate titles"
+        );
+    }
 }
