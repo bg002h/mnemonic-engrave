@@ -20,6 +20,7 @@
 ^scripts/mutation-run\.py$
 ^scripts/plan-apply-gate-go\.sh$
 ^scripts/plan-build-gate\.sh$
+^scripts/plan-gate-fork-refugium-kit\.sh$
 ^scripts/policy-generate\.py$
 ^scripts/push-via-staging\.sh$
 ^scripts/release-workflows/emit\.py$
