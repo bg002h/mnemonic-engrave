@@ -203,6 +203,30 @@ fn all_vectors() -> Vec<V> {
         D_PUBLIC.iter().map(|x| s(x)).collect(),
         vec![s(D_MS1)],
     );
+    let mut d = v(
+        "V2-D",
+        6,
+        BEEF6,
+        600_000,
+        rep([0xd0, 0x0d]),
+        rep([0xca, 0xfe]),
+        vec![],
+        vec![
+            s(MS1_P),
+            s(MS1_A_TO_G[1]),
+            s(MS1_A_TO_G[6]),
+            titles_of(&[
+                "title ROOT 1: OFFLINE PC",
+                "title SEED B: DEVICE",
+                "title HOT SEED G",
+            ]),
+        ],
+    );
+    d.titles = Some(vec![
+        s("ROOT 1: OFFLINE PC"),
+        s("SEED B: DEVICE"),
+        s("HOT SEED G"),
+    ]);
     let seed_a = titles_of(&["title SEED A"]);
     let mut floor = v(
         "N-floor-599999",
@@ -230,10 +254,13 @@ fn all_vectors() -> Vec<V> {
         vec![s(A16), seed_a.clone()],
     );
     v1text.version = wire::VERSION;
+    // N-id's record 0 is an unshared ms1 whose id is `test`, not `entr`.
+    const ID_TEST: &str = "ms10testsqqqqqqqqqqqqqqqqqqqqqqqqqqqqpep4hndkvqa6p";
     vec![
         a,
         b,
         c,
+        d,
         neg(
             "N-count",
             0x01,
@@ -297,8 +324,20 @@ fn all_vectors() -> Vec<V> {
             vec![],
         ),
         neg("N-not-hex", 0x0e, vec![s(A16), s("text:zz")], vec![]),
-        neg("N-mnemonic", 0x0f, vec![s(ABANDON12), seed_a], vec![]),
+        neg(
+            "N-mnemonic",
+            0x0f,
+            vec![s(ABANDON12), seed_a.clone()],
+            vec![],
+        ),
         v1text,
+        neg(
+            "N-device-letter",
+            0x10,
+            vec![s(MS1_A_TO_G[1]), titles_of(&["title SEED C: DEVICE"])],
+            vec![],
+        ),
+        neg("N-id", 0x11, vec![s(ID_TEST), seed_a], vec![]),
     ]
 }
 
@@ -451,11 +490,7 @@ fn emitted(v: &V) -> EmittedV2 {
 #[test]
 fn v2_vectors_match_the_independent_generator() {
     let vectors = all_vectors();
-    assert_eq!(
-        vectors.len(),
-        18,
-        "§14.9: sixteen vectors and the two owed ones"
-    );
+    assert_eq!(vectors.len(), 21, "the 21 vectors of §14.9");
     let spec = std::fs::read_to_string(SPEC).expect("the S1b spec");
     let flat: String = spec.split_whitespace().collect();
     let emitted: Vec<EmittedV2> = vectors.iter().map(emitted).collect();
@@ -491,7 +526,7 @@ fn v2_vectors_match_the_independent_generator() {
         }
     }
     // The positive vectors come out of the writer itself, byte for byte.
-    for name in ["V2-A", "V2-B", "V2-C"] {
+    for name in ["V2-A", "V2-B", "V2-C", "V2-D"] {
         let v = by_name(name);
         let payload = Payload {
             public: v.public.clone(),
@@ -677,6 +712,22 @@ fn v2_open_round_trips_each_positive_vector() {
         hex(&pubhash::public_data_hash(&refs, true)),
         "a26ed22bb747dfd0236706ad14c19679"
     );
+
+    let d = open_named("V2-D", BEEF6).unwrap();
+    assert_eq!((d.version, d.pw_form), (2, 6));
+    assert_eq!(
+        *d.secret,
+        vec![s(MS1_P), s(MS1_A_TO_G[1]), s(MS1_A_TO_G[6])]
+    );
+    assert_eq!(
+        d.titles,
+        Some(vec![
+            s("ROOT 1: OFFLINE PC"),
+            s("SEED B: DEVICE"),
+            s("HOT SEED G")
+        ])
+    );
+    assert!(d.public.is_empty());
 }
 
 /// S1b §14.10 (`plates_key`'s normalisation).
@@ -765,7 +816,7 @@ fn v2_wrong_password_fails_authentication() {
 /// N vector gives §14.9's variant and Display, and `Opened` is never returned.
 #[test]
 fn v2_titles_refusals() {
-    const LINE: &str = "title SEED <A-P>, title HOT SEED <A-P> or title KEEP; DO NOT LOAD";
+    const LINE: &str = "one of the 59 plate titles";
     let t1: [(&str, &str); 9] = [
         ("N-count", "the titles block names 1 plates but the encrypted section holds 2 seed records"),
         ("N-magic", "the titles block must start with the line refugium-plates 2"),
@@ -823,6 +874,23 @@ fn v2_titles_refusals() {
         e.to_string(),
         "secret record 0 (records count from 0) is titled SEED C but its seed letter is B"
     );
+    let e = refusal("N-device-letter", BEEF6);
+    match &e {
+        OpenError::Titles(titles::TitlesError::Letter {
+            index: 0,
+            title,
+            letter: 'B',
+        }) if title == "SEED C: DEVICE" => {}
+        other => panic!("N-device-letter: {other:?}"),
+    }
+    assert_eq!(
+        e.to_string(),
+        "secret record 0 (records count from 0) is titled SEED C: DEVICE but its seed letter is B"
+    );
+    // N-id: ms-codec refuses the id `test` at record validation, before titles.
+    let e = refusal("N-id", BEEF6);
+    assert!(matches!(e, OpenError::Record { index: 0, .. }), "{e:?}");
+    assert!(e.to_string().contains("unknown tag \"test\""), "{e}");
     let e = refusal("N-hot-letter", BEEF6);
     match &e {
         OpenError::Titles(titles::TitlesError::Letter {
@@ -1185,10 +1253,11 @@ mod rv_rows {
         assert!(titles::check_titles(&rec(&format!("text:{block}"))).is_ok());
     }
 
-    /// §14.4: all 33 titles, and the letter is the TOP nibble.
+    /// §14.4: all 59 titles, and the letter is the TOP nibble.
     #[test]
     fn rv_titles_letters_p_and_top_nibble() {
         assert!(titles::encode_titles(&["SEED P", "HOT SEED P", "HOT SEED A"]).is_ok());
+        assert!(titles::encode_titles(&["SEED P: DEVICE", "ROOT: OFFLINE PC"]).is_ok());
         let m = ms_codec::encode(
             ms_codec::Tag::ENTR,
             &ms_codec::Payload::Entr(vec![0x1f; 16]),

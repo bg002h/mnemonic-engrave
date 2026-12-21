@@ -101,26 +101,11 @@ pub const COVERAGE: &[(u32, Where)] = &[
     (27, Where::Cli),                            // §14h, `me sysw pack`
     // 28 to 32 are the fork's: its Go port and the device screens. Test 28's
     // sealed half (`seal_still_refuses_mr1`) is a `me` guard.
-    (
-        28,
-        Where::DeviceUnbuilt("S1 §14d admission; fork phase SH-1"),
-    ),
-    (
-        29,
-        Where::DeviceUnbuilt("S1 §14e payload menu; fork phase SH-2"),
-    ),
-    (
-        30,
-        Where::DeviceUnbuilt("S1 §14e kit door; fork phase SH-2"),
-    ),
-    (
-        31,
-        Where::DeviceUnbuilt("S1 §14f Refugium warning; fork phase SH-2"),
-    ),
-    (
-        32,
-        Where::DeviceUnbuilt("S1 §14e plate count M; fork phase SH-2"),
-    ),
+    (28, Where::Device), // `TestAdmitMrAtBundleOnly` (S1 §14d admission; fork SH-1)
+    (29, Where::Device), // `TestKitMenuOffersEngraveKit` (S1 §14e payload menu; fork SH-2)
+    (30, Where::Device), // `TestKitDoorRun` (S1 §14e kit door; fork SH-2)
+    (31, Where::Device), // `TestRefugiumSecretWarningLine` (S1 §14f Refugium warning; fork SH-2)
+    (32, Where::Device), // `TestKitLeadPlatesEqualCuts` (S1 §14e plate count M; fork SH-2)
 ];
 
 /// Every vector this crate must ship, derived from [`COVERAGE`] rather than
