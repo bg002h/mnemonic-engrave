@@ -324,7 +324,12 @@ fn all_vectors() -> Vec<V> {
             vec![],
         ),
         neg("N-not-hex", 0x0e, vec![s(A16), s("text:zz")], vec![]),
-        neg("N-mnemonic", 0x0f, vec![s(ABANDON12), seed_a.clone()], vec![]),
+        neg(
+            "N-mnemonic",
+            0x0f,
+            vec![s(ABANDON12), seed_a.clone()],
+            vec![],
+        ),
         v1text,
         neg(
             "N-device-letter",
@@ -485,11 +490,7 @@ fn emitted(v: &V) -> EmittedV2 {
 #[test]
 fn v2_vectors_match_the_independent_generator() {
     let vectors = all_vectors();
-    assert_eq!(
-        vectors.len(),
-        21,
-        "the 21 vectors of §14.9"
-    );
+    assert_eq!(vectors.len(), 21, "the 21 vectors of §14.9");
     let spec = std::fs::read_to_string(SPEC).expect("the S1b spec");
     let flat: String = spec.split_whitespace().collect();
     let emitted: Vec<EmittedV2> = vectors.iter().map(emitted).collect();
@@ -714,7 +715,10 @@ fn v2_open_round_trips_each_positive_vector() {
 
     let d = open_named("V2-D", BEEF6).unwrap();
     assert_eq!((d.version, d.pw_form), (2, 6));
-    assert_eq!(*d.secret, vec![s(MS1_P), s(MS1_A_TO_G[1]), s(MS1_A_TO_G[6])]);
+    assert_eq!(
+        *d.secret,
+        vec![s(MS1_P), s(MS1_A_TO_G[1]), s(MS1_A_TO_G[6])]
+    );
     assert_eq!(
         d.titles,
         Some(vec![

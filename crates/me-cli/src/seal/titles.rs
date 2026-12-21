@@ -56,11 +56,9 @@ impl std::fmt::Display for TitlesError {
                 f,
                 "the titles block must start with the line {TITLES_MAGIC}"
             ),
-            TitlesError::Line(n) => write!(
-                f,
-                "titles block line {n} is not title SEED <A-P>, title HOT SEED <A-P> or title \
-                 KEEP; DO NOT LOAD"
-            ),
+            TitlesError::Line(n) => {
+                write!(f, "titles block line {n} is not one of the 59 plate titles")
+            }
             TitlesError::Empty => write!(f, "the titles block names no plate"),
             TitlesError::NonMs1Secret(i) => write!(
                 f,
@@ -86,20 +84,39 @@ impl std::fmt::Display for TitlesError {
 }
 impl std::error::Error for TitlesError {}
 
-/// The 33 titles of §14.4: `SEED A` to `SEED P`, `HOT SEED A` to `HOT SEED P`
-/// and `KEEP; DO NOT LOAD`.
+/// The unlettered title kept from before E-SIT-83 (§14.4).
 const KEEP_TITLE: &str = "KEEP; DO NOT LOAD";
+/// The unnumbered root title (§14.4).
+const ROOT_TITLE: &str = "ROOT: OFFLINE PC";
 
-/// Whether `t` is one of the 33 titles.
+/// Whether `t` is one of the 59 titles of §14.4: the 48 lettered forms
+/// (`SEED <L>`, `HOT SEED <L>`, `SEED <L>: DEVICE`, `L` in `A..=P`), `ROOT <n>:
+/// OFFLINE PC` for `n` in `1..=9`, `ROOT: OFFLINE PC` and `KEEP; DO NOT LOAD`.
 fn is_title(t: &str) -> bool {
-    t == KEEP_TITLE || title_letter(t).is_some()
+    t == KEEP_TITLE || t == ROOT_TITLE || is_root_n(t) || title_letter(t).is_some()
 }
 
-/// The letter of a lettered title (`SEED <L>` or `HOT SEED <L>`, `L` in `A..=P`).
+/// `ROOT <n>: OFFLINE PC` with `n` one digit `1`-`9`.
+fn is_root_n(t: &str) -> bool {
+    let Some(rest) = t.strip_prefix("ROOT ") else {
+        return false;
+    };
+    let Some(d) = rest.strip_suffix(": OFFLINE PC") else {
+        return false;
+    };
+    matches!(d.as_bytes(), [b'1'..=b'9'])
+}
+
+/// The letter of a lettered title (`SEED <L>`, `HOT SEED <L>` or `SEED <L>:
+/// DEVICE`, `L` in `A..=P`); `None` for the 11 unlettered titles and for any
+/// string that is not a title.
 fn title_letter(t: &str) -> Option<char> {
-    let l = t
-        .strip_prefix("SEED ")
-        .or_else(|| t.strip_prefix("HOT SEED "))?;
+    let l = if let Some(l) = t.strip_prefix("HOT SEED ") {
+        l
+    } else {
+        let l = t.strip_prefix("SEED ")?;
+        l.strip_suffix(": DEVICE").unwrap_or(l)
+    };
     let mut cs = l.chars();
     match (cs.next(), cs.next()) {
         (Some(c @ 'A'..='P'), None) => Some(c),
@@ -115,9 +132,9 @@ fn hex(b: &[u8]) -> String {
     })
 }
 
-/// The titles record for `titles` (each one of the 33 titles of §14.4):
+/// The titles record for `titles` (each one of the 59 titles of §14.4):
 /// `text:` and the lower-case hex of the block. An empty list is `Empty`; a
-/// title outside the 33 is `Line(i + 2)` (the magic line is line 1).
+/// title outside the 59 is `Line(i + 2)` (the magic line is line 1).
 pub fn encode_titles(titles: &[&str]) -> Result<String, TitlesError> {
     if titles.is_empty() {
         return Err(TitlesError::Empty);
@@ -309,7 +326,7 @@ mod tests {
         assert_eq!(ms1_letter(&mnem), None, "a 0x02 payload");
     }
 
-    /// S1b §14.7: an empty list and a title outside the 33 are refused; the
+    /// S1b §14.7: an empty list and a title outside the 59 are refused; the
     /// record is `text:` and the hex of the block.
     #[test]
     fn encode_titles_refuses_empty_and_unknown_titles() {
@@ -376,19 +393,11 @@ mod tests {
             "ROOT: OFFLINE PC ",
             "KEEP; DO NOT LOAD ",
         ] {
-            assert_eq!(
-                encode_titles(&[bad]),
-                Err(TitlesError::Line(2)),
-                "{bad:?}"
-            );
+            assert_eq!(encode_titles(&[bad]), Err(TitlesError::Line(2)), "{bad:?}");
             // The reader refuses the same strings, hand-built into a block.
             let block = format!("{TITLES_MAGIC}\ntitle {bad}\n");
             let rec = format!("{TITLES_PREFIX}{}", hex(block.as_bytes()));
-            assert_eq!(
-                check_titles(&[rec]),
-                Err(TitlesError::Line(2)),
-                "{bad:?}"
-            );
+            assert_eq!(check_titles(&[rec]), Err(TitlesError::Line(2)), "{bad:?}");
         }
         assert_eq!(
             TitlesError::Line(2).to_string(),
