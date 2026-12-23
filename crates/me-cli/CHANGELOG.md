@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-23
+
 ### Changed
 
 - **One version rule for md1, mk1, ms1, mt1 and mr1** (SPEC_versioning v0.1). `me` reads md1 and mr1 at version 1 (they begin `md1p`,
