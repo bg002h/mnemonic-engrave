@@ -60,7 +60,7 @@ pub struct MrString {
     pub chunk: Option<Chunk>,
 }
 
-/// A chunk's 37-bit header and its slice (§14b).
+/// A chunk's 38-bit header and its slice (§14b).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Chunk {
     pub csid: u32,

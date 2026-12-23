@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **One version rule for md1, mk1, ms1, mt1 and mr1** (SPEC_versioning v0.1). `me` reads md1 and mr1 at version 1 (they begin `md1p`,
+  `mr1p`), mk1 and ms1 at version 0, and mt1 at version 1. Strings of the earlier md1 and mr1 layouts are not read. md-codec, mk-codec,
+  ms-codec and mt-codec move to the merge commits that carry the rule. A string, a kit card, a stored payload or an ms1 kind of a
+  version this release does not read is refused by name; a container's reserved byte 11 must be 0.
+
 - **md-codec moves from 0.48.7 to 0.50.0** (descriptor-mnemonic 309a6f0b, tag md-codec-v0.50.0; Daybreak me-A). `--as md1` now mints
   through md-codec's checked writer (`md_codec::authoring::split`), which refuses a policy that fails the miniscript type check, a key with
   no origin and a zero-delay relative lock. No wallet `me` admits reaches those refusals: it caps keys at 20 (15 under a bare `sh`), needs
