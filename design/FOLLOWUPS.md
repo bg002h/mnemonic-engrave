@@ -22196,3 +22196,4 @@ Source: `/scratch/code/shibboleth/refugium-coordinator/coordinator/agent-reports
 - [me-mr-comment-14c-rule-6] status=open grade=N kind=docs owner=versioning filed=2026-12-22 repo=me :: crates/me-cli/src/sysw/mr.rs:22 says §14c rule 6 for the set-id hash; it is rule 7 now.
 - [me-unnamed-fault-no-way-on] status=open grade=M kind=ux owner=versioning filed=2026-12-22 repo=me :: a fault of a set that no string can carry is refused with the bare codec sentence and no way to go on.
 - [me-pack-capitals-unread-unnamed] status=open grade=N kind=ux owner=versioning filed=2026-12-22 repo=me :: sysw pack refuses an unread md1 or mk1 in capitals as an unknown form, without the version sentence.
+- [me-preview-draws-any-string] status=open grade=N kind=input owner=none filed=2026-12-23 src=coordinator/agent-reports/fix-me-main-clippy-1223.md :: me-preview alone draws any string it is given, a card of another version included; only me checks the card before calling it.
