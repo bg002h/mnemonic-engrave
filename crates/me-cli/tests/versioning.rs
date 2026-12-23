@@ -50,14 +50,14 @@ fn versioning_vector_file_is_the_pinned_one() {
         });
     assert_eq!(
         digest,
-        "acae84cf7d24cb7f734db8ee235c38f9aac615fb361daae49ec44af3f9ab2b23"
+        "0830e6a6f93930ac661bfc46ba0cff49c79c06d3f3ad9f937d83aa4ca3879fed"
     );
     for (format, rows) in [
-        ("md1", 109),
-        ("mr1", 105),
-        ("mk1", 98),
-        ("mt1", 64),
-        ("ms1", 44),
+        ("md1", 122),
+        ("mr1", 114),
+        ("mk1", 109),
+        ("mt1", 65),
+        ("ms1", 57),
     ] {
         let n = VECTORS
             .lines()
@@ -916,8 +916,13 @@ fn versioning_me_sets_counted_over_all_counts() {
     let two: Vec<String> = good[..2]
         .iter()
         .map(|s| {
-            let (mut header, payload) = md_parts(s);
+            let (mut header, mut payload) = md_parts(s);
             header.count = 2;
+            // Content that fails before its fields: an unknown field (T3)
+            // would be named first.
+            if header.index == 0 {
+                payload[1..].fill(0xff);
+            }
             md_chunk(&header, &payload)
         })
         .collect();
@@ -990,7 +995,15 @@ fn two_good_cards(want: fn(Option<md_codec::Error>) -> bool) -> (Vec<String>, Op
             let mixed = [a[0].as_str(), b[1].as_str(), a[2].as_str()];
             let err = md_codec::reassemble(&mixed).err();
             let sentence = err.as_ref().map(ToString::to_string);
-            if want(err) {
+            // No other mix has a fault of the version rule with another text.
+            let other = (1..7u8).any(|pick| {
+                let mix: Vec<&str> = (0..3)
+                    .map(|i| if pick >> i & 1 == 0 { &a[i] } else { &b[i] }.as_str())
+                    .collect();
+                let e = md_codec::reassemble(&mix).err();
+                e.is_some_and(|e| is_unread(&e) && Some(e.to_string()) != sentence)
+            });
+            if want(err) && !other {
                 return ([a, b].concat(), sentence);
             }
         }
@@ -998,19 +1011,19 @@ fn two_good_cards(want: fn(Option<md_codec::Error>) -> bool) -> (Vec<String>, Op
     panic!("no such pair of cuts");
 }
 
+fn is_unread(e: &md_codec::Error) -> bool {
+    matches!(
+        e,
+        md_codec::Error::WireVersionMismatch { .. }
+            | md_codec::Error::VersionDisagrees { .. }
+            | md_codec::Error::UnknownTlv { .. }
+    )
+}
+
 /// R49: two good cards with one set id are written.
 #[test]
 fn versioning_me_two_good_cards_one_set_id() {
-    let (records, _) = two_good_cards(|e| {
-        !matches!(
-            e,
-            None | Some(
-                md_codec::Error::WireVersionMismatch { .. }
-                    | md_codec::Error::VersionDisagrees { .. }
-                    | md_codec::Error::UnknownTlv { .. }
-            )
-        )
-    });
+    let (records, _) = two_good_cards(|e| e.is_some_and(|e| !is_unread(&e)));
     assert_eq!(named(&records), []);
     let refs: Vec<&str> = records.iter().map(String::as_str).collect();
     let (code, err, written) = pack(&refs);
