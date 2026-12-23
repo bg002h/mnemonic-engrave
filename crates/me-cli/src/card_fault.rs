@@ -6,7 +6,7 @@
 //! as written has no fault here: it is refused or read as it was before. A set
 //! fault is seen only when the whole set is there.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use crate::sysw::{mr, record};
 
@@ -172,26 +172,74 @@ fn card_faults(records: &[String], found: &mut BTreeMap<usize, String>) {
             continue;
         }
         let at: Vec<Vec<&str>> = at.into_values().collect();
+        let mut good: HashSet<&str> = HashSet::new();
+        let mut faulty: Vec<(String, Vec<&str>)> = Vec::new();
         for set in choices(&at) {
-            let sentence = if hrp == 'r' {
-                let owned: Vec<String> = set.iter().map(|s| s.to_string()).collect();
-                match mr::check_sets(&owned) {
-                    Err(mr::Refusal {
-                        detail: mr::Detail::ContentVersion { got, .. },
-                        ..
-                    }) => Some(mr_content_version_sentence(got)),
-                    _ => None,
-                }
+            match set_fault(hrp, &set) {
+                Some(sentence) => faulty.push((sentence, set)),
+                None if reads_whole(hrp, &set) => good.extend(set),
+                None => {}
+            }
+        }
+        // R49: a string of a good card is never blamed for another set. A
+        // stray gets its sentence from the set with the fewest other strays.
+        faulty.sort_by_cached_key(|(_, set)| set.iter().filter(|s| !good.contains(*s)).count());
+        let all_read = set_count(&at).is_some();
+        for (sentence, set) in faulty {
+            // Where not every set is read, a good card may be unseen, so only a
+            // string that cannot be in one is blamed. An `mk1` set with a fault
+            // has passed its card's hash. An `md1` or `mr1` content version is
+            // set by the string at index 0; no other `md1` or `mr1` fault can
+            // be laid on one string.
+            let blamed = if all_read || hrp == 'k' {
+                set.len()
             } else {
-                record::unread_in(hrp, true, &set)
+                usize::from(first_string_fault(hrp, &set))
             };
-            if let Some(sentence) = sentence {
-                for s in set {
+            for &s in set.iter().take(blamed) {
+                if !good.contains(s) {
                     mark(found, &copies[s], &sentence);
                 }
             }
         }
     }
+}
+
+/// The fault of one set of strings read as a card.
+fn set_fault(hrp: char, set: &[&str]) -> Option<String> {
+    if hrp != 'r' {
+        return record::unread_in(hrp, true, set);
+    }
+    let owned: Vec<String> = set.iter().map(|s| s.to_string()).collect();
+    match mr::check_sets(&owned) {
+        Err(mr::Refusal {
+            detail: mr::Detail::ContentVersion { got, .. },
+            ..
+        }) => Some(mr_content_version_sentence(got)),
+        _ => None,
+    }
+}
+
+/// Whether the set reads as a whole good card.
+fn reads_whole(hrp: char, set: &[&str]) -> bool {
+    match hrp {
+        'r' => {
+            let owned: Vec<String> = set.iter().map(|s| s.to_string()).collect();
+            mr::check_sets(&owned).is_ok()
+        }
+        'k' => mk_codec::decode(set).is_ok(),
+        _ => md_codec::chunk::reassemble_with_opts(set, md_codec::decode::DecodeOpts::partial())
+            .is_ok(),
+    }
+}
+
+/// Whether the fault of an `md1` or `mr1` set comes from its first string alone.
+fn first_string_fault(hrp: char, set: &[&str]) -> bool {
+    hrp == 'r'
+        || matches!(
+            md_codec::reassemble(set),
+            Err(md_codec::Error::VersionDisagrees { .. })
+        )
 }
 
 /// Give every one of `records` the sentence, unless it has one.
@@ -201,16 +249,19 @@ fn mark(found: &mut BTreeMap<usize, String>, records: &[usize], sentence: &str) 
     }
 }
 
+/// How many sets there are, when all of them are read.
+fn set_count(at: &[Vec<&str>]) -> Option<usize> {
+    at.iter()
+        .try_fold(1usize, |n, v| n.checked_mul(v.len()))
+        .filter(|&n| n <= MAX_CHOICES)
+}
+
 /// The sets that the strings at each index make: every choice of one string per
 /// index, up to [`MAX_CHOICES`]. Above that the number grows too fast to read
 /// them all, and only these are read: the k-th string at every index, and the
 /// first set with one string changed.
 fn choices<'a>(at: &[Vec<&'a str>]) -> Vec<Vec<&'a str>> {
-    let all = at
-        .iter()
-        .try_fold(1usize, |n, v| n.checked_mul(v.len()))
-        .filter(|&n| n <= MAX_CHOICES);
-    if let Some(n) = all {
+    if let Some(n) = set_count(at) {
         return (0..n)
             .map(|mut k| {
                 at.iter()

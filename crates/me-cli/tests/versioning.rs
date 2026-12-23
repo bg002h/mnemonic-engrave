@@ -603,3 +603,221 @@ fn versioning_me_bundle_unread() {
         assert_eq!(err.exit_code(), 2, "{id}");
     }
 }
+
+/// One `md1` chunk string with this header over `payload`.
+fn md_chunk(header: &md_codec::chunk::ChunkHeader, payload: &[u8]) -> String {
+    let mut w = md_codec::bitstream::BitWriter::new();
+    header.write(&mut w).unwrap();
+    for &b in payload {
+        w.write_bits(u64::from(b), 8);
+    }
+    let bits = w.bit_len();
+    md_codec::codex32::wrap_payload(&w.into_bytes(), bits).unwrap()
+}
+
+/// The header and payload bytes of an `md1` chunk string.
+fn md_parts(s: &str) -> (md_codec::chunk::ChunkHeader, Vec<u8>) {
+    let (bytes, bits) = md_codec::codex32::unwrap_string(s).unwrap();
+    let mut r = md_codec::bitstream::BitReader::with_bit_limit(&bytes, bits);
+    let header = md_codec::chunk::ChunkHeader::read(&mut r).unwrap();
+    let payload = (0..(bits - 38) / 8)
+        .map(|_| r.read_bits(8).unwrap() as u8)
+        .collect();
+    (header, payload)
+}
+
+/// The last chunk of `good` with an unknown field 4 after the card's content.
+fn md_field_4_stray(good: &[String]) -> String {
+    let refs: Vec<&str> = good.iter().map(String::as_str).collect();
+    let card = md_codec::reassemble(&refs).unwrap();
+    let (bytes, bits) = md_codec::encode_payload(&card).unwrap();
+    let mut w = md_codec::bitstream::BitWriter::new();
+    md_codec::bitstream::re_emit_bits(&mut w, &bytes, bits).unwrap();
+    w.write_bits(4, 5);
+    md_codec::varint::write_varint(&mut w, 8).unwrap();
+    w.write_bits(0xa5, 8);
+    let full = w.into_bytes();
+    let before: usize = good[..good.len() - 1]
+        .iter()
+        .map(|s| md_parts(s).1.len())
+        .sum();
+    md_chunk(&md_parts(good.last().unwrap()).0, &full[before..])
+}
+
+/// `stray` (an `mr1` chunk) under the chunk-set id of `of`, checksum made
+/// again. The id is bits 6 to 26 of the data symbols. `flip` changes one symbol
+/// of the body, to make a second stray.
+fn mr_under_the_set_id_of(stray: &str, of: &str, flip: u8) -> String {
+    const ALPHABET: &str = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
+    let symbols = |s: &str| -> Vec<u8> {
+        s[3..s.len() - 13]
+            .chars()
+            .map(|c| ALPHABET.find(c).unwrap() as u8)
+            .collect()
+    };
+    let (mut data, id) = (symbols(stray), symbols(of));
+    for bit in 6..26 {
+        let mask = 1 << (4 - bit % 5);
+        data[bit / 5] = (data[bit / 5] & !mask) | (id[bit / 5] & mask);
+    }
+    let at = data.len() - 4;
+    data[at] ^= flip;
+    let mut input = md_codec::bch::hrp_expand("mr");
+    input.extend_from_slice(&data);
+    input.extend_from_slice(&[0; 13]);
+    // `mr-codec` `MR_REGULAR_CONST`.
+    let r = md_codec::bch::polymod_run(&input) ^ 0x0_85d2_1404_aee1_5059;
+    let sum = (0..13).map(|i| ((r >> (5 * (12 - i))) & 31) as u8);
+    let mut out = String::from("mr1");
+    for v in data.iter().copied().chain(sum) {
+        out.push(ALPHABET.as_bytes()[usize::from(v)] as char);
+    }
+    out
+}
+
+fn owned(id: &str) -> (Vec<String>, String) {
+    let (strings, sentence) = row(id);
+    (
+        strings.iter().map(|s| s.to_string()).collect(),
+        sentence.to_string(),
+    )
+}
+
+/// A good card and the strays beside it: the card's id, each stray with its
+/// sentence.
+type Stray = (String, String);
+fn stray_cases() -> Vec<(&'static str, Vec<String>, Vec<Stray>)> {
+    let (md, _) = owned("md1-ok-seven-leaves");
+    let (md_v, v2) = owned("md1-content-version-2");
+    let (_, field4) = owned("md1-field-4-set");
+    let ver = (md_v[0].clone(), v2);
+    let tlv = (md_field_4_stray(&md), field4);
+    let (mr, _) = owned("mr1-ok-two-chunks");
+    let (mr_v, mr_v2) = owned("mr1-content-version-2");
+    // The second chunk of that card is the good card's second chunk, so both
+    // strays are first chunks.
+    let mr_stray = |flip: u8| {
+        (
+            mr_under_the_set_id_of(&mr_v[0], &mr[0], flip),
+            mr_v2.clone(),
+        )
+    };
+    vec![
+        ("md1 content version", md.clone(), vec![ver.clone()]),
+        ("md1 unknown field", md.clone(), vec![tlv.clone()]),
+        ("md1 two strays", md, vec![ver, tlv]),
+        ("mr1 content version", mr.clone(), vec![mr_stray(0)]),
+        ("mr1 the other stray", mr.clone(), vec![mr_stray(1)]),
+        ("mr1 two strays", mr.clone(), vec![mr_stray(0), mr_stray(1)]),
+    ]
+}
+
+/// `good` with the strays before it, after its first string, and after it.
+/// Gives the list and where each stray sits.
+fn placed(good: &[String], strays: &[Stray], at: usize) -> (Vec<String>, Vec<usize>) {
+    let mut records = good.to_vec();
+    for (k, (s, _)) in strays.iter().enumerate() {
+        records.insert(at + k, s.clone());
+    }
+    (records, (at..at + strays.len()).collect())
+}
+
+fn named(records: &[String]) -> Vec<(usize, String)> {
+    mnemonic_engrave::card_fault::faults(records, true)
+        .into_iter()
+        .map(|f| (f.record, f.sentence))
+        .collect()
+}
+
+/// R49: only a string that is in no good card carries the fault.
+#[test]
+fn versioning_me_stray_is_named() {
+    for (name, good, strays) in stray_cases() {
+        for at in [0, 1, good.len()] {
+            let (records, where_) = placed(&good, &strays, at);
+            let want: Vec<(usize, String)> = where_
+                .iter()
+                .zip(&strays)
+                .map(|(&i, (_, sentence))| (i, sentence.clone()))
+                .collect();
+            assert_eq!(named(&records), want, "{name}, strays at {at}");
+            let refs: Vec<&str> = records.iter().map(String::as_str).collect();
+            let (code, err, written) = pack(&refs);
+            let end = format!("record {at}, as given {R}: {}\n", strays[0].1);
+            assert!(err.ends_with(&end), "{name}, strays at {at}: {err}");
+            assert_eq!((code, written), (2, false), "{name}: {err}");
+        }
+    }
+    // One `mk1` chunk of another card with reserved bits set: no choice with it
+    // passes the card's hash, so no fault is seen and the card is not blamed.
+    let (mk, _) = owned("mk1-ok-set");
+    let (other, reserved) = owned("mk1-content-reserved-1");
+    let other = with_mk1_ok_set_id(&other);
+    for at in [0, 1, mk.len()] {
+        for stray in &other {
+            let (records, _) = placed(&mk, &[(stray.clone(), String::new())], at);
+            assert_eq!(named(&records), [], "mk1 one stray at {at}");
+        }
+        // Both chunks of it are a whole faulty card.
+        let strays: Vec<Stray> = other
+            .iter()
+            .map(|s| (s.clone(), reserved.clone()))
+            .collect();
+        let (records, where_) = placed(&mk, &strays, at);
+        let want: Vec<(usize, String)> = where_.iter().map(|&i| (i, reserved.clone())).collect();
+        assert_eq!(named(&records), want, "mk1 two strays at {at}");
+    }
+}
+
+/// R49: `sysw show` puts the sentence on the stray's line alone.
+#[test]
+fn versioning_me_stray_show() {
+    let dir = tempfile::tempdir().unwrap();
+    let blob = dir.path().join("old.bin");
+    for (name, good, strays) in stray_cases() {
+        for at in [0, 1, good.len()] {
+            let (records, where_) = placed(&good, &strays, at);
+            std::fs::write(&blob, old_payload(&records)).unwrap();
+            let (code, out, err) = me(&["sysw", "show", blob.to_str().unwrap()], "");
+            assert_eq!(code, 0, "{name}: {err}");
+            for i in 0..records.len() {
+                let start = format!("public record {i}: ");
+                let line = out.lines().find(|l| l.starts_with(&start)).unwrap();
+                match where_.iter().position(|&w| w == i) {
+                    Some(k) => assert!(line.ends_with(&strays[k].1), "{name}: {line}"),
+                    None => assert!(
+                        strays.iter().all(|(_, s)| !line.contains(s.as_str())),
+                        "{name}: the good card is blamed: {line}"
+                    ),
+                }
+            }
+        }
+    }
+}
+
+/// R49 where not every set of a set id is read: a good card that is not among
+/// the sets read is not blamed.
+#[test]
+fn versioning_me_above_max_choices_blames_no_good_card() {
+    let (md, _) = owned("md1-ok-seven-leaves");
+    let (md_v, v2) = owned("md1-content-version-2");
+    // Seven other strings at each index: 8 * 8 * 8 sets, above 256. The content
+    // version of each still says 1, so none of them is a fault by itself.
+    let junk = |index: usize, k: u8| {
+        let (header, payload) = md_parts(&md[index]);
+        let mut p = payload.clone();
+        *p.last_mut().unwrap() ^= k;
+        md_chunk(&header, &p)
+    };
+    // The good string is number 1 at index 0, 2 at index 1 and 3 at index 2, so
+    // neither the k-th strings nor one change from the first set give the card.
+    let mut records = Vec::new();
+    for (index, good_at) in [(0usize, 1usize), (1, 2), (2, 3)] {
+        let mut at: Vec<String> = (1..=7).map(|k| junk(index, k)).collect();
+        at.insert(good_at, md[index].clone());
+        records.extend(at);
+    }
+    records.push(md_v[0].clone());
+    let want = vec![(records.len() - 1, v2)];
+    assert_eq!(named(&records), want);
+}
