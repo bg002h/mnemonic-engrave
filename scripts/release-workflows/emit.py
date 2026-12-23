@@ -110,8 +110,8 @@ MD_SMOKE = '''          # A REAL acceptance pass, on this platform, using the co
           [ "$POL" = "md1pqggqpsfs2ye54wqqqqqjqpp0s52ud9m0e4" ] || { echo "::error::--from-policy failed: $POL"; exit 1; }
 
           # BCH repair: four damaged characters, named and corrected
-          BADMD1=md1pqztvqyy4qqpq6nxjnzqqpqqqrwu5n2e6er04g
-          GOODMD1=md1pqztvyyy4qqxq6nxjnsqqpqqq8wu5n2e6er04g
+          BADMD1=md1pqztvqyyhqqpq6nxjnzqqpqqqryfzqatddeuk6
+          GOODMD1=md1pqztvyyyhqqxq6nxjnsqqpqqqnyfzqatddeuk6
           if "$BIN" decode "$BADMD1" >/dev/null 2>&1; then
             echo "::error::the damaged string decoded; BCH detection is broken here"; exit 1
           fi

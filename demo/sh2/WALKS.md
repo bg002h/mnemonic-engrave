@@ -128,10 +128,10 @@ device screen:  Template-ID: 00dccddc0c8ffaeb57107786e95c5612
 
 $ md compose --wrapper tr --path '1of1,older=32768'
 tr(50929b...ac0,and_v(v:pk(@0/48'/0'/0'/3'/<0;1>/*),older(32768)))
-$ md encode "<that>" --json --group-size 0     # -> md1pqztvyyy4qqxq6nxjnsqqpqqq8wu5n2e6er04g
-$ md inspect md1pqztvyyy4qqxq6nxjnsqqpqqq8wu5n2e6er04g
+$ md encode "<that>" --json --group-size 0     # -> md1pqztvyyyhqqxq6nxjnsqqpqqqnyfzqatddeuk6
+$ md inspect md1pqztvyyyhqqxq6nxjnsqqpqqqnyfzqatddeuk6
 wallet-descriptor-template-id: 00dccddc0c8ffaeb57107786e95c5612   <-- SAME
-wallet-policy-id:              6cf27d1f39c904982f5532b21ae6a1c8
+wallet-policy-id:              ff735f1371d8841ed0185542a91d10c3
 ```
 
 Two independent implementations, one identity. For a self-custody audience this
