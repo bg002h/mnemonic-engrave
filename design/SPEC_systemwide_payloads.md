@@ -1783,7 +1783,7 @@ Each line: the ruling, then the spec text it touches.
 
 F-699 asked for the mr1 validator to be injected into the library so that
 `mnemonic_engrave` takes no `mr-codec` dependency. This section meets the same
-end differently: the string and framing rules are a BCH residue, a 37-bit
+end differently: the string and framing rules are a BCH residue, a 38-bit
 header and one SHA-256, so the library implements them itself (as it does for
 mt1) and needs neither `mr-codec` nor an injected validator. That is a code
 choice, recorded so the F-699 entry can be closed against it.
@@ -1802,9 +1802,9 @@ reason. `L` is the number of characters after `mr1`.
 | 2 | `MR_CHARACTER` | a character after `mr1` is not in `qpzry9x8gf2tvdw0s3jn54khce6mua7l` |
 | 3 | `MR_LENGTH` | `L` is under 14 or over 93 (the whole record under 17 or over 96 characters) |
 | 4 | `MR_CHECKSUM` | BIP 93's `ms32_polymod`, from init `0x23181b3`, over `hrp_expand("mr")` and the `L` symbols, is not `0x085d21404aee15059` |
-| 5 | `MR_RESERVED_SYMBOL` | the first symbol after `mr1` is `u`, `a` or `7` (card version 7, which mr reserves and never writes) |
-| 6 | `MR_CHUNK_SHORT` | the first symbol is `l` (a chunk) and it has fewer than 8 symbols before its 13-symbol checksum |
-| 7 | `MR_CHUNK_PADDING` | the first symbol is `l` and the bits after its 37-bit header are not whole bytes followed by 0 to 4 zero bits |
+| 5 | `MR_VERSION` | the first symbol after `mr1` is the card's version and is not 1 (`p`) |
+| 6 | `MR_CHUNK_SHORT` | the chunk flag is set (a chunk) and it has fewer than 8 symbols before its 13-symbol checksum |
+| 7 | `MR_CHUNK_PADDING` | the chunk flag is set and the bits after its 38-bit header are not whole bytes followed by 0 to 4 zero bits |
 
 What the rule rests on: mnemonic-refugium `design/SPEC_refugium_mr1.md` §3,
 "String layer and checksum" and "Chunked form", and `crates/mr-codec/src/bch.rs`
@@ -1824,11 +1824,11 @@ raises no F1, F2 or F4, and it has no confirmation walk (§11, STOP-1). The
 classify arm sits directly after the mt1 arm in both implementations; no
 earlier arm can match an mr1 string, so no record changes class.
 
-A string whose first symbol is not `l` is a **single-string card**; a string
-whose first symbol is `l` is a **chunk**, and its 37-bit header reads, MSB
-first: chunk version (4 bits, 15) and chunked flag (1 bit, 1), which the
-symbol `l` already fixes; the chunk-set id (20 bits); count − 1 (6 bits); the
-index (6 bits). The bytes after the header are the chunk's **slice**.
+The **chunk flag** is the first bit after the 5-bit version. A string whose
+chunk flag is clear is a **single-string card**; a string whose chunk flag is
+set is a **chunk**, and its 38-bit header reads, MSB first: version (5 bits);
+chunk flag (1 bit); chunk-set id (20 bits); count − 1 (6 bits); index (6
+bits). The bytes after the header are the chunk's **slice**.
 
 ### 14c. The mr1 chunk-set rule — NORMATIVE
 
@@ -1847,14 +1847,16 @@ refused with that rule, checked in this order:
 | 3 | `SET_DUPLICATE` | an index occurs twice, whether or not the two strings are the same |
 | 4 | `SET_MISSING` | an index from 0 to count − 1 is absent |
 | 5 | `SET_SLICES` | with the slices in index order and `len` their total length: `len` is under 2, or count is not max(2, ⌈len / 45⌉), or a slice is not ⌈len / count⌉ bytes (the last: the rest) |
-| 6 | `SET_ID` | the top 20 bits of SHA-256(`"mr1/chunks"` ‖ the slices in index order) are not the set's chunk-set id |
-| 7 | `CARD_SPLIT` | a record that is not in the set sits between the set's first and last record |
+| 6 | `MR_VERSION` | the first 5 bits of the joined content are not the version on the strings |
+| 7 | `SET_ID` | the top 20 bits of SHA-256(`"mr1/chunks"` ‖ the slices in index order) are not the set's chunk-set id |
+| 8 | `CARD_SPLIT` | a record that is not in the set sits between the set's first and last record |
 
 The order of chunks **inside** a set is free: a set given as chunk 1 then
 chunk 0 passes. Each detail a sentence names (§14g) is fixed here: for
 `SET_COUNT` and `SET_INDEX`, the first record in payload order that breaks the
 rule; for `SET_DUPLICATE`, the first repeated index in payload order and the
 first two records that carry it; for `SET_MISSING`, the lowest absent index;
+for `MR_VERSION`, the set's first record in payload order;
 for `CARD_SPLIT`, the first such record.
 
 A single-string card has no set and passes this rule. Two different cards
@@ -2019,7 +2021,7 @@ One sentence per reason, on both surfaces. The placeholders differ by surface:
 the position in the loaded payload, from 1, public section first (the device's
 existing count, `syswFirstPassphraseRecord`). `{B}` is the first 8 characters
 of the set's or card's first record in payload order; `{k}` is the card's kind;
-`{n}` is the record's length in characters; `{p}` its first 4 characters;
+`{n}` is the record's length in characters;
 `{class}` is the surface's existing name for the record's class (`me`'s
 `class_name`, the device's inventory name). The counts are as §14c fixes them:
 `{c}` and `{c0}` the counts, `{cm1}` the count less one, `{i}` the index.
@@ -2030,7 +2032,7 @@ of the set's or card's first record in payload order; `{k}` is the card's kind;
 | `MR_CHARACTER` | {R} begins mr1 but holds a character no mr1 string uses. |
 | `MR_LENGTH` | {R} begins mr1 but is {n} characters long; an mr1 string is 17 to 96 characters long. |
 | `MR_CHECKSUM` | {R} is an mr1 string whose checksum does not match: at least one character is wrong. |
-| `MR_RESERVED_SYMBOL` | {R} begins {p}, which no mr1 card or chunk begins with. |
+| `MR_VERSION` | {R}: mr1 version {v} is not one this release reads (it reads 1) |
 | `MR_CHUNK_SHORT` | {R} is an mr1 chunk too short to hold its chunk header. |
 | `MR_CHUNK_PADDING` | {R} is an mr1 chunk that does not end the way mr ends a chunk (0 to 4 zero bits after its last byte). |
 | `SET_COUNT` | The mr1 card that begins {B} disagrees with itself: {r} says the card has {c} chunks, but its first chunk says {c0}. |
@@ -2042,6 +2044,8 @@ of the set's or card's first record in payload order; `{k}` is the card's kind;
 | `CARD_SPLIT` | The {k} card that begins {B} is split: {r} sits between its strings but is not part of it. Keep each card's strings together. |
 | `KIT_OTHER_RECORD` | {R} is not an md1, mk1 or mr1 string (it is: {class}), so this payload is not a kit. |
 | `KIT_UNCONFIRMED_MDMK` | {R} is an md1 or mk1 string whose card does not decode: it is incomplete or damaged. |
+
+`{v}` is the version, as a number. When the strings of a set say version 1 and their content says another, the sentence is: {R}: mr1: the strings say version 1 and their content says version {v}
 
 Every screen text of §14e and §14f is in quotes there; none has a
 placeholder other than the counts and positions named beside it.
@@ -2057,16 +2061,26 @@ placeholder other than the counts and positions named beside it.
   the class "mr1 string"; `me sysw show` prints "public record <i>: mr1
   string" for one.
 - `me sysw pack`: an mr1 candidate refused by §14b prints "me: " and its
-  sentence and exits 4 (the existing unclassifiable path). Then the §14c rule
-  runs over the payload; a refusal prints "me: " and its sentence and exits 4.
+  sentence and exits 2 (the existing unclassifiable path). Then the §14c rule
+  runs over the payload; a refusal prints "me: " and its sentence and exits 2.
   Then, when the payload holds a `ClassMr` record, the kit rule's checks 2, 4
   and 5 run; a failure prints "me: this payload is not a kit the device will
   engrave: " followed by its sentence, once, on stderr, and the pack goes on
   (exit 0). An `mr1` CARD_SPLIT is a §14c refusal; an md1/mk1 CARD_SPLIT is
   this warning.
+- `MR_VERSION`, of a string or of a set, and the faults of `md1`, `mk1` and
+  `mt1` cards that SPEC_versioning_v0_1 R49 names, are checked before the
+  above: `me sysw pack`, `me seal`, `me hash`, `me ndef` and `me bundle` print
+  "me: " and the sentence (`ndef` and `bundle` without the record part), exit 2
+  and write nothing.
+- When the strings with one set id make more than 256 sets they are not read,
+  and the same commands refuse with "too many different strings have the set id
+  <hhhhh> to check them: give the strings of one card at a time", exit 2,
+  nothing written.
 - The `Unrecognised` refusal and `pack`'s help name the new string:
   "not an md1/mk1/mr1/ms1/mt1 string" and "an md1/mk1/mr1/ms1/mt1 string".
-- No flag is added or changed. `me seal` and `me bundle` are unchanged.
+- No flag is added or changed. `me seal`, `me hash`, `me ndef` and `me bundle`
+  change only as the two bullets on R49 above say.
 
 ### 14i. Vectors, tests and build impact
 
@@ -2086,7 +2100,7 @@ their construction in `why`. Counts: 13 string, 12 set and 10 kit vectors.
 | `character-b` | `MR_CHARACTER` |
 | `too-long`, `too-short` | `MR_LENGTH` |
 | `checksum` | `MR_CHECKSUM` |
-| `reserved-u` | `MR_RESERVED_SYMBOL` |
+| `reserved-u` | `MR_VERSION` |
 | `chunk-short` | `MR_CHUNK_SHORT` |
 | `chunk-pad-long`, `chunk-pad-nonzero` | `MR_CHUNK_PADDING` |
 | `complete`, `complete-reversed`, `framing-only` | pass (`framing-only` is not a card: mr refuses it, STOP-1) |
