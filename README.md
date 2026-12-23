@@ -2,7 +2,7 @@
 
 Bridges the m-format constellation onto a [SeedHammer II](https://seedhammer.com) engraving machine. `me sysw pack` builds the payload the machine engraves from flash (wallet backups, `mt1` transaction strings, `tx:` records); with no subcommand, `me` turns one **public** string — [`md1`](https://github.com/bg002h/descriptor-mnemonic) (wallet descriptor / policy), [`mk1`](https://github.com/bg002h/mnemonic-key) (xpubs) or [`mt1`](https://github.com/bg002h/mnemonic-transaction) (a signed transaction) — into an NFC NDEF payload the device can scan, and **refuses** the secret [`ms1`](https://github.com/bg002h/mnemonic-secret) so seed entropy never travels over RF.
 
-> **Status: `me` 0.15.0 (latest release `v0.15.0`); firmware support shipped.**
+> **Status: `me` 0.16.0 (latest release `v0.16.0`). No released SeedHammer II firmware reads its new `md1` and `mr1` cards yet: see `crates/me-cli/CHANGELOG.md`.**
 > The host-side converter validates a constellation string with the sibling
 > codecs and emits a TLV-wrapped NDEF Text record for `md1`/`mk1`/`mt1`; `ms1` is
 > refused over RF (enter it by hand on the device's air-gapped CODEX32 keypad,
