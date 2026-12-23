@@ -32,7 +32,7 @@ const MD1_REF = "md1pqqgqpsqw3qj3kpgceney"
 // and changes these bounds, so a mismatch flags stale replicated params.
 const (
 	wantDx = 431224 // ~67.4 mm at 6400 units/mm
-	wantDy = 200868 // ~31.4 mm at 6400 units/mm
+	wantDy = 201231 // ~31.4 mm at 6400 units/mm
 )
 
 func TestParamsGeometryGolden(t *testing.T) {

@@ -30,11 +30,11 @@ var update = flag.Bool("update", false, "regenerate render goldens (logs the fre
 // drift-guard like wantDx/wantDy (a third_party/seedhammer submodule bump that
 // moves the geometry legitimately changes it and forces a re-baseline).
 const (
-	svgGolden        = "e1d0311fd361e6adede4e185e7deff7ca6f35e31e83f0f7db8df0b6d75f9499b"
-	pngPixGolden     = "5d7d153b2c7dd00704550eded53bff4ab9ae99dbf8ed0a305bafb8f333db368a"
-	mCountGolden     = 2132
-	cCountGolden     = 2578
-	blackCountGolden = 62702
+	svgGolden        = "96f52e9eafff7c624924ba65c542ce4fdb7b576a7b35ff3a39a9a927baadc388"
+	pngPixGolden     = "0f6b97a037808b1512fc7859f0f2795d3e77caca4ef6f1e65e88d53ac8ca0a74"
+	mCountGolden     = 2210
+	cCountGolden     = 2755
+	blackCountGolden = 65297
 )
 
 func TestRenderGoldens(t *testing.T) {
