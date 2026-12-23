@@ -10,11 +10,12 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use crate::sysw::{mr, record};
 
-/// One record with a fault.
+/// One refusal: a record with a fault, or a fault of the list as a whole.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Fault {
-    /// Position in the list as given, from 0.
-    pub record: usize,
+    /// Position in the list as given, from 0. `None` for a set with a fault
+    /// whose strings are all in good cards.
+    pub record: Option<usize>,
     /// The codec's sentence.
     pub sentence: String,
 }
@@ -24,9 +25,10 @@ pub fn mr_content_version_sentence(got: u8) -> String {
     format!("mr1: the strings say version 1 and their content says version {got}")
 }
 
-/// Every record with a fault, in record order. With `capitals` false a record
-/// with a capital letter is left alone (for a command that refuses capitals by
-/// their own text).
+/// Every record with a fault, in record order, then the faults that no record
+/// can be named for. An empty result is the only "nothing to refuse". With
+/// `capitals` false a record with a capital letter is left alone (for a command
+/// that refuses capitals by their own text).
 pub fn faults<S: AsRef<str>>(records: &[S], capitals: bool) -> Vec<Fault> {
     let lower: Vec<String> = records
         .iter()
@@ -38,10 +40,17 @@ pub fn faults<S: AsRef<str>>(records: &[S], capitals: bool) -> Vec<Fault> {
             found.insert(i, sentence);
         }
     }
-    card_faults(&lower, &mut found);
+    let unnamed = card_faults(&lower, &mut found);
     found
         .into_iter()
-        .map(|(record, sentence)| Fault { record, sentence })
+        .map(|(record, sentence)| Fault {
+            record: Some(record),
+            sentence,
+        })
+        .chain(unnamed.into_iter().map(|sentence| Fault {
+            record: None,
+            sentence,
+        }))
         .collect()
 }
 
@@ -109,7 +118,8 @@ fn string_fault(s: &str) -> Option<String> {
     }
 }
 
-/// The most sets read whole for one chunk-set id. Above it, see [`choices`].
+/// The most sets read whole for one chunk-set id. Above it none is read, and
+/// the strings are refused.
 const MAX_CHOICES: usize = 256;
 
 /// The faults a card shows only when it is read whole (`md1`, `mk1`, `mr1`).
@@ -117,8 +127,9 @@ const MAX_CHOICES: usize = 256;
 /// The strings are grouped by chunk-set id and count, not by their place in the
 /// list, and each different string counts once: a set is put together from one
 /// string at each index, so a repeated string or another card with the same set
-/// id cannot hide a set.
-fn card_faults(records: &[String], found: &mut BTreeMap<usize, String>) {
+/// id cannot hide a set. Returns the sentences of the faults that no record is
+/// marked for.
+fn card_faults(records: &[String], found: &mut BTreeMap<usize, String>) -> Vec<String> {
     // Each different string, with every record that holds it.
     let mut copies: HashMap<&str, Vec<usize>> = HashMap::new();
     let mut order: Vec<usize> = Vec::new();
@@ -167,14 +178,25 @@ fn card_faults(records: &[String], found: &mut BTreeMap<usize, String>) {
             }
         }
     }
-    for ((hrp, _, count), at) in sets {
+    let mut unnamed: Vec<String> = Vec::new();
+    for ((hrp, csid, count), at) in sets {
         if at.len() < usize::from(count) {
             continue;
         }
         let at: Vec<Vec<&str>> = at.into_values().collect();
+        let Some(sets_to_read) = choices(&at) else {
+            let sentence = format!(
+                "too many different strings have the set id {csid:05x} to check them: \
+                 give the strings of one card at a time"
+            );
+            for s in at.into_iter().flatten() {
+                mark(found, &copies[s], &sentence);
+            }
+            continue;
+        };
         let mut good: HashSet<&str> = HashSet::new();
         let mut faulty: Vec<(String, Vec<&str>)> = Vec::new();
-        for set in choices(&at) {
+        for set in sets_to_read {
             match set_fault(hrp, &set) {
                 Some(sentence) => faulty.push((sentence, set)),
                 None if reads_whole(hrp, &set) => good.extend(set),
@@ -184,25 +206,21 @@ fn card_faults(records: &[String], found: &mut BTreeMap<usize, String>) {
         // R49: a string of a good card is never blamed for another set. A
         // stray gets its sentence from the set with the fewest other strays.
         faulty.sort_by_cached_key(|(_, set)| set.iter().filter(|s| !good.contains(*s)).count());
-        let all_read = set_count(&at).is_some();
         for (sentence, set) in faulty {
-            // Where not every set is read, a good card may be unseen, so only a
-            // string that cannot be in one is blamed. An `mk1` set with a fault
-            // has passed its card's hash. An `md1` or `mr1` content version is
-            // set by the string at index 0; no other `md1` or `mr1` fault can
-            // be laid on one string.
-            let blamed = if all_read || hrp == 'k' {
-                set.len()
-            } else {
-                usize::from(first_string_fault(hrp, &set))
-            };
-            for &s in set.iter().take(blamed) {
+            // Finding a fault and naming a string are two things: with every
+            // string of the set in a good card, the list is refused unnamed.
+            if set.iter().all(|s| good.contains(s)) {
+                unnamed.push(sentence);
+                continue;
+            }
+            for s in set {
                 if !good.contains(s) {
                     mark(found, &copies[s], &sentence);
                 }
             }
         }
     }
+    unnamed
 }
 
 /// The fault of one set of strings read as a card.
@@ -233,15 +251,6 @@ fn reads_whole(hrp: char, set: &[&str]) -> bool {
     }
 }
 
-/// Whether the fault of an `md1` or `mr1` set comes from its first string alone.
-fn first_string_fault(hrp: char, set: &[&str]) -> bool {
-    hrp == 'r'
-        || matches!(
-            md_codec::reassemble(set),
-            Err(md_codec::Error::VersionDisagrees { .. })
-        )
-}
-
 /// Give every one of `records` the sentence, unless it has one.
 fn mark(found: &mut BTreeMap<usize, String>, records: &[usize], sentence: &str) {
     for &i in records {
@@ -249,20 +258,15 @@ fn mark(found: &mut BTreeMap<usize, String>, records: &[usize], sentence: &str) 
     }
 }
 
-/// How many sets there are, when all of them are read.
-fn set_count(at: &[Vec<&str>]) -> Option<usize> {
-    at.iter()
+/// Every choice of one string per index, or `None` when there are more than
+/// [`MAX_CHOICES`]: the number is the product over the indexes.
+fn choices<'a>(at: &[Vec<&'a str>]) -> Option<Vec<Vec<&'a str>>> {
+    let n = at
+        .iter()
         .try_fold(1usize, |n, v| n.checked_mul(v.len()))
-        .filter(|&n| n <= MAX_CHOICES)
-}
-
-/// The sets that the strings at each index make: every choice of one string per
-/// index, up to [`MAX_CHOICES`]. Above that the number grows too fast to read
-/// them all, and only these are read: the k-th string at every index, and the
-/// first set with one string changed.
-fn choices<'a>(at: &[Vec<&'a str>]) -> Vec<Vec<&'a str>> {
-    if let Some(n) = set_count(at) {
-        return (0..n)
+        .filter(|&n| n <= MAX_CHOICES)?;
+    Some(
+        (0..n)
             .map(|mut k| {
                 at.iter()
                     .map(|v| {
@@ -272,19 +276,6 @@ fn choices<'a>(at: &[Vec<&'a str>]) -> Vec<Vec<&'a str>> {
                     })
                     .collect()
             })
-            .collect();
-    }
-    let deepest = at.iter().map(Vec::len).max().unwrap_or(0);
-    let mut sets: Vec<Vec<&str>> = (0..deepest)
-        .map(|k| at.iter().map(|v| v[k.min(v.len() - 1)]).collect())
-        .collect();
-    let first: Vec<&str> = at.iter().map(|v| v[0]).collect();
-    for (index, v) in at.iter().enumerate() {
-        for s in &v[1..] {
-            let mut set = first.clone();
-            set[index] = s;
-            sets.push(set);
-        }
-    }
-    sets
+            .collect(),
+    )
 }

@@ -725,7 +725,7 @@ fn placed(good: &[String], strays: &[Stray], at: usize) -> (Vec<String>, Vec<usi
 fn named(records: &[String]) -> Vec<(usize, String)> {
     mnemonic_engrave::card_fault::faults(records, true)
         .into_iter()
-        .map(|f| (f.record, f.sentence))
+        .map(|f| (f.record.unwrap(), f.sentence))
         .collect()
 }
 
@@ -795,29 +795,217 @@ fn versioning_me_stray_show() {
     }
 }
 
-/// R49 where not every set of a set id is read: a good card that is not among
-/// the sets read is not blamed.
-#[test]
-fn versioning_me_above_max_choices_blames_no_good_card() {
-    let (md, _) = owned("md1-ok-seven-leaves");
-    let (md_v, v2) = owned("md1-content-version-2");
-    // Seven other strings at each index: 8 * 8 * 8 sets, above 256. The content
-    // version of each still says 1, so none of them is a fault by itself.
-    let junk = |index: usize, k: u8| {
-        let (header, payload) = md_parts(&md[index]);
-        let mut p = payload.clone();
-        *p.last_mut().unwrap() ^= k;
-        md_chunk(&header, &p)
-    };
-    // The good string is number 1 at index 0, 2 at index 1 and 3 at index 2, so
-    // neither the k-th strings nor one change from the first set give the card.
-    let mut records = Vec::new();
-    for (index, good_at) in [(0usize, 1usize), (1, 2), (2, 3)] {
-        let mut at: Vec<String> = (1..=7).map(|k| junk(index, k)).collect();
-        at.insert(good_at, md[index].clone());
-        records.extend(at);
+/// Another string with the same header as `chunk`.
+fn junk(chunk: &str, k: u8) -> String {
+    use mk_codec::string_layer::{bch::encode_5bit_to_string, decode_string};
+    match &chunk[..3] {
+        "md1" => {
+            let (header, mut payload) = md_parts(chunk);
+            *payload.last_mut().unwrap() ^= k;
+            md_chunk(&header, &payload)
+        }
+        "mk1" => {
+            let mut data = decode_string(chunk).unwrap().data().to_vec();
+            *data.last_mut().unwrap() ^= k;
+            encode_5bit_to_string(&data).unwrap()
+        }
+        _ => mr_under_the_set_id_of(chunk, chunk, k),
     }
-    records.push(md_v[0].clone());
-    let want = vec![(records.len() - 1, v2)];
-    assert_eq!(named(&records), want);
+}
+
+/// The two chunks of `card`, then other strings until the two indexes hold
+/// `per_index` different strings.
+fn junked(card: &[String], per_index: [u8; 2]) -> Vec<String> {
+    let mut records = card.to_vec();
+    for (chunk, n) in card.iter().zip(per_index) {
+        records.extend((1..n).map(|k| junk(chunk, k)));
+    }
+    records
+}
+
+fn set_id(chunk: &str) -> u32 {
+    use mnemonic_engrave::sysw::mr;
+    match &chunk[..3] {
+        "md1" => md_parts(chunk).0.chunk_set_id,
+        "mk1" => mk_codec::string_layer::decode_string(chunk).unwrap().data()[2..6]
+            .iter()
+            .fold(0, |id, &v| (id << 5) | u32::from(v)),
+        _ => mr::check_string(chunk).unwrap().chunk.unwrap().csid,
+    }
+}
+
+/// A two-chunk faulty card of each format, with its sentence.
+fn two_chunk_faults() -> Vec<(&'static str, Vec<String>, String)> {
+    [
+        "md1-field-4-set",
+        "mk1-content-reserved-1",
+        "mr1-content-version-2",
+    ]
+    .into_iter()
+    .map(|id| {
+        let (strings, sentence) = owned(id);
+        (id, strings, sentence)
+    })
+    .collect()
+}
+
+/// R49: the strings of one set id that make more than 256 sets are refused,
+/// unread.
+#[test]
+fn versioning_me_too_many_sets_refuses() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("out");
+    let file_arg = file.to_str().unwrap();
+    for (id, card, _) in two_chunk_faults() {
+        // 17 * 16 = 272.
+        let records = junked(&card, [17, 16]);
+        let sentence = format!(
+            "too many different strings have the set id {:05x} to check them: \
+             give the strings of one card at a time",
+            set_id(&card[0])
+        );
+        let want: Vec<(usize, String)> =
+            (0..records.len()).map(|i| (i, sentence.clone())).collect();
+        assert_eq!(named(&records), want, "{id}");
+        refused_by_pack_and_seal(id, &records, &sentence);
+        let refs: Vec<&str> = records.iter().map(String::as_str).collect();
+        let (_, err, _) = pack(&refs);
+        let line = format!("me: record 0, as given {R}: {sentence}\n");
+        assert!(err.ends_with(&line), "{id}: {err}");
+
+        let input = records.join("\n") + "\n";
+        let (code, _, err) = me(&["bundle", "--manifest", file_arg], &input);
+        assert_eq!(err, format!("me: {sentence}\n"), "{id} bundle");
+        assert_eq!((code, file.exists()), (2, false), "{id} bundle: {err}");
+        let (code, _, err) = me(&["ndef", "--out", file_arg], &input);
+        assert_eq!((code, file.exists()), (2, false), "{id} ndef: {err}");
+
+        std::fs::write(&file, old_payload(&records)).unwrap();
+        let (code, out, err) = me(&["sysw", "show", file_arg], "");
+        assert_eq!(code, 0, "{id}: {err}");
+        for i in 0..records.len() {
+            let start = format!("public record {i}: ");
+            let line = out.lines().find(|l| l.starts_with(&start)).unwrap();
+            assert!(line.ends_with(&sentence), "{id}: {line}");
+        }
+        std::fs::remove_file(&file).unwrap();
+    }
+}
+
+/// R49: 256 sets are still read, so the faulty card is named by its own fault.
+#[test]
+fn versioning_me_256_sets_are_read() {
+    for (id, card, sentence) in two_chunk_faults() {
+        let records = junked(&card, [16, 16]);
+        let first = named(&records).into_iter().next();
+        assert_eq!(first, Some((0, sentence.clone())), "{id}");
+        refused_by_pack_and_seal(id, &records, &sentence);
+    }
+}
+
+/// The payload of `good` cut into its three chunks at `x` and `m`.
+fn cut(good: &[String], x: usize, m: usize) -> Option<Vec<String>> {
+    let payload: Vec<u8> = good.iter().flat_map(|s| md_parts(s).1).collect();
+    let pieces = [&payload[..x], &payload[x..m], &payload[m..]];
+    // A chunk string holds at most 45 payload bytes.
+    pieces.iter().all(|p| (1..=45).contains(&p.len())).then(|| {
+        good.iter()
+            .zip(pieces)
+            .map(|(s, p)| md_chunk(&md_parts(s).0, p))
+            .collect()
+    })
+}
+
+/// Two cuts of one good card, so two good cards with one set id, where the set
+/// made of the first and third chunk of one and the second of the other gives
+/// `want`.
+fn two_good_cards(want: fn(Option<md_codec::Error>) -> bool) -> (Vec<String>, Option<String>) {
+    let (md, _) = owned("md1-ok-seven-leaves");
+    let p: Vec<u8> = md.iter().flat_map(|s| md_parts(s).1).collect();
+    for (x, m) in (1..=45).flat_map(|x| (x + 1..p.len()).map(move |m| (x, m))) {
+        let Some(a) = cut(&md, x, m) else { continue };
+        for (y, n) in (1..=45).flat_map(|y| (y + 1..p.len()).map(move |n| (y, n))) {
+            // The payload of the mix, tried before any string is built.
+            let bytes = [&p[..x], &p[y..n], &p[m..]].concat();
+            if (x, m) == (y, n)
+                || !want(md_codec::decode::decode_payload(&bytes, bytes.len() * 8).err())
+            {
+                continue;
+            }
+            let Some(b) = cut(&md, y, n) else { continue };
+            let mixed = [a[0].as_str(), b[1].as_str(), a[2].as_str()];
+            let err = md_codec::reassemble(&mixed).err();
+            let sentence = err.as_ref().map(ToString::to_string);
+            if want(err) {
+                return ([a, b].concat(), sentence);
+            }
+        }
+    }
+    panic!("no such pair of cuts");
+}
+
+/// R49: two good cards with one set id are written.
+#[test]
+fn versioning_me_two_good_cards_one_set_id() {
+    let (records, _) = two_good_cards(|e| {
+        !matches!(
+            e,
+            None | Some(
+                md_codec::Error::WireVersionMismatch { .. }
+                    | md_codec::Error::VersionDisagrees { .. }
+                    | md_codec::Error::UnknownTlv { .. }
+            )
+        )
+    });
+    assert_eq!(named(&records), []);
+    let refs: Vec<&str> = records.iter().map(String::as_str).collect();
+    let (code, err, written) = pack(&refs);
+    assert_eq!((code, written), (0, true), "{err}");
+}
+
+/// R49: a set with a fault that can be laid on no string still refuses the
+/// whole list.
+#[test]
+fn versioning_me_fault_with_no_string_refuses() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("out");
+    let file_arg = file.to_str().unwrap();
+    // Every string is in a good card, and one mix of them has an unknown field.
+    let (records, sentence) =
+        two_good_cards(|e| matches!(e, Some(md_codec::Error::UnknownTlv { .. })));
+    let sentence = sentence.unwrap();
+    let refs: Vec<&str> = records.iter().map(String::as_str).collect();
+    let line = format!("me: {sentence}\n");
+
+    let (code, err, written) = pack(&refs);
+    assert!(err.ends_with(&line), "pack: {err}");
+    assert_eq!((code, written), (2, false), "pack: {err}");
+
+    let input = records.join("\n") + "\n";
+    let mut public = vec!["seal", "--out", file_arg];
+    for s in &refs {
+        public.extend(["--plaintext", s]);
+    }
+    for (args, stdin) in [
+        (public, ""),
+        (vec!["seal", "--out", file_arg], input.as_str()),
+        (vec!["bundle", "--manifest", file_arg], input.as_str()),
+    ] {
+        let (code, _, err) = me(&args, stdin);
+        assert_eq!(err, line, "{}", args[0]);
+        assert_eq!((code, file.exists()), (2, false), "{}: {err}", args[0]);
+    }
+    let mut args = vec!["hash", "--unsealed"];
+    args.extend(&refs);
+    let (code, out, err) = me(&args, "");
+    assert_eq!((code, out.as_str(), err), (2, "", line.clone()));
+
+    std::fs::write(&file, old_payload(&records)).unwrap();
+    let (code, out, err) = me(&["sysw", "show", file_arg], "");
+    assert_eq!(code, 0, "{err}");
+    assert!(err.ends_with(&line), "show: {err}");
+    assert!(
+        !out.contains(&sentence),
+        "a good card's line is blamed: {out}"
+    );
 }

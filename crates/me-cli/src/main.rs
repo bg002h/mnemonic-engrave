@@ -2919,8 +2919,7 @@ fn run_seal_cli(
         .map(|r| r.as_str())
         .collect();
     if let Some(f) = mnemonic_engrave::card_fault::faults(&all, true).first() {
-        let record = f.record.checked_sub(public.len()).unwrap_or(f.record);
-        eprintln!("me: {}: {}", mr_record(record), f.sentence);
+        eprintln!("{}", card_refusal(f, public.len()));
         return EXIT_INVALID;
     }
 
@@ -2994,7 +2993,7 @@ fn run_hash_cli(records: &[String], sealed: bool) -> i32 {
     let trimmed: Vec<String> = records.iter().map(|s| s.trim().to_string()).collect();
     // Ruled 12-22.
     if let Some(f) = mnemonic_engrave::card_fault::faults(&trimmed, true).first() {
-        eprintln!("me: {}: {}", mr_record(f.record), f.sentence);
+        eprintln!("{}", card_refusal(f, 0));
         return EXIT_INVALID;
     }
     for (i, r) in trimmed.iter().enumerate() {
@@ -3710,7 +3709,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             // Ruled 12-22: a card with a fault is refused before anything else
             // is said about it. Capitals keep `admit_check`'s refusal.
             if let Some(f) = mnemonic_engrave::card_fault::faults(&recs, false).first() {
-                eprintln!("me: {}: {}", mr_record(f.record), f.sentence);
+                eprintln!("{}", card_refusal(&f, 0));
                 return EXIT_INVALID;
             }
 
@@ -4553,7 +4552,7 @@ fn print_records(s: &str) {
         // Ruled 12-22: the sentence ends the record's line.
         let fault = faults
             .iter()
-            .find(|f| f.record == i)
+            .find(|f| f.record == Some(i))
             .map(|f| format!("; {}", f.sentence))
             .unwrap_or_default();
         if r.starts_with(sysw::record::TX_PREFIX) {
@@ -4582,6 +4581,10 @@ fn print_records(s: &str) {
         }
     }
     print_mt_sets(&records);
+    // A fault with no record to name has no line above.
+    for f in faults.iter().filter(|f| f.record.is_none()) {
+        eprintln!("{}", card_refusal(f, 0));
+    }
 }
 
 /// The shared confirmation vocabulary for a chunked record. md1/mk1 and mt1
@@ -5717,6 +5720,20 @@ fn emit(
 /// the list as given.
 fn mr_record(i: usize) -> String {
     format!("record {i}, as given (records count from 0)")
+}
+
+/// The line of a card refusal. `first` is where the second list starts, for a
+/// command that counts its two lists apart. A fault with no record to name is
+/// its sentence alone.
+fn card_refusal(f: &mnemonic_engrave::card_fault::Fault, first: usize) -> String {
+    match f.record {
+        Some(r) => format!(
+            "me: {}: {}",
+            mr_record(r.checked_sub(first).unwrap_or(r)),
+            f.sentence
+        ),
+        None => format!("me: {}", f.sentence),
+    }
 }
 
 /// S1 §14g's sentences for the §14b reasons, `me` form. `len` is `{n}` and
