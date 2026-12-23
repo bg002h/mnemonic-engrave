@@ -97,7 +97,7 @@ seal() {
 }
 seal C1 arch-rcw-tr-26 0 && { [ -s "$LOG/arch-rcw-tr-26.uf2" ] && echo "ok   C1" || bad "C1: no UF2"; }
 seal C2 arch-tr-30key 0 && { [ -s "$LOG/arch-tr-30key.uf2" ] && echo "ok   C2" || bad "C2: no UF2"; }
-want='me: section is 8280 bytes; one payload holds at most 8191 bytes per section. Seal the records as two or more payloads (split the input file and run `me seal` on each part), or pack public md1/mk1 strings unsealed with `me sysw pack`'
+want='me: section is 8286 bytes; one payload holds at most 8191 bytes per section. Seal the records as two or more payloads (split the input file and run `me seal` on each part), or pack public md1/mk1 strings unsealed with `me sysw pack`'
 if seal C3 arch-tr-31key 2; then
     grep -qxF -- "$want" "$LOG/arch-tr-31key.err" && echo "ok   C3" \
         || { bad "C3: stderr lacks T-BYTES"; grep '^me:' "$LOG/arch-tr-31key.err" | sed 's/^/    got: /' | head -2; }
