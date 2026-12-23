@@ -3709,7 +3709,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             // Ruled 12-22: a card with a fault is refused before anything else
             // is said about it. Capitals keep `admit_check`'s refusal.
             if let Some(f) = mnemonic_engrave::card_fault::faults(&recs, false).first() {
-                eprintln!("{}", card_refusal(&f, 0));
+                eprintln!("{}", card_refusal(f, 0));
                 return EXIT_INVALID;
             }
 
