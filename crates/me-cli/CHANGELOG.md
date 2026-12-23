@@ -13,25 +13,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `mr1p`), mk1 and ms1 at version 0, and mt1 at version 1. Strings of the earlier md1 and mr1 layouts are not read. md-codec, mk-codec,
   ms-codec and mt-codec move to the merge commits that carry the rule. A string, a kit card, a stored payload or an ms1 kind of a
   version this release does not read is refused by name; a container's reserved byte 11 must be 0.
+  `mk1`, `ms1` and `mt1` strings made by earlier releases are still read. A word card made from an `mk1` card is still read too; a
+  word card made from an `md1` card holds the old card's bytes and is not: make it again from the new card, and keep the old one
+  until you have.
+
+- **The firmware must carry the same rule.** No released SeedHammer II firmware does: `fork-v0.0.0-bgcfe57cd` reads md1 versions
+  4 and 8 only, so it cannot read an md1 card from this `me`, and it holds at most 24 sealed records. Use firmware built from
+  bg002h/seedhammer at `2e6a1a8e` or later, and do not load `mr1` cards from this release on older firmware.
 
 - **`me` refuses to write a card it cannot read.** `bundle`, `sysw pack`, `ndef`, `seal` and `hash` refuse an md1, mk1, mt1 or mr1
   with a version, field, type or reserved bit this release does not read: exit 2, nothing written. `sysw show` still shows a stored
-  payload and prints the same sentence beside the record.
+  payload and prints the same sentence beside the record, and still exits 0.
 
-- **md-codec moves from 0.48.7 to 0.50.0** (descriptor-mnemonic 309a6f0b, tag md-codec-v0.50.0; Daybreak me-A). `--as md1` now mints
-  through md-codec's checked writer (`md_codec::authoring::split`), which refuses a policy that fails the miniscript type check, a key with
-  no origin and a zero-delay relative lock. No wallet `me` admits reaches those refusals: it caps keys at 20 (15 under a bare `sh`), needs
-  every key's origin to match its depth, and reads no time locks. So every card it minted before is minted the same. Exit codes are
-  unchanged.
+- **`--as md1` mints through md-codec's checked writer** (`md_codec::authoring::split`; Daybreak me-A). The writer refuses a policy
+  that fails the miniscript type check, a key with no origin and a zero-delay relative lock. No wallet `me` admits reaches those
+  refusals: it caps keys at 20 (15 under a bare `sh`), needs every key's origin to match its depth, and reads no time locks. So the
+  same wallets are accepted as before, but the cards are new: they begin `md1p`, and an md1 card made by an earlier `me` is not read.
+  Make it again from the full wallet descriptor, with its keys and origins (`me sysw pack --as md1`), and do not throw the old card
+  away until the new one is made and checked. If the old card is your only copy of the descriptor, md-cli 0.24.0 (tag
+  `descriptor-mnemonic-md-cli-v0.24.0`) still reads it: `md descriptor <all the card's md1 strings>` prints the descriptor with its
+  keys and origins (add `--network testnet`, `signet` or `regtest` for a test wallet), and `me` takes that line with `--as md1`.
+  Exit codes are unchanged.
+- **More secrets on the command line are refused** (exit 8, before anything is parsed or read): a BIP-39 phrase from a word list
+  other than English, a codex32 string or `ms1` that `me` cannot place as written, twelve or more BIP-39 words whose checksum does
+  not verify, and a record written with a label, capitals or extra spaces. `--allow-argv-secret` does not lift these. Where
+  `me` 0.15.0 failed on such a line with exit 2 or 64, this release exits 8.
+- **`me sysw pack` lists what it packed** (`packed:` and one line per record, on stderr), and `me sysw show` prints a `records:`
+  line with the count.
+- **The plate-titles block of `me seal` takes 59 titles** (it took 33): `SEED <A-P>: DEVICE`, `ROOT <1-9>: OFFLINE PC` and
+  `ROOT: OFFLINE PC` are new, and the refusal reads `titles block line <n> is not one of the 59 plate titles`.
 - **Usage and file errors no longer print argument text** (MBG-W7..W9). A usage error names the position
   of the argument, not its text (`error: unrecognized subcommand at position 1 (not echoed)`); a file error
   names the file by its flag (`me: cannot read the --in file: <error>`). A failing `me-preview` render is
   reported by plate file name and exit code; the sidecar's own message is no longer shown, because it can
   name the `--preview` directory. Exit codes are unchanged.
-- **`me seal` accepts up to 1024 records** (it accepted 24; Brian 2026-12-13). A 7-key wallet backup (26 records)
+- **`me seal` accepts up to 1024 records** (it accepted 24). A 7-key wallet backup (26 records)
   was refused although its section was a quarter of the 8191-byte cap; the byte caps (8191 per section, 512 per
   record) are unchanged and are now the limit a wallet can reach. Both refusals name the remedy: seal the records as
-  two or more payloads. The device firmware accepts the same count. Exit codes are unchanged.
+  two or more payloads. Firmware from bg002h/seedhammer `8b0b772` on accepts the same count; no released firmware does yet.
+  Exit codes are unchanged.
 - **`me bundle`'s partial-keys note names another md1 card as a source** (Daybreak ME-10). For each key slot the
   policy lacks, keep an mk1 card or another md1 card that carries it (or the seed); `me bundle` does not check whether
   other cards supply those keys. Exit codes are unchanged.
@@ -45,7 +65,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `--manifest` that is the `--in` file is refused (exit 8). Replacing an existing file prints `me: replaced <path>`.
   One leading UTF-8 BOM is ignored by the converter, `bundle` and `seal`. `--out -` beside `--stdout`, `--hex` or
   `--base64` on the converter is that encoding to stdout. `seal` accepts CRLF line endings. A stdin read at a terminal
-  prints one line saying what it reads and how to end it; what is typed is shown (no read turns echo off; a holder must see the seed they type).
+  prints one line saying what it reads and how to end it; what is typed is shown (no stdin read turns echo off; a holder must see the seed they type). The `--passphrase-ask` prompt still hides the passphrase.
 - **`--in -` reads stdin** (§6j J1) on `me`, `ndef`, `bundle`, `seal` and `sysw pack`, as no `--in` does;
   it used to open a file named `-` (exit 32). `me sysw show -` reads the container from stdin. A file named `-` is
   `./-`.
@@ -55,7 +75,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`me seal` refuses a BIP-39 phrase written with lookalike letters** (ME-SH03). A fullwidth or U+017F letter
   parsed as an English word on the host, and the machine refused the payload after the key derivation; `me seal` now
   refuses it (exit 2) and names the byte.
-- **md1 refuses a root xpub with a nonzero child number** (ME-16).
 
 ### Added
 
