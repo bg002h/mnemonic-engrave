@@ -2072,11 +2072,12 @@ placeholder other than the counts and positions named beside it.
   `mt1` cards that SPEC_versioning_v0_1 R49 names, are checked before the
   above: `me sysw pack`, `me seal`, `me hash`, `me ndef` and `me bundle` print
   "me: " and the sentence (`ndef` and `bundle` without the record part), exit 2
-  and write nothing.
+  and write nothing. `me ndef` does so for one string; it refuses a list by its
+  own earlier text.
 - When the strings with one set id make more than 256 sets they are not read,
-  and the same commands refuse with "too many different strings have the set id
-  <hhhhh> to check them: give the strings of one card at a time", exit 2,
-  nothing written.
+  and `pack`, `seal`, `hash` and `bundle` refuse with "too many different
+  strings have the set id <hhhhh> to check them: give the strings of one card at
+  a time", exit 2, nothing written.
 - The `Unrecognised` refusal and `pack`'s help name the new string:
   "not an md1/mk1/mr1/ms1/mt1 string" and "an md1/mk1/mr1/ms1/mt1 string".
 - No flag is added or changed. `me seal`, `me hash`, `me ndef` and `me bundle`

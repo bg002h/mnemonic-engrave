@@ -178,25 +178,34 @@ fn card_faults(records: &[String], found: &mut BTreeMap<usize, String>) -> Vec<S
             }
         }
     }
+    // The sets that the strings of each set id make, over all its counts.
+    let mut made: BTreeMap<(char, u32), usize> = BTreeMap::new();
+    for (&(hrp, csid, count), at) in &sets {
+        if at.len() == usize::from(count) {
+            let n = at.values().fold(1usize, |n, v| n.saturating_mul(v.len()));
+            let total = made.entry((hrp, csid)).or_default();
+            *total = total.saturating_add(n);
+        }
+    }
     let mut unnamed: Vec<String> = Vec::new();
     for ((hrp, csid, count), at) in sets {
-        if at.len() < usize::from(count) {
-            continue;
-        }
-        let at: Vec<Vec<&str>> = at.into_values().collect();
-        let Some(sets_to_read) = choices(&at) else {
+        if made.get(&(hrp, csid)).is_some_and(|&n| n > MAX_CHOICES) {
             let sentence = format!(
                 "too many different strings have the set id {csid:05x} to check them: \
                  give the strings of one card at a time"
             );
-            for s in at.into_iter().flatten() {
+            for s in at.into_values().flatten() {
                 mark(found, &copies[s], &sentence);
             }
             continue;
-        };
+        }
+        if at.len() < usize::from(count) {
+            continue;
+        }
+        let at: Vec<Vec<&str>> = at.into_values().collect();
         let mut good: HashSet<&str> = HashSet::new();
         let mut faulty: Vec<(String, Vec<&str>)> = Vec::new();
-        for set in sets_to_read {
+        for set in choices(&at) {
             match set_fault(hrp, &set) {
                 Some(sentence) => faulty.push((sentence, set)),
                 None if reads_whole(hrp, &set) => good.extend(set),
@@ -258,24 +267,19 @@ fn mark(found: &mut BTreeMap<usize, String>, records: &[usize], sentence: &str) 
     }
 }
 
-/// Every choice of one string per index, or `None` when there are more than
-/// [`MAX_CHOICES`]: the number is the product over the indexes.
-fn choices<'a>(at: &[Vec<&'a str>]) -> Option<Vec<Vec<&'a str>>> {
-    let n = at
-        .iter()
-        .try_fold(1usize, |n, v| n.checked_mul(v.len()))
-        .filter(|&n| n <= MAX_CHOICES)?;
-    Some(
-        (0..n)
-            .map(|mut k| {
-                at.iter()
-                    .map(|v| {
-                        let s = v[k % v.len()];
-                        k /= v.len();
-                        s
-                    })
-                    .collect()
-            })
-            .collect(),
-    )
+/// Every choice of one string per index. The caller keeps their number to
+/// [`MAX_CHOICES`]: it is the product over the indexes.
+fn choices<'a>(at: &[Vec<&'a str>]) -> Vec<Vec<&'a str>> {
+    let n = at.iter().map(Vec::len).product::<usize>();
+    (0..n)
+        .map(|mut k| {
+            at.iter()
+                .map(|v| {
+                    let s = v[k % v.len()];
+                    k /= v.len();
+                    s
+                })
+                .collect()
+        })
+        .collect()
 }

@@ -903,6 +903,57 @@ fn versioning_me_256_sets_are_read() {
     }
 }
 
+/// R49: the sets of one set id are counted over every chunk count.
+#[test]
+fn versioning_me_sets_counted_over_all_counts() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("out");
+    let file_arg = file.to_str().unwrap();
+    let (good, _) = owned("md1-ok-seven-leaves");
+    let two: Vec<String> = good[..2]
+        .iter()
+        .map(|s| {
+            let (mut header, payload) = md_parts(s);
+            header.count = 2;
+            md_chunk(&header, &payload)
+        })
+        .collect();
+    let sentence = format!(
+        "too many different strings have the set id {:05x} to check them: \
+         give the strings of one card at a time",
+        set_id(&good[0])
+    );
+    let bundle = |records: &[String]| {
+        let input = records.join("\n") + "\n";
+        me(&["bundle", "--manifest", file_arg], &input)
+    };
+
+    // 15 * 17 sets of two chunks and one of three: 256, so they are read.
+    let mut records = good.clone();
+    records.extend(junked(&two, [15, 17]));
+    assert_eq!(named(&records), [], "256");
+    let refs: Vec<&str> = records.iter().map(String::as_str).collect();
+    let (code, err, written) = pack(&refs);
+    assert_eq!((code, written), (0, true), "256 pack: {err}");
+    let stdin = records.join("\n") + "\n";
+    let (code, _, err) = me(&["seal", "--out", file_arg], &stdin);
+    assert_eq!((code, file.exists()), (0, true), "256 seal: {err}");
+    std::fs::remove_file(&file).unwrap();
+    let (code, _, err) = bundle(&records);
+    assert!(!err.contains(&sentence), "256 bundle: {err}");
+    assert_eq!((code, file.exists()), (2, false), "256 bundle: {err}");
+
+    // 16 * 16 sets of two chunks and one of three: 257.
+    let mut records = good.clone();
+    records.extend(junked(&two, [16, 16]));
+    refused_by_pack_and_seal("counts", &records, &sentence);
+    let (code, _, err) = bundle(&records);
+    assert_eq!(err, format!("me: {sentence}\n"), "257 bundle");
+    assert_eq!((code, file.exists()), (2, false), "257 bundle: {err}");
+    let want: Vec<(usize, String)> = (0..records.len()).map(|i| (i, sentence.clone())).collect();
+    assert_eq!(named(&records), want);
+}
+
 /// The payload of `good` cut into its three chunks at `x` and `m`.
 fn cut(good: &[String], x: usize, m: usize) -> Option<Vec<String>> {
     let payload: Vec<u8> = good.iter().flat_map(|s| md_parts(s).1).collect();
