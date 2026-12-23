@@ -7,9 +7,9 @@ Bridges the m-format constellation onto a [SeedHammer II](https://seedhammer.com
 > codecs and emits a TLV-wrapped NDEF Text record for `md1`/`mk1`/`mt1`; `ms1` is
 > refused over RF (enter it by hand on the device's air-gapped CODEX32 keypad,
 > or deliver it through the encrypted sealed-payload path below). The SeedHammer
-> firmware that recognizes `md1`/`mk1` is **no longer a future workstream** — it
-> is implemented and released in the fork, together with the encrypted
-> sealed-payload delivery path. See
+> firmware is developed in the fork, together with the encrypted sealed-payload
+> delivery path. Its latest release, `fork-v0.0.0-bgcfe57cd`, reads `mk1` and
+> `mt1` strings and the `md1` cards of earlier releases, not the new ones. See
 > [`design/SPEC_seedhammer_engrave.md`](design/SPEC_seedhammer_engrave.md) for
 > the full, architect-reviewed design and
 > [`design/FOLLOWUPS.md`](design/FOLLOWUPS.md) for open items.
