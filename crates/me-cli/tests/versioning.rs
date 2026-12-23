@@ -998,7 +998,7 @@ fn two_good_cards(want: fn(Option<md_codec::Error>) -> bool) -> (Vec<String>, Op
             // No other mix has a fault of the version rule with another text.
             let other = (1..7u8).any(|pick| {
                 let mix: Vec<&str> = (0..3)
-                    .map(|i| if pick >> i & 1 == 0 { &a[i] } else { &b[i] }.as_str())
+                    .map(|i| if (pick >> i) & 1 == 0 { &a[i] } else { &b[i] }.as_str())
                     .collect();
                 let e = md_codec::reassemble(&mix).err();
                 e.is_some_and(|e| is_unread(&e) && Some(e.to_string()) != sentence)
