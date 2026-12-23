@@ -40,6 +40,9 @@ pub enum BundleError {
     /// plate count is a completeness claim, and it cannot be computed from a
     /// plate that does not decode (F-635), so the bundle is refused.
     Md1Undecodable(String, md_codec::Error),
+    /// An md1 card with a version or field this release does not read (T2, T3).
+    /// Printed as the codec says it, with nothing after it (R22).
+    Md1Unread(String, md_codec::Error),
     /// An md1 plate (or chunk set) whose shape has no canonical derivation
     /// path and which was encoded WITHOUT key origins
     /// (`md_codec::Error::MissingExplicitOrigin`). It is not broken: `md
@@ -74,6 +77,7 @@ impl BundleError {
             | BundleError::Mk1SingleString(_)
             | BundleError::Md1WireVersion(..)
             | BundleError::Md1Undecodable(..)
+            | BundleError::Md1Unread(..)
             | BundleError::Md1MissingOrigin(..)
             | BundleError::Md1HeaderRead(..)
             | BundleError::SetIncompleteMk(..)
@@ -124,15 +128,11 @@ impl std::fmt::Display for BundleError {
             BundleError::Mk1SingleString(_) => {
                 write!(f, "mk1 SingleString header: unsupported for bundle (no chunk_set_id)")
             }
-            // The accepted set is md-codec's, rendered through its own
-            // Display -- a second spelling of "4, 8" here would drift the day
-            // the codec accepts 12.
-            BundleError::Md1WireVersion(_, got) => write!(
-                f,
-                "unsupported md1 wire version: {} -- this build of me cannot read \
-                 this plate, so it states no plate count for it",
-                md_codec::Error::WireVersionMismatch { got: *got }
-            ),
+            // The codec's own sentence, with nothing after it (R22).
+            BundleError::Md1WireVersion(_, got) => {
+                write!(f, "{}", md_codec::Error::WireVersionMismatch { got: *got })
+            }
+            BundleError::Md1Unread(_, e) => write!(f, "{e}"),
             BundleError::Md1MissingOrigin(_, idx) => write!(
                 f,
                 "md1 plate carries no key origin for @{idx}: this policy's shape has no \
@@ -232,21 +232,12 @@ pub fn parse_line(s: &str) -> Result<Parsed, BundleError> {
         Format::Md => {
             let (bytes, bit_count) = md_codec::codex32::unwrap_string(s)
                 .map_err(|e| BundleError::Validate(s.to_string(), ValidateError::Md(e)))?;
-            // DEVIATION (md-codec 0.36): `ChunkHeader::read` reads its 4-bit
-            // version from the *top* 4 bits of the first 5-bit symbol, whereas a
-            // single (non-chunked) `Header` packs version in the *low* 4 bits with
-            // divergent_paths in bit 4 — so on a pristine single md1 string
-            // `ChunkHeader::read` spuriously returns `WireVersionMismatch{got:2}`
-            // instead of `ChunkHeaderChunkedFlagMissing` (see SPEC §2.5 doc note in
-            // md-codec chunk.rs). The canonical chunked/single discriminator md-codec
-            // itself uses is bit 0 of the first 5-bit symbol (`symbols.first() & 0x01`,
-            // chunk.rs `decode_with_corrections`). So check that flag first; only call
-            // `ChunkHeader::read` when the chunked flag is set. Behavior is unchanged.
+            // The chunk flag is bit 4 of the second 5-bit symbol (the first is
+            // the version). `ChunkHeader::read` checks the version before the
+            // flag, so read the flag here and call it only for a chunk.
             let mut probe = md_codec::bitstream::BitReader::with_bit_limit(&bytes, bit_count);
-            let chunked_flag = probe
-                .read_bits(5)
-                .map(|sym| sym & 0x01 != 0)
-                .unwrap_or(false);
+            let chunked_flag = probe.read_bits(5).and_then(|_| probe.read_bits(1));
+            let chunked_flag = chunked_flag.map(|c| c != 0).unwrap_or(false);
             if !chunked_flag {
                 return Ok(Parsed::Md1Single { s: s.to_string() });
             }
@@ -440,6 +431,9 @@ pub fn run_bundle(input: &str) -> Result<Manifest, BundleError> {
             md_codec::Error::MissingExplicitOrigin { idx } => {
                 BundleError::Md1MissingOrigin(s.clone(), idx)
             }
+            e @ (md_codec::Error::VersionDisagrees { .. } | md_codec::Error::UnknownTlv { .. }) => {
+                BundleError::Md1Unread(s.clone(), e)
+            }
             e => BundleError::Md1Undecodable(s.clone(), e),
         })?;
         hashlock_kinds.extend(descriptor_hash_kinds(&d));
@@ -471,6 +465,12 @@ pub fn run_bundle(input: &str) -> Result<Manifest, BundleError> {
             // The set is WHOLE; it lacks origins (review M1).
             md_codec::Error::MissingExplicitOrigin { idx } => {
                 BundleError::Md1MissingOrigin(fmt_chunk_set_id(id), idx)
+            }
+            md_codec::Error::WireVersionMismatch { got } => {
+                BundleError::Md1WireVersion(fmt_chunk_set_id(id), got)
+            }
+            e @ (md_codec::Error::VersionDisagrees { .. } | md_codec::Error::UnknownTlv { .. }) => {
+                BundleError::Md1Unread(fmt_chunk_set_id(id), e)
             }
             e => BundleError::SetIncompleteMd(fmt_chunk_set_id(id), e),
         })?;
@@ -649,7 +649,7 @@ mod tests {
 
     use super::*;
 
-    const MD1_UNCHUNKED: &str = "md1yqpqqxqq8xtwhw4xwn4qh";
+    const MD1_UNCHUNKED: &str = "md1pqqgqpsqw3qj3kpgceney";
     // A real 2-chunk mk1 set, chunk_set_id 74565 = 0x12345 (mk-codec v0.1.json).
     const MK1_A: &str = "mk1qpzg69pqqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3kx98j76m4mjlwphf";
     const MK1_B: &str =
@@ -677,6 +677,7 @@ mod tests {
             BundleError::Validate(CANARY.into(), ValidateError::MkCorrected(2)),
             BundleError::Mk1SingleString(CANARY.into()),
             BundleError::Md1WireVersion(CANARY.into(), 12),
+            BundleError::Md1Unread(CANARY.into(), md_codec::Error::UnknownTlv { tag: 7 }),
             BundleError::Md1MissingOrigin(CANARY.into(), 0),
             BundleError::Md1Undecodable(
                 CANARY.into(),
@@ -728,6 +729,7 @@ mod tests {
             (BundleError::Mk1SingleString("mk1x".into()), 2),
             (BundleError::Md1WireVersion("md1x".into(), 12), 2),
             (BundleError::Md1Undecodable("md1x".into(), md()), 2),
+            (BundleError::Md1Unread("md1x".into(), md()), 2),
             (BundleError::Md1MissingOrigin("md1x".into(), 0), 2),
             (BundleError::Md1HeaderRead("md1x".into(), md()), 2),
             (
@@ -750,6 +752,7 @@ mod tests {
                 BundleError::Mk1SingleString(_) => "Mk1SingleString",
                 BundleError::Md1WireVersion(..) => "Md1WireVersion",
                 BundleError::Md1Undecodable(..) => "Md1Undecodable",
+                BundleError::Md1Unread(..) => "Md1Unread",
                 BundleError::Md1MissingOrigin(..) => "Md1MissingOrigin",
                 BundleError::Md1HeaderRead(..) => "Md1HeaderRead",
                 BundleError::SetIncompleteMk(..) => "SetIncompleteMk",
@@ -757,7 +760,7 @@ mod tests {
             });
             assert_eq!(e.exit_code(), *want, "{e:?}");
         }
-        assert_eq!(seen.len(), 12, "the table must list every variant");
+        assert_eq!(seen.len(), 13, "the table must list every variant");
     }
 
     #[test]
@@ -1002,15 +1005,15 @@ mod tests {
     #[test]
     fn a_keyless_template_says_the_cosigner_cards_are_missing() {
         // wsh(sortedmulti(2,@0,@1,@2)) with NO keys: one short md1.
-        let keyless = "md1yzfdsssj5qqcy8pzrqrxahye32v7pju";
+        let keyless = "md1pqjtvyyy4qqxppcgscfs2pwhzdq9n2s";
         // The SAME policy with three real xpubs embedded: a 6-chunk set.
         let keyed = [
-            "md1fp8z0zspqsgqpsgwzyxzhs783l9ptp6y899r55wq66atyyv2fyvhqwawq8m4p9dsedhun4k2czf3z",
-            "md1fp8z0zs0pnfykxj458upmne64hl86j79cw06h2xjv7es8u2f2vhk9zv73pl3xdpcrdj5crvh54t9l",
-            "md1fp8z0zskjdwd4x2n6sy3kkfjh6lq3vcqq7lfnxv5qcs2tqtp2ygzuw0jfjgeqyec3mgkcmm7mck6a",
-            "md1fp8z0zsuey3qgfkmwl3qp89hp8xtkm8a0h6ch67jl5xqfcd85g0se056yvr7pgkgfpt56l90dkcmu",
-            "md1fp8z0z3rwujsepmc9h3mxzajul0gw9f5jcyrvxnq90svhxshepch75hcktucrmwq7znrjdx2rjtfy",
-            "md1fp8z0z3vnhgymmc0924tpdkh3prfu7f47g4ntt488aal33v7xgtm7nzyqq7dn6da2eu9nf",
+            "md1pj2ze3gqyzfdsssj5qqcy8pzrptc0rcljs4sazrjj3628qddw4jzx9yjxts8whqq57dmrv657tuw8",
+            "md1pj2ze3g8a6sjkmse5jtrf26r7qaeua2mlnaf0zu88at4rfx0vcr79y4xtmz3x0gs6dtav4un96jd3",
+            "md1pj2ze3gglcnxslfxhx6n9fagzgmtyeta0sgkvqq005enx2qvg99s9s4zypw88eyc2sspq6g84lqve",
+            "md1pj2ze3gdyvszv7vjgsyymdh0csqnjmsnn9mdn7hmavta0f06rqyuxn6y8cvh6dzyuskazj3e5cdfa",
+            "md1pj2ze3gjplq5t9hwfgvsauzmcanpwew0h58z56fvzpkrfszhcxtngtusutl2tuty97wj9t2dvne95",
+            "md1pj2ze3g47vpahzfm5zdau8j424skmtcs3570y6ly2e446nn77lcck0ry9alf3zqqtmgtqjmn2ea90",
         ]
         .join("\n");
 
@@ -1058,8 +1061,8 @@ mod tests {
     /// number the ms1 line "x/y" again -> the last assertion fails.
     #[test]
     fn the_checklist_never_states_a_seed_count_it_cannot_know() {
-        let one_key = "md1yq802gggqpsg5rh7m5mygtq5w9";
-        let seven_key = "md1yx802gggqpsgvzvpfewnjf3lqcza99pc";
+        let one_key = "md1pqpm6jzzqqvz9qp0362q5686vfy";
+        let seven_key = "md1pp3m6jzzqqvzrqnq2wts2hg6afqqyfcgw";
 
         let m1 = run_bundle(one_key).expect("1-key policy should bundle");
         let m7 = run_bundle(seven_key).expect("7-key policy should bundle");
@@ -1124,10 +1127,10 @@ mod tests {
     #[test]
     fn the_hashlock_detector_sees_a_taproot_taptree_and_not_only_wsh() {
         // Same policy shape in both wrappers; only the wrapper differs.
-        let tr_ripemd160 = "md1yq80tgggqps8fnvqkhz9jzkuntq3qpvf72n7avxt6us5c0ky528a6dm2ut7x25";
+        let tr_ripemd160 = "md1pqpm66zzqqvp4xdsz6ugkg2mjdvzyq938e20m4se0tjznp7cjsvvujaj2f2ajq2";
         let wsh_sha256 =
-            "md1yq802gggqpsfxdwj6ugkg2mjdvzyq938e20m4se0tjznp7ceq0xymvpztpchjgdy3qfg6svfkr8rsj0mc";
-        let tr_no_hashlock = "md1yq80tgggqps89q34sy5q79h4yrk";
+            "md1pqpm6jzzqqvzfnt5khz9jzkuntq3qpvf72n7avxt6us5c0kxgre3xmqgjcw9ujrfygz2uz639uyg2t2rs";
+        let tr_no_hashlock = "md1pqpm66zzqqvp55lc929q07p90yx";
 
         let tr = run_bundle(tr_ripemd160).expect("tr hashlock policy should bundle");
         assert_eq!(
@@ -1184,22 +1187,51 @@ mod tests {
 
     // ---- B6 (F17): md1 chunk-discriminator drift guards -------------------
     //
-    // parse_line's md1 branch discriminates single vs chunked via bit 0 of the
-    // first 5-bit symbol (`symbols.first() & 0x01`), then reads a ChunkHeader.
-    // These fixtures pin every REACHABLE/OBSERVABLE parse_line arm plus the funds
+    // parse_line's md1 branch discriminates single vs chunked via the chunk
+    // flag, bit 4 of the second 5-bit symbol, then reads a ChunkHeader. These
+    // fixtures pin every REACHABLE/OBSERVABLE parse_line arm plus the funds
     // -relevant single-chunk-of-multichunk case; a direct codec-level test pins
     // the ChunkHeaderChunkedFlagMissing arm (unreachable via parse_line, so a
     // parse_line fixture for it would be vacuous — see plan-R0 I1).
 
-    /// A BCH-valid md1 whose first 5-bit symbol has the chunked flag SET (bit 0)
-    /// but a WRONG version nibble (0, not `WF_REDESIGN_VERSION`=4). parse_line's
-    /// probe therefore treats it as chunked and `ChunkHeader::read` rejects the
-    /// version → `BundleError::Md1WireVersion`. Built via the bumped codec's own
-    /// `wrap_payload` (hermetic; first symbol 0b00001).
+    /// A BCH-valid md1 with the chunk flag SET but version 0, not
+    /// `Header::VERSION`. parse_line's probe therefore treats it as chunked and
+    /// `ChunkHeader::read` rejects the version → `BundleError::Md1WireVersion`.
+    /// Built via the codec's own `wrap_payload` (hermetic).
     fn md1_wireversion_fixture() -> String {
         let mut payload = vec![0u8; 13];
-        payload[0] = 0x08; // top-5 payload bits = 00001 → version 0, chunked 1
+        payload[0] = 0x04; // first 6 payload bits = 00000 1 → version 0, chunked 1
         md_codec::codex32::wrap_payload(&payload, 100).expect("wrap_payload")
+    }
+
+    #[test]
+    fn versioning_me_bundle_chunk_flag() {
+        let single = "md1pqqgqpsqw3qj3kpgceney";
+        assert!(matches!(parse_line(single), Ok(Parsed::Md1Single { .. })));
+        run_bundle(single).expect("a single md1p bundles");
+
+        let chunks = chunked_md1_vector();
+        assert!(chunks.len() >= 2);
+        for (i, c) in chunks.iter().enumerate() {
+            assert!(c.starts_with("md1p"), "{c}");
+            match parse_line(c) {
+                Ok(Parsed::Md1Chunk { index, .. }) => assert_eq!(usize::from(index), i),
+                other => panic!("expected Md1Chunk, got {other:?}"),
+            }
+        }
+        let all = lines(&chunks.iter().map(String::as_str).collect::<Vec<_>>());
+        let m = run_bundle(&all).expect("a chunked md1p set bundles");
+        assert!(m
+            .sets
+            .iter()
+            .any(|s| s.kind == Kind::Md1 && s.integrity == Integrity::SetVerified));
+
+        // The flag is read from its own bit: a chunk of an unread even version
+        // has bit 0 of its first symbol clear.
+        assert!(matches!(
+            parse_line(&md1_wireversion_fixture()),
+            Err(BundleError::Md1WireVersion(_, 0))
+        ));
     }
 
     #[test]
@@ -1242,52 +1274,57 @@ mod tests {
     }
 
     // Direct codec-level drift guard: pin the md-codec chunk discriminator the
-    // bundle probe relies on, independent of parse_line. (a) v4+chunked=1 parses;
-    // (b) v4+flag-clear → ChunkHeaderChunkedFlagMissing (the arm parse_line never
-    // reaches); (c) wrong-version+flag-clear → WireVersionMismatch FIRST (version
-    // check precedes the flag check); (d) the chunked flag is bit 0 of the first
-    // 5-bit symbol — the exact bit `parse_line` masks with `& 0x01`.
+    // bundle probe relies on, independent of parse_line. (a) this version +
+    // chunked=1 parses; (b) flag clear → ChunkHeaderChunkedFlagMissing (the arm
+    // parse_line never reaches); (c) wrong version + flag clear →
+    // WireVersionMismatch FIRST (version check precedes the flag check); (d) the
+    // chunked flag is bit 4 of the second 5-bit symbol — the bit `parse_line`
+    // reads.
     #[test]
     fn md_codec_chunk_discriminator_behaviour_is_pinned() {
         use md_codec::bitstream::{BitReader, BitWriter};
         use md_codec::chunk::ChunkHeader;
         use md_codec::Header;
 
-        // Full 37-bit chunk header wire: [version:4][chunked:1][set_id:20][count-1:6][index:6].
+        // Full 38-bit chunk header wire: [version:5][chunked:1][set_id:20][count-1:6][index:6].
         fn wire(version: u8, chunked: u64) -> Vec<u8> {
             let mut w = BitWriter::new();
-            w.write_bits(u64::from(version & 0b1111), 4);
+            w.write_bits(u64::from(version & 0b1_1111), 5);
             w.write_bits(chunked, 1);
             w.write_bits(0, 20);
             w.write_bits(0, 6);
             w.write_bits(0, 6);
-            assert_eq!(w.bit_len(), 37);
+            assert_eq!(w.bit_len(), 38);
             w.into_bytes()
         }
 
-        // (a) version=4, chunked=1 → Ok.
-        let ok = wire(Header::WF_REDESIGN_VERSION, 1);
-        let h = ChunkHeader::read(&mut BitReader::new(&ok)).expect("v4 + chunked=1 parses");
-        assert_eq!(h.version, Header::WF_REDESIGN_VERSION);
+        // (a) this version, chunked=1 → Ok.
+        let ok = wire(Header::VERSION, 1);
+        let h = ChunkHeader::read(&mut BitReader::new(&ok)).expect("chunked=1 parses");
+        assert_eq!(h.version, Header::VERSION);
 
-        // (b) version=4, chunked=0 → ChunkHeaderChunkedFlagMissing.
-        let miss = wire(Header::WF_REDESIGN_VERSION, 0);
+        // (b) this version, chunked=0 → ChunkHeaderChunkedFlagMissing.
+        let miss = wire(Header::VERSION, 0);
         assert!(matches!(
             ChunkHeader::read(&mut BitReader::new(&miss)),
             Err(md_codec::Error::ChunkHeaderChunkedFlagMissing)
         ));
 
-        // (c) version!=4, chunked=0 → WireVersionMismatch (version precedes flag).
+        // (c) another version, chunked=0 → WireVersionMismatch (version precedes flag).
         let wrongver = wire(0, 0);
         assert!(matches!(
             ChunkHeader::read(&mut BitReader::new(&wrongver)),
             Err(md_codec::Error::WireVersionMismatch { got: 0 })
         ));
 
-        // (d) chunked flag = bit 0 of the first 5-bit symbol (version=4 → 0b0100x):
-        //     chunked=1 → 0b01001=9 (bit0 set); chunked=0 → 0b01000=8 (bit0 clear).
-        assert_eq!(BitReader::new(&ok).read_bits(5).unwrap() & 0x01, 1);
-        assert_eq!(BitReader::new(&miss).read_bits(5).unwrap() & 0x01, 0);
+        // (d) chunked flag = the top bit of the second 5-bit symbol.
+        let second = |bytes: &[u8]| {
+            let mut r = BitReader::new(bytes);
+            r.read_bits(5).unwrap();
+            r.read_bits(5).unwrap()
+        };
+        assert_eq!(second(&ok) & 0x10, 0x10);
+        assert_eq!(second(&miss) & 0x10, 0);
     }
 
     // A 2-chunk mk1 set with chunk_set_id 0x12345 where index-1 chunk is from a

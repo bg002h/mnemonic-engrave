@@ -366,6 +366,52 @@ fn mdmk_walk(records: &[String], warn: bool) -> Vec<(usize, Unconfirmed)> {
     out
 }
 
+/// The codec's sentence when the card holding record `i` has a version, a
+/// field, a type or reserved bits this release does not read (T1 to T5), else
+/// `None` (R49).
+pub fn unread_sentence(records: &[String], i: usize) -> Option<String> {
+    let card = mdmk_cards(records)
+        .into_iter()
+        .find(|c| c.members.iter().any(|&(m, _)| m == i))?;
+    // A record whose header cannot be read is asked on its own.
+    let set: Vec<&str> = card
+        .members
+        .iter()
+        .map(|&(m, _)| records[m].trim())
+        .collect();
+    unread_in(card.hrp, card.csid.is_some(), &set)
+}
+
+/// [`unread_sentence`] for the strings of one card. `chunked` is false for a
+/// card with no chunk-set id.
+pub(crate) fn unread_in(hrp: char, chunked: bool, set: &[&str]) -> Option<String> {
+    if hrp == 'k' {
+        match mk_codec::decode(set) {
+            Err(
+                e @ (mk_codec::Error::UnsupportedVersion(_)
+                | mk_codec::Error::VersionDisagrees { .. }
+                | mk_codec::Error::UnsupportedCardType(_)
+                | mk_codec::Error::ReservedBitsSet),
+            ) => Some(e.to_string()),
+            _ => None,
+        }
+    } else {
+        let r = if set.len() == 1 && !chunked {
+            md_codec::decode_md1_string(set[0]).map(drop)
+        } else {
+            md_codec::reassemble(set).map(drop)
+        };
+        match r {
+            Err(
+                e @ (md_codec::Error::WireVersionMismatch { .. }
+                | md_codec::Error::VersionDisagrees { .. }
+                | md_codec::Error::UnknownTlv { .. }),
+            ) => Some(e.to_string()),
+            _ => None,
+        }
+    }
+}
+
 /// One md1 or mk1 card as `[mdmk-decode]` groups it (S1 §14d).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct MdMkCard {
@@ -683,14 +729,14 @@ mod tests {
     /// Chunk 0 of 3, chunk_set_id 398802. Also the `MD1` every other sysw
     /// fixture uses — so the whole existing vector set carries an UNCONFIRMED
     /// record, which is worth knowing.
-    const MD1_A: &str = "md1fv9wjpqpqpm6jzzqqvqpdqnf4ztqq4gy99tzyzyzdv7xh9vpdwu3t7dhhesk2tl3";
-    const MD1_B: &str = "md1fv9wjpqg0yq82l0czvx85ae43vtfd26hsmngjecmqy44k2pgttqh74qwxlawq374";
-    const MD1_C: &str = "md1fv9wjpqsp2026hh65xpvugtfhd9792zxgunymm0a82pdju6442q0jskj9gzfaqmz";
+    const MD1_A: &str = "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq";
+    const MD1_B: &str = "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu";
+    const MD1_C: &str = "md1pesneqsgq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4g26xfap6qtaefe";
     /// Chunk 0 of 6 of a DIFFERENT set — 841149, not 398802.
     const MD1_OTHER: &str =
-        "md1fe4dazspq3m67zzqqvzrs3pstucnf4ztqz4pk6ujgjycfn6zhs79nmzdp9frd6dzth6asfu2za4mwgfkg6";
+        "md1p6d0h3gqyz80tcggqpsgwzyxp0nzdx5fvq25xmtjfzgnpx0g27rck0vf5y4ydhf5fwltsu3f2m867ctprk";
     /// Not chunked at all: its own card, and it decodes.
-    const MD1_SINGLE: &str = "md1yqpqqxqq8xtwhw4xwn4qh";
+    const MD1_SINGLE: &str = "md1pqqgqpsqw3qj3kpgceney";
     const MK1_A: &str = "mk1qpzg69pqqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3kx98j76m4mjlwphf";
     const MK1_B: &str =
         "mk1qpzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dpug2mmjtfel6x";

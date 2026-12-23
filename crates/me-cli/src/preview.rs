@@ -527,7 +527,7 @@ mod tests {
         let p = write_fake_sidecar(&dir, "me-preview 0.3.0");
         let out_dir = dir.join("out");
         fs::create_dir_all(&out_dir).unwrap();
-        let got = retry_txtbsy(|| render_plate(&p, "md1yqpqqxqq8xtwhw4xwn4qh", &out_dir, 2, false))
+        let got = retry_txtbsy(|| render_plate(&p, "md1pqqgqpsqw3qj3kpgceney", &out_dir, 2, false))
             .unwrap();
         let want = out_dir.join("plate-2.svg");
         assert_eq!(got, want.to_string_lossy());

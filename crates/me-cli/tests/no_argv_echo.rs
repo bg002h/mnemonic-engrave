@@ -19,7 +19,7 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-const MD1: &str = "md1yqpqqxqq8xtwhw4xwn4qh";
+const MD1: &str = "md1pqqgqpsqw3qj3kpgceney";
 
 fn me() -> PathBuf {
     assert_cmd::cargo::cargo_bin("me")
@@ -96,7 +96,7 @@ const SLOTS: &[&str] = &[
     "sysw show good.txt {T}",
     "seal --in {T} --out s.uf2",
     "seal --iterations {T} --out s.uf2",
-    "seal --out nodir/{T} md1yqpqqxqq8xtwhw4xwn4qh",
+    "seal --out nodir/{T} md1pqqgqpsqw3qj3kpgceney",
     "seal --{T}",
     "hash --{T}",
     "gui-schema {T}",

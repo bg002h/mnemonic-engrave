@@ -10,7 +10,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-const MD1: &str = "md1yqpqqxqq8xtwhw4xwn4qh";
+const MD1: &str = "md1pqqgqpsqw3qj3kpgceney";
 const MK1_A: &str = "mk1qpzg69pqqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3kx98j76m4mjlwphf";
 const MK1_B: &str =
     "mk1qpzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dpug2mmjtfel6x";
@@ -482,7 +482,7 @@ fn o8_seal_out_missing_dir() {
     let fx = Fx::new();
     let r = run(
         fx.p(),
-        "\"$ME\" seal md1fv9wjpqpqpm6jzzqqvqpdqnf4ztqq4gy99tzyzyzdv7xh9vpdwu3t7dhhesk2tl3 --out nodir/x.uf2",
+        "\"$ME\" seal md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq --out nodir/x.uf2",
     );
     assert_eq!(r.rc, Some(32), "{}", r.dump());
     assert_eq!(

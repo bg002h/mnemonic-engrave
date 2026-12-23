@@ -52,7 +52,7 @@ mod tests {
     fn recs() -> Vec<&'static str> {
         vec![
             "text:48656c6c6f",
-            "md1fv9wjpqpqpm6jzzqqvqpdqnf4ztqq4gy99tzyzyzdv7xh9vpdwu3t7dhhesk2tl3",
+            "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq",
         ]
     }
 

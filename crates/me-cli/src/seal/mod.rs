@@ -1054,9 +1054,9 @@ mod tests {
         ["ms10entrsqqg5y2z9pzs3gg5y2z9pzs3gg5y2z9pzs3gg5y2z9pzs3gg5y2z9q5f042qmrw90mw",
          "mk1qpz63tpqqsq3dg4m5wdx5fvqqvzg3vs7mpf0rz2j43zpzpxk0rtjkqkhwreqp6hm7qnp3a8wdvtz6t2k4uxu6ykwxcp9vqugfjyx733cf59g",
          "mk1qpz63tppkeg9pdvqz5744004gvzecsknw6tu25yv3exfhkl6w5zm9e4t24aqdah5585wn3e4xdut8",
-         "md1fv9wjpqpqpm6jzzqqvqpdqnf4ztqq4gy99tzyzyzdv7xh9vpdwu3t7dhhesk2tl3",
-         "md1fv9wjpqg0yq82l0czvx85ae43vtfd26hsmngjecmqy44k2pgttqh74qwxlawq374",
-         "md1fv9wjpqsp2026hh65xpvugtfhd9792zxgunymm0a82pdju6442q0jskj9gzfaqmz"]
+         "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq",
+         "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu",
+         "md1pesneqsgq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4g26xfap6qtaefe"]
         .iter().map(|s| s.to_string()).collect()
     }
     fn salt(hexpair: [u8; 2]) -> [u8; 16] {
@@ -1395,7 +1395,7 @@ mod tests {
         assert_eq!(b.len(), 540);
         assert_eq!(
             sha(&b),
-            "272f45e8ee30c95fdb1804ca54a9ec4b1d8c1358967d88c76312c0f725973ffc"
+            "1454a9bc5c8c48e309595deea3d5ffb2d7670950a033d47c710a58106f1272fb"
         );
     }
 
@@ -1417,7 +1417,7 @@ mod tests {
         assert_eq!(b.len(), 539);
         assert_eq!(
             sha(&b),
-            "6332e2d674322b2af656677cb550754b1ec7691f3df14895a807297712cdcd6a"
+            "6cc19a63beba9cd38c2a230a77367cf84a8da3510c3cbc55e48d24ec9104b750"
         );
     }
 
@@ -1429,7 +1429,7 @@ mod tests {
         assert_eq!(b.len(), 448);
         assert_eq!(
             sha(&b),
-            "39b21ef010540d16967bba954bac6e94a888b2811b65df2e829402dc68d1c132"
+            "a46e1b37719d86fc7a34a7c7c18cd5c986bd12ddbeba1d20e4528d9f46828853"
         );
         // §6.2: the crypto fields must be zero.
         assert_eq!(&b[9..11], &[0, 0]);
@@ -1476,7 +1476,7 @@ mod tests {
         let g_refs: Vec<&str> = public.iter().map(|s| s.as_str()).collect();
         assert_eq!(
             pubhash::format_hash(&pubhash::public_data_hash(&g_refs, true)),
-            "be11 7b56 9cc4 cd6e b47d 32b6 fd32 ccb8",
+            "7a64 b5e9 2731 ef45 c36a 9cfa cb52 9a85",
             "vector G's §6.6 hash (SPEC §11.4)"
         );
 
@@ -1488,10 +1488,10 @@ mod tests {
             PASS,
         )
         .unwrap();
-        assert_eq!(b.len(), 1420);
+        assert_eq!(b.len(), 1421);
         assert_eq!(
             sha(&b),
-            "483fb482ac7aef0da3fec638de183f8f3bfb35e1b6c0ec4f5b274ec0409908f1"
+            "7b0c23f20542a7b33b1ebbef756b394ff3b4a8676216986b6d6e77469bf242b0"
         );
     }
 
@@ -1513,10 +1513,10 @@ mod tests {
             PASS,
         )
         .unwrap();
-        assert_eq!(b.len(), 1421);
+        assert_eq!(b.len(), 1422);
         assert_eq!(
             sha(&b),
-            "97e059ac91596da711a70197b20a7fec1edbe7992eba6c51751ef062596f1cb6"
+            "74f68aa4058e8cc663b6ed09f2a19c0905871043846ec96445706c9176838b30"
         );
     }
 
@@ -1902,7 +1902,7 @@ mod tests {
     ///   mnemonic bundle --network mainnet --template wsh-sortedmulti --threshold 2 \
     ///     --group-size 0 --slot "@0.phrase=<bacon x24>" \
     ///     --slot "@1.phrase=<abandon x23 art>" --slot "@2.phrase=<zoo x23 vote>"
-    /// Lengths: 75,75,75,111,93,111,93,111,93,85,85,85,85,85,77
+    /// Lengths: 75,75,75,111,93,111,93,111,93,85,85,85,85,85,78
     fn two_of_three() -> Vec<String> {
         let v: Vec<String> = [
          "ms10entrsqqg5y2z9pzs3gg5y2z9pzs3gg5y2z9pzs3gg5y2z9pzs3gg5y2z9q5f042qmrw90mw",
@@ -1914,16 +1914,16 @@ mod tests {
          "mk1qpykrcppqlhmpglkpcp56awj4af8qzg4denyzkevx0kzvznstvlxz92phfs5c8dl3yyaxz7hnxpfvse7frygq7c803",
          "mk1qpykrmpqqspjtpuhfqjc096gykrewjpyfsn85pcy3zepaeyst4nt7h2s5dq9fnj6px73rv7a8ycdj3kmgjws23caq3uzztkytr874p4w3r0w",
          "mk1qpykrmppsn7nsjy07cppzrz7mpfxzntx5q8ldmw6ef4xcxmphwnuksya67stktwpuchaewtgnmz6wxyljvaruuh3w5",
-         "md1fe4dazspq3m67zzqqvzrs3pstucnf4ztqz4pk6ujgjycfn6zhs79nmzdp9frd6dzth6asfu2za4mwgfkg6",
-         "md1fe4dazsdxcy8c7lxwdnw7wxmu5z4e03aadnwmk6nacqh43yf2gzjrpfh83newqkzry9xq4h30dczfwrfjs",
-         "md1fe4dazss9a6wcltyzcv9mcgqmmnhgjled6ktm85extpj6vr0eywa3kau0877xtnwy88yq4meswh2tk9vlw",
-         "md1fe4dazsavuvr66sqlhmpglkpcp56awj4af8qzg4denyzkevx0kzvznstvlxz92phfs5cqpgq2768n9u8sa",
-         "md1fe4daz3rklcjzwnpwhaw4pg6q2n895zdazxea6wfsm9rdk3yaq4r36prcyxz06wzg3lmqdses95045udnl",
-         "md1fe4daz3gzzyx9akzjv9xkdgq07mka4jn2dsdkrwa8edqfm4aqhvkure30mjus2yql0jeypuv4u",
+         "md1p6d0h3gqyz80tcggqpsgwzyxp0nzdx5fvq25xmtjfzgnpx0g27rck0vf5y4ydhf5fwltsu3f2m867ctprk",
+         "md1p6d0h3g85mqslrmueekdmecm0js2h978h4kdmwm20hqz7ky39fq2gv9xu7x09czcgvs5chl3zcm5wmk4hr",
+         "md1p6d0h3ggqhhfmravstpsh0pqr0wwaztl9h2e0v7nyevxtfsdly3mkxmh3ulmcewdcsuuslwfrphw6h8fpw",
+         "md1p6d0h3gv4n3s0t2qr7lv9r7c8qxnt462h4yuqfz4hxvs2m9se7cfs2wpdnucg4gxaxznqnx6fp8gx574vx",
+         "md1p6d0h3gswmlzgf6v96l4659rgp2vuksfh5gm8hfexrv5dk6yn5z5w8gy0qscflfcfz8lgy890dguq60wqw",
+         "md1p6d0h3gkqggschkc2fs56e4qplmwmkk2dfkpkcdm5l95p8wh5zajms0x9lwtjqrlz2gfl7r9gfv",
         ].iter().map(|s| s.to_string()).collect();
         assert_eq!(
             v.iter().map(|r| r.len()).collect::<Vec<_>>(),
-            vec![75, 75, 75, 111, 93, 111, 93, 111, 93, 85, 85, 85, 85, 85, 77],
+            vec![75, 75, 75, 111, 93, 111, 93, 111, 93, 85, 85, 85, 85, 85, 78],
             "vector F records are not canonical — did you use --group-size 0?"
         );
         assert_eq!(v.iter().filter(|r| r.starts_with("ms1")).count(), 3);
@@ -1939,7 +1939,7 @@ mod tests {
     }
 
     /// RED on MAX_RECORDS = 24: the repo's own 7-key rcw wrapper (5 md1 + 21 mk1)
-    /// is refused for its count although its section is 2,181 bytes.
+    /// is refused for its count although its section is 2,185 bytes.
     #[test]
     fn arch_seven_key_rcw_wrapper_seals() {
         let recs = arch_lines(include_str!("../../testdata/arch-rcw-tr-26.txt"));
@@ -1969,7 +1969,7 @@ mod tests {
         assert!(r.is_ok(), "{:?}", r.err());
     }
 
-    /// 31 keys, 98 records, 8,280 bytes: the byte cap is the bound, and its
+    /// 31 keys, 98 records, 8,286 bytes: the byte cap is the bound, and its
     /// refusal names the remedy.
     #[test]
     fn arch_thirty_one_keys_hit_the_byte_cap_with_a_remedy() {
@@ -1984,20 +1984,20 @@ mod tests {
         ) else {
             panic!("31 keys sealed")
         };
-        assert!(matches!(e, SealError::TooLarge(8280)), "{e:?}");
+        assert!(matches!(e, SealError::TooLarge(8286)), "{e:?}");
         let text = e.to_string();
-        assert!(text.contains("8280 bytes"), "{text}");
+        assert!(text.contains("8286 bytes"), "{text}");
         assert!(text.contains("two or more"), "{text}");
     }
 
     #[test]
     fn seal_writers_accept_8191_and_refuse_8192_section_bytes() {
         // Standalone, decodable md1 cards from bundle.rs. Including one LF
-        // per card except the last gives 271*30 + 2*31 - 1 = 8191 bytes.
-        let small = "md1yq802gggqpsg5rh7m5mygtq5w9";
-        let large = "md1yq80tgggqps89q34sy5q79h4yrk";
-        let mut section = vec![small.to_owned(); 271];
-        section.extend([large.to_owned(), large.to_owned()]);
+        // per card except the last gives 256*31 + 8*32 - 1 = 8191 bytes.
+        let small = "md1pqpm6jzzqqvz9qp0362q5686vfy";
+        let large = "md1pqztvyyy4qqxpsq5w34rma4agd0e";
+        let mut section = vec![small.to_owned(); 256];
+        section.extend(vec![large.to_owned(); 8]);
         for bytes in [8191, 8192] {
             assert_eq!(container::encode_section(&section).unwrap().len(), bytes);
             let payload = Payload {

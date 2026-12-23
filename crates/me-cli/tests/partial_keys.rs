@@ -7,40 +7,40 @@
 
 use assert_cmd::Command;
 
-const K0: &[&str] = &["md1yzfds3cf2qqvzrs3pstucw0za5znwrg3hcc5xg5qx8qrjy0gwq7w8d"];
+const K0: &[&str] = &["md1pqjtvywz2sqrqsuygvzlxrnchdq5ms6yd7x9pj9qpsj359csyx243n6"];
 const K1: &[&str] = &[
-    "md1ft8g4pqpqjtvywz2sqrqsuygvzlxrnchdq5ms6yd7x9pj9qps4g9qw5l04ulf9q3xd9lsj4j",
-    "md1ft8g4pqtkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4dr4q6dtedxsc7ejcs",
-    "md1ft8g4pqnumq2xgka5dkjrpeuy4guurq8v5qh5cvuhegru533f2nvw4qqdukhk6pxcxaf3",
+    "md1p4muassqyzfds3cf2qqvzrs3pstucw0za5znwrg3hcc5xg5qxz4q5p6na7kh3f6kmt29yu28",
+    "md1p4muass8wevls67u2vpxta8r70vu94e6wnq8qygzaucwm2yr4hwgwqx45w57edaqfrtlruza",
+    "md1p4muassg0nvpgezmk3k6gv88sj4rnsvqajsz7npnjl9q0jjx992d365q6a64mglmnwkpj",
 ];
 const K1ONLY: &[&str] = &[
-    "md1fjvucpqpqjtvywz2sqrqsuygvzlxrnchdq5ms6yd7x9pj9qps4g9xnu9qjscydwj3q9chsdv",
-    "md1fjvucpqd2n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pezm8ut8htu8qhc9hme",
-    "md1fjvucpq528yw08rtt6jhlhehe457pqkg3rl3tv6xapgs03jevwfah2qqwu5rdsg3reu76",
+    "md1ph6mqqsqyzfds3cf2qqvzrs3pstucw0za5znwrg3hcc5xg5qxz4q560s5z2gl5ryv2yugx2p",
+    "md1ph6mqqsy420ehaq08t00ay6n4c04y9rf86390wkh57k6lnc6w22z2s8ytv7mp0yhmge8c5a6",
+    "md1ph6mqqst3gu3euudd022l7lxlxkncyzezy079dngm59zp7xt93e8kagq4llhhlpyjuwud",
 ];
 const K02: &[&str] = &[
-    "md1f74f2pspqjtvywz2sqrqsuygvzlxrnchdq5ms6yd7x9pj9qps4c9q820h67ajelp4ac5czvs6ngmlg28fdfd5",
-    "md1f74f2ps06w8u7ecttn5axqwqgs9mesak5g8twusuqdtgag0nvpgezmk3k6gv88sj4rnsvqasvd3lqa07yvmya",
-    "md1f74f2psjsz7npnjl9q0jjx992d364djar4ss8mrm09h0gg24mm2dgwch7u5lc749eml7y2dgvk7vw38xxekyf",
-    "md1f74f2psupw0x30h7qrsf2swfmnldklgrnhpnsy77rf4cstchc24lwp4h27u36wxu79u2lspgssptqw072wq",
+    "md1p7k36scqyzfds3cf2qqvzrs3pstucw0za5znwrg3hcc5xg5qxzhq5qaf7ltmkt8uxhhznqfsxcmp8y05xlkrl",
+    "md1p7k36scxlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4dr4p7ds9rytw6xmfpsu7z25wwpsr5rpssx7xjpdkr7",
+    "md1p7k36sc22qt6vxwtu5p72gc54fk824kt5wkzqlv0dukaapp2h0df4pmzlmjnlr65h80lc3f57gae5ft0rgv2k",
+    "md1p7k36scds9eu697lcqwp92pe8w0akmaqwwuxwqnmcdxhzp0zlp2hacxkatmj8fcmnch3t78eqap83c022xs",
 ];
 const K3: &[&str] = &[
-    "md1fwydpzspqjtvywz2sqrqsuygvzlxrnchdq5ms6yd7x9pj9qps4u8s820h67ajelp4ac5sh4l0v03fmt0cq",
-    "md1fwydpzsvpxta8r70vu94e6wnq8qygzaucwm2yr4hwgwqx45w58ekq5v3dmgmdyxrncf2s7txh90qflahs8",
-    "md1fwydpzssuurq8v5qh5cvuhegru533f2nvw4xnu9qjj4flxl5puadal5n2whp75s5dyl2qjnrkah7a99mzv",
-    "md1fwydpzs627ad0fad4l835u55y4qwgkel3gu3euudd022l7lxlxkncyzezy079dngm59zq3glnkdq5fn4pe",
-    "md1fwydpz3qlr9jcunmw5kew36cgra3ahjmh5y92aa4x58vtlw20u02juallz9xkqh8nghms7ltlxevtj3ug4",
-    "md1fwydpz30squz25rjwulmdh6quacvup8hs6dwyz797z40msdd6hhywn3h830zhu423s7l6cecqk8",
+    "md1pnmjw3gqyzfds3cf2qqvzrs3pstucw0za5znwrg3hcc5xg5qxzhs7qaf7ltmkt8uxhhzs3m3urfqrd9e3p",
+    "md1pnmjw3g9sye05u0eanskh8f6vquq3qthnpmdgswkaepcq6k36slxcz3j9hdrd5scw0p9gvw3l5t9v8tg2c",
+    "md1pnmjw3gfrnsvqajsz7npnjl9q0jjx992d36560s5z2248um7s8n4hh7jdf6u86jz35nag7jhdad8ctl0e5",
+    "md1pnmjw3gvftm44a84khu7xnjjsj5pezm879rj88n344aftlmumu660qstyg3lc4kdrws5g46fyyuxrzz2jl",
+    "md1pnmjw3gsruvktrj0d6jm968tpq0k8k7tw7ss4thk56sa30aefl3a2tnhlug56czu7dzlgchhrm0t7lhej6",
+    "md1pnmjw3gh7qrsf2swfmnldklgrnhpnsy77rf4cstchc24lwp4h27u36wxu79u2lsqwxjcdd7ez2tgh",
 ];
 const K1NOFP: &[&str] = &[
-    "md1fuwkmpqpqjtvywz2sqrqsuygvz7yrnchdq4zsezsqc25zs820h67ajec38r06cmjvlegt",
-    "md1fuwkmpq0p4ac5czvh6w8u7ecttn5axqwqgs9mesak5g8twusuqdtgagg8207hmhd03nqz",
-    "md1fuwkmpqhnvpgezmk3k6gv88sj4rnsvqajsz7npnjl9q0jjx992d365a2wvfpza9wajl",
+    "md1p6j0lssqyzfds3cf2qqvzrs3pstcsw0za5z52ry2qrp2s2qaf7ltmktyvlqs2kf46xc75",
+    "md1p6j0lss8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4dr4qru9cam4kkqzwp",
+    "md1p6j0lssf7ds9rytw6xmfpsu7z25wwpsrk2qt6vxwtu5p72gc54fk82sqr3gl8775kefha",
 ];
 const TR1: &[&str] = &[
-    "md1fmhkapqpq2tvywz2sqrqf9gtcgu79mg9dcdzxlz92p8f7zsff25ln06qn0dpeqwwfgd9d",
-    "md1fmhkapqg7wk7l6f48tsl2g2xj04z27ad0fad4l835u55y4qwgkel3gusa4c5pml9qd02c",
-    "md1fmhkapq3euudd022l7lxlxkncyzezy079dngm59zp7xt93e8kagqqppen33rh8es3p",
+    "md1pjj9aqsqypfds3cf2qqvpy4p0prnchdq4hp5gmug4gya8c2p992n7dlg3vwlqlh2tvg7r",
+    "md1pjj9aqsyre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pezm879rsn79wgsnzca0u4",
+    "md1pjj9aqs288n344aftlmumu660qstyg3lc4kdrws5g8cevk8y7m4qqfv5yauexdq03h",
 ];
 const MK1_SLOT1: &[&str] = &[
     "mk1qp6sprpqqsq6j95aw6ux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pezm8y99wkx54fvt5p",

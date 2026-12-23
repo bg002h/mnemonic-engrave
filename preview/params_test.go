@@ -23,7 +23,7 @@ func TestDeviceConstantsMatchDriver(t *testing.T) {
 
 // MD1_REF is a fixed reference string; its engraved geometry bbox is a stable
 // proxy for "params unchanged". Use the Phase A vector.
-const MD1_REF = "md1yqpqqxqq8xtwhw4xwn4qh"
+const MD1_REF = "md1pqqgqpsqw3qj3kpgceney"
 
 // Golden bbox (machine units) for MD1_REF under the replicated SH2 params,
 // captured from the first green run against seedhammer v1.4.2 (713aee2).
@@ -32,7 +32,7 @@ const MD1_REF = "md1yqpqqxqq8xtwhw4xwn4qh"
 // and changes these bounds, so a mismatch flags stale replicated params.
 const (
 	wantDx = 431224 // ~67.4 mm at 6400 units/mm
-	wantDy = 200868 // ~31.4 mm at 6400 units/mm
+	wantDy = 201231 // ~31.4 mm at 6400 units/mm
 )
 
 func TestParamsGeometryGolden(t *testing.T) {

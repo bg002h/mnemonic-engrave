@@ -12,6 +12,12 @@ mod gui_schema;
 mod stdout_out;
 mod zero_free;
 
+/// An `ms1` keeps its own refusal; the card faults are not asked about it.
+fn is_ms(s: &str) -> bool {
+    use mnemonic_engrave::classify::{classify, Format};
+    matches!(classify(s), Ok(Format::Ms))
+}
+
 /// `println!` for stdout, through the one checked writer (FIX_me_output_integrity
 /// S1): a failed write never panics and never reads as success.
 macro_rules! outln {
@@ -2573,6 +2579,16 @@ fn run() -> i32 {
         &mnemonic_engrave::descriptor::cascade::normalise(&input),
     );
 
+    // Ruled 12-22: a card with a version, field, type or reserved bit that is
+    // not read is refused by its sentence.
+    if !is_ms(&input) {
+        let card = [input.as_str()];
+        if let Some(f) = mnemonic_engrave::card_fault::faults(&card, true).first() {
+            eprintln!("me: {}", f.sentence);
+            return EXIT_INVALID;
+        }
+    }
+
     let result = convert(&input);
 
     // Build the --echo line ONLY on the success path, where the input is a
@@ -2696,6 +2712,16 @@ fn run_bundle_cli(
     }
     // FIX_stdio_contract D8 (§6j J4): one leading U+FEFF is not part of the text.
     input = strip_leading_bom(input);
+
+    // Ruled 12-22. An `ms1` anywhere keeps `run_bundle`'s refusal, which reads
+    // no line first.
+    let lines: Vec<&str> = input.lines().map(str::trim).collect();
+    if !lines.iter().any(|l| is_ms(l)) {
+        if let Some(f) = mnemonic_engrave::card_fault::faults(&lines, true).first() {
+            eprintln!("me: {}", f.sentence);
+            return EXIT_INVALID;
+        }
+    }
 
     let mut manifest = match mnemonic_engrave::bundle::run_bundle(&input) {
         Ok(m) => m,
@@ -2885,6 +2911,18 @@ fn run_seal_cli(
         return EXIT_REFUSED;
     }
 
+    // Ruled 12-22: a record is counted in its own list, as `seal` counts. The
+    // two lists are read together: a set may have strings in both.
+    let all: Vec<&str> = public
+        .iter()
+        .chain(secret.iter())
+        .map(|r| r.as_str())
+        .collect();
+    if let Some(f) = mnemonic_engrave::card_fault::faults(&all, true).first() {
+        eprintln!("{}", card_refusal(f, public.len()));
+        return EXIT_INVALID;
+    }
+
     let sealed = match seal::seal(
         Payload {
             public: public.clone(),
@@ -2953,6 +2991,11 @@ fn run_hash_cli(records: &[String], sealed: bool) -> i32 {
         return EXIT_USAGE;
     }
     let trimmed: Vec<String> = records.iter().map(|s| s.trim().to_string()).collect();
+    // Ruled 12-22.
+    if let Some(f) = mnemonic_engrave::card_fault::faults(&trimmed, true).first() {
+        eprintln!("{}", card_refusal(f, 0));
+        return EXIT_INVALID;
+    }
     for (i, r) in trimmed.iter().enumerate() {
         match record::validate_record(r) {
             Err(e) => {
@@ -3663,6 +3706,13 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                 report_preimage_admission(&recs);
             }
 
+            // Ruled 12-22: a card with a fault is refused before anything else
+            // is said about it. Capitals keep `admit_check`'s refusal.
+            if let Some(f) = mnemonic_engrave::card_fault::faults(&recs, false).first() {
+                eprintln!("{}", card_refusal(f, 0));
+                return EXIT_INVALID;
+            }
+
             // §6g — `--expect`, and it runs HERE for F-246's reason: before the
             // passphrase ceremony, so an operator is never told to write down
             // twelve words that protect an artifact this refusal then declines
@@ -4094,7 +4144,10 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                     // NEVER the words "payload unreadable" — spec §5.2: that
                     // phrase teaches the operator to read a wrong file as
                     // tampering.
-                    eprintln!("me: not a systemwide container: {e:?}");
+                    match e.holder_text() {
+                        Some(text) => eprintln!("me: {text}"),
+                        None => eprintln!("me: not a systemwide container: {e:?}"),
+                    }
                     return EXIT_INVALID;
                 }
             };
@@ -4297,20 +4350,12 @@ fn print_digest(blob: &[u8]) {
 /// public record 1. Renumbering either would be worse than naming both.
 fn report_unconfirmed(records: &[String]) -> Vec<usize> {
     let walk = mnemonic_engrave::sysw::record::mdmk_unconfirmed_why(records);
-    for &(i, why) in &walk {
-        match why.version_note() {
-            // F-449 stage 4a (SPEC §6a): name the version, and do not claim the
-            // plate is broken -- a newer `me`, or newer firmware, may read it.
-            Some(note) => eprintln!(
-                "me: record {i}, as given (records count from 0): {note}. It cannot be \
-                 confirmed here, and a device that cannot read it either will treat it \
-                 as a SECRET"
-            ),
-            None => eprintln!(
-                "me: record {i}, as given (records count from 0): an md1/mk1 this tool \
-                 could not decode; the device will treat it as a SECRET"
-            ),
-        }
+    // An unread version never reaches here: `pack` refused it (ruled 12-22).
+    for &(i, _) in &walk {
+        eprintln!(
+            "me: record {i}, as given (records count from 0): an md1/mk1 this tool \
+             could not decode; the device will treat it as a SECRET"
+        );
     }
     // `[mt-decode]` — the same rule for mt1 chunk sets, but PER SET rather
     // than per record. G-P3.7: ruling 2026-08-25 makes "loudly" normative and
@@ -4501,8 +4546,15 @@ fn print_records(s: &str) {
     // before.
     let mdmk_unconfirmed = sysw::record::mdmk_unconfirmed_why(&records);
     let mt_unconfirmed = sysw::mt::mt_unconfirmed(&records);
+    let faults = mnemonic_engrave::card_fault::faults(&records, true);
 
     for (i, r) in records.iter().enumerate() {
+        // Ruled 12-22: the sentence ends the record's line.
+        let fault = faults
+            .iter()
+            .find(|f| f.record == Some(i))
+            .map(|f| format!("; {}", f.sentence))
+            .unwrap_or_default();
         if r.starts_with(sysw::record::TX_PREFIX) {
             print_tx_line(i, r);
             continue;
@@ -4517,18 +4569,22 @@ fn print_records(s: &str) {
                 match why.and_then(|w| w.version_note()) {
                     // F-449 stage 4a (SPEC §6a): the same state, with the reason.
                     Some(note) => outln!("public record {i}: md1/mk1 — {state}; {note}"),
-                    None => outln!("public record {i}: md1/mk1 — {state}"),
+                    None => outln!("public record {i}: md1/mk1 — {state}{fault}"),
                 }
             }
             sysw::record::Class::Mt => {
                 let state = confirmation_state(mt_unconfirmed.contains(&i));
-                outln!("public record {i}: mt1 chunk — {state}");
+                outln!("public record {i}: mt1 chunk — {state}{fault}");
             }
             sysw::record::Class::Descriptor => print_descriptor_line(i, r),
-            other => print_classified_line(i, r, other),
+            other => print_classified_line(i, r, other, &fault),
         }
     }
     print_mt_sets(&records);
+    // A fault with no record to name has no line above.
+    for f in faults.iter().filter(|f| f.record.is_none()) {
+        eprintln!("{}", card_refusal(f, 0));
+    }
 }
 
 /// The shared confirmation vocabulary for a chunked record. md1/mk1 and mt1
@@ -4617,7 +4673,12 @@ fn print_descriptor_line(i: usize, r: &str) {
 /// Lines name the CLASS and never the material: the defect was that records
 /// were invisible, not that contents were withheld, so closing it must not open
 /// a disclosure surface.
-fn print_classified_line(i: usize, r: &str, class: mnemonic_engrave::sysw::record::Class) {
+fn print_classified_line(
+    i: usize,
+    r: &str,
+    class: mnemonic_engrave::sysw::record::Class,
+    fault: &str,
+) {
     use mnemonic_engrave::sysw::composer_records::{parse, ComposerRecord};
     use mnemonic_engrave::sysw::record::Class as C;
     match class {
@@ -4686,7 +4747,7 @@ fn print_classified_line(i: usize, r: &str, class: mnemonic_engrave::sysw::recor
             );
         }
         C::FreeText | C::Mr | C::Tx | C::Address | C::Unknown => {
-            outln!("public record {i}: {}", class_name(class));
+            outln!("public record {i}: {}{fault}", class_name(class));
         }
     }
 }
@@ -5661,6 +5722,20 @@ fn mr_record(i: usize) -> String {
     format!("record {i}, as given (records count from 0)")
 }
 
+/// The line of a card refusal. `first` is where the second list starts, for a
+/// command that counts its two lists apart. A fault with no record to name is
+/// its sentence alone.
+fn card_refusal(f: &mnemonic_engrave::card_fault::Fault, first: usize) -> String {
+    match f.record {
+        Some(r) => format!(
+            "me: {}: {}",
+            mr_record(r.checked_sub(first).unwrap_or(r)),
+            f.sentence
+        ),
+        None => format!("me: {}", f.sentence),
+    }
+}
+
 /// S1 §14g's sentences for the §14b reasons, `me` form. `len` is `{n}` and
 /// `prefix` is `{p}`.
 fn mr_string_sentence(
@@ -5685,8 +5760,14 @@ fn mr_string_sentence(
             "{r} is an mr1 string whose checksum does not match: at least one character is \
              wrong."
         ),
-        M::ReservedSymbol => {
-            format!("{r} begins {prefix}, which no mr1 card or chunk begins with.")
+        M::Version => {
+            // The version is the first data symbol, the fourth character.
+            let n = prefix
+                .chars()
+                .nth(3)
+                .and_then(|c| "qpzry9x8gf2tvdw0s3jn54khce6mua7l".find(c))
+                .unwrap_or_default();
+            format!("{r}: mr1 version {n} is not one this release reads (it reads 1)")
         }
         M::ChunkShort => format!("{r} is an mr1 chunk too short to hold its chunk header."),
         M::ChunkPadding => format!(
@@ -5791,11 +5872,23 @@ fn mr_sentence(
             mr_record(*record),
             class_name(*class)
         ),
-        (R::KitUnconfirmedMdmk, D::Record(i)) => format!(
-            "{} is an md1 or mk1 string whose card does not decode: it is incomplete or \
-             damaged.",
-            mr_record(*i)
+        (R::Mr(_), D::ContentVersion { record, got }) => format!(
+            "{}: {}",
+            mr_record(*record),
+            mnemonic_engrave::card_fault::mr_content_version_sentence(*got)
         ),
+        // R49: a card that is not read says why; only a broken one is
+        // "incomplete or damaged".
+        (R::KitUnconfirmedMdmk, D::Record(i)) => {
+            match mnemonic_engrave::sysw::record::unread_sentence(records, *i) {
+                Some(why) => format!("{}: {why}", mr_record(*i)),
+                None => format!(
+                    "{} is an md1 or mk1 string whose card does not decode: it is incomplete or \
+                     damaged.",
+                    mr_record(*i)
+                ),
+            }
+        }
         // The reason and its detail come from one `Refusal`, so a mismatch is a
         // skew between two modules, not an input: say so rather than panic.
         (r, _) => format!(
@@ -5940,6 +6033,9 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
                 // not the classifier, and the message says so. The length and
                 // the two length sets are shape, never content — the record
                 // itself is a seed and is never echoed.
+                U::Ms1Unread(text) => {
+                    format!("record {i}, as given (records count from 0): {text}")
+                }
                 U::TagKindMismatch => format!(
                     "record {i}, as given (records count from 0) is an ms1 string whose 4-character \
                      id and kind byte disagree; it is refused rather than read by either \
@@ -6095,7 +6191,9 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
         E::NotUtf8 => "the records are not valid UTF-8".into(),
         E::NotCanonical(i, why) => canonical_sentence(*i, *why),
         E::MrSet(r) => mr_sentence(r.reason, &r.detail, &[]),
-        E::Wire(w) => format!("malformed container: {w:?}"),
+        E::Wire(w) => w
+            .holder_text()
+            .unwrap_or_else(|| format!("malformed container: {w:?}")),
         E::Iterations(n) => format!(
             "--iterations {n} is outside {}..={}",
             mnemonic_engrave::sysw::wire::MIN_ITERATIONS,

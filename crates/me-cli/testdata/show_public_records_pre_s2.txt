@@ -2,7 +2,7 @@
 sealed:   false
 pub_len:  99
 ct_len:   0
-identity: 8225dd34ec3542e9eb27e28d69217e16f504ce284a6791da8b76db7f73a273a3
+identity: 91163e29e35a6fa6b3e97b5d4d305045428e0323aaf5f9081879665e011c6884
 records:  2
 public record 0: md1/mk1 — unconfirmed — engraveable, but the device REPLACES the legend
 public record 1: free text
@@ -10,7 +10,7 @@ public record 1: free text
 sealed:   false
 pub_len:  203
 ct_len:   0
-identity: 5bac88420ba538db52b79e07e5ed6f8510f6696dcb6ef7ed83615d04217fe955
+identity: 717a50d4905b15119a370af750d5099cefb19eb57dcb490a94eee46c305e17cb
 records:  3
 public record 0: md1/mk1 — confirmed
 public record 1: md1/mk1 — confirmed

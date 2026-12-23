@@ -174,7 +174,7 @@ fn stdio_x1_out_dash_with_hex_is_hex() {
     assert_eq!(r.code, 0);
     assert_eq!(
         r.stdout,
-        "031dd1011954006d643179717071717871713878747768773478776e347168fe\n"
+        "031dd1011954006d643170717167717073717733716a336b706763656e6579fe\n"
     );
 }
 
@@ -185,7 +185,7 @@ fn stdio_x2_out_dash_with_stdout_is_stdout() {
     assert_eq!(r.code, 0);
     assert_eq!(
         r.stdout,
-        " 03 1d d1 01 19 54 00 6d 64 31 79 71 70 71 71 78\n"
+        " 03 1d d1 01 19 54 00 6d 64 31 70 71 71 67 71 70\n"
     );
 }
 

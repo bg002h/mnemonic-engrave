@@ -197,7 +197,7 @@ fn seal_names_the_refused_record_index_like_sysw_pack() {
 #[test]
 fn seal_names_the_refused_public_record_index_too() {
     use std::process::Command;
-    const MD1: &str = "md1fv9wjpqpqpm6jzzqqvqpdqnf4ztqq4gy99tzyzyzdv7xh9vpdwu3t7dhhesk2tl3";
+    const MD1: &str = "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq";
     let mut corrupted = MD1.to_string();
     // Flip the last character to another bech32 character so the checksum fails.
     let last = corrupted.pop().unwrap();

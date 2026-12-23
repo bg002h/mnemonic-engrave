@@ -82,7 +82,7 @@ mod tests {
 
     #[test]
     fn classifies_each_hrp() {
-        assert_eq!(classify("md1yqpqqxqq8xtwhw4xwn4qh"), Ok(Format::Md));
+        assert_eq!(classify("md1pqqgqpsqw3qj3kpgceney"), Ok(Format::Md));
         assert_eq!(classify("mk1qpzry9x8gf2tv"), Ok(Format::Mk));
         assert_eq!(classify("ms10entrsqqqqqqq"), Ok(Format::Ms));
     }
@@ -110,7 +110,7 @@ mod tests {
     fn bh1125_e1_unknown_hrp_display_carries_no_input() {
         const CANARY: &str = "canarysecretbody";
         for input in [
-            format!("msl0{CANARY}q5f042\nmd1yqpqqxqq8xtwhw4xwn4qh"),
+            format!("msl0{CANARY}q5f042\nmd1pqqgqpsqw3qj3kpgceney"),
             format!("abandon {CANARY} about plate 1"),
             format!("seed: {CANARY} (12 words)\nmd1qq"),
             format!("e3b0c44298fc{CANARY}1c149a"),

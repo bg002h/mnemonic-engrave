@@ -23,7 +23,7 @@ use proptest::prelude::*;
 // `parses_unchunked_md1_as_bch_only`); MK1_A/MK1_B are the proven-complete 2-chunk
 // mk1 set (chunk_set_id 0x12345) from `bundle::tests`.
 // ---------------------------------------------------------------------------
-const MD1_VALID: &str = "md1yqpqqxqq8xtwhw4xwn4qh";
+const MD1_VALID: &str = "md1pqqgqpsqw3qj3kpgceney";
 const MK1_A: &str = "mk1qpzg69pqqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3kx98j76m4mjlwphf";
 const MK1_B: &str =
     "mk1qpzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dpug2mmjtfel6x";

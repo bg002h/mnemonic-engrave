@@ -127,7 +127,7 @@ Validation is **per-string** (a single chunk of a multi-chunk card validates on 
 
 ```sh
 # Validate an md1/mk1 string from stdin and emit the NDEF bytes:
-echo "md1yqpqqxqq8xtwhw4xwn4qh" | me --hex      # hex to stdout
+echo "md1pqqgqpsqw3qj3kpgceney" | me --hex      # hex to stdout
 echo "mk1..."                   | me --out wallet.ndef   # raw NDEF to a file
 
 # ms1 is refused (exit 2: not a public string), with on-device-entry guidance:

@@ -183,6 +183,10 @@ pub fn validate_record(s: &str) -> Result<RecordKind, RecordError> {
                 .into(),
         )),
         Format::Ms => {
+            // R70: the version and the kind come before the length limits.
+            if let Some(text) = ms1_unread(s) {
+                return Err(RecordError::Invalid(text));
+            }
             // §10.2.1a, and it MUST run BEFORE `ms_codec::decode`. The crate's
             // own length gate fires first otherwise, and it reports
             // `UnexpectedStringLength` — which renders through `Invalid`, i.e.
@@ -285,6 +289,56 @@ pub fn id_kind_mismatch(s: &str) -> bool {
         )
 }
 
+/// The X length of a `0x03` single whose X is not 32 bytes, when the string
+/// length sits in the profile's length sets. The codec names it itself under
+/// `entr` or `hash`; under another id it stops at the id (R69) and reads no
+/// content, so this container reads the kind byte, and such a string is named
+/// as it was before (R70).
+pub(crate) fn preimage_x_len(s: &str) -> Option<usize> {
+    let s = s.trim();
+    match ms_codec::decode(s) {
+        Err(ms_codec::Error::PreimageLengthMismatch { got }) => Some(got),
+        Err(
+            ms_codec::Error::UnknownTag { .. } | ms_codec::Error::ReservedTagNotEmittedInV01 { .. },
+        ) if ms_codec::consts::VALID_STR_LENGTHS.contains(&s.len())
+            || ms_codec::consts::VALID_MNEM_STR_LENGTHS.contains(&s.len()) =>
+        {
+            unshared_kind_3(s).filter(|x| *x != 32)
+        }
+        _ => None,
+    }
+}
+
+/// The X length of an UNSHARED single whose first payload byte is `0x03`.
+/// BIP-93 layout: `ms1` + threshold char + 4-char id + share index; `0` and `s`
+/// mean unshared.
+fn unshared_kind_3(s: &str) -> Option<usize> {
+    let b = s.as_bytes();
+    let unshared = b.get(3).is_some_and(|c| *c == b'0')
+        && b.get(8).is_some_and(|c| c.eq_ignore_ascii_case(&b's'));
+    if !unshared {
+        return None;
+    }
+    let c = ms_codec::codex32::Codex32String::from_string(s.to_string()).ok()?;
+    let d = c.parts().data();
+    (d.first() == Some(&0x03)).then(|| d.len() - 1)
+}
+
+/// The codec's sentence for an `ms1` under `entr` or `hash` whose version or
+/// kind this release does not read (T1, T4), else `None` (R69, R70).
+pub fn ms1_unread(s: &str) -> Option<String> {
+    let s = s.trim();
+    if !matches!(classify(s), Ok(Format::Ms)) {
+        return None;
+    }
+    match ms_codec::decode(s) {
+        Err(e @ (ms_codec::Error::UnknownVersion { .. } | ms_codec::Error::UnknownKind { .. })) => {
+            Some(e.to_string())
+        }
+        _ => None,
+    }
+}
+
 /// Is `s` a hashlock PREIMAGE plate — an `ms`-HRP, codex32-valid, UNSHARED
 /// single whose kind byte is `0x03` (SPEC_ms_hashlock §1)? A well-formed plate
 /// is 75 characters with id `hash`; a `0x03` single under any other id, or with
@@ -303,31 +357,17 @@ pub fn preimage_plate(s: &str) -> bool {
     if id_kind_mismatch(s) {
         return false;
     }
-    // A kind-0x03 single whose X is not 32 bytes: the codec names the kind
-    // itself (`PreimageLengthMismatch`), and so does this (tests I-3).
-    if matches!(
-        ms_codec::decode(s),
-        Err(ms_codec::Error::PreimageLengthMismatch { .. })
-    ) {
+    // A kind-0x03 single whose X is not 32 bytes is named as a plate too
+    // (tests I-3).
+    if preimage_x_len(s).is_some() {
         return true;
     }
     // The KIND is the prefix byte on an UNSHARED single with a 33-byte payload —
     // the same shape the device's `codex32.IsPreimage` tests (H0) — so a
     // malformed or mistagged 0x03 single is named the same way on both sides,
     // and a share or a plain 16..32-byte BIP-93 secret whose first byte happens
-    // to be 0x03 is not. BIP-93 layout: `ms1` + threshold char + 4-char id +
-    // share index; `0` and `s` mean unshared.
-    let b = s.as_bytes();
-    let unshared = b.get(3).is_some_and(|c| *c == b'0')
-        && b.get(8).is_some_and(|c| c.eq_ignore_ascii_case(&b's'));
-    unshared
-        && match ms_codec::codex32::Codex32String::from_string(s.to_string()) {
-            Ok(c) => {
-                let d = c.parts().data();
-                d.len() == 33 && d[0] == 0x03
-            }
-            Err(_) => false,
-        }
+    // to be 0x03 is not.
+    unshared_kind_3(s) == Some(32)
 }
 
 /// `preimage_plate` PLUS the id `hash` — the ADMISSION predicate (H6 §4.3,
@@ -519,15 +559,26 @@ mod tests {
     use super::*;
 
     const MD1: [&str; 3] = [
-        "md1fv9wjpqpqpm6jzzqqvqpdqnf4ztqq4gy99tzyzyzdv7xh9vpdwu3t7dhhesk2tl3",
-        "md1fv9wjpqg0yq82l0czvx85ae43vtfd26hsmngjecmqy44k2pgttqh74qwxlawq374",
-        "md1fv9wjpqsp2026hh65xpvugtfhd9792zxgunymm0a82pdju6442q0jskj9gzfaqmz",
+        "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq",
+        "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu",
+        "md1pesneqsgq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4g26xfap6qtaefe",
     ];
     const MK1: [&str; 2] = [
         "mk1qpz63tpqqsq3dg4m5wdx5fvqqvzg3vs7mpf0rz2j43zpzpxk0rtjkqkhwreqp6hm7qnp3a8wdvtz6t2k4uxu6ykwxcp9vqugfjyx733cf59g",
         "mk1qpz63tppkeg9pdvqz5744004gvzecsknw6tu25yv3exfhkl6w5zm9e4t24aqdah5585wn3e4xdut8",
     ];
     const MS1: &str = "ms10entrsqqg5y2z9pzs3gg5y2z9pzs3gg5y2z9pzs3gg5y2z9pzs3gg5y2z9q5f042qmrw90mw";
+
+    /// R70: an unread version is named before the length limit.
+    #[test]
+    fn versioning_me_ms1_unread_before_the_length_limit() {
+        // 93 characters, version 1: longer than `MAX_ENGRAVEABLE_MS1_LEN`.
+        let s = "ms10entrspqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqfudc74qfalc5u";
+        assert!(s.len() > MAX_ENGRAVEABLE_MS1_LEN);
+        assert!(
+            matches!(validate_record(s), Err(RecordError::Invalid(t)) if t.starts_with("ms1 version 1 "))
+        );
+    }
 
     /// §10.2.1a boundary vectors — REAL BIP-93 codex32 secrets, generated in
     /// the seedhammer fork rather than hand-written:

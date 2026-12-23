@@ -68,7 +68,7 @@ export const MISSIONS = [
       'Tap <kbd>back</kbd> to return to the list. <b>Your path is kept</b> — back is the safe way out here.',
       'Choose <b>Done</b>, then <kbd>confirm</kbd>.',
     ],
-    ends: "Template-ID <code>73c33a5dea17b45376a6246995df0cbb</code> — and you can check that number yourself, below.",
+    ends: "Template-ID <code>00dccddc0c8ffaeb57107786e95c5612</code> — and you can check that number yourself, below.",
   },
   {
     id: "sealed",

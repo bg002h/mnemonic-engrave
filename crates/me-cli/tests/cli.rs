@@ -1,6 +1,6 @@
 use assert_cmd::Command;
 
-const MD1_VALID: &str = "md1yqpqqxqq8xtwhw4xwn4qh";
+const MD1_VALID: &str = "md1pqqgqpsqw3qj3kpgceney";
 const MS1: &str = "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f";
 const MK1_A: &str = "mk1qpzg69pqqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3kx98j76m4mjlwphf";
 const MK1_B: &str =
@@ -385,7 +385,7 @@ fn bundle_manifest_golden() {
 // path, so they are the ones a regression would silently take away.
 //
 // All four cards here carry the same policy stub as MD1_VALID (generated with
-// `mk encode --from-md1 md1yqpqqxqq8xtwhw4xwn4qh`), which is what lets them
+// `mk encode --from-md1 md1pqqgqpsqw3qj3kpgceney`), which is what lets them
 // join that md1 in one bundle.
 // ---------------------------------------------------------------------------
 

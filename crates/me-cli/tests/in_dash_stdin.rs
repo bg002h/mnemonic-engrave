@@ -41,7 +41,7 @@ fn run(cmd: &str) -> Row {
     }
 }
 
-const MD1: &str = "md1yqpqqxqq8xtwhw4xwn4qh";
+const MD1: &str = "md1pqqgqpsqw3qj3kpgceney";
 const PF: &str = "set -o pipefail; ";
 const PACK: &str = "printf 'text:6869\\n' > p.txt; me sysw pack --in p.txt --no-passphrase";
 /// What `me sysw show` prints on stdout for the `text:6869` container.
@@ -270,7 +270,7 @@ fn in_dash_r20_in_dot_slash_dash() {
     assert_eq!(r.rc, Some(0), "{}", r.err);
     assert_eq!(
         r.out,
-        "031dd1011954006d643179717071717871713878747768773478776e347168fe\n"
+        "031dd1011954006d643170717167717073717733716a336b706763656e6579fe\n"
     );
 }
 

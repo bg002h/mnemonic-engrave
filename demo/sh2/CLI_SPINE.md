@@ -117,18 +117,18 @@ same output.
 ## 2 · Scratch a plate and watch it heal
 
 ```sh
-md decode md1yqfdsqsjuqqpr5e55uzqqgqqqrqqvf4d7h59r2
+md decode md1pqztvqyyhqqpq6nxjnzqqpqqqryfzqatddeuk6
 ```
 ```
 md: codec error: codex32 decode error: BCH checksum verification failed
 ```
 ```sh
-md repair md1yqfdsqsjuqqpr5e55uzqqgqqqrqqvf4d7h59r2
+md repair md1pqztvqyyhqqpq6nxjnzqqpqqqryfzqatddeuk6
 ```
 ```
 # Repair report
-#   md1 chunk 0: 4 corrections at position 5: 'q' -> 's', position 11: 'p' -> 'c', position 18: 'z' -> 'q', position 25: 'r' -> '6'
-md1yqfdsssjuqqcr5e55uqqqgqqq6qqvf4d7h59r2
+#   md1 chunk 0: 4 corrections at position 5: 'q' -> 'y', position 11: 'p' -> 'x', position 18: 'z' -> 's', position 25: 'r' -> 'n'
+md1pqztvyyyhqqxq6nxjnsqqpqqqnyfzqatddeuk6
 ```
 
 > Four characters wrong. It names every one and hands the policy back intact.
@@ -138,12 +138,12 @@ md1yqfdsssjuqqcr5e55uqqqgqqq6qqvf4d7h59r2
 Then the payoff — that repaired string is the zen-hodl wallet from §1:
 
 ```sh
-md inspect md1yqfdsssjuqqcr5e55uqqqgqqq6qqvf4d7h59r2
+md inspect md1pqztvyyyhqqxq6nxjnsqqpqqqnyfzqatddeuk6
 ```
 ```
 template: tr(50929b74...ac0,and_v(v:pk(@0/<0;1>/*),older(32768)))
-wallet-descriptor-template-id: 73c33a5dea17b45376a6246995df0cbb
-wallet-policy-id: 891b6c372c99c033c98bc80604deb6f0
+wallet-descriptor-template-id: 00dccddc0c8ffaeb57107786e95c5612
+wallet-policy-id: ff735f1371d8841ed0185542a91d10c3
 ```
 
 > **Anyone who finished mission 3 on their phone is looking at that same

@@ -110,10 +110,25 @@ pub enum WireError {
     TooShort(usize),
     BadMagic,
     UnknownVersion(u8),
+    /// The reserved byte 11 is not 0 (R51).
+    ReservedBits,
     UnknownKdf(u8),
     UnknownAead(u8),
     SectionTooLong,
     Iterations(u32),
+}
+
+impl WireError {
+    /// The text of R51, for the two faults that have one.
+    pub fn holder_text(&self) -> Option<String> {
+        match self {
+            WireError::UnknownVersion(n) => Some(format!(
+                "payload version {n} is not one this release reads (it reads {VERSION})"
+            )),
+            WireError::ReservedBits => Some("payload: reserved bits are not 0".into()),
+            _ => None,
+        }
+    }
 }
 
 impl Header {
@@ -150,6 +165,9 @@ impl Header {
         }
         if buf[8] != VERSION {
             return Err(WireError::UnknownVersion(buf[8]));
+        }
+        if buf[11] != 0 {
+            return Err(WireError::ReservedBits);
         }
         let mut salt = [0u8; SALT_LEN];
         let mut iv = [0u8; IV_LEN];

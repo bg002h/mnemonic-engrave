@@ -262,6 +262,12 @@ mod tests {
         "mt1p9h8jqq9qq9qdcc7h75twfxyf340c4sgqzhfdq6xtgt7zhxngpwa049l0z59l6jqcqqqqqq5k5y2ye5nv8yf",
     ];
 
+    /// mt-codec takes a transaction id of 64 hex characters. The set id is the
+    /// first five, so a made-up id is filled up with `0`.
+    fn txid64(short: &str) -> String {
+        format!("{short:0<64}")
+    }
+
     /// The pinned set, cross-checked against a fresh encode of the vector's
     /// raw bytes so the two can never drift apart silently.
     fn even_set() -> Vec<String> {
@@ -330,7 +336,7 @@ mod tests {
     /// 1-chunk) mt1 set — reassembly succeeds, tx::parse refuses, unconfirmed.
     #[test]
     fn entropy_wrapped_as_a_complete_mt_set_is_unconfirmed() {
-        let set = mt_codec::pipeline::encode(&[0xAB; 32], "deadbeef00").unwrap();
+        let set = mt_codec::pipeline::encode(&[0xAB; 32], &txid64("deadbeef00")).unwrap();
         assert_eq!(set.len(), 1, "32 bytes is one chunk");
         assert_eq!(crate::sysw::classify(&set[0]), Class::Mt);
         assert_eq!(mt_unconfirmed(&set), vec![0]);
@@ -341,7 +347,7 @@ mod tests {
     #[test]
     fn a_real_tx_under_a_foreign_set_id_is_unconfirmed() {
         let bytes = crate::sysw::tx::tests::unhex(crate::sysw::tx::tests::EVEN_RAW_HEX);
-        let forged = mt_codec::pipeline::encode(&bytes, "00000feed").unwrap();
+        let forged = mt_codec::pipeline::encode(&bytes, &txid64("00000feed")).unwrap();
         assert_eq!(forged.len(), 6);
         assert_eq!(mt_unconfirmed(&forged), vec![0, 1, 2, 3, 4, 5]);
     }
@@ -351,7 +357,7 @@ mod tests {
     #[test]
     fn grouping_is_by_chunk_set_id() {
         let mut records = even_set();
-        let stranger = mt_codec::pipeline::encode(&[0x01; 80], "fffff00000").unwrap();
+        let stranger = mt_codec::pipeline::encode(&[0x01; 80], &txid64("fffff00000")).unwrap();
         assert!(stranger.len() >= 2);
         records.push(stranger[0].clone());
         assert_eq!(mt_unconfirmed(&records), vec![6]);
@@ -407,7 +413,7 @@ mod tests {
 
         // (2) NOT A TRANSACTION — the C3 smuggling channel: 32 bytes of
         // entropy as a complete 1-chunk set.
-        let smuggled = mt_codec::pipeline::encode(&[0xAB; 32], "deadbeef00").unwrap();
+        let smuggled = mt_codec::pipeline::encode(&[0xAB; 32], &txid64("deadbeef00")).unwrap();
         assert_eq!(
             set_problems(&smuggled)[0].2,
             Some(SetProblem::NotATransaction)
@@ -428,7 +434,8 @@ mod tests {
 
         // (4) TXID DOES NOT BIND — a real signed transaction under a foreign
         // set id.
-        let forged = mt_codec::pipeline::encode(&unhex(EVEN_RAW_HEX), "00000feed").unwrap();
+        let forged =
+            mt_codec::pipeline::encode(&unhex(EVEN_RAW_HEX), &txid64("00000feed")).unwrap();
         assert_eq!(
             set_problems(&forged)[0].2,
             Some(SetProblem::TxidDoesNotBind {
@@ -449,9 +456,9 @@ mod tests {
         let corpora: Vec<Vec<String>> = vec![
             even_set(),
             even_set()[..3].to_vec(),
-            mt_codec::pipeline::encode(&[0xAB; 32], "deadbeef00").unwrap(),
+            mt_codec::pipeline::encode(&[0xAB; 32], &txid64("deadbeef00")).unwrap(),
             mt_codec::pipeline::encode(&stripped, &stripped_txid).unwrap(),
-            mt_codec::pipeline::encode(&unhex(EVEN_RAW_HEX), "00000feed").unwrap(),
+            mt_codec::pipeline::encode(&unhex(EVEN_RAW_HEX), &txid64("00000feed")).unwrap(),
         ];
         for set in corpora {
             let unconfirmed = mt_unconfirmed(&set);
@@ -475,7 +482,7 @@ mod tests {
     #[test]
     fn two_broken_sets_are_two_diagnoses() {
         let mut records = even_set()[..4].to_vec();
-        let other = mt_codec::pipeline::encode(&[0x01; 80], "fffff00000").unwrap();
+        let other = mt_codec::pipeline::encode(&[0x01; 80], &txid64("fffff00000")).unwrap();
         assert!(other.len() >= 2);
         records.push(other[0].clone());
         let p = set_problems(&records);
@@ -538,7 +545,7 @@ mod tests {
         // Both faults at once: the witness-stripped (unsigned) bytes, encoded
         // under a FOREIGN set id.
         let bytes = crate::sysw::tx::tests::unhex(crate::sysw::tx::tests::EVEN_STRIPPED_HEX);
-        let forged_and_stripped = mt_codec::pipeline::encode(&bytes, "00000feed").unwrap();
+        let forged_and_stripped = mt_codec::pipeline::encode(&bytes, &txid64("00000feed")).unwrap();
         let got = set_problems(&forged_and_stripped)[0].2.clone();
         assert!(
             matches!(got, Some(SetProblem::TxidDoesNotBind { .. })),

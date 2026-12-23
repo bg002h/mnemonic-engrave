@@ -285,7 +285,7 @@ character of one expected address and exits 0 only if the walk's failure
 <em>names that address</em>; a walk that fails earlier is reported
 INCONCLUSIVE.</li>
 <li>Substituting the unchunked key-less string for the expected one makes the
-key-less arm fail naming 56 versus 47 characters.</li>
+key-less arm fail naming 56 versus 48 characters.</li>
 </ul>
 <h2>Reproducing</h2>
 <pre>bash transcript_composer.sh &gt; transcript_composer.txt 2&gt;&amp;1   # the host half, 27 gates

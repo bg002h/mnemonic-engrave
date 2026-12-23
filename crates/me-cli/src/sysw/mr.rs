@@ -6,7 +6,7 @@
 //!
 //! The container implements the string and framing rules itself and takes no
 //! `mr-codec` dependency: they are a BCH residue (md-codec's public polymod,
-//! as mr itself runs it), a 37-bit header and one SHA-256 (§14a, F-699). It
+//! as mr itself runs it), a 38-bit header and one SHA-256 (§14a, F-699). It
 //! does **not** decode a reassembled card (§14c, STOP-1).
 
 use sha2::{Digest, Sha256};
@@ -33,7 +33,7 @@ pub enum MrReason {
     Character,
     Length,
     Checksum,
-    ReservedSymbol,
+    Version,
     ChunkShort,
     ChunkPadding,
 }
@@ -46,7 +46,7 @@ impl MrReason {
             MrReason::Character => "MR_CHARACTER",
             MrReason::Length => "MR_LENGTH",
             MrReason::Checksum => "MR_CHECKSUM",
-            MrReason::ReservedSymbol => "MR_RESERVED_SYMBOL",
+            MrReason::Version => "MR_VERSION",
             MrReason::ChunkShort => "MR_CHUNK_SHORT",
             MrReason::ChunkPadding => "MR_CHUNK_PADDING",
         }
@@ -60,7 +60,7 @@ pub struct MrString {
     pub chunk: Option<Chunk>,
 }
 
-/// A chunk's 37-bit header and its slice (§14b).
+/// A chunk's 38-bit header and its slice (§14b).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Chunk {
     pub csid: u32,
@@ -114,17 +114,16 @@ pub fn check_string(record: &str) -> Result<MrString, MrReason> {
     if md_codec::bch::polymod_run(&input) != MR_REGULAR_CONST {
         return Err(MrReason::Checksum);
     }
-    // 5. MR_RESERVED_SYMBOL: card version 7.
-    let first = syms[0];
-    if matches!(ALPHABET[first as usize], b'u' | b'a' | b'7') {
-        return Err(MrReason::ReservedSymbol);
+    // 5. MR_VERSION: the first symbol is the version, and this release reads 1.
+    if syms[0] != 1 {
+        return Err(MrReason::Version);
     }
-    // A first symbol that is not `l` is a single-string card.
-    if ALPHABET[first as usize] != b'l' {
+    // A clear chunk flag (bit 4 of the second symbol) is a single-string card.
+    let data = &syms[..l - 13];
+    if !matches!(data.get(1), Some(s) if s & 0x10 != 0) {
         return Ok(MrString { chunk: None });
     }
     // 6. MR_CHUNK_SHORT: fewer than 8 symbols before the 13-symbol checksum.
-    let data = &syms[..l - 13];
     if data.len() < 8 {
         return Err(MrReason::ChunkShort);
     }
@@ -138,19 +137,19 @@ pub fn check_string(record: &str) -> Result<MrString, MrReason> {
             .iter()
             .fold(0u32, |a, &b| (a << 1) | u32::from(b))
     };
-    // 7. MR_CHUNK_PADDING: after the 37-bit header, whole bytes then 0 to 4
+    // 7. MR_CHUNK_PADDING: after the 38-bit header, whole bytes then 0 to 4
     //    zero bits.
-    let rest = bits.len() - 37;
+    let rest = bits.len() - 38;
     let (nbytes, pad) = (rest / 8, rest % 8);
-    if pad > 4 || bits[37 + nbytes * 8..].iter().any(|&b| b != 0) {
+    if pad > 4 || bits[38 + nbytes * 8..].iter().any(|&b| b != 0) {
         return Err(MrReason::ChunkPadding);
     }
-    let slice = (0..nbytes).map(|k| take(37 + k * 8, 8) as u8).collect();
+    let slice = (0..nbytes).map(|k| take(38 + k * 8, 8) as u8).collect();
     Ok(MrString {
         chunk: Some(Chunk {
-            csid: take(5, 20),
-            count: (take(25, 6) + 1) as u8,
-            index: take(31, 6) as u8,
+            csid: take(6, 20),
+            count: (take(26, 6) + 1) as u8,
+            index: take(32, 6) as u8,
             slice,
         }),
     })
@@ -236,6 +235,12 @@ pub enum Detail {
     },
     /// `SET_SLICES` and `SET_ID`.
     Begins(String),
+    /// `MR_VERSION` of a set: the version its content says, and the set's
+    /// first record in payload order.
+    ContentVersion {
+        record: usize,
+        got: u8,
+    },
     Split {
         kind: CardKind,
         begins: String,
@@ -385,6 +390,18 @@ fn check_set(records: &[String], order: &[usize], set: &[Placed]) -> Result<(), 
         && slices[..n - 1].iter().all(|s| s.len() == per);
     if !slices_ok {
         return refuse(Reason::SetSlices, Detail::Begins(b));
+    }
+    // The content says its version again, in its first 5 bits (R49: the same
+    // place as the device's check, before SET_ID).
+    let got = slices[0].first().map_or(0, |b| b >> 3);
+    if got != 1 {
+        return refuse(
+            Reason::Mr(MrReason::Version),
+            Detail::ContentVersion {
+                record: first.given,
+                got,
+            },
+        );
     }
     // 6. SET_ID
     let mut h = Sha256::new();
@@ -570,6 +587,116 @@ mod tests {
             .collect()
     }
 
+    /// The content version is checked before the set id, as on the device:
+    /// `mr1-content-version-2` with the set id changed on every chunk.
+    #[test]
+    fn versioning_me_mr_content_version_before_set_id() {
+        let line = include_str!("../../../../testdata/version-rule.tsv")
+            .lines()
+            .find(|l| l.starts_with("mr1-content-version-2\t"))
+            .expect("vector row");
+        let records: Vec<String> = line
+            .split('\t')
+            .nth(3)
+            .unwrap()
+            .split(',')
+            .map(|s| {
+                let mut data: Vec<u8> = s[3..s.len() - 13]
+                    .bytes()
+                    .map(|c| {
+                        ALPHABET
+                            .iter()
+                            .position(|&a| char::from(a) == char::from(c))
+                            .and_then(|p| u8::try_from(p).ok())
+                            .unwrap()
+                    })
+                    .collect();
+                // The third symbol lies inside the set id.
+                data[2] ^= 1;
+                render(&data)
+            })
+            .collect();
+        let refusal = check_sets(&records).unwrap_err();
+        assert_eq!(refusal.reason.name(), "MR_VERSION");
+    }
+
+    /// `mr1` + the data symbols + a valid checksum.
+    fn render(data: &[u8]) -> String {
+        let mut input = md_codec::bch::hrp_expand("mr");
+        input.extend_from_slice(data);
+        input.extend_from_slice(&[0; 13]);
+        let r = md_codec::bch::polymod_run(&input) ^ MR_REGULAR_CONST;
+        let mut s = String::from("mr1");
+        let sum = (0..13).map(|i| ((r >> (5 * (12 - i))) & 31) as u8);
+        for v in data.iter().copied().chain(sum) {
+            s.push(char::from(ALPHABET[usize::from(v)]));
+        }
+        s
+    }
+
+    #[test]
+    fn versioning_me_mr_checks() {
+        let reason = |s: &str| check_string(s).err().map(MrReason::name);
+        // 5. The version is the first symbol and it is 1: anything else is
+        // MR_VERSION, chunk flag or not, and it comes before the chunk checks.
+        for first in [28u8, 0, 29] {
+            assert_eq!(
+                reason(&render(&[first, 0, 0])),
+                Some("MR_VERSION"),
+                "{first}"
+            );
+            assert_eq!(
+                reason(&render(&[first, 16, 0, 0, 0, 0, 0])),
+                Some("MR_VERSION"),
+                "{first} chunk"
+            );
+        }
+        let single = render(&[1, 0, 0]);
+        assert!(check_string(&single).unwrap().chunk.is_none());
+        // 1-4 come first, in order, on a string of an unread version.
+        let bad = render(&[28, 0, 0]);
+        assert_eq!(
+            reason(&bad.to_uppercase().replacen("MR1", "mr1", 1)),
+            Some("MR_CASE")
+        );
+        assert_eq!(reason(&format!("{bad}b")), Some("MR_CHARACTER"));
+        assert_eq!(reason("mr1uqqq"), Some("MR_LENGTH"));
+        let flipped = format!(
+            "{}{}",
+            &bad[..bad.len() - 1],
+            if bad.ends_with('q') { "p" } else { "q" }
+        );
+        assert_eq!(reason(&flipped), Some("MR_CHECKSUM"));
+        // 6 and 7 apply when the chunk flag (bit 4 of the second symbol) is set,
+        // with the 38-bit header.
+        assert_eq!(
+            reason(&render(&[1, 16, 0, 0, 0, 0, 0])),
+            Some("MR_CHUNK_SHORT")
+        );
+        // Bit 37 of 40 is the last index bit, not padding.
+        let c = check_string(&render(&[1, 16, 0, 0, 0, 0, 0, 4]))
+            .unwrap()
+            .chunk
+            .unwrap();
+        assert_eq!((c.csid, c.count, c.index, c.slice.len()), (0, 1, 1, 0));
+        assert_eq!(
+            reason(&render(&[1, 16, 0, 0, 0, 0, 0, 1])),
+            Some("MR_CHUNK_PADDING")
+        );
+        // Padding is 0 to 4 bits: 10 symbols leave 4 and are read, 15 leave 5.
+        let mut d = [0u8; 15];
+        (d[0], d[1]) = (1, 16);
+        assert!(check_string(&render(&d[..10])).is_ok());
+        assert_eq!(reason(&render(&d)), Some("MR_CHUNK_PADDING"));
+        // The set id, count and index sit one bit further on than in a 37-bit
+        // header: bits 6..26, 26..32, 32..38.
+        let c = check_string(&render(&[1, 16, 0, 0, 0, 16, 8, 8]))
+            .unwrap()
+            .chunk
+            .unwrap();
+        assert_eq!((c.csid, c.count, c.index), (1, 2, 2));
+    }
+
     fn class_of(c: Class) -> &'static str {
         match c {
             Class::Mr => "Mr",
@@ -608,6 +735,7 @@ mod tests {
                 count,
             } => json!({"begins": begins, "index": index, "count": count}),
             Detail::Begins(b) => json!({ "begins": b }),
+            Detail::ContentVersion { record, got } => json!({"record": record, "got": got}),
             Detail::Split {
                 kind,
                 begins,
