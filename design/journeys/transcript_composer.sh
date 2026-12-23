@@ -255,7 +255,7 @@ runcap "$OUT/keyed.md1.txt" '^md1' \
   "$MD" encode "$KEYED_TEMPLATE" "${KEYS[@]}" --force-chunked --group-size 0
 gate "keyed md1 chunk count" "$(wc -l < "$OUT/keyed.md1.txt")" "7"
 gate "keyed md1 chunk 1" "$(head -1 "$OUT/keyed.md1.txt")" \
-  "md1flv5xrq9qjtvyyy5jmpprjjtvyyy4qqxpxqcyy2v6tjv6a4w46h2at4w46h2at4w46h2at4gj8fq03ncnsuxv"
+  "md1pucj63sq9zfdsssjjtvyyw2fdsssj5qqcycrqs3fnfwfntk46h2at4w46h2at4w46h2at4w5agq8wwkpqcpvl"
 echo
 
 # EACH CHUNK IS ONE ARGUMENT. mapfile splits on newlines only; `$(cat file)`
@@ -276,7 +276,7 @@ gate "Template-ID" "$(awk -F': ' '/^wallet-descriptor-template-id:/{print $2}' "
 gate "Policy-ID" "$(awk -F': ' '/^wallet-policy-id:/{print $2}' "$OUT/keyed.id.txt")" \
   "4dd749a8372af515a61d7104faf944ef"
 gate "md1-encoding-id" "$(awk -F': ' '/^md1-encoding-id:/{print $2}' "$OUT/keyed.id.txt")" \
-  "fb28698ee8bdbc18c6ee36598f2124fe"
+  "cc4b59afa98b4389023f593123535c0c"
 echo
 echo "The device's mk1 stubs are the FIRST FOUR BYTES of those two ids:"
 echo "  mk1 stub (template): 531ab9e1"
@@ -310,9 +310,9 @@ runcap "$OUT/keyed-template.md1.txt" '^md1' \
     --fingerprint "@2=$FP_B" --force-chunked --group-size 0
 gate "form-B template chunk count" "$(wc -l < "$OUT/keyed-template.md1.txt")" "2"
 gate "form-B template chunk 1" "$(sed -n 1p "$OUT/keyed-template.md1.txt")" \
-  "md1fxnz3qs9qjtvyyy5jmpprjjtvyyy4qqxpxqcyy2v6tjv6a4w46h2at4w46h2at4w46h2shlte30qvuhvrq"
+  "md1pucyfsgq9zfdsssjjtvyyw2fdsssj5qqcycrqs3fnfwfntk46h2at4w46h2at4w46h2aga46drec0ujcka"
 gate "form-B template chunk 2" "$(sed -n 2p "$OUT/keyed-template.md1.txt")" \
-  "md1fxnz3qsw46h2at4w46h2at4w46h2at4w46h2msqqqv4qp0npeutks2tnchdq4ts6yd7yq5swf47peq533w"
+  "md1pucyfsg96h2at4w46h2at4w46h2at4w46h2atwqqqpj5q97v883w6pfw0za5z4wrg3hcsetddsevn2s3tf"
 echo
 
 echo "The three key cards, EACH STAMPED WITH BOTH STUBS. The device's census"
@@ -348,7 +348,7 @@ printf '%s\n' "$KEYLESS_TEMPLATE" > "$OUT/keyless-tr.template"
 run cat "$OUT/keyless-tr.template"
 
 echo "--force-chunked, and this is the one place it is load-bearing rather than"
-echo "habitual. Without it this template encodes UNCHUNKED (47 characters) while"
+echo "habitual. Without it this template encodes UNCHUNKED (48 characters) while"
 echo "the DEVICE is chunk-form-always. Both forms verify, inspect and decode"
 echo "identically -- same template, same ids -- so the substitution is invisible"
 echo "to every md verb, and only the byte comparison below catches it."
@@ -357,7 +357,7 @@ runcap "$OUT/keyless-tr.md1.txt" '^md1' \
   "$MD" encode "$KEYLESS_TEMPLATE" --force-chunked --group-size 0
 KEYLESS_MD1="$(cat "$OUT/keyless-tr.md1.txt")"
 gate "keyless md1 chunk count" "$(wc -l < "$OUT/keyless-tr.md1.txt")" "1"
-gate "keyless md1 string" "$KEYLESS_MD1" "md1fkzyyqq9qjtvyyykjmpprj6tvyy49cqps8ys3psqcsmzu90h5wvl3"
+gate "keyless md1 string" "$KEYLESS_MD1" "md1pes7wsqq9zfdsssj6tvyywtfdssj5hqqxq6fpzrqjuspakwtl2vqx"
 gate "keyless md1 length" "${#KEYLESS_MD1}" "56"
 echo
 
@@ -370,7 +370,7 @@ echo
 UNCHUNKED="$("$MD" encode "$KEYLESS_TEMPLATE" --group-size 0 2>/dev/null)"
 gate "the unchunked form is a DIFFERENT string" \
   "$([ "$UNCHUNKED" != "$KEYLESS_MD1" ] && echo different || echo same)" "different"
-gate "the unchunked form's length" "${#UNCHUNKED}" "47"
+gate "the unchunked form's length" "${#UNCHUNKED}" "48"
 run "$MD" verify --template "$KEYLESS_TEMPLATE" "$KEYLESS_MD1"
 run "$MD" verify --template "$KEYLESS_TEMPLATE" "$UNCHUNKED"
 
@@ -378,7 +378,7 @@ runcap "$OUT/keyless-tr.id.txt" '^(wallet-descriptor-template-id|md1-encoding-id
   "$MD" inspect "$KEYLESS_MD1"
 gate "keyless Template-ID" \
   "$(awk -F': ' '/^wallet-descriptor-template-id:/{print $2}' "$OUT/keyless-tr.id.txt")" \
-  "e0863d3ccac31a64d3b5e14b85ccd6c0"
+  "99296f4ea6e917b2fad58654fc522e72"
 echo
 run "$MD" decode "$KEYLESS_MD1"
 
@@ -402,7 +402,7 @@ gate "liana template" "$LIANA_TEMPLATE" \
 runcap "$OUT/liana-kofn.md1.txt" '^md1' \
   "$MD" encode "$LIANA_TEMPLATE" --force-chunked --group-size 0
 gate "liana md1 string" "$(cat "$OUT/liana-kofn.md1.txt")" \
-  "md13ls8aqqxq6tvyyykjmpprj6tvyy495kcgfwtsqrq0zjqgsexd9dcqqqv65q3cm0m0nz2h7w9"
+  "md1pj5k5qqq9rfdsssj6tvyywtfdssj5kjmpp9ewqqvpu2gpzrye54hqqqpn2s635r6qalrardp"
 runcap "$OUT/liana-kofn.id.txt" '^(wallet-descriptor-template-id|md1-encoding-id):|^  @' \
   "$MD" inspect "$(cat "$OUT/liana-kofn.md1.txt")"
 gate "liana Template-ID" \
@@ -412,7 +412,7 @@ runcap "$OUT/liana-kofn-nums-twin.id.txt" '^(wallet-descriptor-template-id|md1-e
   "$MD" inspect "$("$MD" encode "$NUMS_TWIN" --force-chunked --group-size 0 2>/dev/null | grep '^md1')"
 gate "NUMS twin Template-ID" \
   "$(awk -F': ' '/^wallet-descriptor-template-id:/{print $2}' "$OUT/liana-kofn-nums-twin.id.txt")" \
-  "8107216456de60d05e57f7fe268824d8"
+  "8be5439cc6cccbd33249e46e0bf2fdee"
 run "$MD" decode "$(cat "$OUT/liana-kofn.md1.txt")"
 
 echo "########## Artifacts for the device half"
