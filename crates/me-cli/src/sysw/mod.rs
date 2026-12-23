@@ -155,6 +155,7 @@ impl SyswError {
                 | wire::WireError::UnknownVersion(_)
                 | wire::WireError::UnknownKdf(_)
                 | wire::WireError::UnknownAead(_)
+                | wire::WireError::ReservedBits
                 | wire::WireError::SectionTooLong,
             ) => exit::INVALID,
             SyswError::Unclassifiable(_, reason) => match reason {
@@ -164,6 +165,7 @@ impl SyswError {
                 | UnknownReason::Bip93OutsideTheProfile(_)
                 | UnknownReason::PreimagePlate { .. }
                 | UnknownReason::TagKindMismatch
+                | UnknownReason::Ms1Unread(_)
                 | UnknownReason::Unrecognised
                 | UnknownReason::Composer(_)
                 | UnknownReason::Mr(_) => exit::INVALID,
@@ -300,6 +302,9 @@ pub enum UnknownReason {
     /// §1 rule 2, `TagKindMismatch`, ruling L24 — refused, never read by either
     /// field). Damaged or forged: re-encode from the source rather than editing.
     TagKindMismatch,
+    /// An `ms1` whose version or kind this release does not read. Carries the
+    /// codec's sentence, which names no operator data.
+    Ms1Unread(String),
     /// No reserved prefix, not a BIP-39 mnemonic, and not a constellation
     /// string. This is the case the address gap belongs to — and, since S2,
     /// the case a descriptor `me` REFUSES lands in: the descriptor arm places
@@ -369,6 +374,10 @@ fn unknown_reason(record: &str) -> UnknownReason {
     // Before the preimage and profile arms: a mismatch is inside the profile's
     // lengths and is neither a plate nor outside the profile (H1b, ruling L24).
     // The HRP gate lives in the helper, as in its two siblings (fidelity N-1).
+    // R69, R70: before the preimage check and the length limits.
+    if let Some(text) = crate::seal::record::ms1_unread(record) {
+        return UnknownReason::Ms1Unread(text);
+    }
     if crate::seal::record::id_kind_mismatch(record) {
         return UnknownReason::TagKindMismatch;
     }
@@ -938,6 +947,7 @@ mod tests {
                 wire::WireError::UnknownVersion(_) => "Wire::UnknownVersion",
                 wire::WireError::UnknownKdf(_) => "Wire::UnknownKdf",
                 wire::WireError::UnknownAead(_) => "Wire::UnknownAead",
+                wire::WireError::ReservedBits => "Wire::ReservedBits",
                 wire::WireError::SectionTooLong => "Wire::SectionTooLong",
                 wire::WireError::Iterations(_) => "Wire::Iterations",
             },
@@ -950,6 +960,7 @@ mod tests {
                 }
                 UnknownReason::PreimagePlate { .. } => "Unclassifiable::PreimagePlate",
                 UnknownReason::TagKindMismatch => "Unclassifiable::TagKindMismatch",
+                UnknownReason::Ms1Unread(_) => "Unclassifiable::Ms1Unread",
                 UnknownReason::Unrecognised => "Unclassifiable::Unrecognised",
                 UnknownReason::Composer(_) => "Unclassifiable::Composer",
                 UnknownReason::Mr(_) => "Unclassifiable::Mr",
@@ -984,6 +995,7 @@ mod tests {
             (SyswError::Wire(W::UnknownVersion(9)), 2),
             (SyswError::Wire(W::UnknownKdf(9)), 2),
             (SyswError::Wire(W::UnknownAead(9)), 2),
+            (SyswError::Wire(W::ReservedBits), 2),
             (SyswError::Wire(W::SectionTooLong), 2),
             (SyswError::Wire(W::Iterations(1)), 2),
             (SyswError::Iterations(1), 64),
@@ -999,6 +1011,7 @@ mod tests {
                 2,
             ),
             (un(U::TagKindMismatch), 2),
+            (un(U::Ms1Unread("x".into())), 2),
             (un(U::Unrecognised), 2),
             (
                 un(U::Composer(

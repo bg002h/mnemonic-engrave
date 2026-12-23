@@ -183,6 +183,10 @@ pub fn validate_record(s: &str) -> Result<RecordKind, RecordError> {
                 .into(),
         )),
         Format::Ms => {
+            // R70: the version and the kind come before the length limits.
+            if let Some(text) = ms1_unread(s) {
+                return Err(RecordError::Invalid(text));
+            }
             // §10.2.1a, and it MUST run BEFORE `ms_codec::decode`. The crate's
             // own length gate fires first otherwise, and it reports
             // `UnexpectedStringLength` — which renders through `Invalid`, i.e.
@@ -318,6 +322,21 @@ fn unshared_kind_3(s: &str) -> Option<usize> {
     let c = ms_codec::codex32::Codex32String::from_string(s.to_string()).ok()?;
     let d = c.parts().data();
     (d.first() == Some(&0x03)).then(|| d.len() - 1)
+}
+
+/// The codec's sentence for an `ms1` under `entr` or `hash` whose version or
+/// kind this release does not read (T1, T4), else `None` (R69, R70).
+pub fn ms1_unread(s: &str) -> Option<String> {
+    let s = s.trim();
+    if !matches!(classify(s), Ok(Format::Ms)) {
+        return None;
+    }
+    match ms_codec::decode(s) {
+        Err(e @ (ms_codec::Error::UnknownVersion { .. } | ms_codec::Error::UnknownKind { .. })) => {
+            Some(e.to_string())
+        }
+        _ => None,
+    }
 }
 
 /// Is `s` a hashlock PREIMAGE plate — an `ms`-HRP, codex32-valid, UNSHARED

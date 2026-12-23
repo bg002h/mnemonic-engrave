@@ -4094,7 +4094,10 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                     // NEVER the words "payload unreadable" — spec §5.2: that
                     // phrase teaches the operator to read a wrong file as
                     // tampering.
-                    eprintln!("me: not a systemwide container: {e:?}");
+                    match e.holder_text() {
+                        Some(text) => eprintln!("me: {text}"),
+                        None => eprintln!("me: not a systemwide container: {e:?}"),
+                    }
                     return EXIT_INVALID;
                 }
             };
@@ -5797,11 +5800,18 @@ fn mr_sentence(
             mr_record(*record),
             class_name(*class)
         ),
-        (R::KitUnconfirmedMdmk, D::Record(i)) => format!(
-            "{} is an md1 or mk1 string whose card does not decode: it is incomplete or \
-             damaged.",
-            mr_record(*i)
-        ),
+        // R49: a card that is not read says why; only a broken one is
+        // "incomplete or damaged".
+        (R::KitUnconfirmedMdmk, D::Record(i)) => {
+            match mnemonic_engrave::sysw::record::unread_sentence(records, *i) {
+                Some(why) => format!("{}: {why}", mr_record(*i)),
+                None => format!(
+                    "{} is an md1 or mk1 string whose card does not decode: it is incomplete or \
+                     damaged.",
+                    mr_record(*i)
+                ),
+            }
+        }
         // The reason and its detail come from one `Refusal`, so a mismatch is a
         // skew between two modules, not an input: say so rather than panic.
         (r, _) => format!(
@@ -5946,6 +5956,9 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
                 // not the classifier, and the message says so. The length and
                 // the two length sets are shape, never content — the record
                 // itself is a seed and is never echoed.
+                U::Ms1Unread(text) => {
+                    format!("record {i}, as given (records count from 0): {text}")
+                }
                 U::TagKindMismatch => format!(
                     "record {i}, as given (records count from 0) is an ms1 string whose 4-character \
                      id and kind byte disagree; it is refused rather than read by either \
@@ -6101,7 +6114,9 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
         E::NotUtf8 => "the records are not valid UTF-8".into(),
         E::NotCanonical(i, why) => canonical_sentence(*i, *why),
         E::MrSet(r) => mr_sentence(r.reason, &r.detail, &[]),
-        E::Wire(w) => format!("malformed container: {w:?}"),
+        E::Wire(w) => w
+            .holder_text()
+            .unwrap_or_else(|| format!("malformed container: {w:?}")),
         E::Iterations(n) => format!(
             "--iterations {n} is outside {}..={}",
             mnemonic_engrave::sysw::wire::MIN_ITERATIONS,

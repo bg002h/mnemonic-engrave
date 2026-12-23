@@ -366,6 +366,43 @@ fn mdmk_walk(records: &[String], warn: bool) -> Vec<(usize, Unconfirmed)> {
     out
 }
 
+/// The codec's sentence when the card holding record `i` has a version or a
+/// field this release does not read (T1, T2, T3), else `None` (R49).
+pub fn unread_sentence(records: &[String], i: usize) -> Option<String> {
+    let card = mdmk_cards(records)
+        .into_iter()
+        .find(|c| c.members.iter().any(|&(m, _)| m == i))?;
+    // A record whose header cannot be read is asked on its own.
+    let set: Vec<&str> = card
+        .members
+        .iter()
+        .map(|&(m, _)| records[m].trim())
+        .collect();
+    if card.hrp == 'k' {
+        match mk_codec::decode(&set) {
+            Err(
+                e @ (mk_codec::Error::UnsupportedVersion(_)
+                | mk_codec::Error::VersionDisagrees { .. }),
+            ) => Some(e.to_string()),
+            _ => None,
+        }
+    } else {
+        let r = if set.len() == 1 && card.csid.is_none() {
+            md_codec::decode_md1_string(set[0]).map(drop)
+        } else {
+            md_codec::reassemble(&set).map(drop)
+        };
+        match r {
+            Err(
+                e @ (md_codec::Error::WireVersionMismatch { .. }
+                | md_codec::Error::VersionDisagrees { .. }
+                | md_codec::Error::UnknownTlv { .. }),
+            ) => Some(e.to_string()),
+            _ => None,
+        }
+    }
+}
+
 /// One md1 or mk1 card as `[mdmk-decode]` groups it (S1 §14d).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct MdMkCard {
