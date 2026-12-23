@@ -3,6 +3,7 @@
 
 use assert_cmd::Command;
 use sha2::{Digest, Sha256};
+use std::fmt::Write as _;
 
 const VECTORS: &str = include_str!("../../../testdata/version-rule.tsv");
 const R: &str = "(records count from 0)";
@@ -41,10 +42,12 @@ fn pack(records: &[&str]) -> (i32, String, bool) {
 /// R58: the copy is the pinned file, byte for byte.
 #[test]
 fn versioning_vector_file_is_the_pinned_one() {
-    let digest: String = Sha256::digest(VECTORS.as_bytes())
+    let digest = Sha256::digest(VECTORS.as_bytes())
         .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect();
+        .fold(String::new(), |mut hex, b| {
+            write!(hex, "{b:02x}").unwrap();
+            hex
+        });
     assert_eq!(
         digest,
         "acae84cf7d24cb7f734db8ee235c38f9aac615fb361daae49ec44af3f9ab2b23"
@@ -483,7 +486,7 @@ fn refused_by_pack_and_seal(id: &str, records: &[String], sentence: &str) {
         for s in &refs[..public] {
             args.extend(["--plaintext", s]);
         }
-        let stdin: String = refs[public..].iter().map(|s| format!("{s}\n")).collect();
+        let stdin: String = refs[public..].iter().flat_map(|s| [s, "\n"]).collect();
         let (code, _, err) = me(&args, &stdin);
         assert!(err.ends_with(&want), "{id} seal {public}: got {err}");
         assert_eq!(code, 2, "{id} seal {public}: {err}");
