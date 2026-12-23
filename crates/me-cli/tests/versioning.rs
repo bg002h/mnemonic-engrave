@@ -309,7 +309,7 @@ fn versioning_me_show_names() {
         std::fs::write(&blob, old_payload(&strings)).unwrap();
         let (code, out, err) = me(&["sysw", "show", blob.to_str().unwrap()], "");
         assert_eq!(code, 0, "{id}: {err}");
-        for i in 0..strings.len() {
+        for (i, string) in strings.iter().enumerate() {
             let start = format!("public record {i}: ");
             let line = out
                 .lines()
@@ -320,6 +320,15 @@ fn versioning_me_show_names() {
                 line.ends_with(&sentence),
                 "{id}: wanted {sentence:?} at the end of {line:?}"
             );
+            // An unread md1 or mk1 is never called engraveable; an mt1 keeps
+            // its words.
+            let card = string.starts_with("md1") || string.starts_with("mk1");
+            assert_eq!(
+                line.contains("md1/mk1 — unconfirmed — the device does not engrave it; "),
+                card,
+                "{id}: {line:?}"
+            );
+            assert_eq!(line.contains("does not engrave"), card, "{id}: {line:?}");
         }
     }
 }
@@ -886,10 +895,15 @@ fn versioning_me_too_many_sets_refuses() {
         std::fs::write(&file, old_payload(&records)).unwrap();
         let (code, out, err) = me(&["sysw", "show", file_arg], "");
         assert_eq!(code, 0, "{id}: {err}");
-        for i in 0..records.len() {
+        for (i, record) in records.iter().enumerate() {
             let start = format!("public record {i}: ");
             let line = out.lines().find(|l| l.starts_with(&start)).unwrap();
             assert!(line.ends_with(&sentence), "{id}: {line}");
+            assert_eq!(
+                line.contains("md1/mk1 — unconfirmed — the device does not engrave it; "),
+                !record.starts_with("mr1"),
+                "{id}: {line}"
+            );
         }
         std::fs::remove_file(&file).unwrap();
     }
@@ -960,6 +974,18 @@ fn versioning_me_sets_counted_over_all_counts() {
     assert_eq!((code, file.exists()), (2, false), "257 bundle: {err}");
     let want: Vec<(usize, String)> = (0..records.len()).map(|i| (i, sentence.clone())).collect();
     assert_eq!(named(&records), want);
+
+    // `sysw show`: the three chunks of the good card read as a card by their
+    // run, and are still not called confirmed: the device reads none of them.
+    std::fs::write(&file, old_payload(&records)).unwrap();
+    let (code, out, err) = me(&["sysw", "show", file_arg], "");
+    assert_eq!(code, 0, "{err}");
+    for i in 0..records.len() {
+        let line = format!(
+            "public record {i}: md1/mk1 — unconfirmed — the device does not engrave it; {sentence}"
+        );
+        assert!(out.lines().any(|l| l == line), "{i}: {out}");
+    }
 }
 
 /// The payload of `good` cut into its three chunks at `x` and `m`.
