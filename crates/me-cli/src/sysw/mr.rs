@@ -235,6 +235,12 @@ pub enum Detail {
     },
     /// `SET_SLICES` and `SET_ID`.
     Begins(String),
+    /// `MR_VERSION` of a set: the version its content says, and the set's
+    /// first record in payload order.
+    ContentVersion {
+        record: usize,
+        got: u8,
+    },
     Split {
         kind: CardKind,
         begins: String,
@@ -384,6 +390,18 @@ fn check_set(records: &[String], order: &[usize], set: &[Placed]) -> Result<(), 
         && slices[..n - 1].iter().all(|s| s.len() == per);
     if !slices_ok {
         return refuse(Reason::SetSlices, Detail::Begins(b));
+    }
+    // The content says its version again, in its first 5 bits (R49: the same
+    // place as the device's check, before SET_ID).
+    let got = slices[0].first().map_or(0, |b| b >> 3);
+    if got != 1 {
+        return refuse(
+            Reason::Mr(MrReason::Version),
+            Detail::ContentVersion {
+                record: first.given,
+                got,
+            },
+        );
     }
     // 6. SET_ID
     let mut h = Sha256::new();
@@ -569,6 +587,39 @@ mod tests {
             .collect()
     }
 
+    /// The content version is checked before the set id, as on the device:
+    /// `mr1-content-version-2` with the set id changed on every chunk.
+    #[test]
+    fn versioning_me_mr_content_version_before_set_id() {
+        let line = include_str!("../../../../testdata/version-rule.tsv")
+            .lines()
+            .find(|l| l.starts_with("mr1-content-version-2\t"))
+            .expect("vector row");
+        let records: Vec<String> = line
+            .split('\t')
+            .nth(3)
+            .unwrap()
+            .split(',')
+            .map(|s| {
+                let mut data: Vec<u8> = s[3..s.len() - 13]
+                    .bytes()
+                    .map(|c| {
+                        ALPHABET
+                            .iter()
+                            .position(|&a| char::from(a) == char::from(c))
+                            .and_then(|p| u8::try_from(p).ok())
+                            .unwrap()
+                    })
+                    .collect();
+                // The third symbol lies inside the set id.
+                data[2] ^= 1;
+                render(&data)
+            })
+            .collect();
+        let refusal = check_sets(&records).unwrap_err();
+        assert_eq!(refusal.reason.name(), "MR_VERSION");
+    }
+
     /// `mr1` + the data symbols + a valid checksum.
     fn render(data: &[u8]) -> String {
         let mut input = md_codec::bch::hrp_expand("mr");
@@ -679,6 +730,7 @@ mod tests {
                 count,
             } => json!({"begins": begins, "index": index, "count": count}),
             Detail::Begins(b) => json!({ "begins": b }),
+            Detail::ContentVersion { record, got } => json!({"record": record, "got": got}),
             Detail::Split {
                 kind,
                 begins,

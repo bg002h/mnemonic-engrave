@@ -1298,8 +1298,8 @@ mod rv_rows {
                         (bytes[pos / 8] & !(0x80 >> (pos % 8))) | (bit << (7 - pos % 8));
                 }
             };
-            put(25, u32::from(count) - 1, 6);
-            put(31, u32::from(index), 6);
+            put(26, u32::from(count) - 1, 6);
+            put(32, u32::from(index), 6);
             md_codec::codex32::wrap_payload(&bytes, nbits).unwrap()
         };
         let recs = vec![
@@ -1307,6 +1307,18 @@ mod rv_rows {
             rewrite(D_PUBLIC[3], 3, 1),
             rewrite(D_PUBLIC[4], 2, 1),
         ];
+        // The strings are the ones described: the codec reads back the count
+        // and the index that were written.
+        let read: Vec<(u8, u8)> = recs
+            .iter()
+            .map(|r| {
+                let kind = crate::seal::record::validate_record(r).unwrap();
+                let (_, h) = crate::seal::record::chunk_header(r, kind).unwrap();
+                let (_, count, index) = h.unwrap();
+                (count, index)
+            })
+            .collect();
+        assert_eq!(read, [(3, 0), (3, 1), (2, 1)]);
         let cards = crate::sysw::record::mdmk_cards(&recs);
         assert_eq!(cards.len(), 1, "{cards:?}");
         assert_eq!(cards[0].members.len(), 3);

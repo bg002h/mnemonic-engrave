@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ms-codec and mt-codec move to the merge commits that carry the rule. A string, a kit card, a stored payload or an ms1 kind of a
   version this release does not read is refused by name; a container's reserved byte 11 must be 0.
 
+- **`me` refuses to write a card it cannot read.** `bundle`, `sysw pack`, `ndef`, `seal` and `hash` refuse an md1, mk1, mt1 or mr1
+  with a version, field, type or reserved bit this release does not read: exit 2, nothing written. `sysw show` still shows a stored
+  payload and prints the same sentence beside the record.
+
 - **md-codec moves from 0.48.7 to 0.50.0** (descriptor-mnemonic 309a6f0b, tag md-codec-v0.50.0; Daybreak me-A). `--as md1` now mints
   through md-codec's checked writer (`md_codec::authoring::split`), which refuses a policy that fails the miniscript type check, a key with
   no origin and a zero-delay relative lock. No wallet `me` admits reaches those refusals: it caps keys at 20 (15 under a bare `sh`), needs

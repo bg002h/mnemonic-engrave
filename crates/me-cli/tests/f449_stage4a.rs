@@ -192,16 +192,17 @@ fn the_walk_keeps_the_version_for_both_shapes() {
 #[test]
 fn pack_names_the_wire_version_and_does_not_call_it_undecodable() {
     let r = me(&["sysw", "pack", "--no-passphrase", V12_SINGLE], "");
-    assert_eq!(r.code, 0, "D6: it WARNS and proceeds: {}", r.err);
+    // SPEC_versioning_v0_1, ruled 12-22: a writer refuses it (it warned and
+    // proceeded before).
+    assert_eq!(r.code, 2, "{}", r.err);
+    assert!(r.out.is_empty(), "nothing written: {}", r.out);
     assert!(
-        r.err.contains(&format!(
-            "record 0, as given (records count from 0): an md1 this build of me does not \
-             read -- {V12_NAMED}"
+        r.err.ends_with(&format!(
+            "me: record 0, as given (records count from 0): {V12_NAMED}\n"
         )),
         "{}",
         r.err
     );
-    assert!(r.err.contains("SECRET"), "{}", r.err);
     assert!(!r.err.contains("could not decode"), "{}", r.err);
 }
 
@@ -209,18 +210,15 @@ fn pack_names_the_wire_version_and_does_not_call_it_undecodable() {
 fn show_names_the_wire_version_beside_the_record() {
     let dir = tempfile::tempdir().unwrap();
     let bin = dir.path().join("p.bin");
-    let packed = me(
-        &[
-            "sysw",
-            "pack",
-            "--no-passphrase",
-            V12_SINGLE,
-            "--out",
-            bin.to_str().unwrap(),
-        ],
-        "",
-    );
-    assert_eq!(packed.code, 0, "{}", packed.err);
+    // `pack` refuses the card since SPEC_versioning_v0_1 (ruled 12-22), so the
+    // payload is the one an earlier `me` wrote: the header and the record.
+    let header = mnemonic_engrave::sysw::wire::Header {
+        pub_len: V12_SINGLE.len() as u32,
+        ..Default::default()
+    };
+    let mut blob = header.encode().to_vec();
+    blob.extend_from_slice(V12_SINGLE.as_bytes());
+    std::fs::write(&bin, blob).unwrap();
     let r = me(&["sysw", "show", bin.to_str().unwrap()], "");
     assert_eq!(r.code, 0, "{}", r.err);
     assert!(

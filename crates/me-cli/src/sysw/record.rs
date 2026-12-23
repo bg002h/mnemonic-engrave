@@ -366,8 +366,9 @@ fn mdmk_walk(records: &[String], warn: bool) -> Vec<(usize, Unconfirmed)> {
     out
 }
 
-/// The codec's sentence when the card holding record `i` has a version or a
-/// field this release does not read (T1, T2, T3), else `None` (R49).
+/// The codec's sentence when the card holding record `i` has a version, a
+/// field, a type or reserved bits this release does not read (T1 to T5), else
+/// `None` (R49).
 pub fn unread_sentence(records: &[String], i: usize) -> Option<String> {
     let card = mdmk_cards(records)
         .into_iter()
@@ -382,7 +383,9 @@ pub fn unread_sentence(records: &[String], i: usize) -> Option<String> {
         match mk_codec::decode(&set) {
             Err(
                 e @ (mk_codec::Error::UnsupportedVersion(_)
-                | mk_codec::Error::VersionDisagrees { .. }),
+                | mk_codec::Error::VersionDisagrees { .. }
+                | mk_codec::Error::UnsupportedCardType(_)
+                | mk_codec::Error::ReservedBitsSet),
             ) => Some(e.to_string()),
             _ => None,
         }

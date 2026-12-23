@@ -97,16 +97,282 @@ fn versioning_me_kit_reasons() {
         let (strings, sentence) = row(id);
         let mut records: Vec<&str> = set.iter().map(String::as_str).collect();
         records.extend(&strings);
-        let (code, err, _) = pack(&records);
+        let (code, err, written) = pack(&records);
         let want = format!("record 2, as given {R}: {sentence}");
         assert!(err.contains(&want), "{id}: wanted {want:?} in {err}");
         assert!(!err.contains("incomplete or damaged"), "{id}: {err}");
-        // An mr1 string that is not read refuses the pack; a card warns.
-        assert_eq!(
-            code,
-            if id.starts_with("mr1") { 2 } else { 0 },
-            "{id}: {err}"
+        // Ruled 12-22: every writer refuses, and writes nothing.
+        assert_eq!(code, 2, "{id}: {err}");
+        assert!(!written, "{id} wrote a file");
+    }
+}
+
+/// One fault per format and number: (name, strings, sentence). All but the
+/// `mk1` type come from the vector file.
+fn faults() -> Vec<(String, Vec<String>, String)> {
+    let mut out: Vec<(String, Vec<String>, String)> = [
+        "md1-version-2-single",
+        "md1-version-2-set",
+        "md1-field-4-single",
+        "md1-field-4-set",
+        "md1-content-version-2",
+        "mk1-version-1-set",
+        "mk1-content-version-1",
+        "mk1-content-reserved-1",
+        "mt1-version-2-set",
+        "mr1-version-2-single",
+        "mr1-version-2-set",
+        "mr1-content-version-2",
+    ]
+    .iter()
+    .map(|id| {
+        let (strings, sentence) = row(id);
+        let strings = strings.iter().map(|s| s.to_string()).collect();
+        (id.to_string(), strings, sentence.to_string())
+    })
+    .collect();
+    out.push((
+        "mk1-type-2".into(),
+        mk1_type_2(),
+        "mk1 type 2 is not one this release reads (it reads 0, 1)".into(),
+    ));
+    out
+}
+
+/// The strings of `mk1-ok-set` with the type symbol set to 2 and the checksum
+/// written again by the codec (the vector file has no such row).
+fn mk1_type_2() -> Vec<String> {
+    use mk_codec::string_layer::{bch::encode_5bit_to_string, decode_string};
+    row("mk1-ok-set")
+        .0
+        .iter()
+        .map(|s| {
+            let mut data = decode_string(s).unwrap().data().to_vec();
+            data[1] = 2;
+            encode_5bit_to_string(&data).unwrap()
+        })
+        .collect()
+}
+
+/// `me` with `args` and `stdin`: (exit, stdout, stderr).
+fn me(args: &[&str], stdin: &str) -> (i32, String, String) {
+    let out = Command::cargo_bin("me")
+        .unwrap()
+        .args(args)
+        .write_stdin(stdin.to_string())
+        .output()
+        .unwrap();
+    (
+        out.status.code().unwrap(),
+        String::from_utf8_lossy(&out.stdout).into_owned(),
+        String::from_utf8_lossy(&out.stderr).into_owned(),
+    )
+}
+
+/// Ruled 12-22: `sysw pack` refuses every fault, and writes nothing.
+#[test]
+fn versioning_me_pack_refuses() {
+    for (id, strings, sentence) in faults() {
+        let records: Vec<&str> = strings.iter().map(String::as_str).collect();
+        let (code, err, written) = pack(&records);
+        let want = format!("me: record 0, as given {R}: {sentence}\n");
+        assert!(err.ends_with(&want), "{id}: wanted {want:?}, got {err}");
+        assert_eq!(code, 2, "{id}: {err}");
+        assert!(!written, "{id} wrote a file");
+    }
+}
+
+/// Ruled 12-22: `bundle` refuses every fault with the sentence alone (it does
+/// not count records).
+#[test]
+fn versioning_me_bundle_refuses() {
+    let dir = tempfile::tempdir().unwrap();
+    let manifest = dir.path().join("manifest.json");
+    let manifest_arg = manifest.to_str().unwrap();
+    for (id, strings, sentence) in faults() {
+        let (code, out, err) = me(
+            &["bundle", "--manifest", manifest_arg],
+            &(strings.join("\n") + "\n"),
         );
+        assert_eq!(err, format!("me: {sentence}\n"), "{id}");
+        assert_eq!(code, 2, "{id}: {err}");
+        assert!(out.is_empty(), "{id}: {out}");
+        assert!(!manifest.exists(), "{id} wrote a file");
+    }
+}
+
+/// Ruled 12-22: `ndef` (and bare `me`) refuses a single string with a fault.
+/// A lone chunk of a set cannot show a fault of the set, so only the faults one
+/// string carries are here. Capital letters are read as before, then the
+/// version.
+#[test]
+fn versioning_me_ndef_refuses() {
+    let dir = tempfile::tempdir().unwrap();
+    let blob = dir.path().join("out.ndef");
+    let blob_arg = blob.to_str().unwrap();
+    let mut cases = Vec::new();
+    for (id, strings, sentence) in faults() {
+        if [
+            "md1-version-2-single",
+            "md1-field-4-single",
+            "mr1-version-2-single",
+        ]
+        .contains(&id.as_str())
+        {
+            cases.push((id, strings[0].clone(), sentence));
+        } else if ["mk1-version-1-set", "mk1-type-2", "mt1-version-2-set"].contains(&id.as_str()) {
+            cases.push((format!("{id}[0]"), strings[0].clone(), sentence));
+        }
+    }
+    let (strings, sentence) = row("md1-version-2-single");
+    cases.push((
+        "capitals".into(),
+        strings[0].to_uppercase(),
+        sentence.to_string(),
+    ));
+    assert_eq!(cases.len(), 7);
+    for (id, string, sentence) in cases {
+        for args in [&["ndef", "--out", blob_arg][..], &["--out", blob_arg]] {
+            let (code, out, err) = me(args, &format!("{string}\n"));
+            assert_eq!(err, format!("me: {sentence}\n"), "{id} {args:?}");
+            assert_eq!(code, 2, "{id}: {err}");
+            assert!(out.is_empty(), "{id}: {out}");
+            assert!(!blob.exists(), "{id} wrote a file");
+        }
+    }
+}
+
+/// Ruled 12-22: `seal` refuses every fault, in either list, and writes
+/// nothing. The record is counted in its own list, as `seal` counts.
+#[test]
+fn versioning_me_seal_refuses() {
+    let dir = tempfile::tempdir().unwrap();
+    let blob = dir.path().join("out.uf2");
+    let blob_arg = blob.to_str().unwrap();
+    for (id, strings, sentence) in faults() {
+        let want = format!("me: record 0, as given {R}: {sentence}\n");
+        let mut public = vec!["seal", "--out", blob_arg];
+        for s in &strings {
+            public.extend(["--plaintext", s]);
+        }
+        let secret = strings.join("\n") + "\n";
+        for (list, args, stdin) in [
+            ("public", public, ""),
+            ("secret", vec!["seal", "--out", blob_arg], secret.as_str()),
+        ] {
+            let (code, _, err) = me(&args, stdin);
+            assert_eq!(err, want, "{id} {list}");
+            assert_eq!(code, 2, "{id} {list}: {err}");
+            assert!(!blob.exists(), "{id} {list} wrote a file");
+        }
+    }
+}
+
+/// Ruled 12-22: `hash` counts records and takes cards, so it refuses in the
+/// same form.
+#[test]
+fn versioning_me_hash_refuses() {
+    for (id, strings, sentence) in faults() {
+        let mut args = vec!["hash", "--unsealed"];
+        args.extend(strings.iter().map(String::as_str));
+        let (code, out, err) = me(&args, "");
+        let want = format!("me: record 0, as given {R}: {sentence}\n");
+        assert_eq!(err, want, "{id}");
+        assert_eq!(code, 2, "{id}: {err}");
+        assert!(out.is_empty(), "{id}: {out}");
+    }
+}
+
+/// An unsealed payload as a writer before this rule made it.
+fn old_payload(records: &[String]) -> Vec<u8> {
+    use mnemonic_engrave::sysw::wire::Header;
+    let body = records.join("\n").into_bytes();
+    let header = Header {
+        pub_len: body.len() as u32,
+        ..Default::default()
+    };
+    let mut blob = header.encode().to_vec();
+    blob.extend_from_slice(&body);
+    blob
+}
+
+/// Ruled 12-22: `sysw show` still shows a payload that holds an unread card,
+/// prints the sentence on each of its records, and keeps its exit code.
+#[test]
+fn versioning_me_show_names() {
+    let dir = tempfile::tempdir().unwrap();
+    let blob = dir.path().join("old.bin");
+    for (id, strings, sentence) in faults() {
+        std::fs::write(&blob, old_payload(&strings)).unwrap();
+        let (code, out, err) = me(&["sysw", "show", blob.to_str().unwrap()], "");
+        assert_eq!(code, 0, "{id}: {err}");
+        for i in 0..strings.len() {
+            let start = format!("public record {i}: ");
+            let line = out
+                .lines()
+                .find(|l| l.starts_with(&start))
+                .unwrap_or_else(|| panic!("{id}: no line for record {i} in {out}"));
+            // A note may have its own words before the sentence, none after.
+            assert!(
+                line.ends_with(&sentence),
+                "{id}: wanted {sentence:?} at the end of {line:?}"
+            );
+        }
+    }
+}
+
+/// The `mr1` content version has the reason the device gives it.
+#[test]
+fn versioning_me_mr_content_version() {
+    use mnemonic_engrave::sysw::mr::{check_sets, check_string};
+    let (strings, _) = row("mr1-content-version-2");
+    let mut records: Vec<String> = strings.iter().map(|s| s.to_string()).collect();
+    for r in &records {
+        assert!(check_string(r).is_ok(), "the strings say version 1: {r}");
+    }
+    for _ in 0..2 {
+        let refusal = check_sets(&records).unwrap_err();
+        assert_eq!(refusal.reason.name(), "MR_VERSION");
+        records.reverse();
+    }
+    let ok: Vec<String> = row("mr1-ok-two-chunks")
+        .0
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+    assert!(check_sets(&ok).is_ok());
+}
+
+/// Guard: a card that is damaged or incomplete, with none of the faults, keeps
+/// the text and the exit code it had.
+#[test]
+fn versioning_me_damaged_keeps_today() {
+    let unplaced = format!(
+        "me: record 0, as given {R} is not a form this container can place: not a BIP-39 \
+         mnemonic, not an md1/mk1/mr1/ms1/mt1 string, and not a `text:`/`pass:`/`tx:`/`key:`/\
+         `hash:`/`now:`/`phrase:` record. Addresses are not classifiable here, and neither is \
+         a wallet descriptor `me` refuses — see sysw::classify\n"
+    );
+    let (ok, _) = row("md1-ok-pkh");
+    let mut damaged = ok[0].to_string();
+    let last = if damaged.pop() == Some('q') { 'p' } else { 'q' };
+    damaged.push(last);
+    let (capitals, _) = row("md1-version-2-single");
+    for r in [damaged, capitals[0].to_uppercase()] {
+        let (code, err, written) = pack(&[&r]);
+        assert_eq!(err, unplaced, "{r}");
+        assert_eq!((code, written), (2, false), "{r}: {err}");
+    }
+    let unconfirmed = format!(
+        "me: record 0, as given {R}: an md1/mk1 this tool could not decode; the device will \
+         treat it as a SECRET\n"
+    );
+    // One chunk of a set cannot show the set's fault.
+    for id in ["mk1-content-version-1", "md1-field-4-set"] {
+        let (strings, _) = row(id);
+        let (code, err, written) = pack(&strings[..1]);
+        assert!(err.contains(&unconfirmed), "{id}: {err}");
+        assert_eq!((code, written), (0, true), "{id}: {err}");
     }
 }
 
