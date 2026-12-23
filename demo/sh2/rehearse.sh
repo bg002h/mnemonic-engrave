@@ -53,8 +53,8 @@ ZEN=$(md compose --wrapper tr --path '1of1,older=32768' 2>/dev/null)
 [[ $ZEN == *older\(32768\)* ]] && ok "zen-hodl locks 32768 blocks" || bad "zen-hodl" "$ZEN"
 
 echo "== 2 damage and repair"
-BAD=md1yqfdsqsjuqqpr5e55uzqqgqqqrqqvf4d7h59r2
-GOOD=md1yqfdsssjuqqcr5e55uqqqgqqq6qqvf4d7h59r2
+BAD=md1pqztvqyy4qqpq6nxjnzqqpqqqrwu5n2e6er04g
+GOOD=md1pqztvyyy4qqxq6nxjnsqqpqqq8wu5n2e6er04g
 if md decode "$BAD" >/dev/null 2>&1; then bad "the damaged string should NOT decode" "it decoded"; else ok "damaged string is rejected"; fi
 out=$(md repair "$BAD" 2>/dev/null); rc=$?
 # A single (unchunked) string: 16 REPAIRED + 4 UNVERIFIED = 20 (exit-codes
@@ -66,7 +66,7 @@ grep -q '4 corrections' <<<"$out" && ok "repair reports 4 corrections" || bad "c
 
 echo "== 3 the cross-implementation identity"
 ID=$(md inspect "$GOOD" 2>/dev/null | awk '/wallet-descriptor-template-id:/{print $2}')
-[[ $ID == 73c33a5dea17b45376a6246995df0cbb ]] \
+[[ $ID == 00dccddc0c8ffaeb57107786e95c5612 ]] \
   && ok "Template-ID matches what the device shows ($ID)" \
   || bad "Template-ID DRIFTED -- the talk track now contradicts the device" "got $ID"
 

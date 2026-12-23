@@ -73,9 +73,9 @@ The preset arrives PRE-FILLED — `slots: 4`, `Path 1: 2-of-2 + 13140 blocks`,
 `Path 2: 1 key + 26280 blocks`, `Path 3: 1 key + block 1000000`. No numbers need
 typing, which is why this is 19 taps and not the digit-pad slog it looked like.
 
-Ends on: `Template-ID: 75e45aca4e4d15ad9cd6eb43432b0692`, the mk1 stub, and the
+Ends on: `Template-ID: ce79a8f37f2bfa5685de6c8aa20c0cce`, the mk1 stub, and the
 literal `mk encode --xpub <xpub> --origin-fingerprint <fp> --origin-path <path>
---policy-id-stub 75e45aca` each cosigner must run. That command is the payoff.
+--policy-id-stub ce79a8f3` each cosigner must run. That command is the payoff.
 
 ## Mission: zen-hodl (taproot, 1 key, older=32768) — 42 taps
 
@@ -124,14 +124,14 @@ Zen-hodl built by TAPPING the emulated device (Go firmware) and the same policy
 composed by the Rust CLI produce a byte-identical 128-bit identity:
 
 ```
-device screen:  Template-ID: 73c33a5dea17b45376a6246995df0cbb
+device screen:  Template-ID: 00dccddc0c8ffaeb57107786e95c5612
 
 $ md compose --wrapper tr --path '1of1,older=32768'
 tr(50929b...ac0,and_v(v:pk(@0/48'/0'/0'/3'/<0;1>/*),older(32768)))
-$ md encode "<that>" --json --group-size 0     # -> md1yqfdsssjuqqcr5e55uqqqgqqq6qqvf4d7h59r2
-$ md inspect md1yqfdsssjuqqcr5e55uqqqgqqq6qqvf4d7h59r2
-wallet-descriptor-template-id: 73c33a5dea17b45376a6246995df0cbb   <-- SAME
-wallet-policy-id:              891b6c372c99c033c98bc80604deb6f0
+$ md encode "<that>" --json --group-size 0     # -> md1pqztvyyy4qqxq6nxjnsqqpqqq8wu5n2e6er04g
+$ md inspect md1pqztvyyy4qqxq6nxjnsqqpqqq8wu5n2e6er04g
+wallet-descriptor-template-id: 00dccddc0c8ffaeb57107786e95c5612   <-- SAME
+wallet-policy-id:              6cf27d1f39c904982f5532b21ae6a1c8
 ```
 
 Two independent implementations, one identity. For a self-custody audience this
@@ -141,9 +141,9 @@ is the reassurance that matters, and it takes ~15 seconds live.
 
 | mission | wrapper | taps | ends on |
 |---|---|---|---|
-| decaying-multisig | tr | **19** | Template-ID 75e45aca… |
+| decaying-multisig | tr | **19** | Template-ID ce79a8f3… |
 | hashlock-gated | wsh | **~20** | Template-ID b309d061… |
-| zen-hodl (custom) | tr | **42** | Template-ID 73c33a5d… |
+| zen-hodl (custom) | tr | **42** | Template-ID 00dccddc… |
 
 Order the guide cheapest-first; zen-hodl is the "if you have time" one.
 

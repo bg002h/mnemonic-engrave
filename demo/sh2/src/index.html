@@ -184,14 +184,14 @@ done; echo
     it repairs up to four wrong characters and tells you exactly which.
   </p>
   <div class="code"><pre><code><span class="c"># four characters damaged (positions 5, 11, 18, 25)</span>
-md decode md1yqfdsqsjuqqpr5e55uzqqgqqqrqqvf4d7h59r2
+md decode md1pqztvqyy4qqpq6nxjnzqqpqqqrwu5n2e6er04g
 <span class="o">md: codec error: codex32 decode error: BCH checksum verification failed</span>
 
-md repair md1yqfdsqsjuqqpr5e55uzqqgqqqrqqvf4d7h59r2
+md repair md1pqztvqyy4qqpq6nxjnzqqpqqqrwu5n2e6er04g
 <span class="o"># Repair report</span>
-<span class="o">#   md1 chunk 0: 4 corrections at position 5: 'q' -&gt; 's', position 11: 'p' -&gt; 'c',</span>
-<span class="o">#                position 18: 'z' -&gt; 'q', position 25: 'r' -&gt; '6'</span>
-<span class="o">md1yqfdsssjuqqcr5e55uqqqgqqq6qqvf4d7h59r2</span></code></pre></div>
+<span class="o">#   md1 chunk 0: 4 corrections at position 5: 'q' -&gt; 'y', position 11: 'p' -&gt; 'x',</span>
+<span class="o">#                position 18: 'z' -&gt; 's', position 25: 'r' -&gt; '8'</span>
+<span class="o">md1pqztvyyy4qqxq6nxjnsqqpqqq8wu5n2e6er04g</span></code></pre></div>
 
   <h3>3 &nbsp;Check the device's work against a second implementation</h3>
   <p>
@@ -200,10 +200,10 @@ md repair md1yqfdsqsjuqqpr5e55uzqqgqqqrqqvf4d7h59r2
     mission 3. The device's firmware is <b>Go</b>; this tool is <b>Rust</b>.
     They were written to the same specification and never share a line of code.
   </p>
-  <div class="code"><pre><code>md inspect md1yqfdsssjuqqcr5e55uqqqgqqq6qqvf4d7h59r2
+  <div class="code"><pre><code>md inspect md1pqztvyyy4qqxq6nxjnsqqpqqq8wu5n2e6er04g
 <span class="o">template: tr(50929b74...ac0,and_v(v:pk(@0/&lt;0;1&gt;/*),older(32768)))</span>
-<span class="o">wallet-descriptor-template-id: 73c33a5dea17b45376a6246995df0cbb</span>
-<span class="o">wallet-policy-id:              891b6c372c99c033c98bc80604deb6f0</span></code></pre></div>
+<span class="o">wallet-descriptor-template-id: 00dccddc0c8ffaeb57107786e95c5612</span>
+<span class="o">wallet-policy-id:              6cf27d1f39c904982f5532b21ae6a1c8</span></code></pre></div>
   <p class="lead">
     Two independent implementations agreeing, to the bit, on what your wallet
     <em>is</em>. That is the whole point of a template identity.
