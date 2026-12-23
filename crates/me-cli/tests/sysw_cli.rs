@@ -4,7 +4,7 @@ use assert_cmd::Command;
 use predicates::prelude::*;
 use std::fmt::Write as _;
 
-const MD1: &str = "md1fv9wjpqpqpm6jzzqqvqpdqnf4ztqq4gy99tzyzyzdv7xh9vpdwu3t7dhhesk2tl3";
+const MD1: &str = "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu";
 const SEED: &str =
     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
 const TEXT: &str = "text:48656c6c6f2c20576f726c6421";
@@ -790,8 +790,8 @@ fn pack_enforces_the_passphrase_length_bound() {
 
 /// The other two chunks of `MD1`'s set (398802), so a COMPLETE card can be
 /// packed. Measured, not assumed.
-const MD1_B: &str = "md1fv9wjpqg0yq82l0czvx85ae43vtfd26hsmngjecmqy44k2pgttqh74qwxlawq374";
-const MD1_C: &str = "md1fv9wjpqsp2026hh65xpvugtfhd9792zxgunymm0a82pdju6442q0jskj9gzfaqmz";
+const MD1_B: &str = "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq";
+const MD1_C: &str = "md1pesneqsgq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4g26xfap6qtaefe";
 
 #[test]
 fn pack_warns_once_per_unconfirmed_record_and_still_succeeds() {
@@ -3238,7 +3238,7 @@ fn sysw_show_names_mr1_string() {
 
 // ---- FIX_me_admission_canonical §6 (SPEC §5.3.3): admission spelling, CLI rows ----
 
-const ADM_D: &str = "md1yqpqqxqq8xtwhw4xwn4qh";
+const ADM_D: &str = "md1pqqgqpsqw3qj3kpgceney";
 const ADM_M: &str =
     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
 

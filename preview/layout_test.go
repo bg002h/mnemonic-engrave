@@ -34,7 +34,7 @@ func TestEngraveBestReturnsModeAndEngraving(t *testing.T) {
 
 func TestEngraveBestOversizeErrors(t *testing.T) {
 	// A very long string cannot fit any plate mode.
-	huge := strings.Repeat("md1yqpqqxqq8xtwhw4xwn4qh", 200)
+	huge := strings.Repeat("md1pqqgqpsqw3qj3kpgceney", 200)
 	_, _, err := engraveBest(huge)
 	if err == nil {
 		t.Fatal("expected oversize string to fail, got nil error")

@@ -82,7 +82,7 @@ fn records_without_one_of_the_three_prefixes_are_not_ours() {
         "pass:00",
         "tx:00",
         "abandon abandon about",
-        "md1ytpqqxpp3zcpydzk0zdt492xzr7r9qxfc",
+        "md1pzcgqpsgvgkqfrg4ncn2cx5uu6feam9ppr",
         "",
         "key",
         "hash",

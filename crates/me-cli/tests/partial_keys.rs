@@ -7,7 +7,7 @@
 
 use assert_cmd::Command;
 
-const K0: &[&str] = &["md1yzfds3cf2qqvzrs3pstucw0za5znwrg3hcc5xg5qx8qrjy0gwq7w8d"];
+const K0: &[&str] = &["md1pqjtvywz2sqrqsuygvzlxrnchdq5ms6yd7x9pj9qpsj359csyx243n6"];
 const K1: &[&str] = &[
     "md1ft8g4pqpqjtvywz2sqrqsuygvzlxrnchdq5ms6yd7x9pj9qps4g9qw5l04ulf9q3xd9lsj4j",
     "md1ft8g4pqtkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4dr4q6dtedxsc7ejcs",
@@ -25,12 +25,12 @@ const K02: &[&str] = &[
     "md1f74f2psupw0x30h7qrsf2swfmnldklgrnhpnsy77rf4cstchc24lwp4h27u36wxu79u2lspgssptqw072wq",
 ];
 const K3: &[&str] = &[
-    "md1fwydpzspqjtvywz2sqrqsuygvzlxrnchdq5ms6yd7x9pj9qps4u8s820h67ajelp4ac5sh4l0v03fmt0cq",
-    "md1fwydpzsvpxta8r70vu94e6wnq8qygzaucwm2yr4hwgwqx45w58ekq5v3dmgmdyxrncf2s7txh90qflahs8",
-    "md1fwydpzssuurq8v5qh5cvuhegru533f2nvw4xnu9qjj4flxl5puadal5n2whp75s5dyl2qjnrkah7a99mzv",
-    "md1fwydpzs627ad0fad4l835u55y4qwgkel3gu3euudd022l7lxlxkncyzezy079dngm59zq3glnkdq5fn4pe",
-    "md1fwydpz3qlr9jcunmw5kew36cgra3ahjmh5y92aa4x58vtlw20u02juallz9xkqh8nghms7ltlxevtj3ug4",
-    "md1fwydpz30squz25rjwulmdh6quacvup8hs6dwyz797z40msdd6hhywn3h830zhu423s7l6cecqk8",
+    "md1pnmjw3gvftm44a84khu7xnjjsj5pezm879rj88n344aftlmumu660qstyg3lc4kdrws5g46fyyuxrzz2jl",
+    "md1pnmjw3gh7qrsf2swfmnldklgrnhpnsy77rf4cstchc24lwp4h27u36wxu79u2lsqwxjcdd7ez2tgh",
+    "md1pnmjw3gsruvktrj0d6jm968tpq0k8k7tw7ss4thk56sa30aefl3a2tnhlug56czu7dzlgchhrm0t7lhej6",
+    "md1pnmjw3gfrnsvqajsz7npnjl9q0jjx992d36560s5z2248um7s8n4hh7jdf6u86jz35nag7jhdad8ctl0e5",
+    "md1pnmjw3g9sye05u0eanskh8f6vquq3qthnpmdgswkaepcq6k36slxcz3j9hdrd5scw0p9gvw3l5t9v8tg2c",
+    "md1pnmjw3gqyzfds3cf2qqvzrs3pstucw0za5znwrg3hcc5xg5qxzhs7qaf7ltmkt8uxhhzs3m3urfqrd9e3p",
 ];
 const K1NOFP: &[&str] = &[
     "md1fuwkmpqpqjtvywz2sqrqsuygvz7yrnchdq4zsezsqc25zs820h67ajec38r06cmjvlegt",

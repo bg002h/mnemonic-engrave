@@ -115,7 +115,7 @@ mod tests {
     const CLEAN_B: &str =
         "mk1qpswajppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dh520sknslwyt0";
 
-    const MD1_UNCHUNKED: &str = "md1yqpqqxqq8xtwhw4xwn4qh";
+    const MD1_UNCHUNKED: &str = "md1pqqgqpsqw3qj3kpgceney";
 
     /// R6-drift guard: a literal typed independently of the `format!` call
     /// it checks, matching the extension corpus's frozen `warning_text` for

@@ -20,10 +20,10 @@ use assert_cmd::Command;
 const V8_TEMPLATE: &str = "md1cpfdsssj6tvyywtsqrq0zjs4n7gdve74ar402";
 const V12_SINGLE: &str = "md1uzfdsssjjtvyyw2fdssj54qqxppcgscu5e7m9jgawlhg";
 const V4_UNDECODABLE: &str = "md1yrlllllllllllllllllltrn9jd5mjtn77";
-const V4_ORIGINLESS_TEMPLATE: &str = "md1yppqqxqu22z54hcefkda7r46w";
+const V4_ORIGINLESS_TEMPLATE: &str = "md1pqggqpsx3fg2s82r2e7cdncar0";
 /// The same policy, `md encode --force-chunked` (md 0.18.0): one chunk, a WHOLE
 /// set, with no origins.
-const V4_ORIGINLESS_CHUNKED: &str = "md1ffxweqqpqggqps8zjs4qqyhaq7eqm6qq6k";
+const V4_ORIGINLESS_CHUNKED: &str = "md1pqggqpsx3fg2s82r2e7cdncar0";
 /// md-codec's own rendering of the refusal. Asserted as a substring so the
 /// accepted set is read from the codec, never restated here.
 const V12_NAMED: &str = "wire-format version mismatch: got 12; accepted versions: 4, 8";

@@ -66,7 +66,7 @@ fn rust_ndef_parses_in_seedhammer_go_reader() {
     // (1) Every convert-level golden (B1): encode via convert(), decode via the
     // independent oracle.
     const GOLDEN_INPUTS: &[&str] = &[
-        "md1yqpqqxqq8xtwhw4xwn4qh",
+        "md1pqqgqpsqw3qj3kpgceney",
         "md15kj6tfd95kj6tfd95kj6tfd95kj6tfd95kj6tfd95kj6tfd95kj6tfd95kj6tfd95kj6tfd95kj6tfd9uguh8nmgfllzz",
         "mk1qpzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dpug2mmjtfel6x",
         "mk1qpzg69pqqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3kx98j76m4mjlwphf",

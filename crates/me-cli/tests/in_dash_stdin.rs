@@ -41,7 +41,7 @@ fn run(cmd: &str) -> Row {
     }
 }
 
-const MD1: &str = "md1yqpqqxqq8xtwhw4xwn4qh";
+const MD1: &str = "md1pqqgqpsqw3qj3kpgceney";
 const PF: &str = "set -o pipefail; ";
 const PACK: &str = "printf 'text:6869\\n' > p.txt; me sysw pack --in p.txt --no-passphrase";
 /// What `me sysw show` prints on stdout for the `text:6869` container.

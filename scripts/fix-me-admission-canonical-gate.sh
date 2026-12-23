@@ -21,7 +21,7 @@
 # this change does not touch (me-preview Go tests, OTP e2e, shellcheck, cross builds) — the
 # PR's CI runs them. Wording quality is not machine-checkable: every new sentence is PROPOSED.
 # Test material only: the BIP-39 all-zero test vector (abandon x11 about) and the public README
-# card md1yqpqqxqq8xtwhw4xwn4qh. R16 prints a freshly generated passphrase only if the FIX is
+# card md1pqqgqpsqw3qj3kpgceney. R16 prints a freshly generated passphrase only if the FIX is
 # missing; it protects nothing.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -35,7 +35,7 @@ echo "== A. CLI rows"
 cargo build --locked -p mnemonic-engrave --bin me >"$LOG/build.log" 2>&1 || { bad "build (see $LOG/build.log)"; exit 1; }
 ME="$(cd "${CARGO_TARGET_DIR:-target}" && pwd)/debug/me"
 W="$LOG/run"; mkdir -p "$W"; chmod 700 "$W"; umask 077
-D=md1yqpqqxqq8xtwhw4xwn4qh
+D=md1pqqgqpsqw3qj3kpgceney
 M="$(printf 'abandon %.0s' 1 2 3 4 5 6 7 8 9 10 11)about"
 M2="${M/ /  }"; MT="${M/ /$'\t'}"; MN="${M/ /$' '}"
 W6="${M:0:47}"$'\n'"${M:48}"

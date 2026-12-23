@@ -106,7 +106,7 @@ func fitCheck(plan engrave.Engraving) error {
 //     independently a complete, valid md1 string of the kind bundlePlate.str
 //     carries verbatim).
 const (
-	singleStringBoundary = "md1ygpqqxppc2qpydzk0qxvsqqypqxpqsyqcyq5srqszsvvzq2ps8gpgxquy9qcrssztqwzqfpfcgpy9qk3s85sn9eadh98"
+	singleStringBoundary = "md1pzqgqpsgwzsqfrg4ncpnyqqpqgpsgypqxpq9yqcyq5rrqszsvp6q2ps8ppgxquyqjcrsszg2wzqfpg9se9e3tpyg02wjv"
 	chunkA               = "md1f9k2szspqjtvyyy4qqxppcgsc97v95zqyudm486mm4xav6hqptc0rd7sr9mfc8yrzcx7sju0ra3jh8llnx"
 	chunkB               = "md1f9k2szsguxj4ln63stmuuq6kgrvtxn9uedgysqk5mrsqw5njj30rf8ejcf6w954djz5pse9uf467htrhv9"
 )

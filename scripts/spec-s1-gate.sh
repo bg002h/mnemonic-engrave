@@ -59,7 +59,7 @@ print(' '.join(sorted(c)))" "$vec"); do
   n=$(printf '%s\n' "$s14" | grep -c "^| \`$code\` | ")
   [ "$n" -ge 1 ] || bad "reason $code has no row in §14's tables"
 done
-for code in MR_CASE MR_CHARACTER MR_LENGTH MR_CHECKSUM MR_RESERVED_SYMBOL MR_CHUNK_SHORT MR_CHUNK_PADDING SET_COUNT SET_INDEX SET_DUPLICATE SET_MISSING SET_SLICES SET_ID CARD_SPLIT KIT_OTHER_RECORD KIT_UNCONFIRMED_MDMK; do
+for code in MR_CASE MR_CHARACTER MR_LENGTH MR_CHECKSUM MR_VERSION MR_CHUNK_SHORT MR_CHUNK_PADDING SET_COUNT SET_INDEX SET_DUPLICATE SET_MISSING SET_SLICES SET_ID CARD_SPLIT KIT_OTHER_RECORD KIT_UNCONFIRMED_MDMK; do
   n=$(sed -n '/^### 14g\. /,/^### 14h\. /p' "$spec" | grep -c "^| \`$code\` | ")
   [ "$n" -eq 1 ] || bad "§14g has $n sentence rows for $code (want 1)"
 done

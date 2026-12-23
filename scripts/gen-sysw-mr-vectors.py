@@ -5,7 +5,7 @@ WHY A PYTHON GENERATOR. The vectors are the contract three implementations
 inherit (me's Rust, the fork's Go port, mr-codec's sitting writer). Vectors
 produced by the first implementation would only prove it agrees with itself.
 So the mr1 string layer (BIP 93's ms32 polymod, mr's own residue) and the
-37-bit chunk framing are re-implemented here from mnemonic-refugium
+38-bit chunk framing are re-implemented here from mnemonic-refugium
 design/SPEC_refugium_mr1.md §3 ("String layer and checksum", "Chunked form"),
 deliberately small and slow. `--self-test` checks the implementation against
 every real mr1 card this script knows before anything is emitted.
@@ -38,15 +38,19 @@ INIT = 0x23181B3
 MR_CONST = 0x085D21404AEE15059
 CHECKSUM = 13
 MIN_L, MAX_L = 14, 93          # symbols after "mr1", checksum included
-HEADER_BITS = 37
+HEADER_BITS = 38
 CHUNK_BYTES_MAX = 45
 
-# ---- the signet sources (mr 0.1.0-alpha.1 2c67cebf, BIP-39 test-vector seeds)
-A1 = "mr1q2qyyter2scsqzpl40veqyppqqxpxpgnxjakqqn88sqhs32rd4eysmyjsmg0770kkufgjegg"
-A2 = ["mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4ycmcsxm3ajxhutn",
-      "mr1lg2c0qstf0dsqyeeuqxygz5xmtjgsmyjsm2v8fxf6wfzvyeaqpj52ckkns06uf"]
-B2 = ["mr1lj3x5qsqzszpz7g65x9q3s0rl40veqpqcgqpsfs6pz9qu2fc4ychnw0zrxgja86j",
-      "mr1lj3x5qstf0dsqyeeuqxygz5xmtjgsmyjsm2v8fxf6wfzvyeaqknhs48cfxu72m"]
+# ---- the signet sources (mr at mnemonic-refugium adbeee34, BIP-39 test-vector
+# seeds). A1 is `--scheme owner-heir`, A2 `--scheme 2of3-heir`, both with
+# `--delta-blocks 52560 --height 324700 --time 1790000000 --preset none` and the
+# MK plates as keys; B2 is A2's create with the one slot row "keep open"
+# (`--slots`, `--open-slot`) in place of `--preset none`: a second 2-chunk card.
+A1 = "mr1ppgqs30yd2rzqqg874anyqpqggqpsfs2ye5hdsqyeeuq9uy2smdwfyxey5x6fzsyv2qhsullj"
+A2 = ["mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
+      "mr1patplsgxd9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85q23xp4fssusk7h"]
+B2 = ["mr1pjjfkqgqy9qzxpu34gvg92xpu074anyqyrpqqxpxrgyg5r3f8z59jd58evs8xv0y",
+      "mr1pjjfkqg9xd9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85qku3vyu7lax2cf"]
 MK = [  # four mk1 plates, two strings each, from the `mk encode` lines of A2's create
     ["mk1qppc9xpqqsqm3vrdep2rd4eylcpue0vssqygrqyqsqygpqyqsqyqgdv8eag9v5c296qfpc56e6xc4ed689t8w76l8hpsgymuz8nr44036mz6",
      "mk1qppc9xpplucp0dtenpf4xrp3mw9xprqrg9euqv046sd377nklhzwuf0rsq04pxqr0ncmucqczcdwnac6uekquzn8cc0xlmt426fyx0uvz"],
@@ -57,20 +61,20 @@ MK = [  # four mk1 plates, two strings each, from the `mk encode` lines of A2's 
     ["mk1qprduapqqsqm3vrdeqjycfn6lcpue0vssqygrqyqsqyg8qyqsqyqgdv8elctket6rgys0yye8c7dv4af8qkj7qs3z23g6gx4fsrynsykuq9w",
      "mk1qprduappkn4ru8adws2dxu4resk0njszjqtw5dgm3pwcutcdh4rn3rxq3tfher5dannc78wk3l29gzkzu8qpk7wk0qea037ljtsn276h8"],
 ]
-MD = ["md1fgl68qs9qel40veprs874anyywx0atmxggu50atmxgguhqqxpxrgyg5qmkljvvahhzr8z",
-      "md1fgl68qst3f8z5nxj7mqqfnncqvgs9gdkhy3pkf9pk5cwjvn5ujycfn6qhzc5yfl9s9ajk"]
+MD = ["md1plkalsgq9r874anyywql6hkvs3cel40veprj3l40veprjuqqcycdq3zs4ydpcr4cecyuz",
+      "md1plkalsgyw9yu2jv6tmvqpxw0qp3zq4pk6ujyxey5x6np6fjwnjgnpx0gwkqamag6xa2s4"]
 TEXT = "text:68656c6c6f"   # "hello", ClassFreeText
 
 # mainnet cards from mnemonic-refugium crates/mr-cli/tests/fj1_base/cards.json,
 # used ONLY by --self-test (never emitted as vectors)
 SELFTEST_CARDS = [
-    ["mr1lrnx4psqz3pyzzqycnppqq5qygs56dnsssqyg2xvyjr2ah40veqpqcgqpsfsxpzqmkedyluxu2sst",
-     "mr1lrnx4pstye5hhqqqrx4qrzyzkl4x7dvelvq500gxft9m26w4qsppggqpsfsxzyqs3kq5v5mqjkh9w",
-     "mr1lrnx4ps5ufnfwhqqqrx4qrrfpt06n0xnx0mq9r4aqe9vh8jz3hakfgdcfxeth42sfr4u9l0p97s5y",
-     "mr1lrnx4ps7uhzpqsqrqnqvzz9xd9ecqqqe4gqhe3jz3hakxsmsjdjjkn4gyqqpltsyuan9vmnc"],
-    ["mr1l8x6qqsqrs3zzzqytczrqqsqgssnszpcgc027ejqpqggqpsfs2ye5hwqqqxd2q9uykwxsmaw906sm5zdcj",
-     "mr1l8x6qqsd3n0lh3v3wjpqsqrqnq5x2v6ttsqqpn2s9g97vt8rd3ndlmckghv8xz4mgsqq2tap3a9mccvz"],
-    ["mr1q2qyqggqpz06hkvsyppqqxpxpgnxjacqqqe4gqhsjecmvvmlautyt5he0cl8ja2ql29"],
+    ["mr1p4he2scqy9zzgyyqf32zzqpgqg3pf5mfppqqgs5vcfyx4m027ejqyrpqqxpxqcyg9f25qnuwrtsw9",
+     "mr1p4he2scyvnxj7uqqqv65qvgs2m75me4n8asz3aaqe9vhdtf65zqppggqpsfsxzyq2vw0v6xe7vqpu",
+     "mr1p4he2scg5ufnfwhqqqrx4qrrfpt06n0xnx0mq9r4aqe9vh8jz3hakfgdcfxeth4g6svl393mqv7a7",
+     "mr1p4he2scwkuhqsgyqqcycrqs3fnfwwqqqxd2q97vvs5dld35xuynv545a2pqqqzn53g5v400vyx"],
+    ["mr1ph56gqgqy8pzyyyqghcyxqpqq3pp8qyrs3s74anyqyppqqxpxpgnxjacqqqe4gqhsjecclgar0nhtc70et",
+     "mr1ph56gqg9kxdl779j96zpqsqrqnq5x2v6ttsqqpn2s9g97vt8rd3ndlmckghv8xz4mgs4am47rd6xc0jv"],
+    ["mr1ppgqsppqqyfl27ejqpqggqpsfs2ye5hwqqqxd2q9uykwxmrxll0zezaq4qny22fed2su"],
     A2, B2, [A1],
 ]
 
@@ -124,11 +128,11 @@ def string_reason(rec):
         return "MR_LENGTH"
     if polymod(hrp_expand("mr") + syms(rec)) != MR_CONST:
         return "MR_CHECKSUM"
-    first = body[0]
-    if first in "ua7":
-        return "MR_RESERVED_SYMBOL"
-    if first == "l":
-        d = len(body) - CHECKSUM
+    data = syms(rec)[:-CHECKSUM]
+    if data[0] != 1:
+        return "MR_VERSION"
+    if is_chunk(rec):
+        d = len(data)
         if d < 8:
             return "MR_CHUNK_SHORT"
         b = bits_of(syms(rec)[:d])[HEADER_BITS:]
@@ -146,9 +150,9 @@ def chunk(rec):
     """(csid, count, index, slice bytes) of a Class::Mr chunk string."""
     s = syms(rec)[:-CHECKSUM]
     b = bits_of(s)
-    csid = int(b[5:25], 2)
-    count = int(b[25:31], 2) + 1
-    index = int(b[31:37], 2)
+    csid = int(b[6:26], 2)
+    count = int(b[26:32], 2) + 1
+    index = int(b[32:38], 2)
     rest = b[HEADER_BITS:]
     n = len(rest) // 8
     sl = bytes(int(rest[8 * i:8 * i + 8], 2) for i in range(n))
@@ -156,7 +160,7 @@ def chunk(rec):
 
 
 def make_chunk(csid, count, index, sl):
-    b = "11111" + format(csid, "020b") + format(count - 1, "06b") + format(index, "06b")
+    b = "00001" + "1" + format(csid, "020b") + format(count - 1, "06b") + format(index, "06b")
     b += "".join(format(x, "08b") for x in sl)
     b += "0" * ((-len(b)) % 5)
     return render(syms_of(b))
@@ -175,7 +179,8 @@ def slice_lengths(total):
 
 # ---- the set rule (§14c) and the kit rule (§14d) ----------------------------
 def is_chunk(rec):
-    return rec[3] == "l"
+    data = syms(rec)[:-CHECKSUM]
+    return len(data) >= 2 and bool(data[1] & 0x10)
 
 
 def set_problem(records):
@@ -267,7 +272,7 @@ DECIDED = {
     "single-card": None, "chunk-0": None, "chunk-1": None,
     "upper": "MR_CASE", "mixed": "MR_CASE", "character-b": "MR_CHARACTER",
     "checksum": "MR_CHECKSUM", "too-long": "MR_LENGTH", "too-short": "MR_LENGTH",
-    "reserved-u": "MR_RESERVED_SYMBOL", "chunk-short": "MR_CHUNK_SHORT",
+    "reserved-u": "MR_VERSION", "chunk-short": "MR_CHUNK_SHORT",
     "chunk-pad-long": "MR_CHUNK_PADDING", "chunk-pad-nonzero": "MR_CHUNK_PADDING",
     "complete": None, "complete-reversed": None, "missing": "SET_MISSING",
     "duplicate": "SET_DUPLICATE", "count": "SET_COUNT", "index": "SET_INDEX",
@@ -304,16 +309,16 @@ def vectors():
     long_data = (long_data * 2)[:81]
     s("too-long", render(long_data), "94 symbols after mr1, checksum valid", "refuse", "94 symbols after mr1")
     s("too-short", render([]), "13 symbols after mr1 (no data), checksum valid", "refuse", "card header ends inside")
-    s("reserved-u", render([ALPHA.index("u")] + syms(A1)[1:-CHECKSUM]), "first data symbol u (card version 7)", "refuse", "card version 7 is reserved")
-    s("chunk-short", render([31, 0, 0, 0, 0, 0, 0]), "a chunk with 7 data symbols, checksum valid", "refuse", "too few for its 37-bit chunk header", True)
-    d1 = syms(c1)[:-CHECKSUM] + [0]
-    s("chunk-pad-long", render(d1), "chunk 1 plus one zero symbol: 5 padding bits", "refuse", "ends in 5 bits", True)
+    s("reserved-u", render([ALPHA.index("u")] + syms(A1)[1:-CHECKSUM]), "first data symbol u (version 28)", "refuse", "version 28")
+    s("chunk-short", render([1, 16, 0, 0, 0, 0, 0]), "a chunk with 7 data symbols, checksum valid", "refuse", "too few for its 38-bit chunk header", True)
+    d1 = syms(c1)[:-CHECKSUM] + [0, 0]
+    s("chunk-pad-long", render(d1), "chunk 1 plus two zero symbols: 6 padding bits", "refuse", "ends in 6 bits", True)
     d0 = syms(c0)[:-CHECKSUM]
     b0 = bits_of(d0)
     pad0 = (len(b0) - HEADER_BITS) % 8
     assert pad0 >= 1, pad0
     b0n = b0[:-1] + "1"
-    s("chunk-pad-nonzero", render(syms_of(b0n)), f"chunk 0 with its last of {pad0} padding bits set", "refuse", "ends in 2 bits", True)
+    s("chunk-pad-nonzero", render(syms_of(b0n)), f"chunk 0 with its last of {pad0} padding bits set", "refuse", "ends in 1 bits", True)
 
     st = out["set_vectors"]
 
@@ -344,7 +349,7 @@ def vectors():
          "50 bytes in 3 chunks where the rule gives 2; id correct", "refuse", "[17, 17, 16] bytes")
     setv("split", [c0, MD[0], MD[1], c1], "an md1 card between the two chunks", "refuse", "is an md1 string")
     setv("mixed-cards", [A2[0], B2[1]], "chunk 0 of one card and chunk 1 of another", "refuse", "is of the chunk set that begins")
-    content3 = bytes(range(100))
+    content3 = bytes(range(8, 108))   # first 5 bits: version 1
     cs3 = csid_of(content3)
     _, ls3 = slice_lengths(100)
     synth, at = [], 0
@@ -352,7 +357,7 @@ def vectors():
         synth.append(make_chunk(cs3, len(ls3), i, content3[at:at + n]))
         at += n
     setv("framing-only", synth, "3 chunks of 100 bytes that are not a card: the container "
-         "does not decode cards (STOP-1); mr refuses it", "refuse", "U field")
+         "does not decode cards (STOP-1); mr refuses it", "refuse", "the rounds field is refused")
 
     kv = out["kit_vectors"]
     mk_all = [x for p in MK for x in p]

@@ -5685,8 +5685,14 @@ fn mr_string_sentence(
             "{r} is an mr1 string whose checksum does not match: at least one character is \
              wrong."
         ),
-        M::ReservedSymbol => {
-            format!("{r} begins {prefix}, which no mr1 card or chunk begins with.")
+        M::Version => {
+            // The version is the first data symbol, the fourth character.
+            let n = prefix
+                .chars()
+                .nth(3)
+                .and_then(|c| "qpzry9x8gf2tvdw0s3jn54khce6mua7l".find(c))
+                .unwrap_or_default();
+            format!("{r}: mr1 version {n} is not one this release reads (it reads 1)")
         }
         M::ChunkShort => format!("{r} is an mr1 chunk too short to hold its chunk header."),
         M::ChunkPadding => format!(

@@ -127,7 +127,7 @@ mod tests {
     //        descriptor-mnemonic/crates/md-cli/tests/smoke.rs:21. NOTE: test_vectors.rs
     //        holds TEMPLATES, not strings — you must encode to get an md1 literal.
     //   mk1: copy a string from mnemonic-key/crates/mk-codec/src/test_vectors/v0.1.json
-    const MD1_VALID: &str = "md1yqpqqxqq8xtwhw4xwn4qh";
+    const MD1_VALID: &str = "md1pqqgqpsqw3qj3kpgceney";
     const MK1_VALID: &str =
         "mk1qpzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dpug2mmjtfel6x";
 

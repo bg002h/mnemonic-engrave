@@ -1053,7 +1053,7 @@ mod tests {
     const ITER: u32 = wire::MIN_ITERATIONS;
 
     fn md1() -> String {
-        "md1fv9wjpqpqpm6jzzqqvqpdqnf4ztqq4gy99tzyzyzdv7xh9vpdwu3t7dhhesk2tl3".into()
+        "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu".into()
     }
 
     #[test]
@@ -1667,7 +1667,7 @@ mod tests {
     // ---- FIX_me_admission_canonical §6 (SPEC §5.3.3): admission spelling ----
 
     const M: &str = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
-    const D: &str = "md1yqpqqxqq8xtwhw4xwn4qh";
+    const D: &str = "md1pqqgqpsqw3qj3kpgceney";
     const MS1: &str = "ms10entrsqq3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zym4y84zxyuwtkl";
     const MT1: &str =
         "mt1p9h8jqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023skwkeud2229sax";

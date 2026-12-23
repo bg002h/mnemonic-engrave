@@ -37,9 +37,9 @@ const SHARE: &str = "ms13casha320zyxwvutsrqpnmlkjhgfedca2a8d0zehn8a0t";
 const D_PUBLIC: [&str; 5] = [
     "mk1qpz63tpqqsq3dg4m5wdx5fvqqvzg3vs7mpf0rz2j43zpzpxk0rtjkqkhwreqp6hm7qnp3a8wdvtz6t2k4uxu6ykwxcp9vqugfjyx733cf59g",
     "mk1qpz63tppkeg9pdvqz5744004gvzecsknw6tu25yv3exfhkl6w5zm9e4t24aqdah5585wn3e4xdut8",
-    "md1fv9wjpqpqpm6jzzqqvqpdqnf4ztqq4gy99tzyzyzdv7xh9vpdwu3t7dhhesk2tl3",
-    "md1fv9wjpqg0yq82l0czvx85ae43vtfd26hsmngjecmqy44k2pgttqh74qwxlawq374",
-    "md1fv9wjpqsp2026hh65xpvugtfhd9792zxgunymm0a82pdju6442q0jskj9gzfaqmz",
+    "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu",
+    "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq",
+    "md1pesneqsgq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4g26xfap6qtaefe",
 ];
 const D_MS1: &str = "ms10entrsqqg5y2z9pzs3gg5y2z9pzs3gg5y2z9pzs3gg5y2z9pzs3gg5y2z9q5f042qmrw90mw";
 const ABANDON12: &str =
@@ -1154,23 +1154,16 @@ mod rv_rows {
         );
     }
 
-    /// §14b check 5: every symbol of card version 7 (`u`, `a`, `7`) is reserved.
+    /// §14b check 5: `u`, `a`, `7` are versions this release does not read, and
+    /// so is every first symbol but `p` (version 1).
     #[test]
     fn rv_reserved_symbols_are_u_a_and_7() {
-        for sym in *b"ua7" {
+        for sym in *b"ua7e6m" {
             let v = ALPHA.iter().position(|&a| a == sym).unwrap() as u8;
             let s = mr1(&[v, 0]);
-            assert_eq!(
-                mr::check_string(&s),
-                Err(mr::MrReason::ReservedSymbol),
-                "{s}"
-            );
+            assert_eq!(mr::check_string(&s), Err(mr::MrReason::Version), "{s}");
         }
-        // The neighbours are single-string cards.
-        for sym in *b"e6m" {
-            let v = ALPHA.iter().position(|&a| a == sym).unwrap() as u8;
-            assert!(mr::check_string(&mr1(&[v, 0])).is_ok());
-        }
+        assert!(mr::check_string(&mr1(&[1, 0])).is_ok());
     }
 
     /// §14c / the coordinator's run ruling: a group is full at its FIRST

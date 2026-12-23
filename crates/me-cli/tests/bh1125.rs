@@ -14,7 +14,7 @@ const MANGLED_MS1: &str =
     "msl0entrsqqg5y2z9pzs3gg5y2z9pzs3gg5y2z9pzs3gg5y2z9pzs3gg5y2z9q5f042qmrw90mw";
 const MNEMONIC: &str = "abandon abandon abandon abandon abandon abandon abandon abandon \
                         abandon abandon abandon about";
-const MD1: &str = "md1yqpqqxqq8xtwhw4xwn4qh";
+const MD1: &str = "md1pqqgqpsqw3qj3kpgceney";
 
 /// Distinctive pieces of the secrets above; none may reach stderr or stdout.
 const SECRET_PIECES: &[&str] = &["entrsqqg5y2z9", "q5f042qmrw90mw", "abandon", "msl0"];
@@ -170,8 +170,8 @@ fn bh1125_e5_a_set_that_is_not_the_balanced_split_is_not_confirmed() {
 /// Two chunks of a three-chunk md1 set: each is a well-formed md1 string, but
 /// the set cannot be reassembled, so `me` cannot confirm it and the device
 /// treats both records as SECRET (SPEC_systemwide_payloads §5.3.2, D6).
-const MD1_PARTIAL_A: &str = "md1fv9wjpqpqpm6jzzqqvqpdqnf4ztqq4gy99tzyzyzdv7xh9vpdwu3t7dhhesk2tl3";
-const MD1_PARTIAL_B: &str = "md1fv9wjpqg0yq82l0czvx85ae43vtfd26hsmngjecmqy44k2pgttqh74qwxlawq374";
+const MD1_PARTIAL_A: &str = "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu";
+const MD1_PARTIAL_B: &str = "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq";
 
 /// E4: `me sysw pack` of an unconfirmed md1/mk1 printed "NOT SEALED -- no
 /// record in this payload is secret material" while the next lines said the

@@ -236,7 +236,7 @@ fn does_not_refuse_a_wipe_image_which_carries_no_secret() {
 // crate's.)
 // ---------------------------------------------------------------------------
 
-const MD1: &str = "md1fv9wjpqpqpm6jzzqqvqpdqnf4ztqq4gy99tzyzyzdv7xh9vpdwu3t7dhhesk2tl3";
+const MD1: &str = "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu";
 
 fn md1_file(dir: &tempfile::TempDir) -> std::path::PathBuf {
     let p = dir.path().join("card.txt");

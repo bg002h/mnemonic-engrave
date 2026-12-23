@@ -15,7 +15,7 @@ struct Vector {
 const VECTORS: &[Vector] = &[
     Vector {
         name: "md1-short",
-        input: "md1yqpqqxqq8xtwhw4xwn4qh",
+        input: "md1pqqgqpsqw3qj3kpgceney",
         golden: include_bytes!("vectors/md1-short.ndef"),
     },
     Vector {
@@ -38,7 +38,7 @@ const VECTORS: &[Vector] = &[
 #[test]
 fn md1_short_matches_golden() {
     let golden = include_bytes!("vectors/md1-short.ndef");
-    let got = convert("md1yqpqqxqq8xtwhw4xwn4qh").unwrap();
+    let got = convert("md1pqqgqpsqw3qj3kpgceney").unwrap();
     assert_eq!(&got[..], &golden[..]);
 }
 
