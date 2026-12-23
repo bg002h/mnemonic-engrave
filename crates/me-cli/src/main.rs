@@ -2911,12 +2911,17 @@ fn run_seal_cli(
         return EXIT_REFUSED;
     }
 
-    // Ruled 12-22: a record is counted in its own list, as `seal` counts.
-    for list in [&public, &secret] {
-        if let Some(f) = mnemonic_engrave::card_fault::faults(list, true).first() {
-            eprintln!("me: {}: {}", mr_record(f.record), f.sentence);
-            return EXIT_INVALID;
-        }
+    // Ruled 12-22: a record is counted in its own list, as `seal` counts. The
+    // two lists are read together: a set may have strings in both.
+    let all: Vec<&str> = public
+        .iter()
+        .chain(secret.iter())
+        .map(|r| r.as_str())
+        .collect();
+    if let Some(f) = mnemonic_engrave::card_fault::faults(&all, true).first() {
+        let record = f.record.checked_sub(public.len()).unwrap_or(f.record);
+        eprintln!("me: {}: {}", mr_record(record), f.sentence);
+        return EXIT_INVALID;
     }
 
     let sealed = match seal::seal(

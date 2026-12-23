@@ -446,3 +446,160 @@ fn versioning_me_container() {
         assert!(out.stdout.is_empty(), "{offset}={value}");
     }
 }
+
+/// `strings` with the chunk-set id of the strings of `mk1-ok-set`, the checksum
+/// written again by the codec.
+fn with_mk1_ok_set_id(strings: &[String]) -> Vec<String> {
+    use mk_codec::string_layer::{bch::encode_5bit_to_string, decode_string};
+    let id = decode_string(row("mk1-ok-set").0[0]).unwrap().data()[2..6].to_vec();
+    strings
+        .iter()
+        .map(|s| {
+            let mut data = decode_string(s).unwrap().data().to_vec();
+            data[2..6].copy_from_slice(&id);
+            encode_5bit_to_string(&data).unwrap()
+        })
+        .collect()
+}
+
+/// `records` through `sysw pack`, and through `seal` in each list and split
+/// across the two: each is refused with `sentence` and writes nothing.
+fn refused_by_pack_and_seal(id: &str, records: &[String], sentence: &str) {
+    let dir = tempfile::tempdir().unwrap();
+    let blob = dir.path().join("out.uf2");
+    let blob_arg = blob.to_str().unwrap();
+    let want = format!("{R}: {sentence}\n");
+    let refs: Vec<&str> = records.iter().map(String::as_str).collect();
+    let (code, err, written) = pack(&refs);
+    assert!(
+        err.ends_with(&want),
+        "{id} pack: wanted {want:?}, got {err}"
+    );
+    assert_eq!(code, 2, "{id} pack: {err}");
+    assert!(!written, "{id} pack wrote a file");
+    // `public` records come by `--plaintext`, the rest by stdin.
+    for public in [0, records.len(), 1, records.len() - 1] {
+        let mut args = vec!["seal", "--out", blob_arg];
+        for s in &refs[..public] {
+            args.extend(["--plaintext", s]);
+        }
+        let stdin: String = refs[public..].iter().map(|s| format!("{s}\n")).collect();
+        let (code, _, err) = me(&args, &stdin);
+        assert!(err.ends_with(&want), "{id} seal {public}: got {err}");
+        assert_eq!(code, 2, "{id} seal {public}: {err}");
+        assert!(!blob.exists(), "{id} seal {public} wrote a file");
+    }
+}
+
+/// A card with a string given twice is refused as the card alone is, whatever
+/// else is given with it.
+#[test]
+fn versioning_me_repeated_string_refuses() {
+    for (id, strings, sentence) in faults() {
+        let c0 = strings[0].clone();
+        let other = if id.starts_with("mk1") {
+            row("md1-ok-seven-leaves").0[0]
+        } else {
+            row("mk1-ok-set").0[0]
+        };
+        let with = |head: &[&str], tail: &[String]| -> Vec<String> {
+            head.iter()
+                .map(|s| s.to_string())
+                .chain(tail.iter().cloned())
+                .collect()
+        };
+        let upper = c0.to_ascii_uppercase();
+        let dashed = format!("{}-{}", &c0[..8], &c0[8..]);
+        let each: Vec<String> = strings
+            .iter()
+            .flat_map(|s| [s.clone(), s.clone()])
+            .collect();
+        for (shape, records) in [
+            ("first twice", with(&[&c0], &strings)),
+            ("each twice", each),
+            ("first thrice", with(&[&c0, &c0], &strings)),
+            ("capitals copy", with(&[&upper], &strings)),
+            ("dashed copy", with(&[&dashed], &strings)),
+            ("another set between", with(&[&c0, other], &strings)),
+        ] {
+            refused_by_pack_and_seal(&format!("{id}, {shape}"), &records, &sentence);
+        }
+    }
+}
+
+/// A good set and a faulty set with one chunk-set id, so one index has two
+/// strings: refused in either order and interleaved.
+#[test]
+fn versioning_me_same_set_id_refuses() {
+    let owned = |id: &str| -> Vec<String> { row(id).0.iter().map(|s| s.to_string()).collect() };
+    let md = (
+        owned("md1-ok-seven-leaves"),
+        owned("md1-content-version-2"),
+        row("md1-content-version-2").1,
+    );
+    let mk = (
+        owned("mk1-ok-set"),
+        with_mk1_ok_set_id(&owned("mk1-content-reserved-1")),
+        row("mk1-content-reserved-1").1,
+    );
+    for (id, (good, bad, sentence)) in [("md1", md), ("mk1", mk)] {
+        let good_first = [good.clone(), bad.clone()].concat();
+        let bad_first = [bad.clone(), good.clone()].concat();
+        let interleaved: Vec<String> = good
+            .iter()
+            .zip(&bad)
+            .flat_map(|(g, b)| [g.clone(), b.clone()])
+            .collect();
+        for (shape, records) in [
+            ("good first", good_first),
+            ("faulty first", bad_first),
+            ("interleaved", interleaved),
+        ] {
+            refused_by_pack_and_seal(&format!("{id}, {shape}"), &records, sentence);
+        }
+    }
+}
+
+/// Guard: a good card with a string given twice keeps the verdict it had.
+#[test]
+fn versioning_me_good_repeated_string_keeps_today() {
+    let dir = tempfile::tempdir().unwrap();
+    let blob = dir.path().join("out.uf2");
+    let blob_arg = blob.to_str().unwrap();
+    for (id, pack_code, seal_code) in [
+        ("md1-ok-seven-leaves", 0, 0),
+        ("mk1-ok-set", 0, 0),
+        // A second copy of one mr1 chunk is a set rule, not a fault, and
+        // `seal` takes no mr1 and no mt1.
+        ("mr1-ok-two-chunks", 2, 2),
+        ("mt1-ok-set", 0, 2),
+    ] {
+        let strings = row(id).0;
+        let mut records = vec![strings[0]];
+        records.extend(&strings);
+        let (code, err, written) = pack(&records);
+        assert_eq!((code, written), (pack_code, pack_code == 0), "{id}: {err}");
+        let stdin = records.join("\n") + "\n";
+        let (code, _, err) = me(&["seal", "--out", blob_arg], &stdin);
+        assert_eq!(code, seal_code, "{id} seal: {err}");
+        let _ = std::fs::remove_file(&blob);
+    }
+}
+
+/// R22: `me bundle` refuses an unread `md1`, single or set, in the codec's
+/// words. Asked of `run_bundle`: the binary refuses these before it gets there.
+#[test]
+fn versioning_me_bundle_unread() {
+    for id in [
+        "md1-version-2-single",
+        "md1-version-2-set",
+        "md1-field-4-single",
+        "md1-field-4-set",
+        "md1-content-version-2",
+    ] {
+        let (strings, sentence) = row(id);
+        let err = mnemonic_engrave::bundle::run_bundle(&(strings.join("\n") + "\n")).expect_err(id);
+        assert_eq!(err.to_string(), sentence, "{id}");
+        assert_eq!(err.exit_code(), 2, "{id}");
+    }
+}

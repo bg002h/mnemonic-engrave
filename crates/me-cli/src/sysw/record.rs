@@ -379,8 +379,14 @@ pub fn unread_sentence(records: &[String], i: usize) -> Option<String> {
         .iter()
         .map(|&(m, _)| records[m].trim())
         .collect();
-    if card.hrp == 'k' {
-        match mk_codec::decode(&set) {
+    unread_in(card.hrp, card.csid.is_some(), &set)
+}
+
+/// [`unread_sentence`] for the strings of one card. `chunked` is false for a
+/// card with no chunk-set id.
+pub(crate) fn unread_in(hrp: char, chunked: bool, set: &[&str]) -> Option<String> {
+    if hrp == 'k' {
+        match mk_codec::decode(set) {
             Err(
                 e @ (mk_codec::Error::UnsupportedVersion(_)
                 | mk_codec::Error::VersionDisagrees { .. }
@@ -390,10 +396,10 @@ pub fn unread_sentence(records: &[String], i: usize) -> Option<String> {
             _ => None,
         }
     } else {
-        let r = if set.len() == 1 && card.csid.is_none() {
+        let r = if set.len() == 1 && !chunked {
             md_codec::decode_md1_string(set[0]).map(drop)
         } else {
-            md_codec::reassemble(&set).map(drop)
+            md_codec::reassemble(set).map(drop)
         };
         match r {
             Err(

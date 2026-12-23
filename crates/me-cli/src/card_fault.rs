@@ -6,7 +6,7 @@
 //! as written has no fault here: it is refused or read as it was before. A set
 //! fault is seen only when the whole set is there.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 use crate::sysw::{mr, record};
 
@@ -39,7 +39,6 @@ pub fn faults<S: AsRef<str>>(records: &[S], capitals: bool) -> Vec<Fault> {
         }
     }
     card_faults(&lower, &mut found);
-    mr_set_faults(&lower, &mut found);
     found
         .into_iter()
         .map(|(record, sentence)| Fault { record, sentence })
@@ -110,53 +109,131 @@ fn string_fault(s: &str) -> Option<String> {
     }
 }
 
-/// The faults an `md1` or `mk1` card shows only when it is read whole.
+/// The most sets read whole for one chunk-set id. Above it, see [`choices`].
+const MAX_CHOICES: usize = 256;
+
+/// The faults a card shows only when it is read whole (`md1`, `mk1`, `mr1`).
+///
+/// The strings are grouped by chunk-set id and count, not by their place in the
+/// list, and each different string counts once: a set is put together from one
+/// string at each index, so a repeated string or another card with the same set
+/// id cannot hide a set.
 fn card_faults(records: &[String], found: &mut BTreeMap<usize, String>) {
-    for card in record::mdmk_cards(records) {
-        if card.members.iter().any(|(m, _)| found.contains_key(m)) {
+    // Each different string, with every record that holds it.
+    let mut copies: HashMap<&str, Vec<usize>> = HashMap::new();
+    let mut order: Vec<usize> = Vec::new();
+    for (i, s) in records.iter().enumerate() {
+        if s.is_empty() || found.contains_key(&i) {
             continue;
         }
-        if let Some(sentence) = record::unread_sentence(records, card.members[0].0) {
-            for (m, _) in card.members {
-                found.insert(m, sentence.clone());
+        let held = copies.entry(s.as_str()).or_default();
+        if held.is_empty() {
+            order.push(i);
+        }
+        held.push(i);
+    }
+    // (hrp, chunk-set id, count) -> the different strings at each index.
+    type Set<'a> = BTreeMap<u8, Vec<&'a str>>;
+    let mut sets: BTreeMap<(char, u32, u8), Set<'_>> = BTreeMap::new();
+    for i in order {
+        let s = records[i].as_str();
+        let chunk = if s.starts_with("mr1") {
+            match mr::check_string(s) {
+                Ok(mr::MrString { chunk: Some(c) }) => Some(('r', c.csid, c.count, c.index)),
+                _ => None,
+            }
+        } else if s.starts_with("md1") || s.starts_with("mk1") {
+            let card = record::mdmk_cards(std::slice::from_ref(&records[i])).pop();
+            match card {
+                Some(c) => match c.csid {
+                    Some(csid) => Some((c.hrp, csid, c.count, c.members[0].1)),
+                    // A card of one string is read on its own.
+                    None => {
+                        if let Some(sentence) = record::unread_in(c.hrp, false, &[s]) {
+                            mark(found, &copies[s], &sentence);
+                        }
+                        None
+                    }
+                },
+                None => None,
+            }
+        } else {
+            None
+        };
+        if let Some((hrp, csid, count, index)) = chunk {
+            if index < count {
+                let at = sets.entry((hrp, csid, count)).or_default();
+                at.entry(index).or_default().push(s);
+            }
+        }
+    }
+    for ((hrp, _, count), at) in sets {
+        if at.len() < usize::from(count) {
+            continue;
+        }
+        let at: Vec<Vec<&str>> = at.into_values().collect();
+        for set in choices(&at) {
+            let sentence = if hrp == 'r' {
+                let owned: Vec<String> = set.iter().map(|s| s.to_string()).collect();
+                match mr::check_sets(&owned) {
+                    Err(mr::Refusal {
+                        detail: mr::Detail::ContentVersion { got, .. },
+                        ..
+                    }) => Some(mr_content_version_sentence(got)),
+                    _ => None,
+                }
+            } else {
+                record::unread_in(hrp, true, &set)
+            };
+            if let Some(sentence) = sentence {
+                for s in set {
+                    mark(found, &copies[s], &sentence);
+                }
             }
         }
     }
 }
 
-/// The `mr1` sets whose content has another version, one chunk-set id at a
-/// time, so that one broken set does not hide another.
-fn mr_set_faults(records: &[String], found: &mut BTreeMap<usize, String>) {
-    let mut sets: BTreeMap<u32, Vec<usize>> = BTreeMap::new();
-    for (i, s) in records.iter().enumerate() {
-        if !mr::is_candidate(s) {
-            continue;
-        }
-        if let Ok(mr::MrString { chunk: Some(c) }) = mr::check_string(s) {
-            sets.entry(c.csid).or_default().push(i);
-        }
+/// Give every one of `records` the sentence, unless it has one.
+fn mark(found: &mut BTreeMap<usize, String>, records: &[usize], sentence: &str) {
+    for &i in records {
+        found.entry(i).or_insert_with(|| sentence.to_string());
     }
-    for members in sets.into_values() {
-        let alone: Vec<String> = records
-            .iter()
-            .enumerate()
-            .map(|(i, s)| {
-                if members.contains(&i) {
-                    s.clone()
-                } else {
-                    String::new()
-                }
+}
+
+/// The sets that the strings at each index make: every choice of one string per
+/// index, up to [`MAX_CHOICES`]. Above that the number grows too fast to read
+/// them all, and only these are read: the k-th string at every index, and the
+/// first set with one string changed.
+fn choices<'a>(at: &[Vec<&'a str>]) -> Vec<Vec<&'a str>> {
+    let all = at
+        .iter()
+        .try_fold(1usize, |n, v| n.checked_mul(v.len()))
+        .filter(|&n| n <= MAX_CHOICES);
+    if let Some(n) = all {
+        return (0..n)
+            .map(|mut k| {
+                at.iter()
+                    .map(|v| {
+                        let s = v[k % v.len()];
+                        k /= v.len();
+                        s
+                    })
+                    .collect()
             })
             .collect();
-        let Err(mr::Refusal {
-            detail: mr::Detail::ContentVersion { got, .. },
-            ..
-        }) = mr::check_sets(&alone)
-        else {
-            continue;
-        };
-        for i in members {
-            found.insert(i, mr_content_version_sentence(got));
+    }
+    let deepest = at.iter().map(Vec::len).max().unwrap_or(0);
+    let mut sets: Vec<Vec<&str>> = (0..deepest)
+        .map(|k| at.iter().map(|v| v[k.min(v.len() - 1)]).collect())
+        .collect();
+    let first: Vec<&str> = at.iter().map(|v| v[0]).collect();
+    for (index, v) in at.iter().enumerate() {
+        for s in &v[1..] {
+            let mut set = first.clone();
+            set[index] = s;
+            sets.push(set);
         }
     }
+    sets
 }
