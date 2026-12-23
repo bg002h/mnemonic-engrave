@@ -683,6 +683,11 @@ mod tests {
             reason(&render(&[1, 16, 0, 0, 0, 0, 0, 1])),
             Some("MR_CHUNK_PADDING")
         );
+        // Padding is 0 to 4 bits: 10 symbols leave 4 and are read, 15 leave 5.
+        let mut d = [0u8; 15];
+        (d[0], d[1]) = (1, 16);
+        assert!(check_string(&render(&d[..10])).is_ok());
+        assert_eq!(reason(&render(&d)), Some("MR_CHUNK_PADDING"));
         // The set id, count and index sit one bit further on than in a 37-bit
         // header: bits 6..26, 26..32, 32..38.
         let c = check_string(&render(&[1, 16, 0, 0, 0, 16, 8, 8]))

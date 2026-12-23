@@ -569,6 +569,17 @@ mod tests {
     ];
     const MS1: &str = "ms10entrsqqg5y2z9pzs3gg5y2z9pzs3gg5y2z9pzs3gg5y2z9pzs3gg5y2z9q5f042qmrw90mw";
 
+    /// R70: an unread version is named before the length limit.
+    #[test]
+    fn versioning_me_ms1_unread_before_the_length_limit() {
+        // 93 characters, version 1: longer than `MAX_ENGRAVEABLE_MS1_LEN`.
+        let s = "ms10entrspqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqfudc74qfalc5u";
+        assert!(s.len() > MAX_ENGRAVEABLE_MS1_LEN);
+        assert!(
+            matches!(validate_record(s), Err(RecordError::Invalid(t)) if t.starts_with("ms1 version 1 "))
+        );
+    }
+
     /// §10.2.1a boundary vectors — REAL BIP-93 codex32 secrets, generated in
     /// the seedhammer fork rather than hand-written:
     ///
