@@ -2,3 +2,12 @@
 ci/docs-only.sh text eol=lf
 ci/docs-only.test.sh text eol=lf
 ci/docs-only-paths.txt text eol=lf
+# Files whose SHA-256 is pinned (by a test, ci/shared-ci.sha256 or mt's copy): LF on every checkout.
+ci/code-docs-check.sh text eol=lf
+ci/code-docs-check.test.sh text eol=lf
+testdata/version-rule.tsv text eol=lf
+design/SPEC_mt_v0_1.md text eol=lf
+crates/me-cli/testdata/codex32_seam_vectors.json text eol=lf
+crates/me-cli/testdata/descriptor_seam_vectors.json text eol=lf
+crates/me-cli/testdata/record_class_vectors.json text eol=lf
+scripts/test/fixtures/mk-codec-v0.1-vectors.json text eol=lf

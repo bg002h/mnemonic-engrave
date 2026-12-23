@@ -223,8 +223,8 @@ fn show_names_the_wire_version_beside_the_record() {
     assert_eq!(r.code, 0, "{}", r.err);
     assert!(
         r.out.contains(&format!(
-            "public record 0: md1/mk1 — unconfirmed — engraveable, but the device REPLACES \
-             the legend; an md1 this build of me does not read -- {V12_NAMED}"
+            "public record 0: md1/mk1 — unconfirmed — the device does not engrave it; \
+             an md1 this build of me does not read -- {V12_NAMED}"
         )),
         "{}",
         r.out

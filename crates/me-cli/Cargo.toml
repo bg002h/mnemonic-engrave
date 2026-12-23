@@ -30,8 +30,8 @@ mnemonic-io-lib = { path = "../mnemonic-io-lib" }
 # SPEC_liana_unspendable_internal_key §9a). md-codec is unpublishable while it
 # depends on the rust-miniscript git patch below, so crates.io stopped at 0.42
 # -- which reads none of the cards this `me` reads.
-# dca903fc is the descriptor-mnemonic merge commit of the one version rule
-# (md1 version 1; not yet a tagged release). It keeps the `authoring` checked
+# e78bfdbb is the descriptor-mnemonic merge commit of the version rule's
+# stress-test fixes (md1 version 1; not yet a tagged release). It keeps the `authoring` checked
 # writers `me` mints md1 cards through. A rev, not a tag: a tag can be moved, a
 # rev cannot. Same shape as mnemonic-toolkit. The miniscript patch rev below is
 # descriptor-mnemonic's own at this rev (unchanged, ff4732e5).
@@ -43,7 +43,7 @@ mnemonic-io-lib = { path = "../mnemonic-io-lib" }
 #
 # NEEDS the root `[patch.crates-io]` miniscript override: md-codec 0.47+ calls
 # APIs that exist only at that rev (`derive_at_index`, `Terminal::SortedMultiA`).
-md-codec = { git = "https://github.com/bg002h/descriptor-mnemonic", rev = "dca903fc4ff0954ff81fddf5d7e34582e72d9cf8" }
+md-codec = { git = "https://github.com/bg002h/descriptor-mnemonic", rev = "e78bfdbb50288506172292af3376ddee7e6c244b" }
 # §5.4's `address 0:` line -- the executable check the operator makes before
 # anything is engraved. `md_codec::Descriptor::derive_address` is the derivation
 # (md-codec's `derive` feature is default-on and already in this tree), and its
@@ -56,7 +56,7 @@ md-codec = { git = "https://github.com/bg002h/descriptor-mnemonic", rev = "dca90
 # It adds no crate to the tree: `bitcoin 0.32.101` is already in `Cargo.lock` as
 # md-codec's own dependency, so the lock gains only this package's edge to it.
 bitcoin = "0.32"
-mk-codec = { git = "https://github.com/bg002h/mnemonic-key", rev = "a4e28217c30c43dc0c2f51e91256820b138732d6" }
+mk-codec = { git = "https://github.com/bg002h/mnemonic-key", rev = "d8c38089ee0d1557861a99926d1e7fec7e64c5ab" }
 clap = { version = "4", features = ["derive"], optional = true }
 zeroize = "1.8"
 serde = { version = "1", features = ["derive"] }
@@ -84,7 +84,7 @@ rand = "0.9"
 # refuses (F-539), and `--emit-record` learned the phrase record carries the
 # METHOD axis and not the KIND axis. The old pin predated both, so `me` was
 # validating against a corpus the host had already moved.
-ms-codec = { git = "https://github.com/bg002h/mnemonic-secret", rev = "42befa0450d11c8885800bad27a9d3eb545a12b5" }
+ms-codec = { git = "https://github.com/bg002h/mnemonic-secret", rev = "4c4f4040ab6f768fdd9867dc1890dd55eb770087" }
 # The mt1 wire format -- the PRIMARY for everything sysw::mt converges on.
 # A path dependency because mt-codec lives in a private sibling repo
 # (mnemonic-transaction) and is unpublished; the layout is the constellation's
@@ -105,7 +105,7 @@ ms-codec = { git = "https://github.com/bg002h/mnemonic-secret", rev = "42befa045
 # 95c39a3 ("decode refuses a set that is not §3b's balanced split", bh-mt-I18;
 # bug hunt 2026-11-25 E5). Before it, `sysw::mt` could confirm an mt1 set no
 # conforming encoder writes.
-mt-codec = { git = "https://github.com/bg002h/mnemonic-transaction", rev = "34bdab16a26c3fb3c2117235406cc8655e829898" }
+mt-codec = { git = "https://github.com/bg002h/mnemonic-transaction", rev = "49686ff38818c4e93dae484d8ec3ac7d8dd71053" }
 rpassword = { version = "7.5.4", optional = true }
 
 # FIX_me_output_integrity S1d: `fcntl(1, F_GETFL)` tells a read-only stdout
