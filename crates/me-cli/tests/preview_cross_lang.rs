@@ -160,3 +160,74 @@ fn real_sidecar_renders_public_plates_only() {
     std::fs::remove_dir_all(&bindir).ok();
     std::fs::remove_dir_all(&outdir).ok();
 }
+
+/// The version rule, through `me bundle --preview` and the real sidecar: a
+/// new-format md1 and mk1 are drawn; a card of another version is refused by
+/// `me` (`me-preview` checks nothing) and no drawing is written.
+#[test]
+fn versioning_me_bundle_preview() {
+    const VECTORS: &str = include_str!("../../../testdata/version-rule.tsv");
+    // The strings and the codec sentence of one vector row.
+    let row = |id: &str| -> (Vec<&str>, &str) {
+        let line = VECTORS
+            .lines()
+            .find(|l| l.split('\t').next() == Some(id))
+            .unwrap_or_else(|| panic!("no vector row {id}"));
+        let f: Vec<&str> = line.split('\t').collect();
+        (f[3].split(',').collect(), f.get(4).copied().unwrap_or(""))
+    };
+    if !go_available() {
+        assert!(!go_required(), "ME_REQUIRE_GO=1 but `go` is not on PATH");
+        eprintln!("skipping the preview version row: `go` is not on PATH");
+        return;
+    }
+
+    let bindir = unique_dir("bin");
+    build_real_sidecar(&bindir);
+    let md = row("md1-ok-pkh").0;
+    let mk = row("mk1-ok-set").0;
+    // `me bundle --preview` over `cards`: (exit, stdout, stderr, SVGs written).
+    let bundle = |cards: &[&[&str]]| -> (i32, String, String, usize) {
+        let outdir = unique_dir("out");
+        let out = Command::cargo_bin("me")
+            .unwrap()
+            .env("ME_PREVIEW_BIN", bindir.join(sidecar_name()))
+            .arg("bundle")
+            .arg("--preview")
+            .arg(&outdir)
+            .write_stdin(cards.concat().join("\n") + "\n")
+            .output()
+            .unwrap();
+        let svgs = std::fs::read_dir(&outdir)
+            .unwrap()
+            .filter(|e| e.as_ref().unwrap().path().extension() == Some("svg".as_ref()))
+            .count();
+        std::fs::remove_dir_all(&outdir).ok();
+        (
+            out.status.code().unwrap(),
+            String::from_utf8(out.stdout).unwrap(),
+            String::from_utf8(out.stderr).unwrap(),
+            svgs,
+        )
+    };
+
+    let (code, _, err, svgs) = bundle(&[&md, &mk]);
+    assert_eq!(code, 0, "{err}");
+    assert_eq!(svgs, md.len() + mk.len(), "one drawing per string: {err}");
+
+    for (id, cards) in [
+        ("md1-version-2-single", [None, Some(&mk)]),
+        ("mk1-version-1-set", [Some(&md), None]),
+    ] {
+        let (strings, sentence) = row(id);
+        let [md_side, mk_side] = cards;
+        let (code, out, err, svgs) =
+            bundle(&[md_side.unwrap_or(&strings), mk_side.unwrap_or(&strings)]);
+        assert_eq!(svgs, 0, "{id}: a drawing was written");
+        assert!(out.is_empty(), "{id}: {out}");
+        assert_eq!(err, format!("me: {sentence}\n"), "{id}");
+        assert_eq!(code, 2, "{id}: {err}");
+    }
+
+    std::fs::remove_dir_all(&bindir).ok();
+}
