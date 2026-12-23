@@ -683,12 +683,12 @@ mod tests {
     /// Chunk 0 of 3, chunk_set_id 398802. Also the `MD1` every other sysw
     /// fixture uses — so the whole existing vector set carries an UNCONFIRMED
     /// record, which is worth knowing.
-    const MD1_A: &str = "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu";
-    const MD1_B: &str = "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq";
+    const MD1_A: &str = "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq";
+    const MD1_B: &str = "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu";
     const MD1_C: &str = "md1pesneqsgq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4g26xfap6qtaefe";
     /// Chunk 0 of 6 of a DIFFERENT set — 841149, not 398802.
     const MD1_OTHER: &str =
-        "md1p6d0h3gswmlzgf6v96l4659rgp2vuksfh5gm8hfexrv5dk6yn5z5w8gy0qscflfcfz8lgy890dguq60wqw";
+        "md1p6d0h3gqyz80tcggqpsgwzyxp0nzdx5fvq25xmtjfzgnpx0g27rck0vf5y4ydhf5fwltsu3f2m867ctprk";
     /// Not chunked at all: its own card, and it decodes.
     const MD1_SINGLE: &str = "md1pqqgqpsqw3qj3kpgceney";
     const MK1_A: &str = "mk1qpzg69pqqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3kx98j76m4mjlwphf";

@@ -4,7 +4,7 @@ use assert_cmd::Command;
 use predicates::prelude::*;
 use std::fmt::Write as _;
 
-const MD1: &str = "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu";
+const MD1: &str = "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq";
 const SEED: &str =
     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
 const TEXT: &str = "text:48656c6c6f2c20576f726c6421";
@@ -790,7 +790,7 @@ fn pack_enforces_the_passphrase_length_bound() {
 
 /// The other two chunks of `MD1`'s set (398802), so a COMPLETE card can be
 /// packed. Measured, not assumed.
-const MD1_B: &str = "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq";
+const MD1_B: &str = "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu";
 const MD1_C: &str = "md1pesneqsgq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4g26xfap6qtaefe";
 
 #[test]
@@ -3115,16 +3115,16 @@ fn sysw_pack_prints_mr_sentences() {
         ("string_vectors", "too-long", format!("record 0, as given {R} begins mr1 but is 97 characters long; an mr1 string is 17 to 96 characters long.")),
         ("string_vectors", "too-short", format!("record 0, as given {R} begins mr1 but is 16 characters long; an mr1 string is 17 to 96 characters long.")),
         ("string_vectors", "checksum", format!("record 0, as given {R} is an mr1 string whose checksum does not match: at least one character is wrong.")),
-        ("string_vectors", "reserved-u", format!("record 0, as given {R} begins mr1u, which no mr1 card or chunk begins with.")),
+        ("string_vectors", "reserved-u", format!("record 0, as given {R}: mr1 version 28 is not one this release reads (it reads 1)")),
         ("string_vectors", "chunk-short", format!("record 0, as given {R} is an mr1 chunk too short to hold its chunk header.")),
         ("string_vectors", "chunk-pad-long", format!("record 0, as given {R} is an mr1 chunk that does not end the way mr ends a chunk (0 to 4 zero bits after its last byte).")),
-        ("set_vectors", "count", format!("The mr1 card that begins mr1lg2c0 disagrees with itself: record 1, as given {R} says the card has 3 chunks, but its first chunk says 2.")),
-        ("set_vectors", "index", format!("The mr1 card that begins mr1lg2c0 has 2 chunks, numbered 0 to 1, but record 1, as given {R} is numbered 2.")),
-        ("set_vectors", "duplicate", format!("The mr1 card that begins mr1lg2c0 holds chunk 0 twice: records 0 and 1, as given {R}. Each copy of a card holds each chunk once, and a copy must be complete before the next copy starts.")),
-        ("set_vectors", "missing", "The mr1 card that begins mr1lg2c0 is incomplete: chunk 1 of its 2 chunks is missing (chunks are numbered from 0), or a chunk repeated after a complete copy began a second, incomplete copy.".to_string()),
-        ("set_vectors", "slices", "The mr1 card that begins mr1luxgm is not divided into chunks the way mr divides a card, so mr did not write it.".to_string()),
-        ("set_vectors", "id", "The mr1 card that begins mr1lg2c0 does not match its own chunk-set id: its chunks come from different cards, or one was altered.".to_string()),
-        ("set_vectors", "split", format!("The mr1 card that begins mr1lg2c0 is split: record 1, as given {R} sits between its strings but is not part of it. Keep each card's strings together.")),
+        ("set_vectors", "count", format!("The mr1 card that begins mr1patpl disagrees with itself: record 1, as given {R} says the card has 3 chunks, but its first chunk says 2.")),
+        ("set_vectors", "index", format!("The mr1 card that begins mr1patpl has 2 chunks, numbered 0 to 1, but record 1, as given {R} is numbered 2.")),
+        ("set_vectors", "duplicate", format!("The mr1 card that begins mr1patpl holds chunk 0 twice: records 0 and 1, as given {R}. Each copy of a card holds each chunk once, and a copy must be complete before the next copy starts.")),
+        ("set_vectors", "missing", "The mr1 card that begins mr1patpl is incomplete: chunk 1 of its 2 chunks is missing (chunks are numbered from 0), or a chunk repeated after a complete copy began a second, incomplete copy.".to_string()),
+        ("set_vectors", "slices", "The mr1 card that begins mr1p7ryd is not divided into chunks the way mr divides a card, so mr did not write it.".to_string()),
+        ("set_vectors", "id", "The mr1 card that begins mr1patpl does not match its own chunk-set id: its chunks come from different cards, or one was altered.".to_string()),
+        ("set_vectors", "split", format!("The mr1 card that begins mr1patpl is split: record 1, as given {R} sits between its strings but is not part of it. Keep each card's strings together.")),
     ];
     for (section, name, sentence) in &refused {
         let (code, err) = pack_in(&mr_vector(section, name));

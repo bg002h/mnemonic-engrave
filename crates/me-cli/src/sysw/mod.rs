@@ -379,10 +379,7 @@ fn unknown_reason(record: &str) -> UnknownReason {
             Some(b) if b.eq_ignore_ascii_case(b"hash") => PreimageId::HashOtherCase,
             _ => PreimageId::Other,
         };
-        let x_len = match ms_codec::decode(trimmed) {
-            Err(ms_codec::Error::PreimageLengthMismatch { got }) => Some(got),
-            _ => None,
-        };
+        let x_len = crate::seal::record::preimage_x_len(trimmed);
         return UnknownReason::PreimagePlate { id, x_len };
     }
     if crate::seal::record::bip93_outside_the_profile(record) {
@@ -1053,7 +1050,7 @@ mod tests {
     const ITER: u32 = wire::MIN_ITERATIONS;
 
     fn md1() -> String {
-        "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu".into()
+        "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq".into()
     }
 
     #[test]

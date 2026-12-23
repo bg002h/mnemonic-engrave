@@ -145,16 +145,16 @@ pub const FIXTURE_ITERATIONS: u32 = 100_000;
 /// Chunk 0 of 3 of chunk set 398802 — MEASURED, not assumed. It is therefore an
 /// UNCONFIRMED record under `[mdmk-decode]` (§12.6) wherever it appears alone,
 /// which is every vector below except S-J.
-const MD1: &str = "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu";
+const MD1: &str = "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq";
 /// The other two chunks of set 398802, so S-J can carry a COMPLETE card.
-const MD1_B: &str = "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq";
+const MD1_B: &str = "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu";
 const MD1_C: &str = "md1pesneqsgq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4g26xfap6qtaefe";
 /// Chunk 0 of 6 of a DIFFERENT set, 841149. Beside the complete 398802 set it is
 /// what separates `(hrp, chunk_set_id)` grouping from grouping by HRP alone: an
 /// implementation that lumped all four `md1` records together would report the
 /// complete card as unconfirmed and fail this vector loudly.
 const MD1_OTHER: &str =
-    "md1p6d0h3gswmlzgf6v96l4659rgp2vuksfh5gm8hfexrv5dk6yn5z5w8gy0qscflfcfz8lgy890dguq60wqw";
+    "md1p6d0h3gqyz80tcggqpsgwzyxp0nzdx5fvq25xmtjfzgnpx0g27rck0vf5y4ydhf5fwltsu3f2m867ctprk";
 /// Not chunked at all: its own card, and it decodes on its own.
 const MD1_SINGLE: &str = "md1pqqgqpsqw3qj3kpgceney";
 /// A complete 2-chunk `mk1` card (set 74565).

@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-const bhMeI18MD1 = "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu\n"
+const bhMeI18MD1 = "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq\n"
 
 const bhMeI18Usage = "usage: me-preview [--version] | render --format <svg|png> --out <FILE|-> [--mode <text+qr|text|qr>]\n"
 

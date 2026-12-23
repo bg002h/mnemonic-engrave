@@ -40,6 +40,9 @@ pub enum BundleError {
     /// plate count is a completeness claim, and it cannot be computed from a
     /// plate that does not decode (F-635), so the bundle is refused.
     Md1Undecodable(String, md_codec::Error),
+    /// An md1 card with a version or field this release does not read (T2, T3).
+    /// Printed as the codec says it, with nothing after it (R22).
+    Md1Unread(String, md_codec::Error),
     /// An md1 plate (or chunk set) whose shape has no canonical derivation
     /// path and which was encoded WITHOUT key origins
     /// (`md_codec::Error::MissingExplicitOrigin`). It is not broken: `md
@@ -74,6 +77,7 @@ impl BundleError {
             | BundleError::Mk1SingleString(_)
             | BundleError::Md1WireVersion(..)
             | BundleError::Md1Undecodable(..)
+            | BundleError::Md1Unread(..)
             | BundleError::Md1MissingOrigin(..)
             | BundleError::Md1HeaderRead(..)
             | BundleError::SetIncompleteMk(..)
@@ -124,15 +128,11 @@ impl std::fmt::Display for BundleError {
             BundleError::Mk1SingleString(_) => {
                 write!(f, "mk1 SingleString header: unsupported for bundle (no chunk_set_id)")
             }
-            // The accepted set is md-codec's, rendered through its own
-            // Display -- a second spelling of "4, 8" here would drift the day
-            // the codec accepts 12.
-            BundleError::Md1WireVersion(_, got) => write!(
-                f,
-                "unsupported md1 wire version: {} -- this build of me cannot read \
-                 this plate, so it states no plate count for it",
-                md_codec::Error::WireVersionMismatch { got: *got }
-            ),
+            // The codec's own sentence, with nothing after it (R22).
+            BundleError::Md1WireVersion(_, got) => {
+                write!(f, "{}", md_codec::Error::WireVersionMismatch { got: *got })
+            }
+            BundleError::Md1Unread(_, e) => write!(f, "{e}"),
             BundleError::Md1MissingOrigin(_, idx) => write!(
                 f,
                 "md1 plate carries no key origin for @{idx}: this policy's shape has no \
@@ -431,6 +431,9 @@ pub fn run_bundle(input: &str) -> Result<Manifest, BundleError> {
             md_codec::Error::MissingExplicitOrigin { idx } => {
                 BundleError::Md1MissingOrigin(s.clone(), idx)
             }
+            e @ (md_codec::Error::VersionDisagrees { .. } | md_codec::Error::UnknownTlv { .. }) => {
+                BundleError::Md1Unread(s.clone(), e)
+            }
             e => BundleError::Md1Undecodable(s.clone(), e),
         })?;
         hashlock_kinds.extend(descriptor_hash_kinds(&d));
@@ -462,6 +465,12 @@ pub fn run_bundle(input: &str) -> Result<Manifest, BundleError> {
             // The set is WHOLE; it lacks origins (review M1).
             md_codec::Error::MissingExplicitOrigin { idx } => {
                 BundleError::Md1MissingOrigin(fmt_chunk_set_id(id), idx)
+            }
+            md_codec::Error::WireVersionMismatch { got } => {
+                BundleError::Md1WireVersion(fmt_chunk_set_id(id), got)
+            }
+            e @ (md_codec::Error::VersionDisagrees { .. } | md_codec::Error::UnknownTlv { .. }) => {
+                BundleError::Md1Unread(fmt_chunk_set_id(id), e)
             }
             e => BundleError::SetIncompleteMd(fmt_chunk_set_id(id), e),
         })?;
@@ -668,6 +677,7 @@ mod tests {
             BundleError::Validate(CANARY.into(), ValidateError::MkCorrected(2)),
             BundleError::Mk1SingleString(CANARY.into()),
             BundleError::Md1WireVersion(CANARY.into(), 12),
+            BundleError::Md1Unread(CANARY.into(), md_codec::Error::UnknownTlv { tag: 7 }),
             BundleError::Md1MissingOrigin(CANARY.into(), 0),
             BundleError::Md1Undecodable(
                 CANARY.into(),
@@ -719,6 +729,7 @@ mod tests {
             (BundleError::Mk1SingleString("mk1x".into()), 2),
             (BundleError::Md1WireVersion("md1x".into(), 12), 2),
             (BundleError::Md1Undecodable("md1x".into(), md()), 2),
+            (BundleError::Md1Unread("md1x".into(), md()), 2),
             (BundleError::Md1MissingOrigin("md1x".into(), 0), 2),
             (BundleError::Md1HeaderRead("md1x".into(), md()), 2),
             (
@@ -741,6 +752,7 @@ mod tests {
                 BundleError::Mk1SingleString(_) => "Mk1SingleString",
                 BundleError::Md1WireVersion(..) => "Md1WireVersion",
                 BundleError::Md1Undecodable(..) => "Md1Undecodable",
+                BundleError::Md1Unread(..) => "Md1Unread",
                 BundleError::Md1MissingOrigin(..) => "Md1MissingOrigin",
                 BundleError::Md1HeaderRead(..) => "Md1HeaderRead",
                 BundleError::SetIncompleteMk(..) => "SetIncompleteMk",
@@ -748,7 +760,7 @@ mod tests {
             });
             assert_eq!(e.exit_code(), *want, "{e:?}");
         }
-        assert_eq!(seen.len(), 12, "the table must list every variant");
+        assert_eq!(seen.len(), 13, "the table must list every variant");
     }
 
     #[test]
@@ -996,12 +1008,12 @@ mod tests {
         let keyless = "md1pqjtvyyy4qqxppcgscfs2pwhzdq9n2s";
         // The SAME policy with three real xpubs embedded: a 6-chunk set.
         let keyed = [
-            "md1fp8z0zspqsgqpsgwzyxzhs783l9ptp6y899r55wq66atyyv2fyvhqwawq8m4p9dsedhun4k2czf3z",
-            "md1fp8z0zs0pnfykxj458upmne64hl86j79cw06h2xjv7es8u2f2vhk9zv73pl3xdpcrdj5crvh54t9l",
-            "md1fp8z0zskjdwd4x2n6sy3kkfjh6lq3vcqq7lfnxv5qcs2tqtp2ygzuw0jfjgeqyec3mgkcmm7mck6a",
-            "md1fp8z0zsuey3qgfkmwl3qp89hp8xtkm8a0h6ch67jl5xqfcd85g0se056yvr7pgkgfpt56l90dkcmu",
-            "md1fp8z0z3rwujsepmc9h3mxzajul0gw9f5jcyrvxnq90svhxshepch75hcktucrmwq7znrjdx2rjtfy",
-            "md1fp8z0z3vnhgymmc0924tpdkh3prfu7f47g4ntt488aal33v7xgtm7nzyqq7dn6da2eu9nf",
+            "md1pj2ze3gqyzfdsssj5qqcy8pzrptc0rcljs4sazrjj3628qddw4jzx9yjxts8whqq57dmrv657tuw8",
+            "md1pj2ze3g8a6sjkmse5jtrf26r7qaeua2mlnaf0zu88at4rfx0vcr79y4xtmz3x0gs6dtav4un96jd3",
+            "md1pj2ze3gglcnxslfxhx6n9fagzgmtyeta0sgkvqq005enx2qvg99s9s4zypw88eyc2sspq6g84lqve",
+            "md1pj2ze3gdyvszv7vjgsyymdh0csqnjmsnn9mdn7hmavta0f06rqyuxn6y8cvh6dzyuskazj3e5cdfa",
+            "md1pj2ze3gjplq5t9hwfgvsauzmcanpwew0h58z56fvzpkrfszhcxtngtusutl2tuty97wj9t2dvne95",
+            "md1pj2ze3g47vpahzfm5zdau8j424skmtcs3570y6ly2e446nn77lcck0ry9alf3zqqtmgtqjmn2ea90",
         ]
         .join("\n");
 

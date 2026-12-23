@@ -1,8 +1,8 @@
 use assert_cmd::Command;
 use predicates::prelude::*;
 
-const MD1: &str = "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu";
-const MD1B: &str = "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq";
+const MD1: &str = "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq";
+const MD1B: &str = "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu";
 const MD1C: &str = "md1pesneqsgq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4g26xfap6qtaefe";
 /// **P0 row 6.** `me`'s pre-parser argv guard refuses any argv-forbidden class
 /// on any surface, before `Cli::parse()` runs, because clap's own error echoes
@@ -490,14 +490,14 @@ fn mixed_payload_prints_the_sealed_hash_not_the_unsealed_one() {
     // Spec §11.4 vector D. The Go port (Plan B) binds to this exact value.
     assert_eq!(
         lines[i + 1].trim(),
-        "a26e d22b b747 dfd0 2367 06ad 14c1 9679",
+        "a8dd 3260 ee8e 1e1f b9cf a777 6d60 10fd",
         "a mixed payload must print the SEALED digest"
     );
     // And explicitly NOT vector E's, which is what the downgrade-blind mutant
     // prints. Pinned separately so the failure names the actual confusion.
     assert_ne!(
         lines[i + 1].trim(),
-        "70f3 e35a acf7 47db c40f 8376 91aa 61e0",
+        "98f2 aa9a 8c3d 7049 7fff fc0f 0ccb 71be",
         "printing the UNSEALED digest for a sealed payload disarms §6.6"
     );
 
@@ -519,13 +519,13 @@ fn me_hash_reproduces_both_shapes() {
         .assert()
         .success()
         .stdout(predicate::str::contains(
-            "70f3 e35a acf7 47db c40f 8376 91aa 61e0",
+            "98f2 aa9a 8c3d 7049 7fff fc0f 0ccb 71be",
         ));
     me().args(["hash", "--sealed", mk1, mk2, MD1, MD1B, MD1C])
         .assert()
         .success()
         .stdout(predicate::str::contains(
-            "a26e d22b b747 dfd0 2367 06ad 14c1 9679",
+            "a8dd 3260 ee8e 1e1f b9cf a777 6d60 10fd",
         ));
 }
 

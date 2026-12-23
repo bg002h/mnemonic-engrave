@@ -2,35 +2,38 @@
 //! `me` rows, §8b, §6a, §9a): what `me` does with an md1 at wire version 8,
 //! and with one at a version it does not read.
 //!
-//! Every fixture is MEASURED, never hand-built from a reading of the spec:
-//! - `V8_TEMPLATE`: md-cli 0.19.0 (descriptor-mnemonic `cf35d61a`),
+//! Every fixture is MEASURED, never hand-built from a reading of the spec, and
+//! made again by the writers of the one version rule (version 1):
+//! - `V8_TEMPLATE`: md at descriptor-mnemonic `dca903fc`,
 //!   `md encode "tr(UNSPENDABLE(liana),{pk(@0/48'/0'/0'/3'/<0;1>/*),pk(@1/48'/0'/1'/3'/<0;1>/*)})"`.
-//!   A 2-key TEMPLATE at wire version 8. me 0.10.0 (md-codec 0.42) bundled it
-//!   as "backup needs 1 public plate" with no template note (key_slots 0).
+//!   A 2-key TEMPLATE (the name keeps the old wire version 8). me 0.10.0
+//!   (md-codec 0.42) bundled its version-8 form as "backup needs 1 public
+//!   plate" with no template note (key_slots 0).
 //! - `V12_SINGLE`: descriptor-mnemonic `crates/md-cli/tests/cli_repair_unsupported_version.rs`
 //!   `V12_CLEAN` -- BCH-clean, single-string, header version 12.
-//! - `V4_UNDECODABLE`: `wrap_payload([0x20, 0xff × 12], 100)` -- a v4 single
-//!   string that passes its checksum and fails decode (`BitStreamTruncated`).
-//! - `v12_chunk()`: `wrap_payload([0xC8, 0 × 12], 100)` -- first symbol
-//!   0b11001, chunked flag set, chunk-header version 12.
+//! - `V4_UNDECODABLE`: `wrap_payload([0x08, 0xff × 12], 100)` -- a version-1
+//!   single string that passes its checksum and fails decode (the name keeps
+//!   the old wire version 4).
+//! - `v12_chunk()`: `wrap_payload([0x64, 0 × 12], 100)` -- first symbol 12,
+//!   chunk flag set.
 #![cfg(unix)]
 
 use assert_cmd::Command;
 
-const V8_TEMPLATE: &str = "md1cpfdsssj6tvyywtsqrq0zjs4n7gdve74ar402";
-const V12_SINGLE: &str = "md1uzfdsssjjtvyyw2fdssj54qqxppcgscu5e7m9jgawlhg";
-const V4_UNDECODABLE: &str = "md1yrlllllllllllllllllltrn9jd5mjtn77";
+const V8_TEMPLATE: &str = "md1pg2tvyyykjmpprjuqqcrc559g623wkgzxqy09r";
+const V12_SINGLE: &str = "md1vgjtvyyy5jmpprjjtvyy49gqpsgwzyxhdmf46v9dqfmj";
+const V4_UNDECODABLE: &str = "md1prllllllllllllllllll5knuq4y5hmduw";
 const V4_ORIGINLESS_TEMPLATE: &str = "md1pqggqpsx3fg2s82r2e7cdncar0";
-/// The same policy, `md encode --force-chunked` (md 0.18.0): one chunk, a WHOLE
+/// The same policy, `md encode --force-chunked` (md at dca903fc): one chunk, a WHOLE
 /// set, with no origins.
-const V4_ORIGINLESS_CHUNKED: &str = "md1pqggqpsx3fg2s82r2e7cdncar0";
+const V4_ORIGINLESS_CHUNKED: &str = "md1pnl5kqqqyppqqxq699p2q3xxuue0r30mq8";
 /// md-codec's own rendering of the refusal. Asserted as a substring so the
 /// accepted set is read from the codec, never restated here.
-const V12_NAMED: &str = "wire-format version mismatch: got 12; accepted versions: 4, 8";
+const V12_NAMED: &str = "md1 version 12 is not one this release reads (it reads 1)";
 
 fn v12_chunk() -> String {
     let mut payload = vec![0u8; 13];
-    payload[0] = 0xC8;
+    payload[0] = 0x64;
     md_codec::codex32::wrap_payload(&payload, 100).unwrap()
 }
 
@@ -89,7 +92,6 @@ fn bundle_refuses_an_unchunked_plate_at_an_unsupported_version() {
     assert_eq!(r.code, 2, "{}", r.err);
     assert!(r.out.is_empty(), "no manifest: {}", r.out);
     assert!(!r.err.contains("backup needs"), "no count: {}", r.err);
-    assert!(r.err.contains("unsupported md1 wire version"), "{}", r.err);
     assert!(r.err.contains(V12_NAMED), "the version is NAMED: {}", r.err);
     assert!(!r.err.contains("does not decode"), "{}", r.err);
 }

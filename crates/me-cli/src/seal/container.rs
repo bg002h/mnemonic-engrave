@@ -137,8 +137,8 @@ pub fn decode_section(bytes: &[u8]) -> Result<Vec<String>, ContainerError> {
 mod tests {
     use super::*;
 
-    const A: &str = "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu";
-    const B: &str = "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq";
+    const A: &str = "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq";
+    const B: &str = "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu";
 
     #[test]
     fn joins_with_lf_and_no_trailing_lf() {

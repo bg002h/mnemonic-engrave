@@ -37,8 +37,8 @@ const SHARE: &str = "ms13casha320zyxwvutsrqpnmlkjhgfedca2a8d0zehn8a0t";
 const D_PUBLIC: [&str; 5] = [
     "mk1qpz63tpqqsq3dg4m5wdx5fvqqvzg3vs7mpf0rz2j43zpzpxk0rtjkqkhwreqp6hm7qnp3a8wdvtz6t2k4uxu6ykwxcp9vqugfjyx733cf59g",
     "mk1qpz63tppkeg9pdvqz5744004gvzecsknw6tu25yv3exfhkl6w5zm9e4t24aqdah5585wn3e4xdut8",
-    "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu",
     "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq",
+    "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu",
     "md1pesneqsgq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4g26xfap6qtaefe",
 ];
 const D_MS1: &str = "ms10entrsqqg5y2z9pzs3gg5y2z9pzs3gg5y2z9pzs3gg5y2z9pzs3gg5y2z9q5f042qmrw90mw";
@@ -710,7 +710,7 @@ fn v2_open_round_trips_each_positive_vector() {
     let refs: Vec<&str> = c.public.iter().map(|r| r.as_str()).collect();
     assert_eq!(
         hex(&pubhash::public_data_hash(&refs, true)),
-        "a26ed22bb747dfd0236706ad14c19679"
+        "a8dd3260ee8e1e1fb9cfa7776d6010fd"
     );
 
     let d = open_named("V2-D", BEEF6).unwrap();
@@ -1118,7 +1118,8 @@ mod rv_rows {
         s
     }
 
-    /// A chunk: `l`, 20-bit csid, count-1, index, then the slice bytes.
+    /// A chunk: version 1, the chunk flag, 20-bit csid, count-1, index, then
+    /// the slice bytes.
     fn chunk(csid: u32, count: u8, index: u8, slice: &[u8]) -> String {
         let mut bits: Vec<u8> = Vec::new();
         let mut push = |v: u32, n: usize| {
@@ -1126,7 +1127,8 @@ mod rv_rows {
                 bits.push(((v >> k) & 1) as u8);
             }
         };
-        push(31, 5);
+        push(1, 5);
+        push(1, 1);
         push(csid, 20);
         push(u32::from(count) - 1, 6);
         push(u32::from(index), 6);

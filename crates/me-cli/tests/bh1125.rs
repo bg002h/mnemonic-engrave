@@ -170,8 +170,8 @@ fn bh1125_e5_a_set_that_is_not_the_balanced_split_is_not_confirmed() {
 /// Two chunks of a three-chunk md1 set: each is a well-formed md1 string, but
 /// the set cannot be reassembled, so `me` cannot confirm it and the device
 /// treats both records as SECRET (SPEC_systemwide_payloads §5.3.2, D6).
-const MD1_PARTIAL_A: &str = "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu";
-const MD1_PARTIAL_B: &str = "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq";
+const MD1_PARTIAL_A: &str = "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq";
+const MD1_PARTIAL_B: &str = "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu";
 
 /// E4: `me sysw pack` of an unconfirmed md1/mk1 printed "NOT SEALED -- no
 /// record in this payload is secret material" while the next lines said the
