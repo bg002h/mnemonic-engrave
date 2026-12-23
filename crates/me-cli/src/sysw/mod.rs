@@ -1053,7 +1053,7 @@ mod tests {
         let names: std::collections::BTreeSet<_> =
             table.iter().map(|(e, _)| sysw_variant(e)).collect();
         assert_eq!(names.len(), table.len(), "a variant is listed twice");
-        assert_eq!(names.len(), 30, "the table must list every variant");
+        assert_eq!(names.len(), 32, "the table must list every variant");
         for (e, want) in table {
             assert_eq!(e.exit_code(), want, "{e:?}");
         }
