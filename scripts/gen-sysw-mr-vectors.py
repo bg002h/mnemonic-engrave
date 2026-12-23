@@ -41,7 +41,7 @@ MIN_L, MAX_L = 14, 93          # symbols after "mr1", checksum included
 HEADER_BITS = 38
 CHUNK_BYTES_MAX = 45
 
-# ---- the signet sources (mr at mnemonic-refugium adbeee34, BIP-39 test-vector
+# ---- the signet sources (mr at mnemonic-refugium 02e7e787, BIP-39 test-vector
 # seeds). A1 is `--scheme owner-heir`, A2 `--scheme 2of3-heir`, both with
 # `--delta-blocks 52560 --height 324700 --time 1790000000 --preset none` and the
 # MK plates as keys; B2 is A2's create with the one slot row "keep open"
