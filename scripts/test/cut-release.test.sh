@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# cut-release.test.sh -- the 87 rows of design/SPEC_cut_release.md section 9.
+# cut-release.test.sh -- the 88 rows of design/SPEC_cut_release.md section 9.
 #
-#   bash scripts/test/cut-release.test.sh            # 87 rows (79 offline cr_, 8 network crn_)
-#   bash scripts/test/cut-release.test.sh --offline  # the 79 offline rows only
+#   bash scripts/test/cut-release.test.sh            # 88 rows (80 offline cr_, 8 network crn_)
+#   bash scripts/test/cut-release.test.sh --offline  # the 80 offline rows only
 #
 # Prints "ok <row>" or "FAIL <row>: <why>" per row and ends with
 # "cut-release.test: <p> passed, <f> failed". Exit 0 iff no row failed and the
@@ -27,8 +27,8 @@ for a in "$@"; do
         *) echo "usage: $0 [--offline]" >&2; exit 2 ;;
     esac
 done
-EXPECT=87
-[ "$OFFLINE" -eq 0 ] || EXPECT=79
+EXPECT=88
+[ "$OFFLINE" -eq 0 ] || EXPECT=80
 
 CACHEROOT=${XDG_CACHE_HOME:-$HOME/.cache}/cut-release-test
 mkdir -p "$CACHEROOT"
@@ -612,6 +612,19 @@ cr_push_ms_happy() {
     x_out "== FREEZE LIFTED"
     x_out "== DONE: ms-codec-v0.10.2 ms-cli-v0.20.3 published and verified"
     ! grep -q 'fake gh: unexpected' "$T/gh.log" || rowfail "gh.log has an unexpected call"
+}
+# ms-readme-tag-vs-release-script: mnemonic-secret's CI requires ms-cli's README
+# to install the version in its manifest, so the release commit moves both.
+cr_ms_readme_tag() {
+    fresh; fx_ms
+    local line='cargo install --locked --git https://github.com/bg002h/mnemonic-secret --tag ms-cli-v'
+    printf '# ms-cli\n\n```sh\n%s0.20.2 ms-cli\n```\n' "$line" >"$FXDIR/crates/ms-cli/README.md"
+    fx_commit "readme"
+    mk_prev_ms; mk_assets ms-cli-v0.20.3
+    run_cr --push ms-cli-v0.20.3
+    x_rc 0
+    x_out "== README: crates/ms-cli/README.md --tag ms-cli-v0.20.2 -> ms-cli-v0.20.3"
+    x_eq "$(git --git-dir="$FXBARE" show refs/heads/master:crates/ms-cli/README.md | sed -n 4p)" "${line}0.20.3 ms-cli" "README line in the release commit"
 }
 cr_push_staging_red() {
     fresh; fx_ms; mk_prev_ms; mk_assets ms-cli-v0.20.3
@@ -1276,6 +1289,7 @@ ROW_LIST=(
     cr_land_pr_not_clean cr_land_pr_branch_moved cr_follow_on_engrave_demo cr_stale_staging cr_push_gh_fails_after_tag
     cr_cache_root_slash cr_cache_root_relative cr_cache_root_empty cr_cache_tag_slash cr_cache_dir_not_below
     cr_harness_rm_guards cr_static_rm cr_detached_lock cr_detached_lock_stale
+    cr_ms_readme_tag
 )
 NET_LIST=(
     crn_verify_ms crn_verify_mt crn_verify_md_unsigned crn_verify_engrave_retired crn_verify_all
