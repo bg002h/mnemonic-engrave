@@ -640,6 +640,11 @@ the machine is taken; S1b §14.11 already folds EPD §2.3) is docs. What remedie
 
 ## 10. The gate
 
+Run `probes`, `selftest` and therefore `all` with `FORK` and `ME_WT` at the
+§0 baselines. Selftest 7 expects the ME-2b counts to fail there. After
+ME-2b lands, use baseline worktrees for those stages and run
+`counts --built ME-2b` separately on the updated worktrees.
+
 `scripts/plan-gate-fork-refugium-kit.sh <stage>`; a missing or unknown stage exits 2; `all` runs `static`, `counts`, `probes`
 and `selftest` in that order, printing each stage as it starts (`release` is its own stage and not part of `all`).
 `static`: no code fence in this plan; ROW/CHANGE/WALK/HW lines unique and in a listed PHASE; every coverage-map quote occurs in
