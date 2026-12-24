@@ -15,6 +15,16 @@
 # at :3796. `info -a` prints them for every metadata block and every UF2 family
 # in the file.
 
+# image_reader_ok -- picotool 2.2.0 is the first that prints `tbyb:`; an older
+# one would pass a TBYB image unseen. Prints why when it returns 1.
+image_reader_ok() {
+  local v
+  v="$(picotool version 2>/dev/null)"
+  grep -qE '^picotool v(2\.([2-9]|[1-9][0-9])|[3-9])\.' <<<"$v" && return 0
+  echo "picotool 2.2.0 or later is needed (nix build .#picotool); found: ${v:-unknown}"
+  return 1
+}
+
 # image_forbidden <captured `picotool info -a` output>
 # Prints one line for each forbidden thing the image carries. Returns 0 when it
 # carries none, 1 otherwise. Here-strings, never `printf | grep -q` (F-695).

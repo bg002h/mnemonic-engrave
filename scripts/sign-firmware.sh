@@ -100,6 +100,7 @@ fi
 hdr "0c -- refuse an image with a rollback version, TBYB flag or partition table"
 # Before anything is signed: a signed rollback image burns OTP the first time it
 # boots. The refused copy is removed, since sh2-flash flashes *.signed.uf2 as-is.
+WHY="$(image_reader_ok)" || { rm -f "$OUT"; die "$WHY"; }
 IN_INFO="$(picotool info -a "$IMG_IN" 2>&1)" \
   || { rm -f "$OUT"; die "picotool info failed on $IMG_IN: $IN_INFO"; }
 FOUND="$(image_forbidden "$IN_INFO")" \

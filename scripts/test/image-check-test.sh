@@ -82,6 +82,20 @@ row "table beside the image refused"  "$DIR/image-and-table.uf2" 1 "carries a pa
 row "unreadable file is not a pass"   "$DIR/junk.uf2"            2 "could not check"
 row "no metadata is not a pass"       "$DIR/bare.uf2"            2 "could not check"
 
+# picotool 2.1 prints no `tbyb:` line. A stand-in that answers as 2.1.1 does:
+# the check must not trust it.
+mkdir "$DIR/old"
+cat >"$DIR/old/picotool" <<OLD
+#!/bin/sh
+[ "\$1" = version ] && { echo "picotool v2.1.1 (stand-in)"; exit 0; }
+"$PT" "\$@" | grep -v '^ *tbyb:'
+OLD
+chmod +x "$DIR/old/picotool"
+rc=0
+out="$(PATH="$DIR/old:$PATH" "$CHECK" "$DIR/tbyb.uf2" 2>&1)" || rc=$?
+if [ "$rc" -eq 2 ] && [[ "$out" == *"2.2.0 or later"* ]]; then ok "an older picotool is not a pass"
+else bad "older picotool: exit $rc; got: $out"; fi
+
 # sign-firmware.sh refuses before it signs, and leaves no *.signed.uf2 behind.
 # `go` is never reached; a stand-in satisfies the tool check where there is none.
 mkdir "$DIR/fork" "$DIR/bin"

@@ -25,6 +25,8 @@ IMG="${1:-}"
 [ -f "$IMG" ] || die "no such image: $IMG"
 command -v picotool >/dev/null || die "picotool not found on PATH (nix build .#picotool)"
 
+WHY="$(image_reader_ok)" || die "$WHY"
+
 INFO="$(picotool info -a "$IMG" 2>&1)" || die "picotool info failed on $IMG: $INFO"
 # Output with no image in it has none of the forbidden lines either: that is
 # not a pass.
