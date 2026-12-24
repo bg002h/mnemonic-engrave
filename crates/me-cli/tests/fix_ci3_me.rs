@@ -55,11 +55,10 @@ fn card_paths(document: &str) -> Vec<String> {
         .unwrap()
         .iter()
         .map(|k| {
-            k.origin_path
-                .components
-                .iter()
-                .map(|c| format!("/{}{}", c.value, if c.hardened { "h" } else { "" }))
-                .collect()
+            let steps = k.origin_path.components.iter();
+            steps.fold(String::new(), |path, c| {
+                path + "/" + &c.value.to_string() + if c.hardened { "h" } else { "" }
+            })
         })
         .collect()
 }
