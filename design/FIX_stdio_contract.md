@@ -125,8 +125,8 @@ D3. `seal` needs `--out FILE` (its UF2 never goes to stdout), so `seal` with `--
     cannot be widened, and mapping `-` to none and re-parsing argv (today's requirement check, `main.rs:2004-2013`)
     would find `--out` present and exit 64 with no line at all. Spec delta §3.3 adds `me seal` beside `ms hashlock
     --random` in J6.
-D4. `bundle --manifest -` is unchanged: a file named `-` (R11, pin). §6j J6 names `--out`; `--manifest` is filed
-    in §8 (`me-bundle-manifest-dash-is-file`).
+D4. `bundle --manifest -` sends the manifest to stdout, just like omitting the flag.
+    Use `--manifest ./-` to write a file named `-`.
 D5. `--out --allow-argv-secret` already fails at clap with `error: a value is required for '--out <FILE>' but none
     was supplied` (measured, exit 64): `me`'s argv guard refuses and never substitutes a `-` placeholder, so ms's
     D4 has no `me` case.
@@ -388,7 +388,7 @@ phrase (`abandon` x11 `about`); `seal` rows filter the generated passphrase line
 | R8 | `me sysw wipe --fill zeros --out - \| wc -c` | `0`, file | = O8 (`65536`) |
 | R9 | `--out ./-` (pin) | `re-print it with: me sysw show ./-`, file | unchanged |
 | R10 | `script … 'me sysw pack --in r.txt --no-passphrase --out -' \| head -1` | `sealing: …`, file | = O10 (`me: stdout is a TERMINAL, and this payload is BEARER.`) |
-| R11 | `me bundle --manifest -` (pin, D4) | `me: wrote manifest to -`, file | unchanged |
+| R11 | `me bundle --manifest -` (pin, D4) | `me: wrote manifest to -`, file | JSON on stdout, no file |
 | X1 | `set -o pipefail; … MD1 \| me --out - --hex \| cat` | exit 64, `error: the argument '--out <FILE>' cannot be used with '--hex'` | = OX1 (exit 0, `031dd1011954006d643179717071717871713878747768773478776e347168fe`) |
 | OX1 | the same without `--out -` | exit 0, that hex | unchanged (oracle) |
 | X2 | `set -o pipefail; … MD1 \| me ndef --out - --stdout \| od -An -tx1 \| head -1` | exit 64, `… cannot be used with '--stdout'` | = OX2 (exit 0, ` 03 1d d1 01 19 54 00 6d 64 31 79 71 70 71 71 78`) |
@@ -459,7 +459,7 @@ New file `crates/me-cli/tests/stdio_contract.rs`, one test per R row, named `std
 `stdio_r1_out_dash_card_names_no_file`, `stdio_r2_out_dash_is_stdout_pack`, `stdio_r3_out_dash_is_stdout_region`,
 `stdio_r4_out_dash_is_no_out_converter`, `stdio_r5_out_dash_is_no_out_ndef`, `stdio_r6_seal_out_dash_refused`,
 `stdio_r7_seal_root_out_dash_refused`, `stdio_r8_out_dash_is_stdout_wipe`, `stdio_r9_dot_slash_dash_is_a_file`,
-`stdio_r10_out_dash_keeps_the_terminal_gate`, `stdio_r11_manifest_dash_is_a_file`,
+`stdio_r10_out_dash_keeps_the_terminal_gate`, `stdio_r11_manifest_dash_is_stdout`,
 `stdio_r20_same_file_refused_pack_sealed`, `stdio_r21_same_file_refused_pack`, `stdio_r22_same_file_refused_symlink`,
 `stdio_r23_same_file_refused_hard_link`, `stdio_r24_same_file_refused_converter`,
 `stdio_r25_same_file_refused_seal`, `stdio_r26_same_file_refused_manifest`, `stdio_r27_stdin_is_never_the_same_file`, `stdio_r27b_stdin_is_never_a_file_named_dash`,
@@ -508,7 +508,7 @@ For a separate mnemonic-toolkit PR, `docs/manual/src/40-cli-reference/48-me.md` 
 matches once):
 - line 44, old "`--out` files are created owner-only (`0600`)." -> new "`--out` files are created owner-only
   (`0600`). `--out -` is stdout, exactly as leaving out `--out` (`me seal`, whose UF2 never goes to stdout, refuses
-  it, exit 64; `bundle --manifest -` is a file named `-`). An `--out` or `--manifest` that is the same file as the
+  it, exit 64; `bundle --manifest -` writes to stdout). An `--out` or `--manifest` that is the same file as the
   `--in` file (the same path, a symlink or a hard link) is refused before anything is read (exit 8); stdin (`--in
   -`) never counts. Replacing an existing file prints `me: replaced <path>` on stderr."
 - line 45, after the row `| Streams | … goes to stderr |`, a new row: "| Stdin | At a terminal, a read from stdin

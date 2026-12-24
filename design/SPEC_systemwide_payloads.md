@@ -995,7 +995,9 @@ without a passphrase. A container with no public section has nothing to check.
   written into the open stream) it says nothing about the disk. These replace exit 2 for a failed write.
 - **The script contract (§6j J3, J4, J6, J8; FIX_stdio_contract, 2026-12-09).** This holds for every `me`
   command. `--out -` is no `--out`: stdout, every stderr line, every gate and the exit code are those of the
-  command without `--out`; `seal`, which never writes to stdout, refuses it (exit 64, `me: seal needs --out
+  command without `--out`. A root `--out -` leaves a subcommand's filename in effect. For `bundle`,
+  `--manifest -` writes JSON to stdout, as when omitted. Use `--manifest ./-` for a literal dash filename.
+  With no real destination, `seal`, which never writes to stdout, refuses it (exit 64, `me: seal needs --out
   FILE: the UF2 is never written to stdout (--out - is stdout and does not count)`). An `--out` or `--manifest`
   that is the same file as the `--in` file (the same path, a symlink or a hard link) is refused before the input
   is read (exit 8, `me: the <--out|--manifest> file and the --in file are the same file (the same path, a symlink

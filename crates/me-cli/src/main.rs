@@ -143,7 +143,7 @@ enum Command {
         /// Read newline-separated public strings from this file instead of stdin. `-` reads stdin; a file named `-` is `./-`.
         #[arg(long, value_name = "FILE")]
         r#in: Option<PathBuf>,
-        /// Write the manifest JSON to this file instead of stdout. A file that is the --in file is refused (exit 8); replacing a file prints `me: replaced FILE`.
+        /// Write the manifest JSON to FILE. Use - for stdout (the default) or ./- for a file named -. A file that is the --in file is refused (exit 8); replacing a file prints `me: replaced FILE`.
         #[arg(long, value_name = "FILE")]
         manifest: Option<PathBuf>,
         /// Render each public plate to an image in this directory via the
@@ -2033,6 +2033,12 @@ fn apply_root_options(cli: &mut Cli, argv: &[String]) -> Result<(), i32> {
     for opt in root_options_before_subcommand(argv) {
         match opt {
             "in" => merge(&cli.r#in, leaf.r#in.take(), opt, leaf.name)?,
+            // A root dash contributes no filename. Preserve the specific
+            // seal diagnostic when neither position provides a real output.
+            "out"
+                if cli.out.as_deref().is_some_and(is_out_dash)
+                    && (leaf.name != "seal"
+                        || leaf.out.as_deref().is_some_and(Option::is_some)) => {}
             "out" => merge(&cli.out, leaf.out.take(), opt, leaf.name)?,
             "allow-world-readable" => match leaf.allow_world_readable.take() {
                 // A flag given in both places is honoured once.
@@ -2068,6 +2074,7 @@ fn apply_root_options(cli: &mut Cli, argv: &[String]) -> Result<(), i32> {
         if let Err(e) = cmd.try_get_matches_from_mut(argv) {
             return Err(clap_exit(&e, argv, None));
         }
+        eprintln!("me: seal needs --out FILE");
         return Err(EXIT_USAGE);
     }
     Ok(())
@@ -2485,7 +2492,7 @@ fn run() -> i32 {
     {
         return run_bundle_cli(
             r#in.as_ref(),
-            manifest.as_ref(),
+            manifest.as_ref().filter(|p| !is_out_dash(p)),
             preview.as_ref(),
             *png,
             *accept_coin_type_mismatch,
@@ -2511,6 +2518,7 @@ fn run() -> i32 {
     {
         // `apply_root_options` has already refused a missing `--out`.
         let Some(out) = out else {
+            eprintln!("me: seal needs --out FILE");
             return EXIT_USAGE;
         };
         return run_seal_cli(
@@ -2681,7 +2689,10 @@ fn run() -> i32 {
         if let Err(code) = write_out(path, "--out", &bytes) {
             return code;
         }
-        eprintln!("me: wrote {} NDEF bytes to {}", bytes.len(), path.display());
+        use mnemonic_engrave::io::write::{existing, Existing};
+        if !matches!(existing(path), Ok(Existing::Stream)) {
+            eprintln!("me: wrote {} NDEF bytes to {}", bytes.len(), path.display());
+        }
     } else {
         // F-244: all three stdout modes carry the SAME bytes; gating raw and not
         // hex would teach the operator to reach for hex. `--out` was already
