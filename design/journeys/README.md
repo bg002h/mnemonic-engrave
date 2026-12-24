@@ -202,7 +202,7 @@ the Load Payload document's "Corrections to the two earlier journeys" page.
 | # | what the PDFs say or imply | what is true |
 | --- | --- | --- |
 | F-131 | "Recovery: any 3 of 11 signing keys + md1" | Not a 3-of-11. Four tiers, **eight** distinct minimal key-sets, each with its own timelock, two also needing a hash preimage. False in both directions. |
-| F-132 | the engraved set is a complete backup | Tiers 1–2 need the 32-byte preimage `X` to spend. Measured: **0** backup strings carry it, and nothing in the checklist mentions it. |
+| F-132 | the engraved set is a complete backup | Tiers 1–2 need the 32-byte preimage `X` to spend. Measured: **0** backup strings carry it, and the checklist now reminds you to back it up separately. |
 | F-133 | the tiers degrade weakest-last | INVERTED. Tier 4 (1-of-3) matures at 365.00 d; tier 3 (2-of-2) at ≈455 d — the weakest key-set unlocks ~90 days FIRST. |
 | F-134 | the wallet is 26 plates | 26, 38 or 58 depending on an md1-form flag the operator is never shown. The default is the 58 one. |
 | F-130 | a restored wallet reproduces the descriptor | Keys byte-identical, addresses unaffected — but restored xpubs lose depth/parent/child, so the descriptor string and its checksum differ. |
@@ -216,10 +216,8 @@ the Load Payload document's "Corrections to the two earlier journeys" page.
 - **F-126** — presenting an NFC tag to a gathering flow freezes the emulator.
   All five scan loops yield only on `scanFailed`, so a reader at EOF spins and
   starves Go/wasm's single thread.
-- **F-127** — `mk encode --from-md1` cannot read a chunked md1; `mk` vendors
-  md-codec 0.34.0 against the primary's 0.42.0.
-- **F-128** — the stub's spec sentence names `WalletPolicyId`; `mk` uses the
-  template-id.
+- **F-127 and F-128** were resolved on 2026-08-21. Supply all descriptor
+  chunks to `mk encode --from-md1`. This template uses the template-id prefix.
 - **F-129** — `--path` is mandatory for a non-canonical wrapper and flattens
   divergent origins; precedence against the mk1 cards' own origins is unpinned.
 
