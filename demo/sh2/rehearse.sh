@@ -63,6 +63,9 @@ out=$(mnemonic repair "$BAD" 2>/dev/null); rc=$?
 grep -q '4 corrections' <<<"$out" && ok "repair reports 4 corrections" || bad "correction count" "$(head -2 <<<"$out")"
 [[ $(grep -o '^md1[a-z0-9]*' <<<"$out" | head -1) == "$GOOD" ]] \
   && ok "repaired string is byte-identical to the original" || bad "repair output" "$(grep -o '^md1[a-z0-9]*' <<<"$out" | head -1)"
+err=$(mnemonic repair "$BAD" 2>&1 >/dev/null)
+grep -q '^repair: correction UNVERIFIED' <<<"$err" \
+  && ok "repair warns that the correction is UNVERIFIED" || bad "repair warning" "$(head -1 <<<"$err")"
 
 echo "== 3 the cross-implementation identity"
 ID=$(md inspect "$GOOD" 2>/dev/null | awk '/wallet-descriptor-template-id:/{print $2}')
@@ -148,8 +151,9 @@ c $!
 l $2 $0 $0 $9
 RULES
   gen=$(john --config="$tmp/mangle.rules" --wordlist="$tmp/roots.lst" --rules=Demo --stdout 2>/dev/null)
-  n=$(printf '%s\n' "$gen" | grep -c .)
-  [[ $n -eq 18 ]] && ok "john generates 18 candidates from 3 roots" || bad "john candidate count" "got $n, want 18"
+  # No count: how many variants john prints depends on its version.
+  grep -qx satoshi <<<"$gen" && ok "john's list holds the right passphrase" \
+    || bad "john's list does not hold the right passphrase" "no line 'satoshi'"
   ln=$(printf '%s\n' "$gen" | grep -nx satoshi | cut -d: -f1)
   [[ "$ln" == "4" ]] && ok "the real passphrase 'satoshi' is generated (line 4)" || bad "satoshi not at the demoed line" "grep gave '$ln'"
   # the shipped promise: john --stdout piped in (nothing on disk) finds it

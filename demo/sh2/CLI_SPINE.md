@@ -53,9 +53,11 @@ sha256sum -c --ignore-missing ms.sums
 sha256sum -c --ignore-missing tk.sums
 ```
 
-Only `mnemonic-engrave` is signed (minisign); the others ship checksums alone,
-and their `VERIFY.txt` says plainly that a checksum proves integrity, **not
-origin**. Do not overstate it to the room.
+A checksum alone shows an intact download, **not who made it**. The releases
+linked here ship checksum files that are signed with minisign (the `.minisig`
+file beside each); the public key is in the
+[toolkit README](https://github.com/bg002h/mnemonic-toolkit#verifying-your-download),
+under "Verifying your download". Do not overstate it to the room.
 
 Building from source still works if anyone prefers it —
 `cargo install --git https://github.com/bg002h/descriptor-mnemonic md-cli` —
@@ -136,9 +138,12 @@ mnemonic repair md1pqztvqyyhqqpq6nxjnzqqpqqqryfzqatddeuk6
 # Repair report
 #   md1 chunk 0: 4 corrections at position 5: 'q' -> 'y', position 11: 'p' -> 'x', position 18: 'z' -> 's', position 25: 'r' -> 'n'
 md1pqztvyyyhqqxq6nxjnsqqpqqqnyfzqatddeuk6
+repair: correction UNVERIFIED — a non-chunked single-string md1 has no cross-chunk/content-id oracle (the v0.35.0 single-string decode path skips it); a >4-error correction can alias to a DIFFERENT valid descriptor undetectably — re-derive the wallet/address to confirm before trusting this correction
 ```
 
-> Four characters wrong. It names every one and hands the policy back intact.
+> Four characters wrong. It names every one and gives back a repaired string,
+> which it marks UNVERIFIED. Before you trust a repaired card, derive an address
+> of the wallet with it and compare that address with one you already know.
 > That's the point of engraving into steel with an error-correcting code: the
 > failure mode is a scratch, so the encoding is built to survive scratches.
 
@@ -260,8 +265,10 @@ warning: stdout carries private key material (can spend) — encrypt it (e.g. '|
 > thing a reviewer can find, which is the point of spelling it out rather than
 > having an `ARGV_OK=1` environment variable nobody ever sees.
 
-**Same escape hatch across the constellation** — `md`, `mk`, `mt` and `mnemonic`
-all take `--allow-argv-secret`, with the same meaning.
+**Which tools take the flag** — `ms` and `mnemonic` take
+`--allow-argv-secret`, with the same meaning. `mt` accepts it and it changes
+nothing there. `md` and `mk` do not take it: they work with public keys, and stop
+with `unexpected argument` if you pass it.
 
 ### And if you already typed it before reading any of this
 
@@ -352,18 +359,17 @@ RULES
 john --config=mangle.rules --wordlist=roots.lst --rules=Demo --stdout
 ```
 ```
-Satoshi        satoshi        Satoshi1      Satoshi!      satoshi2009
-hodl           SATOSHI        Hodl1         Hodl!         hodl2009
-bitcoin        HODL           Bitcoin1      Bitcoin!      bitcoin2009
-               BITCOIN
-               Hodl
-               Bitcoin
+Satoshi
+hodl
+bitcoin
+satoshi
+...
 ```
 
-> Three roots and seven habits -> 18 candidates: as-is, lowercased, upcased,
-> capitalised, with a `1`, with a `!`, lowercased-plus-a-year. The stock
+> Three roots and seven habits make a short list of variants: as-is, lowercased,
+> upcased, capitalised, with a `1`, with a `!`, lowercased-plus-a-year. The stock
 > rulesets (`--rules=Jumbo`, `--rules=Single`) generate thousands more on their
-> own; the seven-line file just keeps this legible and its output stable.
+> own; the seven-line file just keeps this legible.
 
 Now pipe that straight into the search -- **process substitution, so the list
 of guesses never touches disk**:
@@ -446,7 +452,7 @@ printf '<your 12 words>' | mnemonic restore --from phrase=- --md1 <template-md1>
 | `72` (2 hex) | **refused** — below the 2-byte floor |
 | `72d9` (4 hex) | ≥2 matches → **lists candidates**, reconstructs none; 1 match → completes with `UNIQUENESS NOT PROVEN` |
 | `72d94d49` (8 hex) | same band as above |
-| `72d94d49b0ac` (10 hex) | **accepted** — the uniqueness threshold for this space |
+| `72d94d49b0ac` (12 hex) | **accepted** — past the uniqueness threshold (10 hex) for this space |
 | `72d94d49b0aca695` (16 hex) | accepted → the right wallet |
 | `deadbeef…` (wrong) | **`✗ NO MATCH`**, exit 1 |
 

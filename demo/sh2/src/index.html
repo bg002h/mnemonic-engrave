@@ -115,8 +115,12 @@ sha256sum -c --ignore-missing md.sums
 sha256sum -c --ignore-missing ms.sums
 sha256sum -c --ignore-missing tk.sums</code></pre></div>
   <div class="note">
-    A checksum proves the file arrived <em>intact</em> &mdash; it does not prove
-    who made it. Of these, only <code>mnemonic-engrave</code> is signed.
+    A checksum alone shows that the file arrived <em>intact</em> &mdash; it does
+    not show who made it. The releases linked here ship checksum files that are
+    signed with <code>minisign</code> (the <code>.minisig</code> file beside
+    each). The public key is in the
+    <a href="https://github.com/bg002h/mnemonic-toolkit#verifying-your-download">toolkit README</a>,
+    under &ldquo;Verifying your download&rdquo;.
   </div>
 
   <h3>1 &nbsp;Split a seed three-of-five, then prove any three is sufficient and any two isn't enough</h3>
@@ -191,9 +195,14 @@ mnemonic repair md1pqztvqyyhqqpq6nxjnzqqpqqqryfzqatddeuk6
 <span class="o"># Repair report</span>
 <span class="o">#   md1 chunk 0: 4 corrections at position 5: 'q' -&gt; 'y', position 11: 'p' -&gt; 'x',</span>
 <span class="o">#                position 18: 'z' -&gt; 's', position 25: 'r' -&gt; 'n'</span>
-<span class="o">md1pqztvyyyhqqxq6nxjnsqqpqqqnyfzqatddeuk6</span></code></pre></div>
+<span class="o">md1pqztvyyyhqqxq6nxjnsqqpqqqnyfzqatddeuk6</span>
+<span class="o">repair: correction UNVERIFIED — a non-chunked single-string md1 has no cross-chunk/content-id oracle (the v0.35.0 single-string decode path skips it); a &gt;4-error correction can alias to a DIFFERENT valid descriptor undetectably — re-derive the wallet/address to confirm before trusting this correction</span></code></pre></div>
+  <p class="lead">
+    Before you trust a repaired card, derive an address of the wallet with it and
+    compare that address with one you already know.
+  </p>
 
-  <h3>3 &nbsp;Check the device's work against a second implementation</h3>
+  <h3>3&nbsp;Check the device's work against a second implementation</h3>
   <p>
     The repaired string is that same zen-hodl wallet. Ask the command-line tool
     for its identity, and compare it with what the device showed you after
@@ -298,8 +307,8 @@ c $!
 l $2 $0 $0 $9
 RULES
 john --config=mangle.rules --wordlist=roots.lst --rules=Demo --stdout
-<span class="o">18 candidates from 3 roots: as-is, lowercased, upcased, capitalised,</span>
-<span class="o">+1, +!, +year. Stock rulesets (--rules=Jumbo) generate thousands more.</span></code></pre></div>
+<span class="o">john makes a short list of variants of the 3 roots: as-is, lowercased,</span>
+<span class="o">upcased, capitalised, +1, +!, +year. Stock rulesets (--rules=Jumbo) generate thousands more.</span></code></pre></div>
   <p class="lead">
     Then pipe it straight in &mdash; process substitution, so the list of
     guesses never touches disk:
@@ -357,7 +366,7 @@ john --config=mangle.rules --wordlist=roots.lst --rules=Demo --stdout
           none; exactly one match &rarr; completes, with a loud
           <code>UNIQUENESS NOT PROVEN</code> warning naming the bytes you gave
           and the bytes it wanted</td></tr>
-      <tr><td style="padding:.15rem .8rem .15rem 0"><code>72d94d49b0ac</code>+ (10 hex)</td>
+      <tr><td style="padding:.15rem .8rem .15rem 0"><code>72d94d49b0ac</code>+ (12 hex)</td>
           <td><b>accepted</b> &mdash; uniqueness proven, no caveat</td></tr>
     </table>
     A <em>wrong</em> id still returns <code>✗ NO MATCH</code> and exit 1 &mdash;
@@ -446,8 +455,10 @@ john --config=mangle.rules --wordlist=roots.lst --rules=Demo --stdout
     Exit 0, five shares &mdash; and note the other warnings do <b>not</b> go
     away. Opting out of one protection does not opt you out of the rest. The flag
     is deliberately greppable, so <code>--allow-argv-secret</code> in a script is
-    something a reviewer can find. <code>md</code>, <code>mk</code>,
-    <code>mt</code> and <code>mnemonic</code> all accept it, with the same meaning.
+    something a reviewer can find. <code>ms</code> and <code>mnemonic</code> take
+    it, with the same meaning. <code>mt</code> accepts it and it changes nothing
+    there. <code>md</code> and <code>mk</code> do not take it: they work with
+    public keys, and stop with <code>unexpected argument</code> if you pass it.
   </p>
 
   <div class="note warn">
