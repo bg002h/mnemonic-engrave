@@ -648,3 +648,11 @@ fn differing_slot_paths_do_not_recommend_the_override_as_a_fix() {
         r.stderr
     );
 }
+
+#[test]
+fn descriptor_mismatch_names_supplied_zpub() {
+    let d = wpkh("[00000000/84h/1h/0h]", "zpub6qpFgGWoG7bKmDDMvmwHBvg6inZAb2KF2Vg8h4fKJ2ickSZ71PsMmRg1FyRWAS6PqPCSzd5CB6PHixx64k6q5svZNZd9bEoCWJuMSkSRzJx");
+    let r = pack(&d, &["--as", "descriptor"]);
+    let expected = s_key("key @0", "m/84h/1h/0h", true, None, From::Typed);
+    assert_refused(&r, &expected.replace("(xpub)", "(zpub)"));
+}

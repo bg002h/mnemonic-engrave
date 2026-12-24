@@ -35,7 +35,7 @@ fn coin_type_is_test(path: &[u32]) -> Option<bool> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Source {
     /// A descriptor key.
-    Key,
+    Key(&'static str),
     /// A `key:` record.
     Record,
     /// The own path of an mk1 card record of `me sysw pack`.
@@ -102,7 +102,11 @@ impl Finding {
         let path = self.path();
         let (path_class, c) = class(self.path_test);
         let (key_class, c2) = class(!self.path_test);
-        let pfx = if self.path_test { "xpub" } else { "tpub" };
+        let pfx = match &self.source {
+            Source::Key(spelling) => *spelling,
+            _ if self.path_test => "xpub",
+            _ => "tpub",
+        };
         let net = net(!self.path_test);
         let who = &self.who;
         match &self.source {
@@ -235,7 +239,7 @@ pub fn of_descriptor(d: &cascade::Parsed) -> Vec<Finding> {
                 &k.origin,
                 k.network == Network::Testnet,
                 Some(format!("{:08x}", k.fingerprint)),
-                Source::Key,
+                Source::Key(k.version.spelling()),
             )
         })
         .collect()
