@@ -84,7 +84,7 @@ input is invalid; 32 stdout failed. Full legend: me --help.";
 const EXIT_PACK: &str = "Exit status: 0 = done. 64 = bad command line. 101 = internal error. \
 Otherwise the sum of: 1 --expect said no; 2 an input is invalid; 8 refused (a secret or bearer \
 record on the command line, unsafe output, --as not given, a mixed network, an unsigned \
-transaction, a preimage, a digest-shaped phrase); 32 a file, stdout or the prompt failed. Full \
+transaction, a preimage, a digest-shaped phrase, a pass: record with a space at an end); 32 a file, stdout or the prompt failed. Full \
 legend: me --help.";
 const EXIT_WIPE: &str = "Exit status: 0 = done. 64 = bad command line. Otherwise the sum of: 8 \
 refused (unsafe output); 32 a file or stdout failed. Full legend: me --help.";
@@ -407,6 +407,15 @@ enum SyswCmd {
         /// walk into it silently.
         #[arg(long)]
         phrase_looks_like_digest_ok: bool,
+        /// Take the passphrase of a `pass:` record exactly as given, also when
+        /// it begins or ends with a space, a tab or a byte-order mark.
+        ///
+        /// Without it such a record is refused (exit 8): nobody can see that
+        /// space on paper or on a screen, and the passphrase without it opens
+        /// another wallet. It says nothing about the passphrase that seals this
+        /// payload.
+        #[arg(long)]
+        passphrase_exact: bool,
         /// Append the pack time as a trailing `now:` record to THIS payload even
         /// though it holds no `key:`/`hash:` record. By default `pack` appends
         /// `now:<hex of unix seconds>` as the LAST record only when the records
@@ -3561,6 +3570,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             r#as,
             pack_preimage,
             phrase_looks_like_digest_ok,
+            passphrase_exact,
         } => {
             if *allow_weak {
                 eprintln!(
@@ -3815,6 +3825,37 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             if let Err(e) = sysw::admit_check(&recs, admission) {
                 eprintln!("me: {}", sysw_error(&e));
                 return i32::from(e.exit_code());
+            }
+
+            // Uniformity spec §6j J4: a `pass:` record is a passphrase being
+            // made, so one with a space nobody can see at an end is refused
+            // here, before the passphrase ceremony. Admission has already read
+            // the body as hex and as UTF-8.
+            if !*passphrase_exact {
+                for r in recs
+                    .iter()
+                    .filter(|r| r.starts_with(sysw::record::PASS_PREFIX))
+                {
+                    let Ok(pass) = sysw::record::decode_text(r) else {
+                        continue;
+                    };
+                    match sysw::record::pass_edge(&pass) {
+                        None => continue,
+                        Some(sysw::record::PassEdge::Spaces) => eprintln!(
+                            "me: the passphrase from the pass: record begins or ends with \
+                             spaces, tabs or a byte-order mark, so it was not used. Remove \
+                             them; or, if they are part of the passphrase, give \
+                             --passphrase-exact."
+                        ),
+                        Some(sysw::record::PassEdge::OnlySpaces) => eprintln!(
+                            "me: the passphrase from the pass: record held only spaces, tabs or \
+                             a byte-order mark. To use them as the passphrase, give \
+                             --passphrase-exact; for no passphrase, remove the pass: line from \
+                             the record."
+                        ),
+                    }
+                    return EXIT_REFUSED;
+                }
             }
 
             // §6a's payload-wide single-`now:` rule, checked HERE as well as in

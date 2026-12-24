@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **`me sysw pack` refuses a `pass:` record with a space at an end** (exit 8, nothing written): a passphrase that begins or ends with a
+  space, a tab or a byte-order mark, or holds nothing else. The space does not show on paper or on a screen, and the passphrase
+  without it opens another wallet. New flag `--passphrase-exact` packs the record exactly as given, as before.
+
+### Fixed
+
+- On macOS, `--out /dev/stdout` or `--out /dev/fd/N` redirected onto the `--in` file is refused like any other output that is the
+  input. Tested on Linux with the macOS answer simulated; not yet run on a Mac.
+
 ## [0.16.0] - 2026-12-23
 
 ### Changed
