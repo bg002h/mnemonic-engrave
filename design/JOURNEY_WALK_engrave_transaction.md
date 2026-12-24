@@ -211,7 +211,7 @@ bootloader running no firmware.
 The command is documented, `SPEC_systemwide_payloads.md:869`:
 
 ```
-picotool load --verify -t bin -o 0x10D00000 payload.bin   # machine in BOOTSEL, laptop power
+picotool load --verify payload.bin -t bin -o 0x10D00000   # machine in BOOTSEL, laptop power
 ```
 
 ### G — the documented command's power note is right for the flash and silent about the step after it

@@ -259,7 +259,7 @@ noticing the other.
 
 ```sh
 me sysw pack --in records.txt --no-passphrase --region --out demo-payload.bin
-picotool load --verify -t bin -o 0x10D00000 demo-payload.bin   # BOOTSEL, laptop power
+picotool load --verify demo-payload.bin -t bin -o 0x10D00000   # BOOTSEL, laptop power
 ```
 
 `--region` pads to the full 64 KiB with `0xFF` (erased NOR), so the file is

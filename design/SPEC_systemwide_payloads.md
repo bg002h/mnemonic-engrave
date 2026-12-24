@@ -1020,7 +1020,7 @@ It is:
 
 ```sh
 me sysw pack --region --out payload.bin RECORD...
-picotool load --verify -t bin -o 0x10D00000 payload.bin   # machine in BOOTSEL, laptop power
+picotool load --verify payload.bin -t bin -o 0x10D00000   # machine in BOOTSEL, laptop power
 ```
 
 `me sysw wipe --out` emits the same-shaped image for the same second command.
