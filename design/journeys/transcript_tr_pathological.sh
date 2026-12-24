@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Run transcript_hashvault.sh first for the wrong-wallet restore control.
 # The host half of the TAPROOT pathological-wallet journey.
 #
 # The wallet is the constellation's four-tier degrading vault, expressed as a
