@@ -6304,6 +6304,15 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn wire_holder_text_reaches_sysw_error() {
+        use mnemonic_engrave::sysw::{wire::WireError, SyswError};
+        for w in [WireError::UnknownVersion(99), WireError::ReservedBits] {
+            let text = w.holder_text().unwrap();
+            assert_eq!(super::sysw_error(&SyswError::Wire(w)), text);
+        }
+    }
+
     /// FIX_stdio_contract D7: the replace line names the path as one shell word, and
     /// names the flag where the word would be the placeholder.
     #[test]
