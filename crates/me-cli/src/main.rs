@@ -497,6 +497,10 @@ enum SyswCmd {
         /// transcription. They are not interchangeable, and a path that cannot
         /// work fails NAMING the other one rather than switching to it.
         ///
+        /// A key that names no path gets `/<0;1>/*` (receive and change), and
+        /// a line on stderr names it. A descriptor over 653 characters fits no
+        /// QR plate: `me` warns, and the device may refuse it as too large.
+        ///
         /// Its presence makes the invocation SINGLE-DOCUMENT: exactly one
         /// descriptor, read whole. A multi-line BlueWallet file or a
         /// pretty-printed JSON export is one descriptor and stops being one the

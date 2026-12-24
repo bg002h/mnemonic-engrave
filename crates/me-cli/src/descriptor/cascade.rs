@@ -417,7 +417,9 @@ impl Parsed {
                 s.push(']');
             }
             s.push_str(&k.canonical_string());
-            for d in &k.children {
+            // The path `address 0:` is derived with, written out: a reader that
+            // applies no default takes a bare key for the key itself.
+            for d in super::derive::effective_children(k) {
                 s.push_str(&d.encode());
             }
             if i + 1 < self.keys.len() {

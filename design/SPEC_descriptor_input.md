@@ -864,7 +864,8 @@ me: this input is a wallet descriptor, and `--as` decides how it is packed.
                         as a QR that any phone or wallet app can read -- no
                         special tooling to restore, ever. Packed in CANONICAL
                         form (SLIP-132 versions become xpub, ' becomes h,
-                        checksum recomputed). The engraver itself cannot
+                        a missing path becomes /<0;1>/*, checksum
+                        recomputed). The engraver itself cannot
                         read the QR back (it has no camera).
       --as md1          the HAND-COPYABLE plate. me converts the descriptor
                         and packs error-corrected md1 text cards in ONE step
@@ -1082,7 +1083,17 @@ string itself can change, in its version bytes only. An xpub's own depth and
 child-number bytes are kept, as the device keeps them. *(AMENDED 2026-11-23,
 FIX_sec_canonical_keeps_xpub_depth: R0's C5 measured a fourth transformation,
 depth and child number rebuilt from the origin path; the device dropped it in
-the sh2 bug hunt and `me` drops it here.)* §5.1's help text says so: the operator is choosing
+the sh2 bug hunt and `me` drops it here.)* *(AMENDED 2026-12-24, promise hunt
+F2, coordinator ruling: a key whose use-site path is ABSENT gets `/<0;1>/*`
+written after it, the path `address 0:` is derived with, also where the longer
+record loses a plate choice or every plate. Bitcoin Core reads a bare key as the
+key itself, so the record without the path is another wallet to it. One stderr
+line, on every run that packs (either `--as`), names each such key and says that
+a wallet which means the key itself must not use the record. A named path is
+never changed. A record over 653 characters fits no QR plate; over 674, or over
+653 with test-network keys, it fits no plate. `me` says which, and names
+`--as md1` where that packs the wallet. The device's own re-encode still leaves
+the path out, so §7's `canonical` column is the record `me` packs.)* §5.1's help text says so: the operator is choosing
 between two artefacts and must not be told one of them is their bytes.
 
 **This path requires a device change, and the spec says so rather than
@@ -1435,7 +1446,7 @@ This table is why there are two flags and no default. Every cell was run.
 | `wsh(sortedmulti(k, …/<0;1>))` — multipath, no wildcard | ✅ | **❌ §5.3(a″)** |
 | `wsh(multi(k, …))` — unsorted | **❌ device refuses (§4.3)** | ✅ §4.7 conjunct 1's md1-path admission; md1 carries it natively (`0xd5e52`) |
 | miniscript, e.g. `wsh(or_d(pk(…),and_v(v:pkh(…),older(…))))` | **❌ device refuses** | ❌ §10 — out of scope this cycle |
-| `pkh` / `wpkh` / `sh(wpkh)` single-sig — childless inputs: §5.3(a′) materialises `<0;1>/*` | ✅ | ✅ |
+| `pkh` / `wpkh` / `sh(wpkh)` single-sig — childless inputs: §5.2 and §5.3(a′) write `<0;1>/*` | ✅ | ✅ |
 | `tr(KEY)` single-key | ✅ | ✅ |
 | carries a label | text only, dropped | dropped |
 | needs a firmware change to be readable | **yes, §5.2** — the HOST half shipped in S2 (`--as descriptor` packs the record and `me sysw show` reports it); the device arm and screen are S2's fork half, and until that build is flashed the record is `ClassUnknown` on the machine | **no** |

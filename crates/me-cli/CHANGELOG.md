@@ -20,6 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`me-preview render --out FILE` never replaces.** A file or a link at `FILE` is refused with exit 1, before the input is read.
 - **`me seal` refuses an md1 or mk1 card that lacks a string** (exit 2) and names the missing strings, before a passphrase is made; the
   library's `seal_v2` refuses it too. The machine labels the strings it gets as the whole card.
+- **`--as descriptor` writes the path of a bare key.** A key that names no path gets `/<0;1>/*` (receive and change), the path the
+  shown address 0 is derived with; before, the record left it out and Bitcoin Core read another wallet from the plate. A line on
+  stderr names each such key, with `--as md1` too. The record grows by 8 characters per key.
+- **`--as descriptor` warns when a record fits no plate**, or may not fit one (over 653 characters), and names `--as md1` where that
+  packs the wallet. The exit code is unchanged.
 - **`me sysw pack --passphrase-ask` asks twice** and refuses two different answers (exit 2). More than 24 words are refused (exit 2):
   the machine takes 24.
 - **`me bundle` warns when the policy card is missing.** With mk1 cards and no md1, the count is given as the count of these key cards,

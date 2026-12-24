@@ -617,7 +617,8 @@ pub fn choice_block() -> String {
 \x20                       as a QR that any phone or wallet app can read -- no\n\
 \x20                       special tooling to restore, ever. Packed in CANONICAL\n\
 \x20                       form (SLIP-132 versions become xpub, ' becomes h,\n\
-\x20                       checksum recomputed). The engraver itself cannot\n\
+\x20                       a missing path becomes /<0;1>/*, checksum\n\
+\x20                       recomputed). The engraver itself cannot\n\
 \x20                       read the QR back (it has no camera).\n\
 {md1_head}the HAND-COPYABLE plate. me converts the descriptor\n\
 \x20                       and packs error-corrected md1 text cards in ONE step\n\

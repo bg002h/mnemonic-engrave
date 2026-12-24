@@ -217,7 +217,8 @@ this input is a wallet descriptor, and `--as` decides how it is packed.
                         as a QR that any phone or wallet app can read -- no
                         special tooling to restore, ever. Packed in CANONICAL
                         form (SLIP-132 versions become xpub, ' becomes h,
-                        checksum recomputed). The engraver itself cannot
+                        a missing path becomes /<0;1>/*, checksum
+                        recomputed). The engraver itself cannot
                         read the QR back (it has no camera).
       --as md1          the HAND-COPYABLE plate. me converts the descriptor
                         and packs error-corrected md1 text cards in ONE step

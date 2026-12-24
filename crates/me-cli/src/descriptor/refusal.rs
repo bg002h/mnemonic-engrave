@@ -23,7 +23,8 @@
 //!   Those live in the doc comment beside the constructor, which is where a
 //!   reader who needs them is looking anyway.
 
-use super::cascade::{Branch, Derivation, Key, KeyVersion, Multi, Network, Script};
+use super::cascade::{Branch, Derivation, Key, KeyVersion, Multi, Network, Parsed, Script};
+use super::identify::Form;
 
 /// One row of §6's table.
 ///
@@ -1192,6 +1193,61 @@ pub fn filled_path_warning(i: usize, k: &Key, promoted: bool) -> Option<String> 
          if you know it) and pack again. {LEAVE_OUT}",
         key_name(i, k),
         super::cascade::path_encode(&k.origin)
+    ))
+}
+
+/// The line for every key that named no path and got `/<0;1>/*` written after
+/// it. `None` when no key did.
+pub fn added_path_note(d: &Parsed, form: Form) -> Option<String> {
+    let bare: Vec<String> = (d.keys.iter().enumerate())
+        .filter(|(_, k)| k.children.is_empty())
+        .map(|(i, k)| key_name(i, k))
+        .collect();
+    let (keys, it) = match bare.len() {
+        0 => return None,
+        1 => ("key", "it"),
+        _ => ("keys", "each"),
+    };
+    let artefact = match form {
+        Form::Descriptor => "this record",
+        Form::Md1 => "these cards",
+    };
+    Some(format!(
+        "note: your input names no path after {keys} {}, so `me` wrote `/<0;1>/*` after {it}: \
+         receive and change addresses, as wallets do. If your wallet means the key itself, do \
+         not use {artefact}.",
+        bare.join(", ")
+    ))
+}
+
+/// The longest descriptor record, `#checksum` included, that fits a plate as a
+/// QR alone. Exact: measured with the device's plate code (seedhammer 3f11d13).
+const QR_PLATE_MAX: usize = 653;
+
+/// The longest text that can fit a plate without a QR, from the same code: a
+/// line holds fewer characters when one of them has a descender, so a record
+/// between the two limits may or may not fit. A test-network plate gives a row
+/// to its title and holds at most 648, below [`QR_PLATE_MAX`].
+const TEXT_PLATE_MAX: usize = 674;
+
+/// What `me` knows about a descriptor record too long for a QR plate.
+/// `md1_carries`: whether `--as md1` would pack the same input.
+pub fn plate_size_warning(len: usize, test_network: bool, md1_carries: bool) -> Option<String> {
+    if len <= QR_PLATE_MAX {
+        return None;
+    }
+    let verdict = if test_network || len > TEXT_PLATE_MAX {
+        "too long for any descriptor plate. The device will refuse to engrave it."
+    } else {
+        "too long for a QR plate. The device may refuse it as too large for one plate."
+    };
+    let way = if md1_carries {
+        "Use `--as md1` instead: it splits the wallet over several cards."
+    } else {
+        "`--as md1` cannot carry this wallet as written."
+    };
+    Some(format!(
+        "warning: this record is {len} characters, {verdict} {way}"
     ))
 }
 
