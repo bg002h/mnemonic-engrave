@@ -1630,7 +1630,9 @@ the installed release on 2026-12-08.
   `me` unit, which frees `--passphrase-*` for the BIP-39 passphrase, J12)
   skips steps (2) and (3) and both refusals; step (1) and, for a BIP-39
   passphrase, NFKD still apply, and what is kept is used as given
-  (2026-11-23: reading accepts any BIP-39 passphrase). On a making verb
+  (2026-11-23: reading accepts any BIP-39 passphrase). On a making verb, the edge-space check runs
+  before the printable ASCII limit. Without the override, an edge U+00A0
+  gets the edge-space refusal and its usual exit status. With the override,
   the convention's create/engrave limit (1 to 100 printable ASCII
   characters, U+0020 to U+007E) still applies and has no override, so
   only an edge U+0020 gets through; for `mnemonic slip39 split` the
