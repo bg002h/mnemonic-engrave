@@ -78,9 +78,7 @@ fn conflict(opt: &str, leaf: &str) -> String {
 }
 
 fn notake(opt: &str, leaf: &str) -> String {
-    format!(
-        "me: --{opt} is a converter option (me ndef, or bare me); '{leaf}' does not take it\n"
-    )
+    format!("me: --{opt} is a converter option (me ndef, or bare me); '{leaf}' does not take it\n")
 }
 
 #[test]
