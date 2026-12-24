@@ -329,6 +329,6 @@ Outside the table: mnemonic-refugium (`6e2072e72`) has no `write_private` and no
 
 ## 11. Out of scope, and proposed FOLLOWUPS lines (listed, not appended)
 
-- `--out /dev/null` writes directly without changing the device mode since 0.1.6 (§5).
+- `--out /dev/null` writes directly without changing the device mode since 0.1.6 (§4).
 - ms `write_artifact_create_new` is not atomic on a failed write either (a create-new file is cut, but no old file
   exists); deferred-minor M1 already tracks the create-new twin.
