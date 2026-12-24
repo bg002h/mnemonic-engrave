@@ -177,8 +177,7 @@ forces chunking.
 
 The real one is `mnemonic-toolkit` Examples §5, *"Custom degrading-miniscript
 wallet — the pathological example"*: a four-tier vault whose two 32-byte hash
-literals and four timelock arguments come to **182 data symbols against a
-single-string cap of 80**. That is the first policy in this work that genuinely
+literals and four timelock arguments come to **six descriptor chunks in the recorded walk**. That is the first policy in this work that genuinely
 needs a chunk set.
 
 The 5-of-12 document is kept because it is still a real journey and still the
@@ -209,7 +208,7 @@ the Load Payload document's "Corrections to the two earlier journeys" page.
 | F-130 | a restored wallet reproduces the descriptor | Keys byte-identical, addresses unaffected — but restored xpubs lose depth/parent/child, so the descriptor string and its checksum differ. |
 | F-136 | `md encode` auto-chunks | It does not; it fails and tells you to retry with `--force-chunked`. Two places say otherwise, including the flag's own help. |
 | F-137 | — | Encoder has no depth guard where the decoder does, so an encodable-but-undecodable card may be expressible. **Unconfirmed** — carried on the codec lens's authority. |
-| F-139 | `CORPUS.md` §C6 is TBD | This wallet is the answer: 182 data symbols against a cap of 80. |
+| F-139 | `CORPUS.md` §C6 is TBD | This wallet is the answer: six descriptor chunks in this walk. |
 | F-140 | `compare-cost`: taproot is +127..+131 vB | True delta **+1..+6 vB**. One side counts its script and the other does not, so it points the wrong way. |
 
 ## Findings these runs produced

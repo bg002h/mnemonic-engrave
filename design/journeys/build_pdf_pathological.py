@@ -257,7 +257,7 @@ keys come from three masters at divergent account indices
 The 12-key <code>multi(5,…)</code> policy tried first encodes to 13 bytes and one
 md1 string — a keyless BIP-388 template does not pay per key. This one carries
 two 32-byte hash literals and four timelock arguments, and comes to
-<b>182 data symbols against a single-string cap of 80</b>. It is the first
+<b>more data than one string can carry ({MD1_CHUNKS} chunks)</b>. It is the first
 policy in this work that genuinely needs a chunk set.</div>
 
 <h2>Toolchain</h2>
@@ -313,7 +313,7 @@ omitted @1 and @2, which do not. Only <b>@0, @4 and @8</b> — one per master,
 each the account-0 key — come back.</div>
 
 <h2 style="margin-top:14px">Host step 3 — the chunk set decodes back</h2>
-<p>Three cards, reassembled, give the same 11-key policy back. <b>That is a
+<p>The {MD1_CHUNKS} descriptor chunks, reassembled, give the same 11-key policy back. <b>That is a
 transcription check, not a restore test</b> — it proves the bytes survive the
 card format and says nothing about whether the origins they carry are the ones
 the keys actually live at. The restore test is the next page: it measures the old
@@ -362,7 +362,7 @@ recovery tool reject every card minted from a template.</p>
 form, and membership compares them verbatim.</p>
 {code(sect('9. the ids, and which one mk actually uses for the stub'), 10)}
 <p>Following the binary rather than the sentence, this wallet's stub is
-<b><code>5b48af35</code></b>, supplied with <code>--policy-id-stub</code>.</p>
+<b><code>5b48af35</code></b>, derived by <code>mk encode --from-md1</code>.</p>
 </div>
 
 <div class="page">
@@ -381,7 +381,7 @@ matters before touching the machine.</p>
 {code(re.sub(r'^me: rendered plate (?!1 ).*\n', '',
              sect('8. me bundle: validates, and prints the plate checklist'),
              flags=re.M).replace(
-      'me: rendered plate 1', 'me: rendered plate 1 … (2–25 elided) …'), 40)}
+      'me: rendered plate 1', f'me: rendered plate 1 … (2–{TOTAL_PLATES} elided) …'), 40)}
 </div>
 
 <div class="page">
