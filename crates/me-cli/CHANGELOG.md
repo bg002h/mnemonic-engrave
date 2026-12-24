@@ -21,7 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- On macOS, `--out /dev/stdout` or `--out /dev/fd/N` redirected onto the `--in` file is refused like any other output that is the
+- **`me sysw pack --as md1` no longer writes a derivation path nobody gave without a word.** A key with no `[…]` origin gets a path
+  from its script (or, for a single key, its version), and the md1 card states it: each such path is now named on stderr, with what to
+  do if it is wrong. A test-network key given a mainnet path this way is refused (exit 2); write the path before the key as
+  `[00000000/<path>]`.- On macOS, `--out /dev/stdout` or `--out /dev/fd/N` redirected onto the `--in` file is refused like any other output that is the
   input. Tested on Linux with the macOS answer simulated; not yet run on a Mac.
 
 ## [0.16.0] - 2026-12-23
