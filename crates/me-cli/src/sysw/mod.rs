@@ -207,6 +207,10 @@ pub enum Spelling {
     /// A `text:` or `pass:` record whose body does not decode to UTF-8; carries
     /// the prefix.
     NotUtf8Body(&'static str),
+    /// A `text:` record with a rune the device's plate font lacks
+    /// ([`record::plate_has_glyph`]); carries that rune's place in the text,
+    /// counted in characters from 1, and never the rune.
+    NoPlateGlyph(usize),
 }
 
 /// The 4-character id of a kind-`0x03` record, as far as admission cares.
@@ -697,15 +701,22 @@ pub fn spelling_fault(r: &str, class: record::Class) -> Option<Spelling> {
             let canonical = r.split_whitespace().collect::<Vec<_>>().join(" ");
             (r != canonical).then_some(Spelling::MnemonicSeparator)
         }
-        record::Class::FreeText | record::Class::Passphrase => {
-            record::decode_text(r).is_err().then(|| {
-                Spelling::NotUtf8Body(if r.starts_with(record::PASS_PREFIX) {
+        record::Class::FreeText | record::Class::Passphrase => match record::decode_text(r) {
+            Err(_) => Some(Spelling::NotUtf8Body(
+                if r.starts_with(record::PASS_PREFIX) {
                     record::PASS_PREFIX
                 } else {
                     record::TEXT_PREFIX
-                })
-            })
-        }
+                },
+            )),
+            // A passphrase is not held to the plate font here: the device
+            // refuses one it cannot engrave with a message of its own.
+            Ok(text) if class == record::Class::FreeText => text
+                .chars()
+                .position(|c| !record::plate_has_glyph(c))
+                .map(|at| Spelling::NoPlateGlyph(at + 1)),
+            Ok(_) => None,
+        },
         _ => None,
     }
 }
@@ -1799,7 +1810,7 @@ mod tests {
         let e = refused(&["text:c0af"]);
         assert!(is_nc(&e, 0, Spelling::NotUtf8Body("text:")), "{e:?}");
         let six = record::encode_pass("abandon abandon abandon abandon abandon abandon");
-        admit_check(&["text:c3a9".to_string(), (*six).clone()], adm())
+        admit_check(&["text:6869".to_string(), (*six).clone()], adm())
             .expect("valid UTF-8 admitted");
         let tx = format!("tx:{}", TX_HEX);
         admit_check(&[tx], adm()).expect("a tx: record is bytes and stays admitted");
@@ -1815,7 +1826,7 @@ mod tests {
         assert!(is_nc(&e, 0, Spelling::Padding), "{e:?}");
         let e = refused(&[&format!("{m2}\n")]);
         assert!(is_nc(&e, 0, Spelling::LineBreak), "{e:?}");
-        let e = refused(&[D, "text:c3a9", &m2]);
+        let e = refused(&[D, "text:6869", &m2]);
         assert!(is_nc(&e, 2, Spelling::MnemonicSeparator), "{e:?}");
     }
 
@@ -1833,7 +1844,7 @@ mod tests {
             let e = pack(vec![r], None, ITER).unwrap_err();
             assert!(is_nc(&e, 0, Spelling::Padding), "{e:?}");
         }
-        let recs = vec![D.to_string(), "text:c3a9".to_string()];
+        let recs = vec![D.to_string(), "text:6869".to_string()];
         let blob = pack(recs.clone(), None, ITER).unwrap();
         let p = open(&blob, None).unwrap();
         assert_eq!(p.public, recs);

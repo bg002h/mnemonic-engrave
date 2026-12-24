@@ -33,3 +33,8 @@ User-visible texts, verbatim, for one later review. Append only.
 - W20 N2 index.html: "every choice you made the first time (network, scheme or descriptor, threshold and cosigner order, account, multisig path family, BIP-39 passphrase, and the template form if the old card was a template card)"
 - W21 N3 CLI_SPINE zen-hodl output (as md 0.25.0 prints it): "note: coordinators for this template (verified versions only; newer: unmeasured):" / "Liana 8.0-15.0: refuses (NUMS key path)" / "Nunchuk 2.1.1: unproven (a template has no keys, so no import can be claimed)" / "Bitcoin Core 24.2-25.2: refuses (miniscript under tr)" / "Bitcoin Core 26.0-31.1: unproven (a template has no keys, so no import can be claimed)" / "note: stdout is a keyless descriptor template (no keys)"
 - W22 demo/sh2/build.sh: "submodule third_party/seedhammer is not checked out. From the repository root, run:" / "git submodule update --init third_party/seedhammer" / "== building from <path> at commit <commit>" / "unknown (not a git checkout)"
+
+## `me sysw pack` refuses a text: record the plate cannot carry (F-706, host half)
+
+- F706-1 PROPOSED, `me sysw pack` stderr: "record <N>, as given (records count from 0) is a text: record whose character <M> (characters count from 1) is not one the SeedHammer II plate font can engrave. Use only printable ASCII (space to ~) and line breaks, then re-run."
+- F706-2 PROPOSED, README: "A `text:` record may hold only printable ASCII and line feeds: the device's plate fonts draw no other character."

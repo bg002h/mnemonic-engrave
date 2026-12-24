@@ -172,6 +172,17 @@ pub enum RecordError {
     NotEncoded,
 }
 
+/// Whether the SeedHammer II can put `c` on a free-text plate (F-706): the
+/// device panics at the engrave step on any other rune of a `text:` record.
+///
+/// The operator picks the face on the device, so a rune must be in BOTH of the
+/// fork's plate fonts, `font/sh` and `font/constant`; a line feed breaks the
+/// line and needs no glyph. `tests/plate_font.rs` compares this with the two
+/// font files of the `third_party/seedhammer` submodule.
+pub fn plate_has_glyph(c: char) -> bool {
+    matches!(c, '\n' | ' '..='~')
+}
+
 /// Encode free text as a canonical record.
 pub fn encode_text(s: &str) -> String {
     format!("{TEXT_PREFIX}{}", hex_lower(s.as_bytes()))

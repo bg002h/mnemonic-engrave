@@ -5924,6 +5924,11 @@ fn canonical_sentence(i: usize, why: mnemonic_engrave::sysw::Spelling) -> String
              by single spaces (a doubled space, a tab or another space character). The device reads a seed only in that \
              spelling and would not recognise this record as one. Separate the words with one ordinary space each and re-run."
         ),
+        S::NoPlateGlyph(at) => format!(
+            "record {i}, as given (records count from 0) is a text: record whose character {at} (characters count \
+             from 1) is not one the SeedHammer II plate font can engrave. Use only printable ASCII (space to ~) and \
+             line breaks, then re-run."
+        ),
         S::NotUtf8Body(prefix) => {
             let head = format!(
                 "record {i}, as given (records count from 0) begins `{prefix}` and its body is lowercase hex, \
