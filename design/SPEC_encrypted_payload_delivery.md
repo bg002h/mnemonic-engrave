@@ -1234,6 +1234,9 @@ is ever needed it MUST NOT be an operator-facing flag.
   refuses a set that does not, so a blob the device will reject never leaves the
   host. Note `--plaintext` is a per-record flag while the check is per card set,
   so the grouping happens after all `--plaintext` records are collected.
+  *(2026-12-24)* `me seal` also refuses an md1 or mk1 card of the **secret**
+  section that lacks a string, naming the missing strings, before a passphrase
+  is made: the device labels the strings it gets as the whole card.
   **By default every record is encrypted.** `--plaintext <record>` places a
   record in the public section instead; `me seal` MUST refuse to place an `ms1`
   or a BIP-39 mnemonic there (§6.3).

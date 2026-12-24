@@ -207,7 +207,8 @@ flag lifts that.
   container in a different flash region from `sysw`. It writes a UF2 to the
   required `--out` (created 0600) and prints a generated passphrase on
   stderr; there is no way to supply your own. Encrypting seed material needs
-  `--seal-secret`; `--plaintext` records ride in the clear.
+  `--seal-secret`; `--plaintext` records ride in the clear. A card that lacks a
+  string is refused, and the missing strings are named.
 - **`me hash`** re-derives the public-data hash (spec §6.6) from your public
   records (`--sealed` or `--unsealed`), so you can compare it with what the
   device displays without the passphrase or the original file.

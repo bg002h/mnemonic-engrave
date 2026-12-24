@@ -85,6 +85,9 @@ pub enum SealError {
     Crypto(CryptoError),
     Iterations(u32),
     SecretInPublic(usize),
+    /// Card sets of the encrypted section that are not whole, one sentence per
+    /// card ([`secret_card_faults`]).
+    SecretCards(Vec<String>),
     Empty,
     TooLarge(usize),
     /// v2 (S1b §14.4): the titles record or its agreement with the seed records.
@@ -119,6 +122,7 @@ impl SealError {
             | SealError::RecordAt { .. }
             | SealError::Container(_)
             | SealError::SecretInPublic(_)
+            | SealError::SecretCards(_)
             | SealError::Empty
             | SealError::TooLarge(_)
             | SealError::Titles(_)
@@ -150,6 +154,13 @@ impl std::fmt::Display for SealError {
                 f,
                 "record {i} is secret material and cannot ride in the public section — \
                  it would be engraved and readable in the clear (§6.3)"
+            ),
+            SealError::SecretCards(faults) => write!(
+                f,
+                "a card in the records to encrypt is not whole (records count from 0):\n    \
+                 {}\n    \
+                 Nothing was sealed. Add the missing strings, or leave that card out.",
+                faults.join("\n    ")
             ),
             SealError::Empty => write!(f, "payload is empty"),
             SealError::TooLarge(n) => {
@@ -190,6 +201,12 @@ pub fn seal(mut payload: Payload, iterations: u32) -> Result<Sealed, SealError> 
             passphrase: None,
         });
     }
+    // Before a passphrase exists. A machine labels what it is given as the whole
+    // card, so an incomplete one must not leave the host.
+    let faults = secret_card_faults(&payload.secret);
+    if !faults.is_empty() {
+        return Err(SealError::SecretCards(faults));
+    }
     let passphrase = passphrase::generate();
     let mut salt = [0u8; SALT_LEN];
     let mut iv = [0u8; IV_LEN];
@@ -200,6 +217,64 @@ pub fn seal(mut payload: Payload, iterations: u32) -> Result<Sealed, SealError> 
         blob,
         passphrase: Some(passphrase),
     })
+}
+
+/// One sentence per md1 or mk1 card of the encrypted section that lacks a
+/// string, in record order.
+///
+/// Empty when a record is not valid by itself: [`seal_deterministic`] names that
+/// record, and a mistyped string must not be called a missing one. A string
+/// given twice, and a whole set that does not decode, are not judged here
+/// (`versioning_me_good_repeated_string_keeps_today`).
+fn secret_card_faults(records: &[String]) -> Vec<String> {
+    use record::RecordKind;
+    use std::collections::{BTreeMap, BTreeSet};
+
+    if records.iter().any(|r| record_or_mnemonic_err(r).is_err()) {
+        return Vec::new();
+    }
+    // (hrp, chunk-set id, declared count) -> (first record, indexes held).
+    let mut cards: BTreeMap<(char, u32, u8), (usize, BTreeSet<u8>)> = BTreeMap::new();
+    for (i, r) in records.iter().enumerate() {
+        let r = r.trim();
+        let kind = match record::validate_record(r) {
+            Ok(k @ (RecordKind::Md | RecordKind::Mk)) => k,
+            _ => continue,
+        };
+        // A card of one string has no chunk header and lacks nothing.
+        if let Ok((hrp, Some((csid, count, index)))) = record::chunk_header(r, kind) {
+            let card = cards
+                .entry((hrp, csid, count))
+                .or_insert_with(|| (i, BTreeSet::new()));
+            card.1.insert(index);
+        }
+    }
+    let mut faults: Vec<(usize, String)> = Vec::new();
+    for ((hrp, _, count), (at, held)) in cards {
+        let missing: Vec<String> = (0..count)
+            .filter(|index| !held.contains(index))
+            .map(|index| (index + 1).to_string())
+            .collect();
+        if missing.is_empty() {
+            continue;
+        }
+        let (word, verb) = if missing.len() == 1 {
+            ("string", "is")
+        } else {
+            ("strings", "are")
+        };
+        faults.push((
+            at,
+            format!(
+                "the m{hrp}1 card at record {at} has {} of its {count} strings: {word} {} \
+                 {verb} missing",
+                usize::from(count) - missing.len(),
+                missing.join(", ")
+            ),
+        ));
+    }
+    faults.sort_unstable();
+    faults.into_iter().map(|(_, sentence)| sentence).collect()
 }
 
 /// Validate the public section: no secrets, and it must decode as a card set.
@@ -787,6 +862,7 @@ mod tests {
             SealError::Crypto(_) => "Crypto",
             SealError::Iterations(_) => "Iterations",
             SealError::SecretInPublic(_) => "SecretInPublic",
+            SealError::SecretCards(_) => "SecretCards",
             SealError::Empty => "Empty",
             SealError::TooLarge(_) => "TooLarge",
             SealError::Titles(_) => "Titles",
@@ -815,6 +891,7 @@ mod tests {
             (SealError::Crypto(CryptoError::TooShort), 101),
             (SealError::Iterations(1), 64),
             (SealError::SecretInPublic(0), 2),
+            (SealError::SecretCards(vec!["x".into()]), 2),
             (SealError::Empty, 2),
             (SealError::TooLarge(1), 2),
             (SealError::Titles(titles::TitlesError::Duplicate), 2),
@@ -825,7 +902,7 @@ mod tests {
         let names: std::collections::BTreeSet<_> =
             table.iter().map(|(e, _)| seal_variant(e)).collect();
         assert_eq!(names.len(), table.len(), "a variant is listed twice");
-        assert_eq!(names.len(), 13, "the table must list every variant");
+        assert_eq!(names.len(), 14, "the table must list every variant");
         for (e, want) in table {
             assert_eq!(e.exit_code(), want, "{e}");
         }
