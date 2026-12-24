@@ -3453,6 +3453,76 @@ fn pack_refuses_before_the_passphrase_ceremony_on_a_spelling_fault() {
     assert!(!out.exists());
 }
 
+const T_EDGE: &str = "me: the passphrase from the pass: record begins or ends with spaces, tabs or a byte-order mark, so it was not used. Remove them; or, if they are part of the passphrase, give --passphrase-exact.";
+const T_ONLY: &str = "me: the passphrase from the pass: record held only spaces, tabs or a byte-order mark. To use them as the passphrase, give --passphrase-exact; for no passphrase, remove the pass: line from the record.";
+
+/// arch6j-r1-s1-created-edge-space (§6j J4): a `pass:` record whose passphrase
+/// begins or ends with a space, a tab or a byte-order mark is refused with exit
+/// 8, before the passphrase ceremony; nothing is written.
+#[test]
+fn pack_refuses_a_pass_record_with_an_edge_space() {
+    let rec = |p: &str| format!("{ADM_M}\npass:{}\n", hex_of(p));
+    for (p, sentence) in [
+        ("TREZOR ", T_EDGE),
+        (" TREZOR", T_EDGE),
+        ("\tTREZOR", T_EDGE),
+        ("TREZOR\u{a0}", T_EDGE),
+        ("TREZOR\u{2003}", T_EDGE),
+        ("TREZOR\u{3000}", T_EDGE),
+        ("\u{feff}TREZOR", T_EDGE),
+        ("TREZOR \n", T_EDGE),
+        ("TREZOR \n\n", T_EDGE),
+        ("TREZOR \r\n\r\n", T_EDGE),
+        ("TREZOR\u{feff}", T_EDGE),
+        ("TREZOR \u{feff}", T_EDGE),
+        ("\u{feff}\u{feff}", T_ONLY),
+        ("   ", T_ONLY),
+        ("\u{feff}", T_ONLY),
+    ] {
+        let (rc, err, wire) = adm_pack(rec(p).as_bytes(), &[]);
+        assert_eq!(rc, 8, "{p:?}: exit; stderr:\n{err}");
+        assert!(err.lines().any(|l| l == sentence), "{p:?}: {err}");
+        assert!(!err.contains("TREZOR"), "{p:?} echoed: {err}");
+        assert!(wire.is_none(), "{p:?}: an output file was written");
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("o.bin");
+    let o = me()
+        .args(["sysw", "pack", "--passphrase-words", "6", "--out"])
+        .arg(&out)
+        .write_stdin(rec("TREZOR "))
+        .output()
+        .unwrap();
+    let err = String::from_utf8_lossy(&o.stderr);
+    assert_eq!(o.status.code(), Some(8), "{err}");
+    assert!(!err.contains("write this down"), "{err}");
+    assert!(!out.exists());
+}
+
+/// The same rule leaves every other passphrase, and a `text:` record, alone:
+/// inner spaces, and a leading U+00B4 (whose NFKD begins with a space).
+#[test]
+fn pack_takes_a_pass_record_with_no_edge_space() {
+    for p in ["TREZOR", "a b", "\u{b4}TREZOR"] {
+        let rec = format!("pass:{}", hex_of(p));
+        let got = adm_pack(format!("{rec}\n").as_bytes(), &[]);
+        assert_packed(p, got, rec.as_bytes());
+    }
+    let text = format!("text:{}", hex_of(" a "));
+    let got = adm_pack(format!("{text}\n").as_bytes(), &[]);
+    assert_packed("text", got, text.as_bytes());
+}
+
+/// `--passphrase-exact` packs the record exactly as given.
+#[test]
+fn pack_passphrase_exact_keeps_the_edge_space() {
+    for p in ["TREZOR ", "   "] {
+        let rec = format!("pass:{}", hex_of(p));
+        let got = adm_pack(format!("{rec}\n").as_bytes(), &["--passphrase-exact"]);
+        assert_packed(p, got, rec.as_bytes());
+    }
+}
+
 /// me-4 (architect-secmn-stops-mr1-rest-1207): the refusal carries the
 /// position (from 1) of the first word that is not a BIP-39 word, never
 /// the word.

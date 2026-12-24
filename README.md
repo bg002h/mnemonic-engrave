@@ -181,7 +181,9 @@ map.
   (`--passphrase-words N`, `--passphrase-ask`) unless `--no-passphrase`; one
   with none is written in cleartext. The generated passphrase is printed once, on stderr, for you to write down; anything that records `me`'s stderr records it too. A hashlock preimage (`ms1` kind 0x03 or a
   `phrase:` record) needs `--pack-preimage`, and a phrase that looks like a hex
-  digest stops unless `--phrase-looks-like-digest-ok`. `--expect <KINDS>`
+  digest stops unless `--phrase-looks-like-digest-ok`. A `pass:` record whose
+  passphrase begins or ends with a space, a tab or a byte-order mark is refused
+  unless `--passphrase-exact`. `--expect <KINDS>`
   refuses a container missing a kind; `--region` pads it to the full
   65,536-byte region written at `0x10D00000`. Output goes to stdout or
   `--out <FILE>`.
