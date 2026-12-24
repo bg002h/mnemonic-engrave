@@ -1593,7 +1593,9 @@ the installed release on 2026-12-08.
   card, a plate, a share or a `pass:` record made with it: the passphrase
   convention's create/engrave scope, 2026-11-23) does not strip. The verbs
   are `mnemonic bundle`, `mnemonic slip39 split` (the SLIP-39 passphrase
-  of its shares), `me sysw pack` (a `pass:`
+  of its shares), `mnemonic derive-child` (its child words), `mnemonic
+  silent-payment` (an address to be paid; both ignore the passphrase of an
+  xprv or tprv and refuse nothing there), `me sysw pack` (a `pass:`
   record), `mr create`, `mr upgrade`, `mr root`, `mr child` (not `mr child
   --check`) and `mr-sitting`'s `sit`, `root` and `child`. If (2) or (3)
   would remove anything, the verb refuses before it makes anything, exit 8
