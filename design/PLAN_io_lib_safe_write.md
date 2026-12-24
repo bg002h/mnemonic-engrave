@@ -15,7 +15,7 @@ spec row, and a case it does not decide is listed under "Spec sentences with no 
 spec; every row id the map names exists in this plan; every spec section-8 row name is in this plan with the
 same id; the plan has no fenced code block; the three spec texts of the `spec: r3` commit are present.
 Modes `red1`, `red2`, `green` run at the build commits (steps T2 to T5) and each was shown going RED on the
-tree that exists today (the report pastes it). NOT covered: whether a mutant (table below) fails its row
+tree that exists today (the report pastes it). NOT covered: why W1–W4 fail at red1 (compare their failures to the measured results by hand, as the script notes); whether a mutant (table below) fails its row
 (run by hand, pasted into the build report); anything on Windows or macOS beyond compiling (`cargo check`
 only: no row runs there); the release steps R1 to R4 and the consumer steps C1 to C5 (other repos, other
 people); the correctness of the wording of any test name (the names come from the spec, byte for byte).
