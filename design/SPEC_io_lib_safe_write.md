@@ -104,7 +104,11 @@ create on Unix, `set_permissions(0600)` on the open handle on Unix, `set_len(0)`
     file is byte-identical". Some filesystems refuse a directory fsync (`EINVAL`), and that must not fail a write.
 11. Return `Ok(())`.
 
-Step 3b (Unix, 0.1.6): before step 4, each sibling `<base>.<pid>.<n>.tmp` (the base step 4 uses; both numbers decimal digits) whose pid is not this process's and fails `kill(pid, 0)` with ESRCH, and which is a regular file (not followed) owned by the writer, is removed; a live or uncheckable pid is left alone, errors are ignored and nothing is printed. Not done, on purpose:
+Step 3b (Unix, 0.1.6): before step 4, each sibling `<base>.<pid>.<n>.tmp` (the base step 4 uses; both numbers decimal digits) whose pid is not this process's and fails `kill(pid, 0)` with ESRCH, and which is a regular file (not followed) owned by the writer, is removed; a live or uncheckable pid is left alone, errors are ignored and nothing is printed.
+
+Writers sharing a directory must share a PID namespace. A live writer in another namespace can be invisible to this check. Its temporary file may then be removed, causing its final rename to fail and leaving the old destination intact.
+
+Not done, on purpose:
 no preservation of the old file's owner, group, ACLs or xattrs (the new file is the writer's, 0600, as the F-244
 tightening already intends); no `sync_all` in DIRECT (today has none).
 
