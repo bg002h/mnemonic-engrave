@@ -102,7 +102,7 @@ echo "script whose header says it avoids F-147."
 echo
 NIX=/nix/var/nix/profiles/default/bin/nix
 run bash -c "cd '$FORK' && $NIX develop --command picotool version"
-echo "\$ picotool load --verify -t bin -o 0x10D00000 out/payload-region.bin"
+echo "\$ picotool load --verify out/payload-region.bin -t bin -o 0x10D00000"
 echo "(not run here: it requires the machine attached in BOOTSEL. It HAS been"
 echo "run -- the payload is on the engraver, and the device shows the digest"
 echo "section 5 printed above.)"

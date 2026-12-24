@@ -125,4 +125,4 @@ echo "verify:"
 me sysw show "$OUT" </dev/null | sed 's/^/  /'
 echo
 echo "flash it (machine in BOOTSEL, laptop power):"
-echo "  picotool load --verify -t bin -o 0x10D00000 $OUT"
+echo "  picotool load --verify $OUT -t bin -o 0x10D00000"

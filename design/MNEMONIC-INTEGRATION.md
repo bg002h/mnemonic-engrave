@@ -53,7 +53,7 @@ flash size:       16 MB                      → ~14.7 MB free
 
 ```sh
 mnemonic bundle … --quiet > payload.bin
-picotool load -t bin -o 0x10800000 payload.bin   # device in BOOTSEL
+picotool load payload.bin -t bin -o 0x10800000   # device in BOOTSEL
 ```
 
 Because flash is execute-in-place, the firmware reads that region by
