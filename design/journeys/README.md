@@ -300,6 +300,31 @@ enable is a gate that is off whenever someone forgets it.
 So the commands below are honest now: if they exit 0, every image in the
 document is real.
 
+## The hashlock vault: what to back up
+
+`SeedHammer-II-hashlock-vault-journey.pdf` is a four-tier vault; three tiers
+are behind a `sha256` hashlock. Its backup for such a tier is **the preimage
+X** (the `ms1` string `ms hashlock` prints), **not the phrase alone**: the
+script takes exactly 32 bytes, and a phrase gives them back only with the method
+and the hash kind beside it.
+
+```sh
+bash derive-hashvault-keys.sh
+bash transcript_hashvault.sh > transcript_hashvault.txt
+python3 capture_hashvault.py   # also --keyed and --fingerprinted
+python3 build_pdf_hashvault.py
+python3 spend_hashvault_regtest.py --bitcoin-bin <bitcoind dir>   # spends all four tiers
+```
+
+The reasonably complex wallet (`SeedHammer-II-reasonably-complex-wallet-journey.pdf`)
+regenerates with `transcript_rcw.sh`, `capture_rcw.py --wrapper tr|wsh --route
+keyed|seating`, then `transcript_rcw.sh` again and `build_pdf_rcw.py`.
+
+`prose_gate.py` stops a build whose own sentences state a count, id, address or
+exit code that the transcript does not (hashvault, rcw, composer, wallet-policy
+and tr-pathological builders). `scripts/test/journey_gates_test.py` checks the
+committed files; CI does not run it yet.
+
 ## Reproducing
 
 The pathological journey regenerates END TO END — transcript, screenshots and

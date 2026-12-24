@@ -278,6 +278,11 @@ with open(p, "w") as f:
     f.write(doc)
 print(f"wrote {p} ({os.path.getsize(p)//1024} KB)")
 
+import prose_gate
+prose_gate.check(doc, "\n".join(tx), elsewhere=(
+    "e698ce05",  # measured by hand without --fingerprint; the transcript does not print it
+))
+
 # THE GATE BEFORE THE PRINT. The pathological builder once printed its PDF
 # BEFORE running this, so the first bad run overwrote the published deliverable
 # with one captioned "no caption captured for this plate".

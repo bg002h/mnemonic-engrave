@@ -8,8 +8,8 @@
 # entropy, and this script is the only thing that writes them.
 #
 # EVERYTHING HERE IS TEST MATERIAL. The six seeds come from entropy
-# 0x000…001 through 0x000…006 and the three preimages are printable strings in
-# this file. Never put funds behind any of it.
+# 0x000…001 through 0x000…006 and the three hashlock phrases are printable
+# strings in this file. Never put funds behind any of it.
 set -euo pipefail
 
 W="$(cd "$(dirname "$0")" && pwd)"
@@ -59,25 +59,40 @@ for i in 0 1 2 3 4 5; do
 done
 
 echo "== preimages =="
-# Human passphrases, per the operator's ruling: engraved as TEXT+QR plates, not
-# as ms1. The POLICY commits to sha256 of the UTF-8 bytes with no trailing
-# newline -- `printf %s`, never `echo` -- because a stray \n changes the hash
-# and silently locks the tier forever.
+# Three hashlock phrases, and the 32-byte preimage `ms hashlock` derives from
+# each. THE PHRASE IS NOT THE PREIMAGE. Miniscript's sha256(H) compiles to
+#   OP_SIZE <32> OP_EQUALVERIFY OP_SHA256 <H> OP_EQUAL
+# so the witness must reveal exactly 32 bytes X with sha256(X) = H. Until F-467
+# this file committed to sha256 of the 34-40 byte phrases themselves, and no
+# hash tier could ever be spent.
+#   preimage-N.txt  the phrase (no trailing newline: its bytes are the input)
+#   preimage-N.hex  X, 32 bytes
+#   preimage-N.ms1  X as the ms1 string that is engraved -- the backup
 PRE=(
   "correct horse battery staple vault alpha"
   "seven bridges over a quiet river bravo"
   "the last plate rings twice charlie"
 )
+H=()
 for i in 0 1 2; do
   printf '%s' "${PRE[$i]}" > "$IN/preimages/preimage-$i.txt"
-  h=$(printf '%s' "${PRE[$i]}" | sha256sum | cut -d' ' -f1)
+  json=$("$MS" hashlock --kind sha256 --method hardened --hashlock-phrase-stdin --json \
+           < "$IN/preimages/preimage-$i.txt" 2>/dev/null)
+  x=$(printf '%s\n' "$json" | sed -n 's/.*"preimage_hex":"\([0-9a-f]*\)".*/\1/p')
+  card=$(printf '%s\n' "$json" | sed -n 's/.*"preimage_ms1":"\([0-9a-z]*\)".*/\1/p')
+  [ ${#x} -eq 64 ] && [ -n "$card" ] || { echo "FATAL: ms hashlock gave no 32-byte preimage for phrase $i" >&2; exit 1; }
+  h=$(printf '%s' "$x" | xxd -r -p | sha256sum | cut -d' ' -f1)
+  printf '%s\n' "$json" | grep -q "\"digest\":\"$h\"" || { echo "FATAL: preimage-$i does not hash to ms's digest" >&2; exit 1; }
+  printf '%s' "$x" > "$IN/preimages/preimage-$i.hex"
+  printf '%s\n' "$card" > "$IN/preimages/preimage-$i.ms1"
+  H+=("$h")
   printf '  preimage-%d sha256 %s\n' "$i" "$h"
 done
 
 echo "== policy =="
-HA=$(printf '%s' "${PRE[0]}" | sha256sum | cut -d' ' -f1)
-HB=$(printf '%s' "${PRE[1]}" | sha256sum | cut -d' ' -f1)
-HC=$(printf '%s' "${PRE[2]}" | sha256sum | cut -d' ' -f1)
+HA=${H[0]}
+HB=${H[1]}
+HC=${H[2]}
 # BIP-341 NUMS H point: no key-path spend, so every spend reveals a leaf.
 NUMS=50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0
 O="270028'/0'/0'/0'"
