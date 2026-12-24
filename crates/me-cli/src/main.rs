@@ -6264,6 +6264,10 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
                     ms_codec::consts::VALID_MNEM_STR_LENGTHS,
                 ),
                 U::Mr(f) => mr_string_sentence(f.reason, *i, f.len, &f.prefix),
+                U::OtherLanguage(language) => format!(
+                    "record {i}, as given (records count from 0) is {}",
+                    mnemonic_engrave::seal::passphrase::other_language_sentence(language)
+                ),
                 U::Unrecognised => format!(
                     "record {i}, as given (records count from 0) is not a form this container can \
                      place: not a BIP-39 mnemonic, not an md1/mk1/mr1/ms1/mt1 string, and not \

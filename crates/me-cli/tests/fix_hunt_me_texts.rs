@@ -21,6 +21,68 @@ fn text(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
 }
 
+/// `me sysw pack` and `me seal` on a file with this one line; their stderr.
+fn pack_and_seal(line: &str) -> [String; 2] {
+    let dir = tempfile::tempdir().unwrap();
+    let path = |name: &str| dir.path().join(name).to_str().unwrap().to_string();
+    let (input, out) = (path("phrase.txt"), path("out"));
+    std::fs::write(&input, format!("{line}\n")).unwrap();
+    [
+        vec!["sysw", "pack", "--in", &input, "--out", &out],
+        vec!["seal", "--seal-secret", "--in", &input, "--out", &out],
+    ]
+    .map(|args| {
+        let run = me(&args);
+        let err = text(&run.stderr);
+        assert_eq!(run.status.code(), Some(2), "{args:?}\n{err}");
+        assert!(
+            !std::path::Path::new(&out).exists(),
+            "{args:?} wrote a file"
+        );
+        err
+    })
+}
+
+/// A seed phrase in another language is refused for that reason, and no word
+/// of it is printed.
+#[test]
+fn hunt_m4_a_phrase_in_another_language_gets_the_true_reason() {
+    use bip39::Language as L;
+    for (lang, value) in [
+        (L::French, "french"),
+        (L::Spanish, "spanish"),
+        (L::Japanese, "japanese"),
+        (L::SimplifiedChinese, "chinese-simplified"),
+    ] {
+        let phrase = bip39::Mnemonic::from_entropy_in(lang, &[0x7f; 16]).unwrap();
+        let phrase = phrase.to_string();
+        for err in pack_and_seal(&phrase) {
+            for want in [
+                format!("a BIP-39 seed phrase in another language ({value})"),
+                "reads English phrases only".to_string(),
+                "Do not translate the words".to_string(),
+                format!("`ms encode --language {value} --in <FILE> --out <NEW FILE>`"),
+            ] {
+                assert!(err.contains(&want), "no {want:?} in\n{err}");
+            }
+            for wrong in ["--group-size", "not a BIP-39 mnemonic"] {
+                assert!(!err.contains(wrong), "{wrong:?} in\n{err}");
+            }
+            for word in phrase.split_whitespace() {
+                assert!(!err.contains(word), "{word:?} was printed\n{err}");
+            }
+        }
+    }
+}
+
+/// An English phrase with a wrong checksum keeps today's reason.
+#[test]
+fn hunt_m4_a_wrong_english_phrase_keeps_its_reason() {
+    for err in pack_and_seal(["abandon"; 12].join(" ").as_str()) {
+        assert!(!err.contains("another language"), "{err}");
+    }
+}
+
 /// `me hash` says whose number it is, and the command it names for a `sysw`
 /// payload prints the other one.
 #[test]

@@ -778,6 +778,9 @@ fn record_or_mnemonic_err(s: &str) -> Result<(), record::RecordError> {
         Ok(_) => return Ok(()),
         Err(e) => e,
     };
+    if let Some(language) = passphrase::other_language(s) {
+        return Err(record::RecordError::OtherLanguage(language));
+    }
     // §6.4's all-lowercase rule binds BOTH sections, and §9 says `me seal` must
     // "refuse rather than emit". `passphrase::is_valid` lowercases via
     // `normalise` before parsing, so without this check an UPPERCASE mnemonic
