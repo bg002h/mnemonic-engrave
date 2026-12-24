@@ -1267,9 +1267,8 @@ mod tests {
             "F6" => {
                 write_private(Path::new("/dev/fd/3"), b"SECRET-BYTES").map(|()| "Ok".to_string())
             }
-            "G7" => write_private_new(Path::new("/dev/zero"), b"NEW\n")
-                .and_then(|()| write_private(Path::new("/dev/zero"), b"NEW\n"))
-                .map(|()| "Ok".to_string()),
+            "G7R" => write_private(Path::new("/dev/zero"), b"NEW\n").map(|()| "Ok".to_string()),
+            "G7" => write_private_new(Path::new("/dev/zero"), b"NEW\n").map(|()| "Ok".to_string()),
             other => panic!("unknown child row {other}"),
         };
         match r {
@@ -2931,6 +2930,11 @@ mod tests {
         let zero = std::fs::metadata("/dev/zero").unwrap();
         if zero.uid() == 0 {
             assert!(refuse_shared_stream(&zero, 4242).is_ok());
+        } else {
+            assert!(
+                std::env::var_os("MNEMONIC_IO_LIB_REQUIRE_USERNS").is_none(),
+                "F7 requires root-owned /dev/zero"
+            );
         }
     }
 
@@ -3686,18 +3690,20 @@ open(d+'/got','wb').write(data)\n";
         let d = tempfile::tempdir().unwrap();
         let script = "stat -c 'devzero-uid=%u' /dev/zero >&2; \
             timeout 10 \"$0\" --exact write::tests::child --nocapture";
-        let Some(out) = in_userns("G7", "G7", d.path(), script, &[]) else {
-            return;
-        };
-        let se = String::from_utf8_lossy(&out.stderr).to_string();
-        assert!(
-            !se.contains("devzero-uid=0\n"),
-            "/dev/zero is root's here: {se}"
-        );
-        assert!(
-            se.contains("child-result: Err raw_os_error=13"),
-            "child stderr: {se}"
-        );
+        for row in ["G7", "G7R"] {
+            let Some(out) = in_userns(row, row, d.path(), script, &[]) else {
+                return;
+            };
+            let se = String::from_utf8_lossy(&out.stderr).to_string();
+            assert!(
+                !se.contains("devzero-uid=0\n"),
+                "/dev/zero is root's here: {se}"
+            );
+            assert!(
+                se.contains("child-result: Err raw_os_error=13"),
+                "child stderr: {se}"
+            );
+        }
     }
 
     /// G8: a device root owns (`/dev/zero`, outside a namespace) is written by both writers.
@@ -3709,6 +3715,10 @@ open(d+'/got','wb').write(data)\n";
         }
         use std::os::unix::fs::MetadataExt;
         if !std::fs::metadata("/dev/zero").is_ok_and(|m| m.uid() == 0) {
+            assert!(
+                std::env::var_os("MNEMONIC_IO_LIB_REQUIRE_USERNS").is_none(),
+                "G8 requires root-owned /dev/zero"
+            );
             eprintln!("G8 SKIP: /dev/zero is not root's");
             return;
         }
@@ -3739,5 +3749,22 @@ open(d+'/got','wb').write(data)\n";
         write_private_new(Path::new(&name), b"PTY-BYTES").unwrap();
         py.wait().unwrap();
         assert_eq!(std::fs::read(d.path().join("got")).unwrap(), b"PTY-BYTES");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn g11_each_group_or_other_bit_alone_refuses_a_fifo() {
+        use std::os::unix::fs::MetadataExt;
+        let d = tempfile::tempdir().unwrap();
+        for bit in [0o040, 0o020, 0o010, 0o004, 0o002, 0o001] {
+            let mode = 0o600 | bit;
+            let name = format!("{mode:o}");
+            let path = d.path().join(&name);
+            mkfifo_mode(&path, &name);
+            let m = fs::metadata(&path).unwrap();
+            let e = refuse_shared_stream(&m, m.uid()).unwrap_err();
+            assert_eq!(e.kind(), io::ErrorKind::PermissionDenied);
+            assert_eq!(e.to_string(), shared_fifo_text(mode));
+        }
     }
 }
