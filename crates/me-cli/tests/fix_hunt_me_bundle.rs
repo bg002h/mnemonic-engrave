@@ -1,0 +1,52 @@
+//! Rows for find F3 of the promise hunt: `me bundle` with key cards and no
+//! policy card.
+
+const MD1: [&str; 3] = [
+    "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq",
+    "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu",
+    "md1pesneqsgq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4g26xfap6qtaefe",
+];
+const MK1: [&str; 2] = [
+    "mk1qpswajpqqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3k25gsrttm4zzk4z4",
+    "mk1qpswajppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dh520sknslwyt0",
+];
+const MISSING: &str = "the policy card (md1) is missing";
+
+/// `me bundle`'s stderr; the run must succeed.
+fn bundle(lines: &[&str]) -> String {
+    let out = assert_cmd::Command::cargo_bin("me")
+        .unwrap()
+        .arg("bundle")
+        .write_stdin(lines.join("\n") + "\n")
+        .output()
+        .unwrap();
+    let err = String::from_utf8_lossy(&out.stderr).into_owned();
+    assert_eq!(out.status.code(), Some(0), "{err}");
+    err
+}
+
+/// The warning stands above the count, and the count does not call itself what
+/// the backup needs.
+#[test]
+fn hunt_f3_key_cards_alone_name_the_missing_policy_card() {
+    let err = bundle(&MK1);
+    let warning = err.find(MISSING).unwrap_or_else(|| panic!("{err}"));
+    let count = err
+        .find("me: 2 public plates for these key cards (the missing md1 is not counted)")
+        .unwrap_or_else(|| panic!("{err}"));
+    assert!(warning < count, "{err}");
+    assert!(!err.contains("backup needs"), "{err}");
+}
+
+/// With an md1, whole or single, the checklist is as it was.
+#[test]
+fn hunt_f3_with_a_policy_card_nothing_is_added() {
+    let mut lines = MD1.to_vec();
+    lines.extend(MK1);
+    for lines in [lines, MD1.to_vec()] {
+        let err = bundle(&lines);
+        assert!(!err.contains(MISSING), "{err}");
+        let want = format!("me: backup needs {} public plates, plus", lines.len());
+        assert!(err.contains(&want), "{err}");
+    }
+}

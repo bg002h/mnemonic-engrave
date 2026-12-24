@@ -180,7 +180,8 @@ flag lifts that.
 - **`me bundle`** reads a wallet backup's public `md1`/`mk1` strings (stdin or
   `--in`), validates every one, and prints a plate manifest (JSON, stdout or
   `--manifest <FILE>`) and a checklist. `--preview <DIR>` renders the plates
-  (above). It refuses `ms1` and `mt1`.
+  (above). It refuses `ms1` and `mt1`, and warns when it gets key cards with no
+  policy card (`md1`).
 - **`me sysw pack`** builds a **systemwide** container, the flash image the
   device engraves a transaction or a wallet backup from. Records come from
   `--in`, stdin (so `mt encode … | me sysw pack` works) or argv (a public
