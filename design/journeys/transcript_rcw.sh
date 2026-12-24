@@ -345,8 +345,10 @@ echo "=== 12. The payload route: bundle -> systemwide payload, NO ms1 ==="
 echo
 cat <<'TXT'
 `me sysw pack` builds the SYSTEMWIDE container the device reads. This journey's
-wallet carries no ms1 secret share -- the three preimages are engraved as text,
-not as ms1 -- so the payload holds only public strings.
+wallet carries no ms1 secret share, and no plate or record here carries any of
+its three preimages, so the payload holds only public strings. Keep each preimage
+(or its phrase, with the method sha256(phrase)) yourself: without them tiers 1, 2
+and 4 cannot be spent.
 TXT
 echo
 cat "$OUT/tr/backup-strings.txt" "$OUT/wsh/backup-strings.txt" > "$OUT/payload-strings.txt"
@@ -405,7 +407,7 @@ for w in tr wsh; do
     # admission gate uniform across wrappers, so the wsh form -- which exported
     # flagless at exit 0 before -- now refuses without the flag. That is the
     # documented migration, and this line is what it looks like in practice.
-    if "$TK" export-wallet --descriptor "$D" --format "$f" --allow sigless-branch \
+    if "$TK" export-wallet --descriptor "$D" --format "$f" --wallet-name rcw --allow sigless-branch \
          > "$EXP/rcw-$w.$f.txt" 2>"$EXP/e"; then
       printf '  %-5s %-14s %-12s %s bytes\n' "$w" "$f" EMITTED "$(wc -c < "$EXP/rcw-$w.$f.txt")"
       NEMIT=$((NEMIT+1))

@@ -6,7 +6,7 @@ them. This gate reads the sentences and refuses one that states, and the
 transcript lacks:
 
   a count   "7 records", "six key cards", "21 mk1 chunks" (records, plates,
-            plate images, chunks, key cards, seeds, fingerprints)
+            plate images, chunks, key cards, mk1 cards, seeds, fingerprints)
   an id     8 or more hex digits
   a string  bc1..., md1..., mk1..., ms1...
   a range   "1..=24"
@@ -28,9 +28,9 @@ for _i, _w in enumerate(["one"] + _UNITS_WORDS[:8], start=1):
     _WORDS[f"twenty-{_w}"] = 20 + _i
 
 _NUMBER = r"\d+|" + "|".join(sorted(_WORDS, key=len, reverse=True))
-_UNIT = r"plate image|record|plate|chunk|key card|seed|fingerprint"
+_UNIT = r"plate image|record|plate|chunk|key card|mk1 card|seed|fingerprint"
 _COUNT = re.compile(
-    rf"(?<![\w.'/@-])({_NUMBER})[ -](?:(md1|mk1|ms1)[ -])?(?:(?:public|template|keyed|engraved) )?({_UNIT})s?\b",
+    rf"(?<![\w.'/@-])({_NUMBER})[ -](?:(md1|mk1|ms1)[ -])?(?:(?:public|template|keyed|engraved|separate) )?({_UNIT})s?\b",
     re.I)
 _HEX = re.compile(r"(?<![0-9A-Za-z_])(?=[0-9a-f]*[a-f])(?=[0-9a-f]*[0-9])[0-9a-f]{8,}(?![0-9A-Za-z_])")
 _STRING = re.compile(r"\b(?:bc1|md1|mk1|ms1)[a-z0-9]{8,}")
@@ -47,6 +47,8 @@ def prose_of(html):
 
 
 def _states_count(transcript, n, qualifier, unit):
+    if unit == "mk1 card":  # a key card by its other name
+        unit = "key card"
     words = [w for w, v in _WORDS.items() if v == n]
     num = rf"(?<![\w.-])(?:{'|'.join([str(n)] + words)})(?![\w.])"
     if qualifier and unit != "key card":

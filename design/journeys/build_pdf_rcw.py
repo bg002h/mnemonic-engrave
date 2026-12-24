@@ -390,8 +390,10 @@ one character of one expected address and requires the walk to refuse; it exits
 {code(section(tx, "12. The payload route"), 22, tail=6, must_show="public records")}
 
 <div class="note">Gated both ways: the container's record count must equal the
-number of strings fed in, and the ms1 count must be <b>zero</b> — this wallet's
-three preimages are engraved as text, not as ms1 strings.</div>
+number of strings fed in, and the ms1 count must be <b>zero</b>. No plate or
+record here carries any of this wallet's three preimages: keep each preimage (or
+its phrase, with the method sha256(phrase)) yourself, or tiers 1, 2 and 4 cannot
+be spent.</div>
 </section>
 
 <section class="page">

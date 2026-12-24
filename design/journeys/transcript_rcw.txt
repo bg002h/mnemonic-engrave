@@ -1,4 +1,4 @@
-# transcript-generator-sha256: f6ebf497d211bd9e2ba14a3b0c2410eed9f0979d8bb1b73374dcb719ee2ca8c0
+# transcript-generator-sha256: b36885edc9a02fafea6b9644d514672110353c2d928bc7ffccfec3ba8e01c236
 
 === 0. Versions ===
 
@@ -605,8 +605,10 @@ Different ids, different addresses, as they must be.
 === 12. The payload route: bundle -> systemwide payload, NO ms1 ===
 
 `me sysw pack` builds the SYSTEMWIDE container the device reads. This journey's
-wallet carries no ms1 secret share -- the three preimages are engraved as text,
-not as ms1 -- so the payload holds only public strings.
+wallet carries no ms1 secret share, and no plate or record here carries any of
+its three preimages, so the payload holds only public strings. Keep each preimage
+(or its phrase, with the method sha256(phrase)) yourself: without them tiers 1, 2
+and 4 cannot be spent.
 
 Strings for the payload: 52 total, ms1 count = 0
 
@@ -752,7 +754,7 @@ me: wrote 9216 bytes to /scratch/code/shibboleth/mnemonic-engrave/design/journey
 
 passphrase — write this down and store it APART from the machine:
 
-    hint above property board snake result recycle heavy select fever desk online
+    clown shaft unaware ladder crater dog emerge small scout father erosion hunt
 
 load:  picotool load --verify /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/rcw/sealed-both.uf2   (machine in BOOTSEL)
 wipe:  picotool erase -r 0x10E00000 0x10E10000
@@ -771,22 +773,22 @@ formats. Run against BOTH concrete descriptors, every format, nothing hidden:
   tr    bitcoin-core   EMITTED      3118 bytes
   tr    sparrow        refused(2)  error: --format sparrow cannot hold this wallet: Sparrow i
   tr    electrum       refused(64)  error: --format electrum requires --scheme; descriptor pas
-  tr    specter        refused(2)  Re-invoke with all missing fields supplied.
+  tr    specter        EMITTED      1553 bytes
   tr    jade           refused(64)  error: --format jade requires --scheme (wsh-multi / wsh-so
   tr    coldcard       refused(64)  error: --format coldcard requires --scheme (bip44 / bip49 
   wsh   descriptor     EMITTED      1403 bytes
   wsh   bsms           EMITTED      1485 bytes
-  wsh   bip388         EMITTED      1515 bytes
+  wsh   bip388         EMITTED      1499 bytes
   wsh   bitcoin-core   EMITTED      3006 bytes
   wsh   sparrow        refused(2)  error: --format sparrow cannot faithfully export an UNSORT
   wsh   electrum       refused(2)  error: --format electrum cannot faithfully export an UNSOR
-  wsh   specter        refused(2)  Re-invoke with all missing fields supplied.
+  wsh   specter        EMITTED      1497 bytes
   wsh   jade           refused(2)  error: --format jade cannot faithfully export an UNSORTED 
   wsh   coldcard       refused(2)  error: --format coldcard cannot faithfully export an UNSOR
 
-6 of 18 (wrapper x format) combinations emitted a file.
+8 of 18 (wrapper x format) combinations emitted a file.
 
-Of those, 2 are the taproot form and 4 the segwit v0 form. Each refusal is that
+Of those, 3 are the taproot form and 5 the segwit v0 form. Each refusal is that
 format's own limit; the text beside it is the tool's last error line.
 
 === 15. Three implementations, one address ===
@@ -800,15 +802,15 @@ ALL THREE AGREE — three implementations, two languages, one air gap.
 === Artifacts ===
 $ ls -la /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/rcw
 total 32
-drwxr-xr-x 1 bcg bcg  168 Dec 24 10:08 .
-drwxr-xr-x 1 bcg bcg   24 Dec 24 10:05 ..
-drwxr-xr-x 1 bcg bcg  248 Dec 24 10:08 exports
--rw------- 1 bcg bcg 4423 Dec 24 10:08 payload.bin
--rw-r--r-- 1 bcg bcg 4372 Dec 24 10:08 payload-strings.txt
--rw-r--r-- 1 bcg bcg  576 Dec 24 10:08 policy-tr-DEKEYED-TIER4.txt
--rw------- 1 bcg bcg 9216 Dec 24 10:08 sealed-both.uf2
-drwxr-xr-x 1 bcg bcg  280 Dec 24 10:08 tr
-drwxr-xr-x 1 bcg bcg  280 Dec 24 10:08 wsh
+drwxr-xr-x 1 bcg bcg  168 Dec 24 11:16 .
+drwxr-xr-x 1 bcg bcg  692 Dec 24 11:16 ..
+drwxr-xr-x 1 bcg bcg  322 Dec 24 11:16 exports
+-rw------- 1 bcg bcg 4423 Dec 24 11:16 payload.bin
+-rw-r--r-- 1 bcg bcg 4372 Dec 24 11:16 payload-strings.txt
+-rw-r--r-- 1 bcg bcg  576 Dec 24 11:16 policy-tr-DEKEYED-TIER4.txt
+-rw------- 1 bcg bcg 9216 Dec 24 11:16 sealed-both.uf2
+drwxr-xr-x 1 bcg bcg  280 Dec 24 11:16 tr
+drwxr-xr-x 1 bcg bcg  280 Dec 24 11:16 wsh
 [exit 0]
 
 All gates green.

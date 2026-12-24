@@ -407,17 +407,17 @@ at ~365 days and tier 3 (2-of-2) at ~455 — the <i>weakest</i> key-set unlocks
 that coin's confirmation, not from the day you engraved.</p>
 
 <p><b>In master terms this is a 1-of-3 vault with delays, not an 11-key
-multisig.</b> Three of its four tiers are satisfiable by a single master:</p>
+multisig.</b> Each of its four tiers is satisfiable by a single master:</p>
 <ul>
-<li><b>A</b> alone — tier 1 (3-of-3 over @0–@2, all master A), unlocked since
-block 1,000,000 in 2016 — but only with the secret word;</li>
+<li><b>A</b> alone — tier 1 (3-of-3 over @0–@2, all master A), from block
+1,000,000 (not yet reached) — and only with the secret word;</li>
 <li><b>C</b> alone — tier 4 (1-of-3 over @8–@10), after ~365 days, <i>no</i>
 word needed;</li>
-<li><b>B</b> alone — tier 3 (2-of-2 over @6–@7), after ~455 days.</li>
+<li><b>B</b> alone — tier 3 (2-of-2 over @6–@7), after ~455 days, <i>no</i> word
+needed; and tier 2 (@4 and @5 of its 2-of-3) from 2030-01-01, with the word.</li>
 </ul>
-<p>Only tier 2 needs two masters, and it is the furthest out. So this vault
-<i>survives losing any two</i> seed plates — and <i>falls to the theft of any
-one</i>, given time. That is a deliberate trade if you chose it and a nasty
+<p>So this vault <i>survives losing any two</i> seed plates, if you still have the
+secret word — and <i>falls to the theft of any one</i>, given time. That is a deliberate trade if you chose it and a nasty
 surprise if you did not.</p>
 </div>
 
@@ -646,6 +646,16 @@ doc = ("<!doctype html><meta charset=utf-8><title>SeedHammer II — the patholog
 p = os.path.join(OUT, "journey_pathological.html")
 open(p, "w").write(doc)
 print(f"wrote {p} ({len(doc)//1024} KB)")
+
+import prose_gate
+prose_gate.check(doc, transcript, elsewhere=(
+    "3 chunks",      # "Each key splits into 2 or 3 chunks"
+    "two seed",      # "any two seed plates": the threshold
+    "three chunks",
+    "three seed",    # the three seed plates, typed on the machine
+    f"{PUBLIC_STRINGS + 3} plates",  # public plates plus those three
+    "1 chunks",      # a quoted historical error message
+))
 
 # GATED BEFORE THE PRINT, NOT AFTER. The PDF path is the committed deliverable,
 # so printing first and checking second OVERWRITES the good document with an

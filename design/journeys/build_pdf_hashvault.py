@@ -323,7 +323,10 @@ whoever holds preimage C can spend this wallet alone. That preimage is
 engraved on a plate. <b>The plate is bearer access.</b> That is the design, not
 an oversight — but it is the reason this wallet's plates are not all equal, and
 the reason the preimage plates want a different hiding place from the key
-plates.</div>
+plates. No signature covers a tier 4 spend: once it is broadcast, anyone who
+sees it before it is mined can copy preimage C and send the coins elsewhere.
+Once C is public, any other coin on an address already spent from can be taken
+the same way.</div>
 </section>
 
 <section class="page">
