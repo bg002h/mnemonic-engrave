@@ -518,3 +518,14 @@ fn bh_me_i3_misplaced_option_after_valued_option_is_named() {
     assert_eq!(code(&o), 64, "{}", err(&o));
     assert_eq!(err(&o), notake("base64", "sysw pack"));
 }
+
+#[test]
+fn seal_help_explains_output_without_parser_internals() {
+    for flag in ["-h", "--help"] {
+        let output = me(setup().path(), &["seal", flag]);
+        assert!(output.status.success());
+        let help = String::from_utf8(output.stdout).unwrap();
+        assert!(help.contains("--out") && help.contains("UF2"));
+        assert!(!help.contains("apply_root_options") && !help.contains("clap's own text"));
+    }
+}

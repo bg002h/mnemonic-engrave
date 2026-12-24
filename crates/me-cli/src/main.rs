@@ -205,10 +205,9 @@ enum Command {
         #[arg(long = "plaintext")]
         plaintext: Vec<String>,
 
-        /// Write the UF2 here. Created 0600. REQUIRED — never stdout, because
-        /// the passphrase shares that stream. It may also be given before
-        /// `seal` (the converter's `--out`); `apply_root_options` enforces the
-        /// requirement after that merge, with clap's own text. `--out -` is refused (exit 64): the UF2 is never written to stdout.
+        /// Write the UF2 to a file (required, created with mode 0600).
+        /// Give --out FILE before or after seal. The UF2 never goes to stdout,
+        /// so --out - is refused (exit 64).
         /// A file that is the --in file is refused (exit 8); replacing a file prints `me: replaced FILE`.
         #[arg(long)]
         out: Option<PathBuf>,
