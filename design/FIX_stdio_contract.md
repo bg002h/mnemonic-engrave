@@ -142,7 +142,8 @@ D6. An output file that is the same file as the `--in` file (`same_file(Endpoint
     checks it immediately before its input read, after every check that precedes the read today, so no other
     refusal moves (the converter after its output-mode check, `seal` after its `--iterations` check and the
     argv-or-`--in` refusal, `sysw pack` before its record read, `bundle` before its read).
-D7. Replace notice. When the output file names an existing regular file (`out_state(path)` is
+D7. Replace notice. The non-UTF-8 placeholder below is defensive only. The CLI refuses
+    non-UTF-8 arguments before parsing (exit 64). When the output file names an existing regular file (`out_state(path)` is
     `OutState::Regular` before the write, `main.rs:3106`; a symlink to a regular file counts) and `write_private`
     succeeds, `write_out` (`main.rs:3139`) prints one stderr line right after the write, before every line printed
     after that point: `me: replaced <path>`, exit unchanged. <path> is `shell_word(path)` (`main.rs:2024`, the §6h
