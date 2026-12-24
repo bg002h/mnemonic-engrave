@@ -610,9 +610,8 @@ origin; section 9c A vs B measures both. Which source wins is a
 <em>design</em> question rather than a defect, and it is now pinned rather than
 argued.</div>
 
-<div class="note"><b>4. Carried over from the first journey:</b> presenting an
-NFC tag to a gathering flow freezes the emulator (filed as <b>F-126</b>). This
-journey avoids NFC entirely, so it is not exercised here.</div>
+<div class="note"><b>4. NFC gathering.</b> The emulator freeze in the first journey
+(F-126) has been fixed. This journey uses manual entry throughout.</div>
 
 <div class="note"><b>Corrected from the first draft of this document.</b> It
 reported <code>me bundle</code>'s refusal as a tool defect and rendered the

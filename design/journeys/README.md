@@ -213,9 +213,7 @@ the Load Payload document's "Corrections to the two earlier journeys" page.
 
 ## Findings these runs produced
 
-- **F-126** — presenting an NFC tag to a gathering flow freezes the emulator.
-  All five scan loops yield only on `scanFailed`, so a reader at EOF spins and
-  starves Go/wasm's single thread.
+- **F-126** is resolved. The emulator can gather NFC tags without freezing.
 - **F-127 and F-128** were resolved on 2026-08-21. Supply all descriptor
   chunks to `mk encode --from-md1`. This template uses the template-id prefix.
 - **F-129** — `--path` is mandatory for a non-canonical wrapper and flattens
