@@ -69,7 +69,7 @@ Re-pinned 2026-11-23 (FIX_sec_canonical_keeps_xpub_depth): the one changed line
 `71bba6f2…b227`.
 
 Re-pinned 2026-11-25 (bug hunt E3, then review r2 I-1). E3 added the refusal
-row `md1-origin-mismatch` to `refusal_rows.json` (sha256 `683ccd3d…20e5cd`).
+row `md1-origin-mismatch` to `refusal_rows.json` (generated `descriptor_seam_vectors.json` sha256 `683ccd3d…20e5cd`).
 Under that row, `--as md1` refuses `accepted/sh-wsh-sortedmulti-16-keys`,
 because its depth-5 keys declared the 4-step account origin. `rows.py` now gives
 each key the origin `48h/0h/0h/2h/<i>`, which matches its depth and child number.
