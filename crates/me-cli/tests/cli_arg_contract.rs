@@ -79,7 +79,7 @@ fn conflict(opt: &str, leaf: &str) -> String {
 
 fn notake(opt: &str, leaf: &str) -> String {
     format!(
-        "me: --{opt} is a converter option (me with no subcommand); '{leaf}' does not take it\n"
+        "me: --{opt} is a converter option (me ndef, or bare me); '{leaf}' does not take it\n"
     )
 }
 

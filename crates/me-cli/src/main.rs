@@ -1953,7 +1953,7 @@ fn apply_root_options(cli: &mut Cli, argv: &[String]) -> Result<(), i32> {
     }
     fn notake(opt: &str, leaf: &str) -> i32 {
         eprintln!(
-            "me: --{opt} is a converter option (me with no subcommand); '{leaf}' does not take it"
+            "me: --{opt} is a converter option (me ndef, or bare me); '{leaf}' does not take it"
         );
         EXIT_USAGE
     }
