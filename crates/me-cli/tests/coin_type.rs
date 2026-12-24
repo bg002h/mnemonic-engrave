@@ -429,7 +429,10 @@ fn card_without_a_fingerprint_is_named_the_mk1_card() {
     let line = |from| s_key("the mk1 card", "m/84h/1h/0h", true, None, from);
     let ok_line = s_ok("the mk1 card", "m/84h/1h/0h", true);
     assert_refused(&bundle(MK_Z_84_1, &[]), &line(From::BundleCard));
-    assert_accepted(&bundle(MK_Z_84_1, &[FLAG]), &ok_line);
+    let accepted = bundle(MK_Z_84_1, &[FLAG]);
+    assert_accepted(&accepted, &ok_line);
+    assert!(!accepted.stderr.contains("[00000000/"));
+    assert!(accepted.stderr.contains("no fingerprint"));
     assert_refused(&pack(MK_Z_84_1, &[]), &line(From::Card));
     assert_accepted(&pack(MK_Z_84_1, &[FLAG]), &ok_line);
     // Both networks.
