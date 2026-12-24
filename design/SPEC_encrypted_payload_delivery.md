@@ -3,7 +3,7 @@
 Status: **DRAFT, pre-R0.** No code until this passes an architect R0 review at
 0 Critical / 0 Important.
 
-**Amended 2026-11-22 by §14 (MNEMBLOB v2, spec S1b, pre-R0).** A payload with
+**Amended 2026-11-22 by §14 (MNEMBLOB v2, spec S1b, originally pre-R0).** A payload with
 `version == 0x02` is governed by §14 where §14 says so; a v1 payload is governed by
 §1-§13 unchanged.
 
@@ -2269,7 +2269,7 @@ the consumer that will parse it.
 
 ## 14. MNEMBLOB v2 — NORMATIVE amendment (spec S1b, 2026-11-22)
 
-Status: **DRAFT, pre-R0.** Authored by Claude Opus 5.5 (claude-opus-5-5) for goal 2 (engrave whole Refugium kits).
+Original status: **DRAFT, pre-R0.** The ME implementation now includes v2 (see `seal/wire.rs`, `v2_header_round_trips_each_password_form`). Authored by Claude Opus 5.5 (claude-opus-5-5) for goal 2 (engrave whole Refugium kits).
 Binding inputs: the architect report `kit-engrave-arch-sealed-extend.md` §2-§4 and §6a (coordinator
 `agent-reports/`), and Brian's rulings of 2026-11-22 (coordinator `memory/kit-engraving-rulings-2026-11-22.md`, both
 rounds). Where this section and §1-§13 disagree, this section governs **for a v2 payload**; a v1 payload is governed
@@ -2741,7 +2741,7 @@ text); a v2 public-only header (vector E's header with offset 8 set to `0x02`) w
 
 TRACE rows: the Rule cell is binding. Every row names the plausible wrong implementation it catches.
 
-| Row (test function) | Repo, file | Rule (expected output) | Catches | State today |
+| Row (test function) | Repo, file | Rule (expected output) | Catches | State at drafting (before implementation) |
 | --- | --- | --- | --- | --- |
 | `v2_header_round_trips_each_password_form` | ME `seal/wire.rs` | `pw_form` 0, 6, 12 headers encode then decode equal; V2-A's header hex decodes to `version 2, pw_form 6, iterations 600000, pub_len 0, ct_len 242` | a decoder that still pins `version == 1` | RED, run: `Err(UnknownVersion(2))`, `unsupported format version 2` |
 | `v2_refuses_pw_form_outside_0_and_6_to_12` | ME `seal/wire.rs` | each §14.9 offset-11 edit gives `PwForm(b)` and its text | a range check written `<= 12` only, or `!= 0` only | RED (no variant) |
