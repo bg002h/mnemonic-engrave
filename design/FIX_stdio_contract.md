@@ -237,23 +237,23 @@ D11. One helper does it: `read_stdin_raw`'s terminal block (`main.rs:5400-5416`)
 ### 3.2 Help text (`--help`; lines at 5b8cc898)
 
 - Lines 40 and 103 (the old text is on exactly these two lines; both are replaced), old `/// Write the NDEF bytes
-  to this file (default: --stdout off => requires --out or an encoding flag).` -> new `/// Write the NDEF bytes to
-  this file (default: --stdout off => requires --out or an encoding flag). \`-\` is no file, as if --out were not
-  given. A file that is the --in file is refused (exit 8); replacing a file prints \`me: replaced FILE\`.`
+  to this file (default: --stdout off => requires --out or an encoding flag).` -> new ``/// Write the NDEF bytes to
+  this file (default: --stdout off => requires --out or an encoding flag). `-` is no file, as if --out were not
+  given. A file that is the --in file is refused (exit 8); replacing a file prints `me: replaced FILE`.``
   (indentation as each line has it).
-- Line 138, old `        /// Write the manifest JSON to this file instead of stdout.` -> new `        /// Write the
+- Line 138, old `        /// Write the manifest JSON to this file instead of stdout.` -> new ``        /// Write the
   manifest JSON to this file instead of stdout. A file that is the --in file is refused (exit 8); replacing a file
-  prints \`me: replaced FILE\`.`
-- Line 201, old `        /// requirement after that merge, with clap's own text.` -> new `        /// requirement
-  after that merge, with clap's own text. \`--out -\` is refused (exit 64): the UF2 is never written to stdout.
-  A file that is the --in file is refused (exit 8); replacing a file prints \`me: replaced FILE\`.` (wrapped at
+  prints `me: replaced FILE`.``
+- Line 201, old `        /// requirement after that merge, with clap's own text.` -> new ``        /// requirement
+  after that merge, with clap's own text. `--out -` is refused (exit 64): the UF2 is never written to stdout.
+  A file that is the --in file is refused (exit 8); replacing a file prints `me: replaced FILE`.`` (wrapped at
   the file's width).
-- Line 342, old `        /// Write the blob here instead of stdout.` -> new `        /// Write the blob here instead
-  of stdout. \`-\` is stdout, as if --out were not given. A file that is the --in file is refused (exit 8);
-  replacing a file prints \`me: replaced FILE\`.`
+- Line 342, old `        /// Write the blob here instead of stdout.` -> new ``        /// Write the blob here instead
+  of stdout. `-` is stdout, as if --out were not given. A file that is the --in file is refused (exit 8);
+  replacing a file prints `me: replaced FILE`.``
 - Line 486-487, old `    Wipe {` + newline + `        #[arg(long, value_name = "FILE")]` -> new `    Wipe {`,
-  `        /// Write the image here (0600) instead of stdout. \`-\` is stdout, as if --out were not given;
-  replacing a file prints \`me: replaced FILE\`.`, `        #[arg(long, value_name = "FILE")]`.
+  ``        /// Write the image here (0600) instead of stdout. `-` is stdout, as if --out were not given;
+  replacing a file prints `me: replaced FILE`.``, `        #[arg(long, value_name = "FILE")]`.
 - Line 75-76 (`EXIT_SEAL`), old `8 refused (a secret on the command line, seed \` + newline + `material without
   --seal-secret); 32` -> new `8 refused (a secret on the command line, seed \` + newline + `material without
   --seal-secret, an --out that is the --in file); 32`. The other legends already say `unsafe output`.
