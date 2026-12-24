@@ -212,7 +212,8 @@ flag lifts that.
   string is refused, and the missing strings are named.
 - **`me hash`** re-derives the public-data hash (spec §6.6) from your public
   records (`--sealed` or `--unsealed`), so you can compare it with what the
-  device displays without the passphrase or the original file.
+  device displays without the passphrase or the original file. It is for a
+  `me seal` payload; for a `sysw` payload, use `me sysw show`.
 
 `me` is built on `crates/mnemonic-io-lib`, the shared IO and safety mechanism
 (private-file writes, stdout permission checks) that `mt` (by git rev of this repo) and `mnemonic` (from

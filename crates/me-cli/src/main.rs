@@ -253,6 +253,9 @@ enum Command {
     /// No passphrase, no seal operation, no original file — so the expected
     /// value can be regenerated months later and compared against what the
     /// device displays.
+    ///
+    /// It is for a `me seal` payload. For a `me sysw pack` payload the device
+    /// shows another number, the digest `me sysw show <FILE>` prints.
     #[command(after_help = EXIT_HASH)]
     Hash {
         /// The public records, in order.
@@ -3079,6 +3082,10 @@ fn run_hash_cli(records: &[String], sealed: bool) -> i32 {
     outln!(
         "{}",
         pubhash::format_hash(&pubhash::public_data_hash(&refs, sealed))
+    );
+    eprintln!(
+        "me: this is the number the device shows for a `me seal` payload; for a `me sysw pack` \
+         payload it shows another number, which `me sysw show <FILE>` prints."
     );
     EXIT_OK
 }
