@@ -1607,9 +1607,18 @@ the installed release on 2026-12-08.
   above is printed instead, with the same exit. For this check the passphrase
   is judged without any line end (LF or CRLF) left at its end, so that a
   second one does not hide the space before it; and a U+FEFF at the end
-  counts as one at the start does. At a prompt (`mr root`, `mr
-  child`, `mr create --root -`, `mr-sitting`) the same line is printed;
-  `mr` then exits 8, and `mr-sitting` asks again.
+  counts as one at the start does. At a prompt (`mr root`, `mr child`, `mr
+  create --root -`) the same line is printed, and `mr` then exits 8.
+  `mr-sitting`'s `sit` asks again, and no flag can be typed at its prompt,
+  so it prints its own line: `the passphrase begins or ends with spaces,
+  tabs or a byte-order mark, so it was not used. If they are only a slip,
+  type it again without them. If they are part of the passphrase, this
+  sitting cannot take it: stop the sitting (Ctrl-C) and run the same command
+  again with --passphrase-exact added after `mr-sitting sit`. The stop wipes
+  the seeds made so far.` For one that holds nothing else, `begins or ends
+  with` is `held only`, and `If they are only a slip, type it again without
+  them.` is `Type your passphrase here.`, or, where the question allows no
+  passphrase, `Type your passphrase here, or press Enter alone for none.`
   `--passphrase-exact` (a boolean on every verb that reads, makes or
   engraves a passphrase, `mnemonic slip39 split` and `mnemonic slip39
   combine` included; in `mr` and `mr-sitting`, for every passphrase of
