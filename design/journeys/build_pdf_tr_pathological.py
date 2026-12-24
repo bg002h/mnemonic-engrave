@@ -375,6 +375,13 @@ with open(p, "w") as f:
     f.write(doc)
 print(f"wrote {p} ({os.path.getsize(p)//1024} KB)")
 
+import prose_gate
+prose_gate.check(doc, "\n".join(tx), elsewhere=(
+    "three seeds",  # the three masters in inputs-pathological/seeds/; typed by hand
+    "two seed",     # "any two seed plates": the threshold, not a measured count
+    *ids.split()[-1:],  # read from out/tr-pathological/tr.id.txt, never typed
+))
+
 # THE GATE BEFORE THE PRINT. The pathological builder once printed its PDF
 # BEFORE running this, so the first bad run overwrote the published deliverable
 # with one captioned "no caption captured for this plate".

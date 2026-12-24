@@ -312,6 +312,10 @@ with open(p, "w") as f:
     f.write(doc)
 print(f"wrote {p} ({os.path.getsize(p)//1024} KB)")
 
+import prose_gate
+prose_gate.check(doc, "\n".join(tx), elsewhere=(
+    keyless_md1,  # read from out/composer/keyless-tr.md1.txt, never typed
+))
 missing_gate(p)
 
 PDF = os.path.join(W, "SeedHammer-II-composer-journey.pdf")
