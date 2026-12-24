@@ -15,8 +15,8 @@ This is that process, committed. It:
      it walked, beside the PNGs.
 
 The carousel list is captured because build_pdf.py hardcoded "8 entries" and
-named eight programs; there are TEN (Load Payload and Sealed Payload arrived
-later). A list that is rendered from what the walk saw cannot drift again.
+named eight programs; there are now TWELVE (Load Payload, Sealed Payload,
+Wallet Policy and Engrave Transaction arrived later). A list that is rendered from what the walk saw cannot drift again.
 
 The captions are written as data because build_pdf_pathological.py used to
 carry them as prose typed next to the image ("head 35.7, 13.0 mm"). A typed
