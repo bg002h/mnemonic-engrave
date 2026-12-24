@@ -511,20 +511,9 @@ parts.append(f"""
 <div class="page">
 <h2>What this run turned up</h2>
 
-<div class="warn"><b>1. The emulator freezes when an NFC tag is presented to a gathering flow.</b>
-<code>bundleGatherFlow</code> samples <code>Platform.NFCReader()</code> once on
-entry, so a tag must already be pending or no scanner goroutine starts at all —
-that part is merely awkward. The defect is what happens when one <em>is</em>
-pending: the emulator's source is one-shot, so after the single record is read
-the reader sits at EOF, and the scan loop only sleeps on
-<code>scanFailed</code>. On <code>io.EOF</code> it spins. Under Go/wasm, which is
-cooperatively scheduled on the browser's single thread, a goroutine that never
-blocks starves the event loop and the page stops responding — confirmed here:
-after presenting a card, even navigating away from the tab timed out.
-<br><br>The consequence is that the NFC path added for the systemwide-payloads
-work — the one path spec §8.2 exists to make walkable — cannot currently be
-walked in the emulator, and a 25-card bundle could not be delivered over it in
-any case, since one flow entry can consume exactly one tag.</div>
+<div class="note"><b>1. NFC gathering is available in the emulator.</b>
+This walk predates the F-126 fix. Later journeys present tags in the emulator
+and continue through the gathering screen.</div>
 
 <div class="note"><b>2. CORPUS.md's C6 is still a placeholder, and the 12-key
 policy is no longer chunk-forcing.</b> Measured: 13 bytes of bytecode, one md1
