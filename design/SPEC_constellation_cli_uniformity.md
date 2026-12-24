@@ -1595,9 +1595,13 @@ the installed release on 2026-12-08.
   are `mnemonic bundle`, `mnemonic slip39 split` (the SLIP-39 passphrase
   of its shares), `mnemonic derive-child` (its child words), `mnemonic
   silent-payment` (an address to be paid; both ignore the passphrase of an
-  xprv or tprv and refuse nothing there), `me sysw pack` (a `pass:`
+  xprv or tprv and refuse nothing there), `mnemonic addresses` and
+  `mnemonic convert` (on every output that uses the passphrase, `--to
+  fingerprint` included), `me sysw pack` (a `pass:`
   record), `mr create`, `mr upgrade`, `mr root`, `mr child` (not `mr child
-  --check`) and `mr-sitting`'s `sit`, `root` and `child`. If (2) or (3)
+  --check`) and `mr-sitting`'s `sit`, `root` and `child`. `addresses` and
+  `convert` are on this list because what they print is paid to or built
+  on. If (2) or (3)
   would remove anything, the verb refuses before it makes anything, exit 8
   (ruled 2026-12-08: refuse, with a command-line override): `<tool>: the
   passphrase from <source> begins or ends with spaces, tabs or a
