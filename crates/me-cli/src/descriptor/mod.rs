@@ -71,3 +71,10 @@ pub fn identification_block(document: &str, form: Option<Form>) -> Option<String
     let d = cascade::cascade(&cascade::normalise(document)).ok()?;
     Some(identify::block(&d, form))
 }
+
+/// `me sysw show`'s line for a descriptor record that names no path after a
+/// key: the identification block shows the text with the path written out, and
+/// the record is not that text.
+pub fn bare_record_note(record: &str) -> Option<String> {
+    refusal::bare_record_note(&cascade::cascade(&cascade::normalise(record)).ok()?)
+}

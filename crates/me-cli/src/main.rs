@@ -4794,6 +4794,9 @@ fn print_descriptor_line(i: usize, r: &str) {
         return;
     };
     outln!("public record {i}: descriptor — complete in one record\n      {block}");
+    if let Some(note) = mnemonic_engrave::descriptor::bare_record_note(r) {
+        outln!("      {note}");
+    }
 }
 
 /// Every remaining class: the composer's `key:`/`hash:`/`now:`/`phrase:`, and

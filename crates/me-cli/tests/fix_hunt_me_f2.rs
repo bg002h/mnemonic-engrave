@@ -290,3 +290,35 @@ fn hunt_f2_no_plate_names_md1_and_md1_packs() {
     assert_eq!(code, Some(0), "{err}");
     assert!(cards.len() > 1, "{cards:?}");
 }
+
+/// `me sysw show` of a payload made before the path was written: the shown text
+/// is not the record, and it says so. The advice, followed, gives a whole record.
+#[test]
+fn review_142_show_says_when_the_record_names_no_path() {
+    const NOTE: &str = "the record in this payload is not the text above";
+    let show = |record: &str| {
+        let dir = tempfile::tempdir().unwrap();
+        let bin = dir.path().join("old.bin");
+        let blob = mnemonic_engrave::sysw::pack(vec![record.to_string()], None, 100_000);
+        std::fs::write(&bin, blob.unwrap()).unwrap();
+        let out = assert_cmd::Command::cargo_bin("me")
+            .unwrap()
+            .args(["sysw", "show"])
+            .arg(&bin)
+            .output()
+            .unwrap();
+        assert_eq!(out.status.code(), Some(0));
+        String::from_utf8(out.stdout).unwrap()
+    };
+    let old = with_checksum(&format!("wpkh({})", xpub()));
+    let shown = show(&old);
+    assert!(shown.contains(NOTE), "{shown}");
+    let text = shown
+        .lines()
+        .find_map(|l| l.trim_start().strip_prefix("descriptor: "))
+        .unwrap();
+    let again = pack(text);
+    assert_eq!(again.record, text);
+    assert!(!again.err.contains(ADDED), "{}", again.err);
+    assert!(!show(&again.record).contains(NOTE));
+}

@@ -1220,6 +1220,26 @@ pub fn added_path_note(d: &Parsed, form: Form) -> Option<String> {
     ))
 }
 
+/// `me sysw show`'s line for a record packed before `me` wrote the path.
+pub fn bare_record_note(d: &Parsed) -> Option<String> {
+    let bare: Vec<String> = (d.keys.iter().enumerate())
+        .filter(|(_, k)| k.children.is_empty())
+        .map(|(i, k)| key_name(i, k))
+        .collect();
+    if bare.is_empty() {
+        return None;
+    }
+    Some(format!(
+        "warning: the record in this payload is not the text above: it names no path after {} {}, \
+         and `me` wrote `/<0;1>/*` there to show it. A machine with older firmware cuts the plate \
+         without the path, and Bitcoin Core reads such a plate as another wallet. Do not engrave \
+         from this payload. Save the text after `descriptor:` above in a file and pack it again: \
+         `me sysw pack --as descriptor --in <FILE> --out <NEW FILE>`.",
+        if bare.len() == 1 { "key" } else { "keys" },
+        bare.join(", ")
+    ))
+}
+
 /// The longest descriptor record, `#checksum` included, that fits a plate as a
 /// QR alone. Exact: measured with the device's plate code (seedhammer 3f11d13).
 const QR_PLATE_MAX: usize = 653;
