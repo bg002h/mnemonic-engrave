@@ -142,3 +142,24 @@ fn hunt_f1_a_damaged_string_is_not_called_missing() {
     );
     assert!(!r.err().contains("missing"), "{}", r.err());
 }
+
+/// The library's v2 writer refuses the same card and writes the whole one.
+/// (A payload with titles holds ms1 records only, so no card sits in one.)
+#[test]
+fn hunt_f1_seal_v2_refuses_a_card_that_lacks_a_string() {
+    use mnemonic_engrave::seal::{seal_v2, Payload, SealError};
+    let write = |secret: Vec<String>| {
+        let public = vec![];
+        seal_v2(Payload { public, secret }, None, SEED, 0, 100_000)
+    };
+    let mut records: Vec<String> = whole().iter().map(|s| s.to_string()).collect();
+    write(records.clone()).unwrap();
+    records.remove(4);
+    match write(records) {
+        Err(SealError::SecretCards(faults)) => {
+            assert_eq!(faults.len(), 1, "{faults:?}");
+            assert!(faults[0].contains("string 2 is missing"), "{faults:?}");
+        }
+        other => panic!("not refused as an incomplete card: {other:?}"),
+    }
+}

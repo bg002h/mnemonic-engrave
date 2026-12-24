@@ -645,6 +645,7 @@ pub fn open(blob: &[u8], password: &str) -> Result<Opened, OpenError> {
 /// Seal a v2 payload with fresh salt and IV (S1b §14.3). `words` is the
 /// password: twelve checksum-valid words for `pw_form` 0, n words from the
 /// BIP-39 list for `pw_form` n. `seal_v2` never generates words.
+/// Like [`seal`] it refuses an md1 or mk1 card that lacks a string.
 pub fn seal_v2(
     payload: Payload,
     titles: Option<Vec<String>>,
@@ -727,6 +728,11 @@ pub(crate) fn seal_v2_deterministic(
         },
         SecretSectionError::Titles(e) => SealError::Titles(e),
     })?;
+    // Not in `check_secret_section`: `open` still reads what an older writer wrote.
+    let faults = secret_card_faults(&records);
+    if !faults.is_empty() {
+        return Err(SealError::SecretCards(faults));
+    }
 
     let pubsec: Zeroizing<String> = if payload.public.is_empty() {
         Zeroizing::new(String::new())

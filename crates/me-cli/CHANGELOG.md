@@ -18,8 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and prints a warning for each.
 - **`me bundle` refuses mk1 cards of both networks** (exit 8, no flag).
 - **`me-preview render --out FILE` never replaces.** A file or a link at `FILE` is refused with exit 1, before the input is read.
-- **`me seal` refuses an md1 or mk1 card that lacks a string** (exit 2) and names the missing strings, before a passphrase is made. The
-  machine labels the strings it gets as the whole card.
+- **`me seal` refuses an md1 or mk1 card that lacks a string** (exit 2) and names the missing strings, before a passphrase is made; the
+  library's `seal_v2` refuses it too. The machine labels the strings it gets as the whole card.
 - **`me sysw pack --passphrase-ask` asks twice** and refuses two different answers (exit 2). More than 24 words are refused (exit 2):
   the machine takes 24.
 - **`me bundle` warns when the policy card is missing.** With mk1 cards and no md1, the count is given as the count of these key cards,
