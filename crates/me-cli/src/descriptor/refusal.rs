@@ -1095,11 +1095,33 @@ pub fn md1_no_wildcard(slots: &[usize], keys: &[Key], remedy: &str) -> Refusal {
 ///
 /// `slots` must be non-empty and every slot must fail [`origin_agrees`].
 pub fn md1_origin_mismatch(slots: &[usize], keys: &[Key], multi: Option<Multi>) -> Refusal {
-    let clauses = slots
-        .iter()
-        .map(|i| origin_clause(*i, &keys[*i]))
+    // Preserve the first occurrence of each explanation and every slot label.
+    let mut groups: Vec<(String, Vec<String>)> = Vec::new();
+    for &i in slots {
+        let reason = origin_clause(&keys[i]);
+        let name = key_name(i, &keys[i]);
+        if let Some((_, names)) = groups.iter_mut().find(|(r, _)| r == &reason) {
+            names.push(name);
+        } else {
+            groups.push((reason, vec![name]));
+        }
+    }
+    let clauses = groups
+        .into_iter()
+        .map(|(reason, names)| {
+            if names.len() == 1 {
+                format!("key {} {reason}", names[0])
+            } else {
+                format!("each of the keys {} {reason}", names.join(", "))
+            }
+        })
         .collect::<Vec<_>>()
         .join(", and ");
+    let consequence = if slots.len() == 1 {
+        "a derivation this key was not made at"
+    } else {
+        "incorrect derivations for these keys"
+    };
     // `multi` is carried by `--as md1` alone (conjunct 1), so for it the
     // descriptor remedy would be false; name the only fix that works.
     let remedy = if multi == Some(Multi::Unsorted) {
@@ -1114,7 +1136,7 @@ pub fn md1_origin_mismatch(slots: &[usize], keys: &[Key], multi: Option<Multi>) 
         format!(
             "md1 cannot carry this wallet as written: {clauses}. md1 keeps only the \
              origin and rebuilds each key's depth and child number from it, so the card \
-             would record a derivation this key was not made at -- a signer deriving \
+             would record {consequence} -- a signer deriving \
              there gets a DIFFERENT key. {remedy}"
         ),
     )
@@ -1128,7 +1150,7 @@ pub fn origin_agrees(k: &Key) -> bool {
         && k.origin.last().copied().unwrap_or(0) == k.child_number
 }
 
-fn origin_clause(i: usize, k: &Key) -> String {
+fn origin_clause(k: &Key) -> String {
     let path = k
         .origin
         .iter()
@@ -1143,22 +1165,19 @@ fn origin_clause(i: usize, k: &Key) -> String {
     if k.origin.len() != usize::from(k.depth) {
         let n = k.origin.len();
         format!(
-            "key {} is an xpub at depth {}, but its origin {origin} has {n} step{}",
-            key_name(i, k),
+            "is an xpub at depth {}, but its origin {origin} has {n} step{}",
             k.depth,
             if n == 1 { "" } else { "s" }
         )
     } else if k.depth == 0 {
         format!(
-            "key {} has child number {}, but a depth-0 xpub requires child number 0",
-            key_name(i, k),
+            "has child number {}, but a depth-0 xpub requires child number 0",
             step_string(k.child_number)
         )
     } else {
         format!(
-            "key {} is an xpub at depth {} with child number {}, but its origin {origin} \
+            "is an xpub at depth {} with child number {}, but its origin {origin} \
              ends in {}",
-            key_name(i, k),
             k.depth,
             step_string(k.child_number),
             step_string(*k.origin.last().unwrap_or(&0))
