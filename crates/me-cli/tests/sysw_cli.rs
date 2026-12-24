@@ -904,7 +904,8 @@ fn show_states_confirmed_or_unconfirmed_beside_each_mdmk_record() {
     let shown = me().args(["sysw", "show"]).arg(&g).assert().success();
     let out = String::from_utf8_lossy(&shown.get_output().stdout).into_owned();
     assert!(
-        out.contains("record 1: md1/mk1 — unconfirmed"),
+        out.lines()
+            .any(|l| l.ends_with("record 1: md1/mk1 — unconfirmed")),
         "a lone chunk of a declared set must read unconfirmed:\n{out}"
     );
 }

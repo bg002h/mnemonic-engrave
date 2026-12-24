@@ -2753,7 +2753,11 @@ fn run_bundle_cli(
     let lines: Vec<&str> = input.lines().map(str::trim).collect();
     if !lines.iter().any(|l| is_ms(l)) {
         if let Some(f) = mnemonic_engrave::card_fault::faults(&lines, true).first() {
-            eprintln!("me: {}", f.sentence);
+            if f.record.is_none() {
+                eprintln!("{}", card_refusal(f, 0));
+            } else {
+                eprintln!("me: {}", f.sentence);
+            }
             return EXIT_INVALID;
         }
     }
@@ -4672,7 +4676,11 @@ fn print_records(s: &str) {
                     .iter()
                     .find(|(j, _)| *j == i)
                     .map(|&(_, w)| w);
-                let state = confirmation_state(why.is_some(), !fault.is_empty());
+                let state = if why.is_some() || !fault.is_empty() {
+                    "unconfirmed"
+                } else {
+                    "confirmed"
+                };
                 match why.and_then(|w| w.version_note()) {
                     // F-449 stage 4a (SPEC §6a): the same state, with the reason.
                     Some(note) => outln!("public record {i}: md1/mk1 — {state}; {note}"),
@@ -4680,7 +4688,7 @@ fn print_records(s: &str) {
                 }
             }
             sysw::record::Class::Mt => {
-                let state = confirmation_state(mt_unconfirmed.contains(&i), false);
+                let state = mt_confirmation_state(mt_unconfirmed.contains(&i));
                 outln!("public record {i}: mt1 chunk — {state}{fault}");
             }
             sysw::record::Class::Descriptor => print_descriptor_line(i, r),
@@ -4694,15 +4702,9 @@ fn print_records(s: &str) {
     }
 }
 
-/// The shared confirmation vocabulary for a chunked record. md1/mk1 and mt1
-/// said the same two things in two places; a reader must not have to decide
-/// whether a wording difference meant a state difference. `unread`: an md1 or
-/// mk1 of a version, or with a field, that this release does not read. The device
-/// shows the same sentence and makes no plate from it.
-fn confirmation_state(unconfirmed: bool, unread: bool) -> &'static str {
-    if unread {
-        "unconfirmed — the device does not engrave it"
-    } else if unconfirmed {
+/// Only mt1 uses the replacement legend on the device.
+fn mt_confirmation_state(unconfirmed: bool) -> &'static str {
+    if unconfirmed {
         "unconfirmed — engraveable, but the device REPLACES the legend"
     } else {
         "confirmed"
@@ -5843,7 +5845,7 @@ fn card_refusal(f: &mnemonic_engrave::card_fault::Fault, first: usize) -> String
             mr_record(r.checked_sub(first).unwrap_or(r)),
             f.sentence
         ),
-        None => format!("me: {}", f.sentence),
+        None => format!("me: {} Give the strings of one card at a time.", f.sentence),
     }
 }
 

@@ -4,7 +4,7 @@ pub_len:  99
 ct_len:   0
 identity: 91163e29e35a6fa6b3e97b5d4d305045428e0323aaf5f9081879665e011c6884
 records:  2
-public record 0: md1/mk1 — unconfirmed — engraveable, but the device REPLACES the legend
+public record 0: md1/mk1 — unconfirmed
 public record 1: free text
 == a three-card md1 set ==
 sealed:   false
