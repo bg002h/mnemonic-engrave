@@ -188,6 +188,7 @@ fn the_producer_rule_reaches_the_wire_not_just_the_helper() {
             .args([
                 "sysw",
                 "pack",
+                // Omit the pack second so byte comparisons survive a clock tick.
                 "--no-now",
                 "--in",
                 &recs.display().to_string(),
