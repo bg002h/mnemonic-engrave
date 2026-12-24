@@ -1830,7 +1830,7 @@ written to stdout (--out - is stdout and does not count)`), refuses `--out -` wi
   given name only. Replacing prints one stderr line, `<tool>: replaced <path>`
   (the path as given, quoted as §6h quotes a path), before the verb's own
   success lines (`mnemonic` and `mt` print it after them, because their write
-  follows them: FIX_stdio_contract D3.2), and exits 0. With nothing at the
+  follows them), and exits 0. With nothing at the
   name, `--replace` writes a new file and prints no `replaced` line.
   `--replace` without the output flag, or with `--out -`, exits 64, judged
   from argv: `<p>--replace requires <flag> FILE`. A directory verb whose
