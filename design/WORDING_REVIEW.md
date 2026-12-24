@@ -43,3 +43,8 @@ User-visible texts, verbatim, for one later review. Append only.
 - J5 hashvault PDF, PROPOSED: "No signature covers a tier 4 spend: once it is broadcast, anyone who sees it before it is mined can copy preimage C and send the coins elsewhere. Once C is public, any other coin on an address already spent from can be taken the same way."
 - J6 pathological and tr-pathological PDFs, PROPOSED: "Each of its four tiers is satisfiable by a single master" / "B alone: tier 3 (2-of-2 over @6-@7), after ~455 days, no word needed; and tier 2 (@4 and @5 of its 2-of-3) from 2030-01-01, with the word." / "survives losing any two seed plates, if you still have the secret word" / "from block 1,000,000 (not yet reached), and only with the secret word" / "falls to the theft of any one, given time; for master A the thief also needs the secret word"
 - J7 hashvault PDF, decided 2026-12-24: "That preimage must be kept (this journey engraves no preimage plate and does not show how to make one). Whatever holds it is bearer access. That is the design, not an oversight — but it is the reason this wallet's backups are not all equal, and the reason the preimage wants a different hiding place from the key plates."
+
+## `me sysw pack` refuses a text: record the plate cannot carry (F-706, host half)
+
+- F706-1 PROPOSED, `me sysw pack` stderr: "record <N>, as given (records count from 0) is a text: record whose character <M> (characters count from 1) is not one the SeedHammer II plate font can engrave. Use only printable ASCII (space to ~) and line breaks, then re-run."
+- F706-2 PROPOSED, README: "A `text:` record may hold only printable ASCII and line feeds: the device's plate fonts draw no other character."

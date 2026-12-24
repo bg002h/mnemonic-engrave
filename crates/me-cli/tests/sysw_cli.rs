@@ -3003,7 +3003,8 @@ fn pack_says_its_record_numbering_is_the_input_order() {
     let dir = tempfile::tempdir().unwrap();
     let f = dir.path().join("p.bin");
     let mut stdin = String::new();
-    for i in 0..10 {
+    // Ten different two-letter texts, "aa" to "jj".
+    for i in 0x61..0x6b {
         stdin.push_str(&format!("text:{i:02x}{i:02x}\n"));
     }
     // A hash: record is what makes pack append `now:` at all.
@@ -3351,7 +3352,53 @@ fn pack_refuses_text_and_pass_bodies_that_are_not_utf8() {
         "R6: no remedy line:\n{err}"
     );
     assert!(wire.is_none());
-    assert_packed("C2", adm_pack(b"text:c3a9\n", &[]), b"text:c3a9");
+    assert_packed("C2", adm_pack(b"text:6869\n", &[]), b"text:6869");
+}
+
+/// The §5.3.3 sentence for a `text:` record with a rune the SeedHammer II plate
+/// font cannot engrave.
+fn adm_t_glyph(record: usize, character: usize) -> String {
+    format!("me: record {record}, as given (records count from 0) is a text: record whose character {character} (characters count from 1) is not one the SeedHammer II plate font can engrave. Use only printable ASCII (space to ~) and line breaks, then re-run.")
+}
+
+/// F-706, host half: the device panics at the engrave step on such a record.
+#[test]
+fn pack_refuses_a_text_record_the_plate_font_cannot_engrave() {
+    for (row, text, at) in [
+        ("G1 e-acute", "caf\u{e9}", 4),
+        ("G2 nbsp", "a\u{a0}b", 2),
+        ("G3 zero-width", "ab\u{200b}", 3),
+        ("G4 carriage return", "a\r\nb", 2),
+        ("G5 tab", "\tx", 1),
+        ("G6 unit separator", "x\u{1f}", 2),
+        ("G7 delete", "\u{7f}", 1),
+        // The position counts characters, not bytes.
+        ("G8 after a line break", "ab\nc\u{1f600}", 5),
+    ] {
+        let rec = mnemonic_engrave::sysw::record::encode_text(text);
+        for (channel, got) in [
+            ("stdin", adm_pack(format!("{rec}\n").as_bytes(), &[])),
+            ("argv", adm_pack(b"", &[&rec])),
+        ] {
+            let row = format!("{row} ({channel})");
+            assert!(
+                !got.1.contains(&rec) && !got.1.contains(text),
+                "{row}: the record is echoed:\n{}",
+                got.1
+            );
+            assert_refused(&row, got, &adm_t_glyph(0, at));
+        }
+    }
+    // The record is named by its place among the records.
+    let good = mnemonic_engrave::sysw::record::encode_text("ok");
+    let bad = mnemonic_engrave::sysw::record::encode_text("n\u{e9}");
+    let got = adm_pack(format!("{good}\n{bad}\n").as_bytes(), &[]);
+    assert_refused("G9 second record", got, &adm_t_glyph(1, 2));
+    // Every printable ASCII character and a line break still pack.
+    let all: String = (' '..='~').chain(['\n', 'z']).collect();
+    let rec = mnemonic_engrave::sysw::record::encode_text(&all);
+    let got = adm_pack(format!("{rec}\n").as_bytes(), &[]);
+    assert_packed("C3", got, rec.as_bytes());
 }
 
 /// R7-R10, plus `--in` with a padded line.

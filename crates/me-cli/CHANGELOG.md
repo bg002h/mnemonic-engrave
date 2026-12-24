@@ -43,6 +43,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   broke a text over 256 bytes into two lines, which `me sysw pack` refused.
 - On macOS, `--out /dev/stdout` or `--out /dev/fd/N` redirected onto the `--in` file is refused like any other output that is the
   input. Tested on Linux with the macOS answer simulated; not yet run on a Mac.
+- **`me sysw pack` refuses a `text:` record that the device cannot engrave** (F-706). The SeedHammer II plate fonts draw
+  printable ASCII only. A record with any other character (an accented letter, a no-break space, a tab, a carriage return)
+  was packed, and the device then crashed at the engrave step. It is now refused, with the record's number and the
+  character's place in the text: exit 2, nothing written. A line feed still breaks the line.
 
 ## [0.16.0] - 2026-12-23
 

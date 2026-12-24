@@ -190,7 +190,8 @@ flag lifts that.
   `md1`/`mk1`/`mr1`/`ms1`/`mt1` string, or a prefixed hex record: `tx:` (from
   `mt encode --qr`, engraved as QR plates), `text:`, `pass:`, and the Wallet
   Policy composer's `key:`, `hash:` and `now:`. A wallet descriptor needs
-  `--as descriptor|md1`. Sealing is decided by content and printed on stderr:
+  `--as descriptor|md1`. A `text:` record may hold only printable ASCII and
+  line feeds: the device's plate fonts draw no other character. Sealing is decided by content and printed on stderr:
   a payload holding secret material is encrypted under a generated passphrase
   (`--passphrase-words N`, `--passphrase-ask`) unless `--no-passphrase`; one
   with none is written in cleartext. The generated passphrase is printed once, on stderr, for you to write down; anything that records `me`'s stderr records it too. A hashlock preimage (`ms1` kind 0x03 or a
