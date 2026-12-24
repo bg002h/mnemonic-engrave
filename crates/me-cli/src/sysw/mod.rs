@@ -110,6 +110,9 @@ pub enum SyswError {
     NotEnterableOnDevice(usize),
     /// Normalised passphrase longer than `[passphrase-bounds]` (§12.5) allows.
     PassphraseTooLong(usize),
+    /// More words than the device's passphrase entry has slots
+    /// (`wire::WORDS_MAX`); carries the count.
+    PassphraseTooManyWords(usize),
     NotUtf8,
     /// An mr1 set that breaks S1 §14c (or an mr1 card split by another record).
     MrSet(mr::Refusal),
@@ -187,6 +190,7 @@ impl SyswError {
             | SyswError::EmptyPassphrase
             | SyswError::NotEnterableOnDevice(_)
             | SyswError::PassphraseTooLong(_)
+            | SyswError::PassphraseTooManyWords(_)
             | SyswError::NotUtf8
             | SyswError::MrSet(_)
             | SyswError::NotCanonical(..) => exit::INVALID,
@@ -632,7 +636,20 @@ pub fn pack_deterministic_with(
     if !(wire::MIN_ITERATIONS..=wire::MAX_ITERATIONS).contains(&iterations) {
         return Err(SyswError::Iterations(iterations));
     }
+    check_passphrase(pass)?;
+    // No secret records: nothing to encrypt, so the unsealed container (the
+    // CLI's decide_sealing rule), after the passphrase checks above still ran.
+    if payload.secret.is_empty() {
+        let mut blob = header.encode().to_vec();
+        blob.extend_from_slice(&pub_bytes);
+        return bound(blob);
+    }
+    seal_with(payload, pub_bytes, header, pass, iterations, salt, iv)
+}
 
+/// Whether the device can be given this passphrase. Every sealing `pack` asks
+/// it, and `--passphrase-ask` asks it of the first answer.
+pub fn check_passphrase(pass: &str) -> Result<(), SyswError> {
     // NOT a strength rule — those warn and proceed (spec §13 D3), and this must
     // not be mistaken for one. It is an UNOPENABLE-ARTIFACT rule. Rust models
     // "no passphrase" as `None`, so `Some("")` is a real passphrase and this
@@ -670,14 +687,14 @@ pub fn pack_deterministic_with(
             return Err(SyswError::NotEnterableOnDevice(i + 1));
         }
     }
-    // No secret records: nothing to encrypt, so the unsealed container (the
-    // CLI's decide_sealing rule), after the passphrase checks above still ran.
-    if payload.secret.is_empty() {
-        let mut blob = header.encode().to_vec();
-        blob.extend_from_slice(&pub_bytes);
-        return bound(blob);
+
+    // The device's entry has WORDS_MAX slots (`gui/sysw_load.go`), and short
+    // words pass the length limit above with more.
+    let words = normalised.split_whitespace().count();
+    if words > wire::WORDS_MAX {
+        return Err(SyswError::PassphraseTooManyWords(words));
     }
-    seal_with(payload, pub_bytes, header, pass, iterations, salt, iv)
+    Ok(())
 }
 
 /// SPEC §5.3.3 spelling rules for one record that classified; see [`admit_check`].
@@ -974,6 +991,7 @@ mod tests {
             SyswError::EmptyPassphrase => "EmptyPassphrase",
             SyswError::NotEnterableOnDevice(_) => "NotEnterableOnDevice",
             SyswError::PassphraseTooLong(_) => "PassphraseTooLong",
+            SyswError::PassphraseTooManyWords(_) => "PassphraseTooManyWords",
             SyswError::NotUtf8 => "NotUtf8",
             SyswError::MrSet(_) => "MrSet",
             SyswError::PreimageNotAdmitted(..) => "PreimageNotAdmitted",
@@ -1035,6 +1053,7 @@ mod tests {
             (SyswError::EmptyPassphrase, 2),
             (SyswError::NotEnterableOnDevice(1), 2),
             (SyswError::PassphraseTooLong(1), 2),
+            (SyswError::PassphraseTooManyWords(25), 2),
             (SyswError::NotUtf8, 2),
             (
                 SyswError::MrSet(mr::Refusal {
@@ -1053,7 +1072,7 @@ mod tests {
         let names: std::collections::BTreeSet<_> =
             table.iter().map(|(e, _)| sysw_variant(e)).collect();
         assert_eq!(names.len(), table.len(), "a variant is listed twice");
-        assert_eq!(names.len(), 32, "the table must list every variant");
+        assert_eq!(names.len(), 33, "the table must list every variant");
         for (e, want) in table {
             assert_eq!(e.exit_code(), want, "{e:?}");
         }

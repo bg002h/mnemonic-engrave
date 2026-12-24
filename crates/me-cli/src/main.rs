@@ -356,7 +356,7 @@ enum SyswCmd {
         /// Generate a passphrase of N words (2..=24).
         #[arg(long, value_name = "N", conflicts_with_all = ["passphrase_ask", "no_passphrase"])]
         passphrase_words: Option<usize>,
-        /// Prompt for a passphrase on the terminal.
+        /// Prompt for a passphrase on the terminal, twice: at most 24 BIP-39 words.
         ///
         /// Never argv and never an environment variable: argv is world-readable
         /// via /proc and lands in shell history that outlives the machine.
@@ -3593,6 +3593,22 @@ fn base64_encode(data: &[u8]) -> String {
     out
 }
 
+/// One answer typed at the terminal, not shown; or the exit code.
+fn ask_passphrase(prompt: &str) -> Result<Zeroizing<String>, i32> {
+    rpassword::prompt_password(prompt)
+        .map(Zeroizing::new)
+        .map_err(|e| {
+            eprintln!("me: reading the passphrase: {e}");
+            // End of input at a prompt is empty input (2, exit-code spec
+            // decision 9); anything else is the terminal failing (32).
+            if e.kind() == std::io::ErrorKind::UnexpectedEof {
+                EXIT_INVALID
+            } else {
+                EXIT_IO
+            }
+        })
+}
+
 /// `me sysw` — see design/SPEC_systemwide_payloads.md §5.6.
 fn run_sysw(cmd: &SyswCmd) -> i32 {
     use mnemonic_engrave::sysw;
@@ -4010,20 +4026,29 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             let passphrase: Option<Zeroizing<String>> = if !sealing {
                 None
             } else if *passphrase_ask {
-                match rpassword::prompt_password("passphrase: ") {
-                    Ok(p) => Some(Zeroizing::new(p)),
-                    Err(e) => {
-                        eprintln!("me: reading the passphrase: {e}");
-                        // End of input at a prompt is empty input (2,
-                        // exit-code spec decision 9); anything else is the
-                        // terminal failing (32).
-                        return if e.kind() == std::io::ErrorKind::UnexpectedEof {
-                            EXIT_INVALID
-                        } else {
-                            EXIT_IO
-                        };
-                    }
+                let first = match ask_passphrase("passphrase: ") {
+                    Ok(p) => p,
+                    Err(code) => return code,
+                };
+                if let Err(e) = sysw::check_passphrase(&first) {
+                    eprintln!("me: {}", sysw_error(&e));
+                    return i32::from(e.exit_code());
                 }
+                // Asked twice: the input is not shown, and no `me` verb can try
+                // a passphrase on a finished payload.
+                let again = match ask_passphrase("passphrase again: ") {
+                    Ok(p) => p,
+                    Err(code) => return code,
+                };
+                let normalise = mnemonic_engrave::seal::passphrase::normalise;
+                if *normalise(&first) != *normalise(&again) {
+                    eprintln!(
+                        "me: the two passphrases are not the same. Nothing was written. Run \
+                         the command again."
+                    );
+                    return EXIT_INVALID;
+                }
+                Some(first)
             } else {
                 let n = passphrase_words.unwrap_or(sysw::wire::WORDS_DEFAULT);
                 match sysw::passphrase::generate(n) {
@@ -6278,6 +6303,12 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
         E::PassphraseTooLong(n) => format!(
             "the normalised passphrase is {n} bytes; the limit is {} (§12.5)",
             mnemonic_engrave::sysw::wire::PASSPHRASE_MAX
+        ),
+        E::PassphraseTooManyWords(n) => format!(
+            "the passphrase has {n} words, and the device takes at most {}, so a payload \
+             sealed with it could never be opened on it. Use {} words or fewer.",
+            mnemonic_engrave::sysw::wire::WORDS_MAX,
+            mnemonic_engrave::sysw::wire::WORDS_MAX
         ),
         E::EmptyPassphrase => "an empty passphrase would seal a payload the DEVICE can never \
                                open: it reads an empty passphrase as none supplied, and there \
