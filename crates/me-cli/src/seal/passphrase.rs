@@ -81,6 +81,41 @@ pub fn is_valid(s: &str) -> bool {
     Mnemonic::parse_in(Language::English, &*normalise(s)).is_ok()
 }
 
+/// The BIP-39 list other than English in which `s` is a checksum-valid seed
+/// phrase, as `ms encode --language` spells it. `None` for an English phrase.
+/// A phrase valid in both Chinese lists is named by the first: `ms` gives the
+/// same words back under either.
+pub fn other_language(s: &str) -> Option<&'static str> {
+    let s = normalise(s);
+    if Mnemonic::parse_in(Language::English, &*s).is_ok() {
+        return None;
+    }
+    [
+        (Language::Japanese, "japanese"),
+        (Language::Korean, "korean"),
+        (Language::Spanish, "spanish"),
+        (Language::SimplifiedChinese, "chinese-simplified"),
+        (Language::TraditionalChinese, "chinese-traditional"),
+        (Language::French, "french"),
+        (Language::Italian, "italian"),
+        (Language::Czech, "czech"),
+        (Language::Portuguese, "portuguese"),
+    ]
+    .into_iter()
+    .find(|(l, _)| Mnemonic::parse_in(*l, &*s).is_ok())
+    .map(|(_, name)| name)
+}
+
+/// The refusal's words for [`other_language`], after "record N is ".
+pub fn other_language_sentence(language: &str) -> String {
+    format!(
+        "a BIP-39 seed phrase in another language ({language}). The device reads English \
+         phrases only. Do not translate the words: that makes another wallet. Make an ms1 \
+         string of the phrase, which keeps its language, and give that instead: \
+         `ms encode --language {language} --in <FILE> --out <NEW FILE>`."
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

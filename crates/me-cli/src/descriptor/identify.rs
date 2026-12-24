@@ -44,7 +44,7 @@ pub enum Form {
 /// parsed descriptor — the caller decides whether to ask.
 pub fn block(d: &Parsed, form: Option<Form>) -> String {
     let full = admit::admit(d, Path::Md1).is_ok();
-    let origins_agree = d.keys.iter().all(refusal::origin_agrees);
+    let origins_agree = d.keys.iter().all(refusal::md1_origin_ok);
     let mut out: Vec<String> = Vec::new();
 
     // 1–3: the format, the canonical string, the shape. Both tiers.

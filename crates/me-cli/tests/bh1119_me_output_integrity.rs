@@ -480,10 +480,7 @@ fn o7_stdio_alias_onto_a_file_names_no_state() {
 #[test]
 fn o8_seal_out_missing_dir() {
     let fx = Fx::new();
-    let r = run(
-        fx.p(),
-        "\"$ME\" seal md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq --out nodir/x.uf2",
-    );
+    let r = run(fx.p(), &format!("\"$ME\" seal {MD1} --out nodir/x.uf2"));
     assert_eq!(r.rc, Some(32), "{}", r.dump());
     assert_eq!(
         r.last(),

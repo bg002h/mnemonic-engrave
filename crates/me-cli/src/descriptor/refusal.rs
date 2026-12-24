@@ -23,7 +23,8 @@
 //!   Those live in the doc comment beside the constructor, which is where a
 //!   reader who needs them is looking anyway.
 
-use super::cascade::{Branch, Derivation, Key, KeyVersion, Multi, Network, Script};
+use super::cascade::{Branch, Derivation, Key, KeyVersion, Multi, Network, Parsed, Script};
+use super::identify::Form;
 
 /// One row of §6's table.
 ///
@@ -1093,13 +1094,42 @@ pub fn md1_no_wildcard(slots: &[usize], keys: &[Key], remedy: &str) -> Refusal {
 /// derivation it was not made at. `me` cannot tell which of the two is wrong,
 /// so it refuses and names the path that carries the key as given.
 ///
-/// `slots` must be non-empty and every slot must fail [`origin_agrees`].
+///
+/// The row also refuses a path `me` filled in whose coin type is not the key's
+/// network (bh1125-e3-originless-implied-path).
+///
+/// `slots` must be non-empty and every slot must fail [`md1_origin_ok`].
 pub fn md1_origin_mismatch(slots: &[usize], keys: &[Key], multi: Option<Multi>) -> Refusal {
     let clauses = slots
         .iter()
-        .map(|i| origin_clause(*i, &keys[*i]))
+        .map(|i| {
+            if origin_agrees(&keys[*i]) {
+                network_clause(*i, &keys[*i])
+            } else {
+                origin_clause(*i, &keys[*i])
+            }
+        })
         .collect::<Vec<_>>()
         .join(", and ");
+    let why = if slots.iter().any(|i| !origin_agrees(&keys[*i])) {
+        "md1 keeps only the origin and rebuilds each key's depth and child number from \
+         it, so the card would record a derivation this key was not made at -- a signer \
+         deriving there gets a DIFFERENT key."
+    } else {
+        "md1 writes the path onto the card, so the card would send a signer to a mainnet \
+         path for a test-network key."
+    };
+    // A path nobody wrote: say how to write one.
+    let give = if slots.iter().any(|i| !keys[*i].origin_explicit) {
+        format!(
+            " To use `--as md1`, where the input gave no origin, write the path yourself before \
+             the key, as `[00000000/<path>]` (your master fingerprint in place of 00000000 if \
+             you know it): the path your wallet software shows for that key; on a test network \
+             its second step is 1h. {LEAVE_OUT}"
+        )
+    } else {
+        String::new()
+    };
     // `multi` is carried by `--as md1` alone (conjunct 1), so for it the
     // descriptor remedy would be false; name the only fix that works.
     let remedy = if multi == Some(Multi::Unsorted) {
@@ -1111,13 +1141,134 @@ pub fn md1_origin_mismatch(slots: &[usize], keys: &[Key], multi: Option<Multi>) 
     };
     Refusal::new(
         Row::Md1OriginMismatch,
-        format!(
-            "md1 cannot carry this wallet as written: {clauses}. md1 keeps only the \
-             origin and rebuilds each key's depth and child number from it, so the card \
-             would record a derivation this key was not made at -- a signer deriving \
-             there gets a DIFFERENT key. {remedy}"
-        ),
+        format!("md1 cannot carry this wallet as written: {clauses}. {why} {remedy}{give}"),
     )
+}
+
+/// Whether `--as md1` may write this key's origin on a card: it agrees with the
+/// key's header ([`origin_agrees`]) and, where `me` filled it in, with the
+/// key's network too. A written origin's coin type is `coin_type`'s to judge.
+pub fn md1_origin_ok(k: &Key) -> bool {
+    origin_agrees(k) && implied_network_agrees(k)
+}
+
+fn implied_network_agrees(k: &Key) -> bool {
+    k.origin_explicit
+        || crate::coin_type::coin_type_is_test(&k.origin)
+            .is_none_or(|test| test == (k.network == super::cascade::Network::Testnet))
+}
+
+/// Only a test-network key reaches this: every path `me` fills in is a mainnet
+/// one (or has no coin type, `m/45h`).
+fn network_clause(i: usize, k: &Key) -> String {
+    format!(
+        "key {} is a test-network key, but the path `{}` (implied by the script; the input \
+         gave no `[…]` origin) is a mainnet path (coin type 0h)",
+        key_name(i, k),
+        super::cascade::path_encode(&k.origin).trim_start_matches('/')
+    )
+}
+
+/// What a holder who writes `[00000000/<path>]` into the input must leave out:
+/// `[…/m/84h…]` is not a path, and the old checksum no longer fits.
+const LEAVE_OUT: &str = "Leave out a leading `m/`, and delete the `#…` checksum at the end if the \
+                         input has one.";
+
+/// The word for a path `me` filled in and the md1 card states
+/// (bh1125-e3-originless-implied-path). `None` for a written origin.
+pub fn filled_path_warning(i: usize, k: &Key, promoted: bool) -> Option<String> {
+    if k.origin_explicit {
+        return None;
+    }
+    let from = if promoted {
+        "the key's version"
+    } else {
+        "the script"
+    };
+    Some(format!(
+        "warning: key {} has no `[…]` origin in your input, so `me` filled in m{} from \
+         {from}, and the md1 card states it. Check it against the path your wallet software \
+         shows for this key. If it differs, do not engrave these cards: write that path \
+         before the key as `[00000000/<path>]` (your master fingerprint in place of 00000000 \
+         if you know it) and pack again. {LEAVE_OUT}",
+        key_name(i, k),
+        super::cascade::path_encode(&k.origin)
+    ))
+}
+
+/// The line for every key that named no path and got `/<0;1>/*` written after
+/// it. `None` when no key did.
+pub fn added_path_note(d: &Parsed, form: Form) -> Option<String> {
+    let bare: Vec<String> = (d.keys.iter().enumerate())
+        .filter(|(_, k)| k.children.is_empty())
+        .map(|(i, k)| key_name(i, k))
+        .collect();
+    let (keys, it) = match bare.len() {
+        0 => return None,
+        1 => ("key", "it"),
+        _ => ("keys", "each"),
+    };
+    let artefact = match form {
+        Form::Descriptor => "this record",
+        Form::Md1 => "these cards",
+    };
+    Some(format!(
+        "note: your input names no path after {keys} {}, so `me` wrote `/<0;1>/*` after {it}: \
+         receive and change addresses, as wallets do. If your wallet means the key itself, do \
+         not use {artefact}.",
+        bare.join(", ")
+    ))
+}
+
+/// `me sysw show`'s line for a record packed before `me` wrote the path.
+pub fn bare_record_note(d: &Parsed) -> Option<String> {
+    let bare: Vec<String> = (d.keys.iter().enumerate())
+        .filter(|(_, k)| k.children.is_empty())
+        .map(|(i, k)| key_name(i, k))
+        .collect();
+    if bare.is_empty() {
+        return None;
+    }
+    Some(format!(
+        "warning: the record in this payload is not the text above: it names no path after {} {}, \
+         and `me` wrote `/<0;1>/*` there to show it. A machine with older firmware cuts the plate \
+         without the path, and Bitcoin Core reads such a plate as another wallet. Do not engrave \
+         from this payload. Save the text after `descriptor:` above in a file and pack it again: \
+         `me sysw pack --as descriptor --in <FILE> --out <NEW FILE>`.",
+        if bare.len() == 1 { "key" } else { "keys" },
+        bare.join(", ")
+    ))
+}
+
+/// The longest descriptor record, `#checksum` included, that fits a plate as a
+/// QR alone. Exact: measured with the device's plate code (seedhammer 3f11d13).
+const QR_PLATE_MAX: usize = 653;
+
+/// The longest text that can fit a plate without a QR, from the same code: a
+/// line holds fewer characters when one of them has a descender, so a record
+/// between the two limits may or may not fit. A test-network plate gives a row
+/// to its title and holds at most 648, below [`QR_PLATE_MAX`].
+const TEXT_PLATE_MAX: usize = 674;
+
+/// What `me` knows about a descriptor record too long for a QR plate.
+/// `md1_carries`: whether `--as md1` would pack the same input.
+pub fn plate_size_warning(len: usize, test_network: bool, md1_carries: bool) -> Option<String> {
+    if len <= QR_PLATE_MAX {
+        return None;
+    }
+    let verdict = if test_network || len > TEXT_PLATE_MAX {
+        "too long for any descriptor plate. The device will refuse to engrave it."
+    } else {
+        "too long for a QR plate. The device may refuse it as too large for one plate."
+    };
+    let way = if md1_carries {
+        "Use `--as md1` instead: it splits the wallet over several cards."
+    } else {
+        "`--as md1` cannot carry this wallet as written; run it to see why."
+    };
+    Some(format!(
+        "warning: this record is {len} characters, {verdict} {way}"
+    ))
 }
 
 /// Whether a key's origin agrees with its own depth and child number: the

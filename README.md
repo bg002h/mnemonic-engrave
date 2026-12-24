@@ -180,7 +180,8 @@ flag lifts that.
 - **`me bundle`** reads a wallet backup's public `md1`/`mk1` strings (stdin or
   `--in`), validates every one, and prints a plate manifest (JSON, stdout or
   `--manifest <FILE>`) and a checklist. `--preview <DIR>` renders the plates
-  (above). It refuses `ms1` and `mt1`.
+  (above). It refuses `ms1` and `mt1`, and warns when it gets key cards with no
+  policy card (`md1`).
 - **`me sysw pack`** builds a **systemwide** container, the flash image the
   device engraves a transaction or a wallet backup from. Records come from
   `--in`, stdin (so `mt encode … | me sysw pack` works) or argv (a public
@@ -207,10 +208,12 @@ flag lifts that.
   container in a different flash region from `sysw`. It writes a UF2 to the
   required `--out` (created 0600) and prints a generated passphrase on
   stderr; there is no way to supply your own. Encrypting seed material needs
-  `--seal-secret`; `--plaintext` records ride in the clear.
+  `--seal-secret`; `--plaintext` records ride in the clear. A card that lacks a
+  string is refused, and the missing strings are named.
 - **`me hash`** re-derives the public-data hash (spec §6.6) from your public
   records (`--sealed` or `--unsealed`), so you can compare it with what the
-  device displays without the passphrase or the original file.
+  device displays without the passphrase or the original file. It is for a
+  `me seal` payload; for a `sysw` payload, use `me sysw show`.
 
 `me` is built on `crates/mnemonic-io-lib`, the shared IO and safety mechanism
 (private-file writes, stdout permission checks) that `mt` (by git rev of this repo) and `mnemonic` (from

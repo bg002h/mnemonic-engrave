@@ -79,7 +79,7 @@ echo "== B. CLI row"
 cargo build --locked -p mnemonic-engrave --bin me >"$LOG/build.log" 2>&1 || { bad "build (see $LOG/build.log)"; exit 1; }
 ME="${CARGO_TARGET_DIR:-target}/debug/me"
 D4=xpub6DiYrfRwNnjeX4vHsWMajJVFKrbEEnu8gAW9vDuQzgTWEsEHE16sGWeXXUV1LBWQE1yCTmeprSNcqZ3W74hqVdgDbtYHUv3eM4W2TEUhpan
-WANT="pkh([4bbaa801/44h/0h/0h]$D4)#57c9a380"
+WANT="pkh([4bbaa801/44h/0h/0h]$D4/<0;1>/*)#lx25x0vs"
 printf '[4bbaa801/44h/0h/0h]%s\n' "$D4" >"$LOG/deep.txt"
 rm -f "$LOG/deep.bin"
 "$ME" sysw pack --no-passphrase --as descriptor --in "$LOG/deep.txt" --out "$LOG/deep.bin" >"$LOG/deep.out" 2>"$LOG/deep.err"

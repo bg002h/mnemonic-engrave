@@ -1191,7 +1191,7 @@ fn a_quoted_label_can_neither_close_the_quote_nor_reorder_the_line() {
 #[test]
 fn promotion_of_a_depth_4_key_packs_and_announces_the_key_as_supplied() {
     const D4: &str = "xpub6DiYrfRwNnjeX4vHsWMajJVFKrbEEnu8gAW9vDuQzgTWEsEHE16sGWeXXUV1LBWQE1yCTmeprSNcqZ3W74hqVdgDbtYHUv3eM4W2TEUhpan";
-    let want = format!("pkh([4bbaa801/44h/0h/0h]{D4})#57c9a380");
+    let want = format!("pkh([4bbaa801/44h/0h/0h]{D4}/<0;1>/*)#lx25x0vs");
     let dir = tempfile::tempdir().unwrap();
     let out = dir.path().join("container.bin");
     let (run, _d) = pack_in(

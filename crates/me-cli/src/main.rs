@@ -253,6 +253,9 @@ enum Command {
     /// No passphrase, no seal operation, no original file — so the expected
     /// value can be regenerated months later and compared against what the
     /// device displays.
+    ///
+    /// It is for a `me seal` payload. For a `me sysw pack` payload the device
+    /// shows another number, the digest `me sysw show <FILE>` prints.
     #[command(after_help = EXIT_HASH)]
     Hash {
         /// The public records, in order.
@@ -326,7 +329,7 @@ enum SyswCmd {
     /// shortened lines are not self-verifying and are refused here — or the
     /// device will refuse to engrave it.
     ///
-    /// To encode one: `printf '%s' 'correct horse battery staple' | xxd -p -c 256`
+    /// To encode one: `printf '%s' 'correct horse battery staple' | xxd -p | tr -d '\n'`
     ///
     /// The prefixes are RESERVED (spec §5.3.1): a body that is not valid
     /// lowercase hex is refused rather than quietly engraved as free text.
@@ -356,7 +359,7 @@ enum SyswCmd {
         /// Generate a passphrase of N words (2..=24).
         #[arg(long, value_name = "N", conflicts_with_all = ["passphrase_ask", "no_passphrase"])]
         passphrase_words: Option<usize>,
-        /// Prompt for a passphrase on the terminal.
+        /// Prompt for a passphrase on the terminal, twice: at most 24 BIP-39 words.
         ///
         /// Never argv and never an environment variable: argv is world-readable
         /// via /proc and lands in shell history that outlives the machine.
@@ -493,6 +496,10 @@ enum SyswCmd {
         /// HAND-COPYABLE plate -- error-corrected text cards, restored by
         /// transcription. They are not interchangeable, and a path that cannot
         /// work fails NAMING the other one rather than switching to it.
+        ///
+        /// A key that names no path gets `/<0;1>/*` (receive and change), and
+        /// a line on stderr names it. A descriptor over 653 characters fits no
+        /// QR plate: `me` warns, and the device may refuse it as too large.
         ///
         /// Its presence makes the invocation SINGLE-DOCUMENT: exactly one
         /// descriptor, read whole. A multi-line BlueWallet file or a
@@ -3080,6 +3087,10 @@ fn run_hash_cli(records: &[String], sealed: bool) -> i32 {
         "{}",
         pubhash::format_hash(&pubhash::public_data_hash(&refs, sealed))
     );
+    eprintln!(
+        "me: this is the number the device shows for a `me seal` payload; for a `me sysw pack` \
+         payload it shows another number, which `me sysw show <FILE>` prints."
+    );
     EXIT_OK
 }
 
@@ -3593,6 +3604,22 @@ fn base64_encode(data: &[u8]) -> String {
     out
 }
 
+/// One answer typed at the terminal, not shown; or the exit code.
+fn ask_passphrase(prompt: &str) -> Result<Zeroizing<String>, i32> {
+    rpassword::prompt_password(prompt)
+        .map(Zeroizing::new)
+        .map_err(|e| {
+            eprintln!("me: reading the passphrase: {e}");
+            // End of input at a prompt is empty input (2, exit-code spec
+            // decision 9); anything else is the terminal failing (32).
+            if e.kind() == std::io::ErrorKind::UnexpectedEof {
+                EXIT_INVALID
+            } else {
+                EXIT_IO
+            }
+        })
+}
+
 /// `me sysw` — see design/SPEC_systemwide_payloads.md §5.6.
 fn run_sysw(cmd: &SyswCmd) -> i32 {
     use mnemonic_engrave::sysw;
@@ -4010,20 +4037,29 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             let passphrase: Option<Zeroizing<String>> = if !sealing {
                 None
             } else if *passphrase_ask {
-                match rpassword::prompt_password("passphrase: ") {
-                    Ok(p) => Some(Zeroizing::new(p)),
-                    Err(e) => {
-                        eprintln!("me: reading the passphrase: {e}");
-                        // End of input at a prompt is empty input (2,
-                        // exit-code spec decision 9); anything else is the
-                        // terminal failing (32).
-                        return if e.kind() == std::io::ErrorKind::UnexpectedEof {
-                            EXIT_INVALID
-                        } else {
-                            EXIT_IO
-                        };
-                    }
+                let first = match ask_passphrase("passphrase: ") {
+                    Ok(p) => p,
+                    Err(code) => return code,
+                };
+                if let Err(e) = sysw::check_passphrase(&first) {
+                    eprintln!("me: {}", sysw_error(&e));
+                    return i32::from(e.exit_code());
                 }
+                // Asked twice: the input is not shown, and no `me` verb can try
+                // a passphrase on a finished payload.
+                let again = match ask_passphrase("passphrase again: ") {
+                    Ok(p) => p,
+                    Err(code) => return code,
+                };
+                let normalise = mnemonic_engrave::seal::passphrase::normalise;
+                if *normalise(&first) != *normalise(&again) {
+                    eprintln!(
+                        "me: the two passphrases are not the same. Nothing was written. Run \
+                         the command again."
+                    );
+                    return EXIT_INVALID;
+                }
+                Some(first)
             } else {
                 let n = passphrase_words.unwrap_or(sysw::wire::WORDS_DEFAULT);
                 match sysw::passphrase::generate(n) {
@@ -4758,6 +4794,9 @@ fn print_descriptor_line(i: usize, r: &str) {
         return;
     };
     outln!("public record {i}: descriptor — complete in one record\n      {block}");
+    if let Some(note) = mnemonic_engrave::descriptor::bare_record_note(r) {
+        outln!("      {note}");
+    }
 }
 
 /// Every remaining class: the composer's `key:`/`hash:`/`now:`/`phrase:`, and
@@ -6027,7 +6066,7 @@ fn canonical_sentence(i: usize, why: mnemonic_engrave::sysw::Spelling) -> String
             );
             if prefix == "text:" {
                 format!(
-                    "{head} Encode the text's own UTF-8 bytes:\n      printf '%s' 'your text here' | xxd -p -c 256"
+                    "{head} Encode the text's own UTF-8 bytes:\n      printf '%s' 'your text here' | xxd -p | tr -d '\\n'"
                 )
             } else {
                 head
@@ -6105,7 +6144,7 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
                     } else {
                         format!(
                             "{head} Encode the body first:\n      \
-                             printf '%s' 'your text here' | xxd -p -c 256"
+                             printf '%s' 'your text here' | xxd -p | tr -d '\\n'"
                         )
                     }
                 }
@@ -6232,6 +6271,10 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
                     ms_codec::consts::VALID_MNEM_STR_LENGTHS,
                 ),
                 U::Mr(f) => mr_string_sentence(f.reason, *i, f.len, &f.prefix),
+                U::OtherLanguage(language) => format!(
+                    "record {i}, as given (records count from 0) is {}",
+                    mnemonic_engrave::seal::passphrase::other_language_sentence(language)
+                ),
                 U::Unrecognised => format!(
                     "record {i}, as given (records count from 0) is not a form this container can \
                      place: not a BIP-39 mnemonic, not an md1/mk1/mr1/ms1/mt1 string, and not \
@@ -6278,6 +6321,12 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
         E::PassphraseTooLong(n) => format!(
             "the normalised passphrase is {n} bytes; the limit is {} (§12.5)",
             mnemonic_engrave::sysw::wire::PASSPHRASE_MAX
+        ),
+        E::PassphraseTooManyWords(n) => format!(
+            "the passphrase has {n} words, and the device takes at most {}, so a payload \
+             sealed with it could never be opened on it. Use {} words or fewer.",
+            mnemonic_engrave::sysw::wire::WORDS_MAX,
+            mnemonic_engrave::sysw::wire::WORDS_MAX
         ),
         E::EmptyPassphrase => "an empty passphrase would seal a payload the DEVICE can never \
                                open: it reads an empty passphrase as none supplied, and there \

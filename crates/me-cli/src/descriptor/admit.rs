@@ -419,7 +419,7 @@ pub fn md1_refusals(d: &Parsed, remedy_a: &str, remedy_a2: &str) -> Vec<Refusal>
     // depth and child number from its origin, so an origin that contradicts
     // them would put a false derivation on steel. Last, in §6's row order.
     let mismatch: Vec<usize> = (0..d.keys.len())
-        .filter(|i| !refusal::origin_agrees(&d.keys[*i]))
+        .filter(|i| !refusal::md1_origin_ok(&d.keys[*i]))
         .collect();
     if !mismatch.is_empty() {
         out.push(refusal::md1_origin_mismatch(&mismatch, &d.keys, d.multi));

@@ -145,10 +145,24 @@ impl Manifest {
         // they hold alone needs seven. So it no longer states a total that
         // folds them in. It states what it knows, and names what it does not.
         let public = self.wallet_plates.saturating_sub(1);
-        let mut out = format!(
-            "me: backup needs {public} public plate{}, plus one ms1 plate per seed you hold:\n",
-            if public == 1 { "" } else { "s" }
-        );
+        let s = if public == 1 { "" } else { "s" };
+        // Key cards with no policy card: the count is of these cards, not of
+        // what a restore needs (promise hunt F3).
+        let has = |kind| self.plates.iter().any(|p| p.kind == kind);
+        let mut out = if has(PlateKind::Mk1Chunk) && !has(PlateKind::Md1) {
+            format!(
+                "me: WARNING — the policy card (md1) is missing. You gave key cards (mk1) \
+                 only, and the wallet's script and a multisig's threshold stand only on the \
+                 md1 card, so these plates alone are not the whole backup. Add the md1 \
+                 strings and run `me bundle` again.\n\
+                 me: {public} public plate{s} for these key cards (the missing md1 is not \
+                 counted), plus one ms1 plate per seed you hold:\n"
+            )
+        } else {
+            format!(
+                "me: backup needs {public} public plate{s}, plus one ms1 plate per seed you hold:\n"
+            )
+        };
         // F-602: a key-less template plate does not restore the wallet on its
         // own, and the count above says nothing about the cosigner cards that
         // would. Measured before the fix: `me bundle` on a key-less 2-of-3 said
