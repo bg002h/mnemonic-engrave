@@ -252,7 +252,8 @@ jobs:
           # lib from any cwd, so the cross-file analysis actually runs.
           shellcheck -x -S warning scripts/refugium-otp.sh scripts/lib/otp-read.sh \
             scripts/pico2-bootkey-rehearsal.sh scripts/test/picotool-argv-probe.sh \
-            scripts/test/run-e2e-otp.sh scripts/test/seal-clear-test.sh
+            scripts/test/run-e2e-otp.sh scripts/test/seal-clear-test.sh \
+            scripts/check-fork-image.sh scripts/test/image-check-test.sh
 
       # F-623. The SH2 demo page hands visitors `curl` lines with a VERSION in
       # them, and twice on 2026-09-18 that version was wrong -- once a full day
@@ -345,6 +346,12 @@ jobs:
       - name: seal --sign --clear fails 248 on stock 2.3.1 (negative control)
         if: steps.docs.outputs.docs_only != 'true'
         run: bash scripts/test/seal-clear-test.sh "$PWD/pt-stock/bin/picotool" --expect-fail
+
+      # F-707: no fork image carries an OTP rollback version, a TBYB flag or a
+      # partition table. Images are made and read with the pinned picotool.
+      - name: release check refuses rollback, TBYB and partition-table images
+        if: steps.docs.outputs.docs_only != 'true'
+        run: bash scripts/test/image-check-test.sh "$PWD/pt-patched/bin/picotool"
 
   go-build:
     name: build me-preview (all targets)
