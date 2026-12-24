@@ -125,13 +125,13 @@ impl Finding {
                 };
                 let (again, same_path, new_path) = if *source == Source::Card {
                     (
-                        "make the mk1 card again with that path",
+                        "make the mk1 card again with the key and the path it shows",
                         ", and make the mk1 card again from that key",
                         "make the mk1 card again from that key, with that path",
                     )
                 } else {
                     (
-                        "rerun with that path, without the flag",
+                        "rerun with the key and the path it shows, without the flag",
                         ", and rerun with that key",
                         "rerun with that key and that path",
                     )
