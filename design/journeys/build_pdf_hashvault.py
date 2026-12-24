@@ -166,6 +166,11 @@ if _m.group(1) != _want:
                      f"    snapshot: {_m.group(1)}\n    current : {_want}\n"
                      "  Regenerate:  bash transcript_hashvault.sh > transcript_hashvault.txt")
 
+_tid = re.search(r"^keyed   template-id: ([0-9a-f]{32})$", "\n".join(tx), re.M)
+if not _tid:
+    raise SystemExit("transcript_hashvault.txt prints no template id -- did section 8 change?")
+template_id8 = _tid.group(1)[:8]
+
 policy = readfile(os.path.join(IN, "wallet-policy-hashvault.txt")).strip()
 desc = readfile(os.path.join(OUT, "descriptor.txt")).strip()
 recv = readfile(os.path.join(OUT, "receive.txt")).split()
@@ -234,26 +239,26 @@ P = []
 P.append(f"""
 <section class="page">
 <h1>SeedHammer II — the hashlock vault</h1>
-<p class="sub">Six seeds, three engraved passphrases, four degrading tiers, one taproot tree.</p>
+<p class="sub">Six seeds, three hashlock preimages, four degrading tiers, one taproot tree.</p>
 
-<p>A wallet that hands control on in stages. Three keys and a passphrase can
-spend today; two other keys and a second passphrase can spend after a relative
+<p>A wallet that hands control on in stages. Three keys and a preimage can
+spend today; two other keys and a second preimage can spend after a relative
 delay; a sixth key alone can spend after an absolute height; and after a longer
-height <b>a passphrase alone</b> can spend — no key at all.</p>
+height <b>a preimage alone</b> can spend — no key at all.</p>
 
 <pre>{html.escape(policy)}</pre>
 
 <table>
 <tr><th>tier</th><th>who can spend</th><th>when</th></tr>
-<tr><td>1</td><td>3-of-3 (@0,@1,@2) + passphrase A</td><td>any time</td></tr>
-<tr><td>2</td><td>2-of-2 (@3,@4) + passphrase B</td><td><code>older(32768)</code> — relative, ~7.6 months after funding</td></tr>
+<tr><td>1</td><td>3-of-3 (@0,@1,@2) + preimage A</td><td>any time</td></tr>
+<tr><td>2</td><td>2-of-2 (@3,@4) + preimage B</td><td><code>older(32768)</code> — relative, ~7.6 months after funding</td></tr>
 <tr><td>3</td><td>@5 alone</td><td><code>after(1173520)</code> — 963,520 + 210,000</td></tr>
-<tr><td>4</td><td><b>passphrase C alone</b></td><td><code>after(1383520)</code> — 963,520 + 420,000</td></tr>
+<tr><td>4</td><td><b>preimage C alone</b></td><td><code>after(1383520)</code> — 963,520 + 420,000</td></tr>
 </table>
 
 <div class="warn"><b>Test material only — never put funds behind these keys.</b>
 The six seeds come from entropy <code>0x0…01</code> through <code>0x0…06</code>
-and the three passphrases are printable strings in
+and the three hashlock phrases are printable strings in
 <code>derive-hashvault-keys.sh</code>. Everything here is regenerable by design;
 that is the point, and it is also why it is worthless.</div>
 
@@ -283,17 +288,16 @@ bg002h-tr</code> is what closed that.</div>
 </section>
 
 <section class="page">
-<h1>The passphrases, and what the policy commits to</h1>
+<h1>The preimages, and what the policy commits to</h1>
 
-<p>These are engraved as TEXT + QR plates rather than as <code>ms1</code>:
-<code>ms encode</code> takes a BIP-39 mnemonic or hex entropy, and these are
-human passphrases.</p>
+<p>A <code>sha256(H)</code> script takes exactly <b>32 bytes</b> X with
+sha256(X) = H. A phrase is not X. <code>ms hashlock</code> derives X from the
+phrase and prints it as an <code>ms1</code> string to engrave.</p>
 
-<div class="warn"><b>The hash is over the UTF-8 bytes with NO trailing
-newline.</b> <code>printf %s</code>, never <code>echo</code>. A stray
-<code>\\n</code> changes the hash, and the tier it belongs to is then locked
-forever — with a plate beside it that looks correct.</div>
-{code(section(tx, "3. The three passphrases"), None, must_show_all="$ cat")}
+<div class="warn"><b>The preimage X is the backup, not the phrase alone.</b>
+Engrave the preimage's <code>ms1</code> string. A phrase gives X back only with
+the method line and the hash kind beside it.</div>
+{code(section(tx, "3. The three preimages"), None, must_show_all="$ cat")}
 </section>
 
 <section class="page">
@@ -315,10 +319,10 @@ than merely unguaranteed, which is a worse class of mistake. And it warns on
 every use, because the card carries no record that a flag authored it.</div>
 
 <div class="warn"><b>What tier 4 means in practice.</b> After block 1,383,520,
-whoever holds passphrase C can spend this wallet alone. That passphrase is
+whoever holds preimage C can spend this wallet alone. That preimage is
 engraved on a plate. <b>The plate is bearer access.</b> That is the design, not
 an oversight — but it is the reason this wallet's plates are not all equal, and
-the reason the passphrase plates want a different hiding place from the key
+the reason the preimage plates want a different hiding place from the key
 plates.</div>
 </section>
 
@@ -361,7 +365,7 @@ even when every key is right.</p>
 
 <p>The whole wallet in one string: every key, every hash, every timelock. This
 is what a coordinator wants pasted in.</p>
-{code(section(tx, "10. The CONCRETE descriptor"), 12, must_show="descriptor is")}
+{code(section(tx, "10. The CONCRETE descriptor"), 16, must_show="descriptor is")}
 <pre>{html.escape(desc[:900])}{'…' if len(desc) > 900 else ''}</pre>
 </section>
 
@@ -465,7 +469,7 @@ are comparisons that held, not photographs of whatever happened.</p>
 <h2>Arm 1 — the control: the keyed card, {kw_chunks} chunks, no seating</h2>
 
 <p>Before the interesting arm can mean anything, the device has to be able to
-handle this wallet at all. Four tiers, two <code>sha256</code> hashlocks, both
+handle this wallet at all. Four tiers, three <code>sha256</code> hashlocks, both
 timelock flavours, <code>multi_a</code> at 3/2/1 and a NUMS internal key — a
 device that simply choked on that shape would <em>also</em> produce a refusal in
 arm 2, for an entirely different reason.</p>
@@ -535,7 +539,7 @@ and declaring them is the whole repair:</p>
 
 <p>Four chunks became five. The paths did not move, no key is revealed, the
 policy is character-for-character the same, and the transcript gates on the
-wallet-descriptor-template-id being unchanged — <code>68a1a888…</code> before
+wallet-descriptor-template-id being unchanged — <code>{template_id8}…</code> before
 and after — so this is demonstrably the same wallet and not a new one that
 happens to work.</p>
 
@@ -635,6 +639,9 @@ back off metal rather than replayed from the files that produced them.</li>
 <li><b>No hardware.</b> Nothing has been cut. The plate counts and the QR
 capacity are computed from the device's own constants, not measured on
 metal.</li>
+<li><b>No spend in this document.</b> The transcript derives addresses and funds
+nothing. <code>spend_hashvault_regtest.py</code> spends all four tiers on a
+private regtest node; run it after any change to the policy or the preimages.</li>
 <li><b>The descriptor plates are unchecked text.</b> Stated again because it is
 the one place this backup is weaker than the constellation's usual guarantees.</li>
 </ul>
@@ -655,6 +662,9 @@ os.makedirs(OUT, exist_ok=True)
 with open(out_html, "w") as f:
     f.write(html_doc)
 print(f"wrote {out_html} ({len(html_doc)//1024} KB)")
+
+import prose_gate
+prose_gate.check(html_doc, "\n".join(tx))
 
 # THE GATE BEFORE THE PRINT. A sibling builder once printed its PDF BEFORE
 # running this, so the first bad run overwrote the published deliverable with an

@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
 # transcript_hashvault.sh — the four-tier hashlock vault, start to finish.
 #
-# Six seeds, six keys, three engraved passphrases, four spending tiers, one
+# Six seeds, six keys, three hashlock preimages, four spending tiers, one
 # taproot tree. Every command below is run for real and its output captured;
 # every input file is `cat`-ed where it is first used, so nothing in the
 # document rests on a value that appears from nowhere.
 #
 # EVERYTHING HERE IS TEST MATERIAL. Seeds come from entropy 0x0..01-0x0..06 and
-# the preimages are printable strings in derive-hashvault-keys.sh. Never fund it.
+# the hashlock phrases are printable strings in derive-hashvault-keys.sh. Never fund it.
 set -u
 
 W="$(cd "$(dirname "$0")" && pwd)"
 C=/scratch/code/shibboleth
-MD=$C/descriptor-mnemonic/target/release/md
-MK=$C/mnemonic-key/target/release/mk
-ME=$C/mnemonic-engrave/target/release/me
+MD="${MD:-$C/descriptor-mnemonic/target/release/md}"
+MK="${MK:-$C/mnemonic-key/target/release/mk}"
+ME="${ME:-$C/mnemonic-engrave/target/release/me}"
 # Overridable, following derive-pathological-keys.sh: a P2 implementer must be
 # able to point a driver at a BRANCH build without editing it.
 MS="${MS:-$C/mnemonic-secret/target/release/ms}"
@@ -78,19 +78,27 @@ for i in 0 1 2 3 4 5; do
   run cat "$IN/keys/key-$i.xpub"
 done
 
-echo "=== 3. The three passphrases, and the hashes the policy commits to ==="
+echo "=== 3. The three preimages, and the hashes the policy commits to ==="
 echo
-# Engraved as TEXT+QR plates, not as ms1: `ms encode` takes a BIP-39 mnemonic or
-# hex entropy, and these are human passphrases.
-#
-# The hash is over the UTF-8 bytes with NO trailing newline. `printf %s`, never
-# `echo` -- a stray \n changes the hash and locks that tier forever.
+# THE PREIMAGE IS WHAT SPENDS, AND WHAT IS BACKED UP. A sha256(H) script takes
+# exactly 32 bytes whose sha256 is H; a phrase of 34 to 40 bytes is not one.
+# `ms hashlock` derives the 32 bytes from the phrase and prints them as an ms1
+# string to engrave.
 for i in 0 1 2; do
-  echo "\$ cat $IN/preimages/preimage-$i.txt"
-  cat "$IN/preimages/preimage-$i.txt"; echo
-  echo "\$ printf %s '<that file>' | sha256sum"
-  printf '%s' "$(cat "$IN/preimages/preimage-$i.txt")" | sha256sum | cut -d' ' -f1
+  f="$IN/preimages/preimage-$i.txt"
+  echo "\$ cat $f"
+  cat "$f"; echo
+  echo "\$ $MS hashlock --kind sha256 --hashlock-phrase-stdin < $f"
+  "$MS" hashlock --kind sha256 --hashlock-phrase-stdin < "$f" 2>&1; echo "[exit $?]"
   echo
+  echo "\$ xxd -r -p $IN/preimages/preimage-$i.hex | sha256sum"
+  h=$(xxd -r -p "$IN/preimages/preimage-$i.hex" | sha256sum | cut -d' ' -f1)
+  echo "$h"
+  echo
+  [ "$(wc -c < "$IN/preimages/preimage-$i.hex")" -eq 64 ] || fatal "preimage-$i is not 32 bytes"
+  grep -q "sha256($h)" "$IN/wallet-policy-hashvault.txt" || fatal "the policy does not commit to sha256 of preimage-$i"
+  [ "$("$MS" hashlock --kind sha256 --hashlock-phrase-stdin --json < "$f" 2>/dev/null | grep -c "\"preimage_hex\":\"$(cat "$IN/preimages/preimage-$i.hex")\"")" -eq 1 ] \
+    || fatal "preimage-$i.hex is not what the phrase derives"
 done
 
 echo "=== 4. The policy ==="
@@ -148,6 +156,7 @@ TID_T=$("$MD" inspect "${TMPL[@]}" 2>/dev/null | sed -n 's/^wallet-descriptor-te
 TID_K=$("$MD" inspect "${KEYED[@]}" 2>/dev/null | sed -n 's/^wallet-descriptor-template-id: //p')
 echo "keyless template-id: $TID_T"
 echo "keyed   template-id: $TID_K"
+echo "keyed   policy-id:   $("$MD" inspect "${KEYED[@]}" 2>/dev/null | sed -n 's/^wallet-policy-id: //p')"
 if [ -z "$TID_T" ] || [ "$TID_T" != "$TID_K" ]; then
   fatal "the two card sets are NOT the same wallet"
 else
@@ -204,12 +213,12 @@ echo "The engraved set: $(grep -c '^md1' "$OUT/backup-strings.txt") md1 + $(grep
 rm -rf "$OUT/plates" && mkdir -p "$OUT/plates"
 run "$ME" bundle --in "$OUT/backup-strings.txt" --preview "$OUT/plates" --png --manifest "$OUT/manifest.json"
 
-echo "=== 13. The secrets: six seeds and three passphrases ==="
+echo "=== 13. The secrets: six seeds and three preimages ==="
 echo
 # me refuses an ms1 outright -- it will not render, preview or transmit a
-# secret. The passphrase plates are TEXT+QR and carry no ms1 at all, which is
-# why tier 4 matters: with no key in that path, THE PASSPHRASE PLATE ALONE
-# spends the wallet after its timelock.
+# secret, and that holds for a seed's ms1 and a preimage's alike. Tier 4 matters
+# most: with no key in that path, ITS PREIMAGE PLATE ALONE spends the wallet
+# after its timelock.
 run "$MS" encode --in "$IN/seeds/key-0.seed"
 MS1=$("$MS" encode --in "$IN/seeds/key-0.seed" --no-engraving-card 2>/dev/null | tr -d ' ')
 run "$ME" --in <(printf '%s\n' "$MS1") --hex
@@ -299,7 +308,7 @@ runcap "$OUT/md1-template-fp.txt" '^md1' \
 
 FPN=$(grep -c '^md1' "$OUT/md1-template-fp.txt")
 BAREN=$(grep -c '^md1' "$OUT/md1-template.txt")
-echo "Chunks: $BAREN without fingerprints, $FPN with. The whole cost is $((FPN - BAREN))."
+echo "Template: $BAREN chunks without fingerprints, $FPN chunks with. The whole cost is $((FPN - BAREN))."
 echo
 
 echo "It is the SAME WALLET -- the template id is key-stable and does not move:"
