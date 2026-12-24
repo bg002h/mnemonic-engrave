@@ -1249,6 +1249,7 @@ mod tests {
                 File::create(target.join("c"))?;
                 Ok("Ok".to_string())
             })(),
+            "N21" => write_private_new(Path::new("bare"), b"created").map(|()| "Ok".to_string()),
             "N17" => write_private_new(Path::new("/dev/stdout"), b"via-dev-stdout")
                 .map(|()| "Ok".to_string()),
             "S7" => Ok(show(same_file(
@@ -3847,5 +3848,33 @@ open(d+'/got','wb').write(data)\n";
         set_fault(None);
         assert_eq!(result.unwrap_err().kind(), io::ErrorKind::NotFound);
         assert!(!path.try_exists().unwrap());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn new_dev_stdout_on_a_regular_file_appends() {
+        let d = tempfile::tempdir().unwrap();
+        let path = d.path().join("out");
+        fs::write(&path, b"original").unwrap();
+        let file = fs::OpenOptions::new().append(true).open(&path).unwrap();
+        let out = run_child("N17", &path, file.into(), None);
+        assert!(String::from_utf8_lossy(&out.stderr).contains("child-result: Ok"));
+        let bytes = fs::read(path).unwrap();
+        assert!(bytes.starts_with(b"original"));
+        assert!(String::from_utf8_lossy(&bytes).contains("via-dev-stdout"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn new_a_bare_relative_name_is_created_in_the_current_directory() {
+        let d = tempfile::tempdir().unwrap();
+        let out = Command::new(std::env::current_exe().unwrap())
+            .current_dir(d.path())
+            .args(["--exact", "write::tests::child", "--nocapture"])
+            .env("MNEMONIC_IO_LIB_CHILD", "N21")
+            .output()
+            .unwrap();
+        assert!(out.status.success());
+        assert_eq!(fs::read(d.path().join("bare")).unwrap(), b"created");
     }
 }
