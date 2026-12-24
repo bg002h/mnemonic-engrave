@@ -269,6 +269,7 @@ R(name="narrowed/use-site-non-consecutive", input=std(n=2, tail="/<0;2>/*"),
   source=NAR + "; address.Receive errors, address.Supported still true", covers=["narrowed-4.7"])
 
 # ---- accepted-extreme ------------------------------------------------------
+# Fingerprints i + 1 are synthetic identifiers, not master fingerprints.
 # Each key is child i of the 48h/0h/0h/2h account key (keytool-main.go), so its
 # origin is that path plus /i: an origin that matches the key's own depth (5)
 # and child number (i). Before 2026-11-25 the row declared the account path
