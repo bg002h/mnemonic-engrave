@@ -521,9 +521,9 @@ string. Whatever the corpus wants C6 to demonstrate, this policy no longer
 demonstrates it — though it remains an excellent <em>operator</em> stress case at
 26 plates in the one-seed walk.</div>
 
-<div class="note"><b>3. <code>me bundle --preview</code> requires an empty output
-directory</b> and exits 2 otherwise. Correct behaviour — worth knowing before a
-re-run.</div>
+<div class="note"><b>3. <code>me bundle --preview</code> checks for prior plate images.</b>
+An existing <code>plate-*.svg</code> or <code>plate-*.png</code> causes exit 8.
+Unrelated files may stay in the directory.</div>
 
 <h2 style="margin-top:16px">Reproducing this document</h2>
 {code('''cd <this directory>
