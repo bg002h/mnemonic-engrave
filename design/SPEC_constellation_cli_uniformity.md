@@ -1818,6 +1818,8 @@ written to stdout (--out - is stdout and does not count)`), refuses `--out -` wi
   success lines (`mnemonic` and `mt` print it after them, because their write
   follows them: FIX_stdio_contract D3.2), and exits 0. With nothing at the
   name, `--replace` writes a new file and prints no `replaced` line.
+  In `me sysw pack`, the card starts with `sealing:` and `strength:` before
+  the write. The replacement notice follows those two lines.
   `--replace` without the output flag, or with `--out -`, exits 64, judged
   from argv: `<p>--replace requires <flag> FILE`. A directory verb whose
   `--out` has a default (`md vectors`, default `./vectors`) applies `--replace`
