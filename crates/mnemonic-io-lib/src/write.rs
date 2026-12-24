@@ -3767,4 +3767,55 @@ open(d+'/got','wb').write(data)\n";
             assert_eq!(e.to_string(), shared_fifo_text(mode));
         }
     }
+
+    #[cfg(unix)]
+    #[test]
+    fn boundaries_alias_and_existing_at_forty_links() {
+        use std::os::unix::fs::symlink;
+        let d = tempfile::tempdir().unwrap();
+        let mut file = d.path().join("file");
+        fs::write(&file, b"x").unwrap();
+        let mut alias = PathBuf::from("/dev/stdout");
+        for n in 1..=41 {
+            let f = d.path().join(format!("file{n}"));
+            let a = d.path().join(format!("alias{n}"));
+            symlink(file, &f).unwrap();
+            symlink(alias, &a).unwrap();
+            file = f;
+            alias = a;
+            if n >= 40 {
+                assert_eq!(stdio_alias_of(&alias), (n == 40).then_some(1));
+                assert_eq!(
+                    existing(&file).unwrap(),
+                    if n == 40 {
+                        Existing::Exists
+                    } else {
+                        Existing::NotWritable
+                    }
+                );
+            }
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn boundaries_stdio_descriptor_numbers() {
+        for (name, n) in [("/dev/stdin", 0), ("/dev/stdout", 1), ("/dev/stderr", 2)] {
+            assert_eq!(stdio_alias_of(Path::new(name)), Some(n), "{name}");
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn boundaries_last_available_temp_name_succeeds() {
+        let d = tempfile::tempdir().unwrap();
+        let pid = std::process::id();
+        for n in 0..99 {
+            fs::write(d.path().join(format!("card.{pid}.{n}.tmp")), b"taken").unwrap();
+        }
+        let file = d.path().join("card");
+        write_private(&file, b"new").unwrap();
+        assert_eq!(fs::read(file).unwrap(), b"new");
+        assert_eq!(names(d.path()).len(), 100);
+    }
 }
