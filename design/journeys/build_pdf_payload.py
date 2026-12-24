@@ -527,6 +527,11 @@ htmlpath = os.path.join(OUT, "journey_payload.html")
 open(htmlpath, "w").write(doc)
 print(f"wrote {htmlpath} ({len(doc)//1024} KB)")
 
+import prose_gate
+prose_gate.check(doc, raw, elsewhere=(
+    "26 plates",  # F-134 row: the pathological wallet's counts, not this payload's
+))
+
 # The PDF step, which the other two builders leave to an undocumented manual
 # pass (F-156). Chrome headless is what produced the published PDFs.
 chrome = os.environ.get("CHROME") or shutil.which("chromium") or shutil.which("google-chrome")

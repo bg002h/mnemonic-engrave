@@ -74,6 +74,8 @@ enum Step {
     NotOwner,
     /// Not a failure: as `NotOwner`, and the name is replaced by a regular file right after the open.
     NotOwnerSwapped,
+    /// Not a failure: a path stat of a stream alias finds a device, not the open file, as on macOS.
+    AliasStatsAsDevice,
 }
 
 #[cfg(test)]
@@ -596,13 +598,29 @@ fn alias_fd(p: &Path) -> Option<i32> {
     Some(fd)
 }
 
+/// A duplicate of descriptor `fd`, which `stdio_alias_of` returned.
+#[cfg(unix)]
+fn dup_alias(fd: i32) -> io::Result<std::os::fd::OwnedFd> {
+    use std::os::fd::{AsFd, BorrowedFd};
+    match fd {
+        0 => io::stdin().as_fd().try_clone_to_owned(),
+        1 => io::stdout().as_fd().try_clone_to_owned(),
+        2 => io::stderr().as_fd().try_clone_to_owned(),
+        // SAFETY: `alias_fd` saw `fd`'s name exist, so it was open; the borrow
+        // lives for this one fcntl(F_DUPFD_CLOEXEC), which closes nothing. If
+        // another thread closed `fd` since, the dup fails with EBADF, or, if the
+        // number was reused, duplicates the new file (as std's own stdio would).
+        n => unsafe { BorrowedFd::borrow_raw(n) }.try_clone_to_owned(),
+    }
+}
+
 /// ALIAS: into the stream, never truncated (spec section 3a). Descriptor `fd`
 /// is duplicated, so the write lands at the stream's own offset and keeps its
 /// `O_APPEND`, whatever `fd` is.
 #[cfg(unix)]
 fn write_alias(fd: i32, bytes: &[u8]) -> io::Result<()> {
     use std::os::unix::fs::PermissionsExt;
-    use std::os::unix::io::{AsFd, BorrowedFd};
+    use std::os::unix::io::AsFd;
     // Held across the write: nothing else here prints to stdout in between.
     let mut out = io::stdout().lock();
     if fd != 1 {
@@ -611,19 +629,12 @@ fn write_alias(fd: i32, bytes: &[u8]) -> io::Result<()> {
         // error to report, not this write's.
         let _ = out.flush();
     }
-    let owned = match fd {
-        0 => io::stdin().as_fd().try_clone_to_owned()?,
-        1 => {
-            // What the caller already printed lands before the bytes.
-            out.flush()?;
-            out.as_fd().try_clone_to_owned()?
-        }
-        2 => io::stderr().as_fd().try_clone_to_owned()?,
-        // SAFETY: `alias_fd` saw `fd`'s name exist, so it was open; the borrow
-        // lives for this one fcntl(F_DUPFD_CLOEXEC), which closes nothing. If
-        // another thread closed `fd` since, the dup fails with EBADF, or, if the
-        // number was reused, duplicates the new file (as std's own stdio would).
-        n => unsafe { BorrowedFd::borrow_raw(n) }.try_clone_to_owned()?,
+    let owned = if fd == 1 {
+        // What the caller already printed lands before the bytes.
+        out.flush()?;
+        out.as_fd().try_clone_to_owned()?
+    } else {
+        dup_alias(fd)?
     };
     let mut f = File::from(owned);
     // A descriptor not open for writing (an input, `/dev/stdin < f`) is
@@ -1010,8 +1021,23 @@ fn identity_matches(a: &Identity, b: &Identity) -> bool {
     }
 }
 
+/// `fs::metadata`, which a test can make answer for a stream alias as macOS does.
+fn stat_path(p: &Path) -> io::Result<fs::Metadata> {
+    #[cfg(all(test, unix))]
+    if FAULT.with(Cell::get) == Some(Step::AliasStatsAsDevice) && stdio_alias_of(p).is_some() {
+        return fs::metadata("/dev/null");
+    }
+    fs::metadata(p)
+}
+
 fn path_identity(p: &Path) -> Identity {
-    match fs::metadata(p) {
+    // A stream alias is the file its descriptor is open on. Asked of the
+    // descriptor, because on macOS a stat of `/dev/fd/N` finds a device.
+    #[cfg(unix)]
+    if let Some(fd) = stdio_alias_of(p) {
+        return fd_identity(dup_alias(fd));
+    }
+    match stat_path(p) {
         Ok(m) if m.is_file() => {
             #[cfg(unix)]
             {
@@ -1083,10 +1109,12 @@ fn endpoint_identity(e: Endpoint<'_>) -> Identity {
 ///
 /// A regular file is identified by `(dev, ino)` on Unix and by its canonical
 /// path on Windows; an absent path by its canonical directory plus its final
-/// name. A pipe, tty or device (`NonRegular`) and a failed lookup (`Unknown`)
-/// never match anything, so a terminal shared by stdin and stdout is never "the
-/// same file". Limits: two absent paths that differ only in letter case on a
-/// case-insensitive filesystem do not match; on Windows a hard link and a
+/// name. A path that names a descriptor of this process (`/dev/stdout`,
+/// `/dev/fd/N`; Unix) is the file that descriptor is open on. A pipe, tty or
+/// device (`NonRegular`) and a failed lookup (`Unknown`) never match anything,
+/// so a terminal shared by stdin and stdout is never "the same file". Limits:
+/// two absent paths that differ only in letter case on a case-insensitive
+/// filesystem do not match; on Windows a hard link and a
 /// redirected stdin or stdout are not detected (std exposes no stable file id).
 pub fn same_file(out: Endpoint<'_>, inputs: &[Endpoint<'_>]) -> Option<usize> {
     let o = endpoint_identity(out);
@@ -1224,6 +1252,13 @@ mod tests {
             ))),
             "S8" => Ok(show(same_file(Endpoint::Stdout, &[Endpoint::Stdin]))),
             "S11" => Ok(show(same_file(Endpoint::Path(&target), &[Endpoint::Stdin]))),
+            "S13" => {
+                FAULT.with(|c| c.set(Some(Step::AliasStatsAsDevice)));
+                Ok(show(same_file(
+                    Endpoint::Path(Path::new("/dev/stdout")),
+                    &[Endpoint::Path(&target)],
+                )))
+            }
             "F1" | "F2" => write_private_new(&target, b"SECRET-BYTES").map(|()| "Ok".to_string()),
             "F3" => write_private(&target, b"SECRET-BYTES").map(|()| "Ok".to_string()),
             "F5" => write_private_new(Path::new("/dev/null"), b"NEW\n")
@@ -2348,6 +2383,49 @@ mod tests {
             .stderr(Stdio::piped())
             .output()
             .unwrap();
+        let se = String::from_utf8_lossy(&out.stderr).to_string();
+        assert!(se.contains("child-result: Some(0)"), "child stderr: {se}");
+    }
+
+    /// S12: a descriptor named as a path is the file it is open on, also where
+    /// a stat of that name finds a device (macOS; simulated here, so Linux
+    /// shows the rule). Either side may be the alias, and a symlink to one counts.
+    #[cfg(unix)]
+    #[test]
+    fn a_stream_alias_is_the_file_its_descriptor_is_open_on() {
+        use std::os::fd::AsRawFd;
+        let d = tempfile::tempdir().unwrap();
+        let f = d.path().join("f");
+        let other = d.path().join("other");
+        std::fs::write(&f, b"x").unwrap();
+        std::fs::write(&other, b"x").unwrap();
+        let open = std::fs::OpenOptions::new().append(true).open(&f).unwrap();
+        let alias = PathBuf::from(format!("/dev/fd/{}", open.as_raw_fd()));
+        let link = d.path().join("link");
+        std::os::unix::fs::symlink(&alias, &link).unwrap();
+        for step in [None, Some(Step::AliasStatsAsDevice)] {
+            FAULT.with(|c| c.set(step));
+            let got = [
+                same_file(Endpoint::Path(&alias), &[Endpoint::Path(&f)]),
+                same_file(Endpoint::Path(&f), &[Endpoint::Path(&alias)]),
+                same_file(Endpoint::Path(&link), &[Endpoint::Path(&f)]),
+                same_file(Endpoint::Path(&alias), &[Endpoint::Path(&other)]),
+            ];
+            FAULT.with(|c| c.set(None));
+            assert_eq!(got, [Some(0), Some(0), Some(0), None], "{step:?}");
+        }
+    }
+
+    /// S13: `/dev/stdout` is the file stdout is redirected to, where a stat of
+    /// that name finds a device.
+    #[cfg(unix)]
+    #[test]
+    fn dev_stdout_is_the_file_stdout_is_redirected_to() {
+        let d = tempfile::tempdir().unwrap();
+        let f = d.path().join("f");
+        std::fs::write(&f, b"x").unwrap();
+        let sf = std::fs::OpenOptions::new().append(true).open(&f).unwrap();
+        let out = run_child("S13", &f, Stdio::from(sf), None);
         let se = String::from_utf8_lossy(&out.stderr).to_string();
         assert!(se.contains("child-result: Some(0)"), "child stderr: {se}");
     }

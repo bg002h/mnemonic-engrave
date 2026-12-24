@@ -2,6 +2,12 @@
 
 All notable changes to mnemonic-io-lib are documented here. Earlier versions are recorded only in mnemonic-engrave's git history.
 
+## [Unreleased]
+
+### Fixed
+
+- `same_file` asks the descriptor, not the path, what `/dev/stdin`, `/dev/stdout`, `/dev/stderr` or `/dev/fd/N` is open on. On macOS a stat of such a name finds a device, so an output spelled `/dev/stdout` and redirected onto an input was not recognised as the same file. Tested on Linux with the macOS answer simulated; not yet run on a Mac.
+
 ## [0.1.7] - 2026-12-14
 
 ### Security

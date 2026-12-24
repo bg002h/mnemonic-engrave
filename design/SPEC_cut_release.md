@@ -241,6 +241,10 @@ EXIT trap.
    manifest's line starting `<crate> = {` with N, keeping the `=`. Print
    `== pin: <manifest> <crate> <old> -> <new>` (`=0.10.1 -> =0.10.2`, or
    `0.1.0 -> 0.1.1`). `*` (no version) is left alone, silently.
+   2b. When ms-cli is bumped and `crates/ms-cli/README.md` has a line ending
+   `--tag ms-cli-v<X> ms-cli`, that line's X becomes N, in the same commit
+   (mnemonic-secret's CI holds it to the manifest's version). Print
+   `== README: crates/ms-cli/README.md --tag ms-cli-v<X> -> ms-cli-v<N>`.
 3. CHANGELOG: `changelog_promote F U "H-prefix<sep>DATE"`. The output is the
    lines before U unchanged, then U, a blank line, the new heading, the U
    body, then the rest unchanged. The body drops the `**Next release: N**`
@@ -872,6 +876,7 @@ first on PATH; the real key and push-via-staging):
 | 85 | crn_real_tk_dry | as 76 for mnemonic-toolkit; if CHANGELOG's `## [Unreleased]` body is empty, add `- test.` under it and commit; `--dry-run mnemonic-toolkit-v<N>` | 0; shows `== toolkit (b): README markers 2,` (prefix), and exactly one of the two `== toolkit (c): check_cli_pins.py` lines; tree clean |
 | 86 | cr_detached_lock | offline row: F-ms plus a detached workspace `crates/ms-cli/fuzz` (own `[workspace]`, own lock, path-depends on ms-cli); `--dry-run ms-cli-v0.20.3` | 0; shows `== Cargo.lock: 1 version line(s) changed (ms-cli)`, `== crates/ms-cli/fuzz/Cargo.lock: 1 version line(s) changed (ms-cli)` and `DRY RUN: would commit 4 file(s): CHANGELOG.md Cargo.lock crates/ms-cli/Cargo.toml crates/ms-cli/fuzz/Cargo.lock`; tracked files as they were |
 | 87 | cr_detached_lock_stale | offline row: as row 86, but the detached workspace's manifest gains a path dependency (`aux`) its committed lock lacks; `--dry-run ms-cli-v0.20.3` | 4; stderr shows `cut-release: crates/ms-cli/fuzz/Cargo.lock was out of date before this release; bring it up to date in its own commit on master (cargo update --workspace --offline --manifest-path crates/ms-cli/fuzz/Cargo.toml), then run this again`; tracked files as they were |
+| 88 | cr_ms_readme_tag | offline row: F-ms plus `crates/ms-cli/README.md` with the `--tag ms-cli-v0.20.2 ms-cli` install line; `--push ms-cli-v0.20.3` | 0; shows `== README: crates/ms-cli/README.md --tag ms-cli-v0.20.2 -> ms-cli-v0.20.3`; the README on the bare remote's master installs `ms-cli-v0.20.3` |
 
 `CUT_RELEASE_SIBLINGS_REAL` defaults to `/scratch/code/shibboleth` and is
 used only for `--reference-if-able`. Fake gh run ids are `1000 + position`

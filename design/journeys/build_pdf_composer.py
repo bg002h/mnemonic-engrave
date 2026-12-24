@@ -312,6 +312,14 @@ with open(p, "w") as f:
     f.write(doc)
 print(f"wrote {p} ({os.path.getsize(p)//1024} KB)")
 
+import prose_gate
+prose_gate.check(doc, "\n".join(tx), elsewhere=(
+    keyless_md1,  # read from out/composer/keyless-tr.md1.txt, never typed
+    f"{len(keyed_md1)} md1 chunks",  # counted from the md1 strings the host minted
+    # the plate censuses the emulator claimed, read from shots/composer-result.json
+    *(f"{v['censusClaim']} {unit}" for v in (legA, legB, legK)
+      for unit in ("plate", "plates") if "censusClaim" in v),
+))
 missing_gate(p)
 
 PDF = os.path.join(W, "SeedHammer-II-composer-journey.pdf")

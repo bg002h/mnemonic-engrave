@@ -1,13 +1,19 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"io"
+	iofs "io/fs"
 	"os"
+	"path/filepath"
 
 	"seedhammer.com/engrave"
 )
+
+// outExists is the refusal of an entry at --out (J8; "FILE" is literal).
+const outExists = "me-preview: --out FILE already exists; me-preview writes new files only"
 
 // version is set at build time via -ldflags "-X main.version=<semver>".
 // Keep this as the -X target; do not remove it.
@@ -67,6 +73,16 @@ func runRender(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return 1
 	}
 
+	// J8: me-preview only creates files. Refuse an entry at --out (a file, or
+	// a link of any kind) before the input is read; writeOut refuses one that
+	// appears later.
+	if *out != "-" {
+		if _, err := os.Lstat(*out); err == nil {
+			fmt.Fprintln(stderr, outExists)
+			return 1
+		}
+	}
+
 	data, err := io.ReadAll(stdin)
 	if err != nil {
 		fmt.Fprintf(stderr, "me-preview: read stdin: %v\n", err)
@@ -113,6 +129,10 @@ func runRender(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	}
 
 	if err := writeOut(*out, payload, stdout); err != nil {
+		if errors.Is(err, iofs.ErrExist) {
+			fmt.Fprintln(stderr, outExists)
+			return 1
+		}
 		fmt.Fprintf(stderr, "me-preview: write output: %v\n", err)
 		return 1
 	}
@@ -135,9 +155,45 @@ func writeOut(path string, payload []byte, stdout io.Writer) error {
 		return err
 	}
 	// F10: previews depict md1/mk1 material — write owner-only so at-rest copies
-	// are not world/group-readable on a multi-user host. os.WriteFile truncates.
-	// (Perm bits are near-inert on Windows, matching the Rust cfg-guarded side.)
-	return os.WriteFile(path, payload, 0o600)
+	// are not world/group-readable on a multi-user host. (Perm bits are
+	// near-inert on Windows, matching the Rust cfg-guarded side.)
+	//
+	// J8: create only. The bytes go to a temporary file beside path, which is
+	// then linked at path: a link never replaces an entry.
+	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*.tmp")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name())
+	if err := fill(tmp, payload); err != nil {
+		return err
+	}
+	err = os.Link(tmp.Name(), path)
+	if err == nil || errors.Is(err, iofs.ErrExist) {
+		return err
+	}
+	// A file system without hard links: an exclusive create.
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return err
+	}
+	if err := fill(f, payload); err != nil {
+		os.Remove(path)
+		return err
+	}
+	return nil
+}
+
+// fill writes payload to a new file, flushes it to disk and closes it.
+func fill(f *os.File, payload []byte) error {
+	_, err := f.Write(payload)
+	if err == nil {
+		err = f.Sync()
+	}
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	return err
 }
 
 func trimTrailingNewline(s string) string {

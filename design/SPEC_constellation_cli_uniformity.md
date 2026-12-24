@@ -1593,18 +1593,36 @@ the installed release on 2026-12-08.
   card, a plate, a share or a `pass:` record made with it: the passphrase
   convention's create/engrave scope, 2026-11-23) does not strip. The verbs
   are `mnemonic bundle`, `mnemonic slip39 split` (the SLIP-39 passphrase
-  of its shares), `me sysw pack` (a `pass:`
+  of its shares), `mnemonic derive-child` (its child words), `mnemonic
+  silent-payment` (an address to be paid; both ignore the passphrase of an
+  xprv or tprv and refuse nothing there), `mnemonic addresses` and
+  `mnemonic convert` (on every output that uses the passphrase, `--to
+  fingerprint` included), `me sysw pack` (a `pass:`
   record), `mr create`, `mr upgrade`, `mr root`, `mr child` (not `mr child
-  --check`) and `mr-sitting`'s `sit`, `root` and `child`. If (2) or (3)
+  --check`) and `mr-sitting`'s `sit`, `root` and `child`. `addresses` and
+  `convert` are on this list because what they print is paid to or built
+  on. If (2) or (3)
   would remove anything, the verb refuses before it makes anything, exit 8
   (ruled 2026-12-08: refuse, with a command-line override): `<tool>: the
   passphrase from <source> begins or ends with spaces, tabs or a
   byte-order mark, so it was not used. Remove them; or, if they are part
   of the passphrase, give --passphrase-exact, here and every time this
   passphrase is read.` If they would leave nothing, the `held only` line
-  above is printed instead, with the same exit. At a prompt (`mr root`, `mr
-  child`, `mr create --root -`, `mr-sitting`) the same line is printed;
-  `mr` then exits 8, and `mr-sitting` asks again.
+  above is printed instead, with the same exit. For this check the passphrase
+  is judged without any line end (LF or CRLF) left at its end, so that a
+  second one does not hide the space before it; and a U+FEFF at the end
+  counts as one at the start does. At a prompt (`mr root`, `mr child`, `mr
+  create --root -`) the same line is printed, and `mr` then exits 8.
+  `mr-sitting`'s `sit` asks again, and no flag can be typed at its prompt,
+  so it prints its own line: `the passphrase begins or ends with spaces,
+  tabs or a byte-order mark, so it was not used. If they are only a slip,
+  type it again without them. If they are part of the passphrase, this
+  sitting cannot take it: stop the sitting (Ctrl-C) and run the same command
+  again with --passphrase-exact added after `mr-sitting sit`. The stop wipes
+  the seeds made so far.` For one that holds nothing else, `begins or ends
+  with` is `held only`, and `If they are only a slip, type it again without
+  them.` is `Type your passphrase here.`, or, where the question allows no
+  passphrase, `Type your passphrase here, or press Enter alone for none.`
   `--passphrase-exact` (a boolean on every verb that reads, makes or
   engraves a passphrase, `mnemonic slip39 split` and `mnemonic slip39
   combine` included; in `mr` and `mr-sitting`, for every passphrase of

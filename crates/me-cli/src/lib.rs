@@ -5,6 +5,7 @@
 pub mod bundle;
 pub mod card_fault;
 pub mod classify;
+pub mod coin_type;
 pub mod csid_warn;
 /// Wallet-descriptor input — `SPEC_descriptor_input.md`, S1.
 ///

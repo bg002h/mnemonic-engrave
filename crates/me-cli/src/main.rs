@@ -72,10 +72,13 @@ struct Cli {
 /// R11's per-verb line: each verb's help states only the bits that verb can
 /// set. 64 (usage) and 101 (internal) can end any verb, and the full legend is
 /// at the end of `me --help`.
+const HELP_ACCEPT_COIN_TYPE: &str = "Go on when an origin path's coin type (0h or 1h) disagrees \
+with its key or the network; the output is for the run's network, every path is kept as written, \
+and a warning is printed each time";
 const EXIT_BUNDLE: &str = "Exit status: 0 = done. 64 = bad command line. 101 = internal error. \
-Otherwise the sum of: 2 an input is invalid; 8 refused (unsafe output, manifest over a plate \
-preview, a preview directory already holding plates); 32 a file, stdout or the preview sidecar \
-failed. Full legend: me --help.";
+Otherwise the sum of: 2 an input is invalid; 8 refused (a network mismatch, unsafe output, \
+manifest over a plate preview, a preview directory already holding plates); 32 a file, stdout or \
+the preview sidecar failed. Full legend: me --help.";
 const EXIT_SEAL: &str = "Exit status: 0 = done. 64 = bad command line. 101 = internal error. \
 Otherwise the sum of: 2 an input is invalid; 8 refused (a secret on the command line, seed \
 material without --seal-secret, an --out that is the --in file); 32 a file failed. Full legend: me --help.";
@@ -83,8 +86,8 @@ const EXIT_HASH: &str = "Exit status: 0 = done. 64 = bad command line. Otherwise
 input is invalid; 32 stdout failed. Full legend: me --help.";
 const EXIT_PACK: &str = "Exit status: 0 = done. 64 = bad command line. 101 = internal error. \
 Otherwise the sum of: 1 --expect said no; 2 an input is invalid; 8 refused (a secret or bearer \
-record on the command line, unsafe output, --as not given, a mixed network, an unsigned \
-transaction, a preimage, a digest-shaped phrase); 32 a file, stdout or the prompt failed. Full \
+record on the command line, unsafe output, --as not given, a network mismatch, an unsigned \
+transaction, a preimage, a digest-shaped phrase, a pass: record with a space at an end); 32 a file, stdout or the prompt failed. Full \
 legend: me --help.";
 const EXIT_WIPE: &str = "Exit status: 0 = done. 64 = bad command line. Otherwise the sum of: 8 \
 refused (unsafe output); 32 a file or stdout failed. Full legend: me --help.";
@@ -154,6 +157,8 @@ enum Command {
         /// With --preview, render PNG instead of SVG.
         #[arg(long, requires = "preview")]
         png: bool,
+        #[arg(long, help = HELP_ACCEPT_COIN_TYPE)]
+        accept_coin_type_mismatch: bool,
     },
 
     /// Build, inspect or overwrite a SYSTEMWIDE payload — the flash image a
@@ -407,6 +412,15 @@ enum SyswCmd {
         /// walk into it silently.
         #[arg(long)]
         phrase_looks_like_digest_ok: bool,
+        /// Take the passphrase of a `pass:` record exactly as given, also when
+        /// it begins or ends with a space, a tab or a byte-order mark.
+        ///
+        /// Without it such a record is refused (exit 8): nobody can see that
+        /// space on paper or on a screen, and the passphrase without it opens
+        /// another wallet. It says nothing about the passphrase that seals this
+        /// payload.
+        #[arg(long)]
+        passphrase_exact: bool,
         /// Append the pack time as a trailing `now:` record to THIS payload even
         /// though it holds no `key:`/`hash:` record. By default `pack` appends
         /// `now:<hex of unix seconds>` as the LAST record only when the records
@@ -486,6 +500,8 @@ enum SyswCmd {
         /// moment it is split into newline-separated records.
         #[arg(long = "as", value_name = "descriptor|md1")]
         r#as: Option<AsForm>,
+        #[arg(long, help = HELP_ACCEPT_COIN_TYPE)]
+        accept_coin_type_mismatch: bool,
     },
     /// Emit a full-region overwrite image (spec §5.5).
     #[command(after_help = EXIT_WIPE)]
@@ -2464,9 +2480,16 @@ fn run() -> i32 {
         manifest,
         preview,
         png,
+        accept_coin_type_mismatch,
     }) = &cli.command
     {
-        return run_bundle_cli(r#in.as_ref(), manifest.as_ref(), preview.as_ref(), *png);
+        return run_bundle_cli(
+            r#in.as_ref(),
+            manifest.as_ref(),
+            preview.as_ref(),
+            *png,
+            *accept_coin_type_mismatch,
+        );
     }
 
     if let Some(Command::Sysw { cmd }) = &cli.command {
@@ -2687,6 +2710,7 @@ fn run_bundle_cli(
     manifest_path: Option<&PathBuf>,
     preview_dir: Option<&PathBuf>,
     png: bool,
+    accept_coin_type_mismatch: bool,
 ) -> i32 {
     // FIX_stdio_contract D6: a `--manifest` that is the `--in` file is refused
     // before the input is read.
@@ -2730,6 +2754,24 @@ fn run_bundle_cli(
             return i32::from(e.exit_code());
         }
     };
+
+    // SPEC_network_rule_rest §3.3: before anything is rendered or written.
+    // The hard rule comes first, and the flag does not lift it.
+    if let Some(refusal) = mnemonic_engrave::coin_type::both_networks(&manifest) {
+        eprintln!("me: {refusal}");
+        return EXIT_REFUSED;
+    }
+    match mnemonic_engrave::coin_type::of_manifest(&manifest) {
+        Ok(found) => {
+            if let Some(code) = judge_coin_types(&found, accept_coin_type_mismatch) {
+                return code;
+            }
+        }
+        Err(e) => {
+            eprintln!("me: {e}");
+            return EXIT_INVALID;
+        }
+    }
 
     // Phase B: optional plate previews via the `me-preview` sidecar. Without
     // --preview this block is skipped entirely → byte-for-byte Phase A output.
@@ -2787,6 +2829,19 @@ fn run_bundle_cli(
     }
     eprint!("{}", manifest.checklist());
     EXIT_OK
+}
+
+/// One line per coin-type mismatch. Without the flag they are refusals and
+/// the run ends (8); with it they are warnings.
+fn judge_coin_types(found: &[mnemonic_engrave::coin_type::Finding], accept: bool) -> Option<i32> {
+    for f in found {
+        if accept {
+            eprintln!("{}", f.accepted());
+        } else {
+            eprintln!("me: {}", f.refusal());
+        }
+    }
+    (!accept && !found.is_empty()).then_some(EXIT_REFUSED)
 }
 
 // `out: &Path`, not `&PathBuf` — clippy::ptr_arg is warn-by-default and the
@@ -3561,6 +3616,8 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             r#as,
             pack_preimage,
             phrase_looks_like_digest_ok,
+            passphrase_exact,
+            accept_coin_type_mismatch,
         } => {
             if *allow_weak {
                 eprintln!(
@@ -3656,8 +3713,10 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             // passphrase ceremony, `--expect`, `--out` and the write gate are
             // the shipped ones rather than a second implementation.
             let mut recs = recs;
+            let mut coin_types = Vec::new();
             if let Some(form) = r#as {
                 let run = mnemonic_engrave::descriptor::as_flag::run((*form).into(), &document);
+                coin_types = run.coin_type;
                 for n in &run.notes {
                     eprintln!("me: {n}");
                 }
@@ -3817,6 +3876,37 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                 return i32::from(e.exit_code());
             }
 
+            // Uniformity spec §6j J4: a `pass:` record is a passphrase being
+            // made, so one with a space nobody can see at an end is refused
+            // here, before the passphrase ceremony. Admission has already read
+            // the body as hex and as UTF-8.
+            if !*passphrase_exact {
+                for r in recs
+                    .iter()
+                    .filter(|r| r.starts_with(sysw::record::PASS_PREFIX))
+                {
+                    let Ok(pass) = sysw::record::decode_text(r) else {
+                        continue;
+                    };
+                    match sysw::record::pass_edge(&pass) {
+                        None => continue,
+                        Some(sysw::record::PassEdge::Spaces) => eprintln!(
+                            "me: the passphrase from the pass: record begins or ends with \
+                             spaces, tabs or a byte-order mark, so it was not used. Remove \
+                             them; or, if they are part of the passphrase, give \
+                             --passphrase-exact."
+                        ),
+                        Some(sysw::record::PassEdge::OnlySpaces) => eprintln!(
+                            "me: the passphrase from the pass: record held only spaces, tabs or \
+                             a byte-order mark. To use them as the passphrase, give \
+                             --passphrase-exact; for no passphrase, remove the pass: line from \
+                             the record."
+                        ),
+                    }
+                    return EXIT_REFUSED;
+                }
+            }
+
             // §6a's payload-wide single-`now:` rule, checked HERE as well as in
             // `pack_with`: F-246 hoisted admission ahead of the passphrase ceremony
             // so an operator is never told to write down twelve words that protect
@@ -3883,6 +3973,12 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                 ) {
                     return code;
                 }
+            }
+            // SPEC_network_rule_rest §1: the soft check runs after today's
+            // checks and before anything describes a container.
+            coin_types.extend(mnemonic_engrave::coin_type::of_records(&recs));
+            if let Some(code) = judge_coin_types(&coin_types, *accept_coin_type_mismatch) {
+                return code;
             }
             // G-P3.6 / SPEC §2.4 — SEALING IS DECIDED BY CONTENT.
             //

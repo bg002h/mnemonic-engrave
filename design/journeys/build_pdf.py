@@ -555,6 +555,15 @@ with open(path, "w") as f:
     f.write(doc)
 print(f"wrote {path} ({len(doc)//1024} KB)")
 
+import prose_gate
+with open(os.path.join(W, "transcript.txt")) as f:
+    prose_gate.check(doc, f.read(), elsewhere=(
+        "25 ms1 seed",   # two table cells read as one phrase
+        "twelve seeds",  # derived from the cosigner labels, not in the transcript
+        "26 plates",     # the one-seed walk: 25 public plates and one seed plate
+        *(c[:44] for k in keys for c in k["mk1_raw"]),
+    ))
+
 # GATED BEFORE THE PRINT. The PDF path is the committed deliverable, so printing
 # first and checking second overwrites a good document with an incomplete
 # rebuild and only then reports failure.

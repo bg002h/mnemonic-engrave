@@ -202,6 +202,41 @@ pub fn decode_text(record: &str) -> Result<Zeroizing<String>, RecordError> {
     Ok(Zeroizing::new(s.to_owned()))
 }
 
+/// What a passphrase has at its ends that a reader cannot see (constellation
+/// uniformity spec §6j J4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PassEdge {
+    /// It begins or ends with a space, a tab or a byte-order mark.
+    Spaces,
+    /// It holds nothing else.
+    OnlySpaces,
+}
+
+/// Judge a passphrase's ends by §6j J4: past every trailing LF or CRLF (a
+/// second one must not hide the space before it), at each end U+FEFF, U+0009
+/// and every character whose NFKD form is exactly U+0020. Judged before NFKD,
+/// so a leading U+00B4 is not a space.
+pub fn pass_edge(pass: &str) -> Option<PassEdge> {
+    let mut line = pass;
+    while let Some(s) = line.strip_suffix('\n') {
+        line = s.strip_suffix('\r').unwrap_or(s);
+    }
+    let kept = line.trim_matches(|c| {
+        matches!(
+            c,
+            '\t' | ' ' | '\u{a0}' | '\u{2000}'
+                ..='\u{200a}' | '\u{202f}' | '\u{205f}' | '\u{3000}' | '\u{feff}'
+        )
+    });
+    if kept.len() == line.len() {
+        None
+    } else if kept.is_empty() {
+        Some(PassEdge::OnlySpaces)
+    } else {
+        Some(PassEdge::Spaces)
+    }
+}
+
 /// Indices of [`Class::MdMk`] records that are NOT decode-confirmed (spec §12.6).
 ///
 /// Projection of [`mdmk_unconfirmed_why`]; kept for the frozen vectors.

@@ -337,11 +337,13 @@ at ~365 days, tier 3 (2-of-2) at ~455 — the weakest key-set unlocks ~90 days
 first. Each <code>older()</code> clock runs per-coin from that coin's
 confirmation, not from the day you engraved.</p>
 <p><b>In master terms this is a 1-of-3 vault with delays, not an 11-key
-multisig.</b> Three of the four tiers need only one master: <b>A</b> alone for
-tier 1 (unlocked since 2016, but only with the secret word), <b>C</b> alone for
-tier 4 after ~365 days with no word, and <b>B</b> alone for tier 3 after ~455.
-Only tier 2 needs two, and it is the furthest out. The vault survives losing
-any two seed plates and falls to the theft of any one, given time.</p>
+multisig.</b> Each of the four tiers needs only one master: <b>A</b> alone for
+tier 1 (from block 1,000,000, not yet reached, and only with the secret word),
+<b>C</b> alone for tier 4 after ~365 days with no word, and <b>B</b> alone for
+tier 3 after ~455 days with no word, or for tier 2 (@4 and @5) from 2030-01-01
+with the word. The vault survives losing any two seed plates, if you still have
+the secret word, and falls to the theft of any one, given time; for master A the thief also
+needs the secret word.</p>
 </div>
 
 <h2>What this journey does NOT show</h2>
@@ -374,6 +376,13 @@ os.makedirs(OUT, exist_ok=True)
 with open(p, "w") as f:
     f.write(doc)
 print(f"wrote {p} ({os.path.getsize(p)//1024} KB)")
+
+import prose_gate
+prose_gate.check(doc, "\n".join(tx), elsewhere=(
+    "three seeds",  # the three masters in inputs-pathological/seeds/; typed by hand
+    "two seed",     # "any two seed plates": the threshold, not a measured count
+    *ids.split()[-1:],  # read from out/tr-pathological/tr.id.txt, never typed
+))
 
 # THE GATE BEFORE THE PRINT. The pathological builder once printed its PDF
 # BEFORE running this, so the first bad run overwrote the published deliverable

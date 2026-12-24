@@ -36,11 +36,17 @@ EMU = os.path.abspath(os.path.join(W, "..", "..", "..", "seedhammer", "cmd", "em
 SHOTS = os.path.join(W, "shots")
 OUT = os.path.join(W, "out", "hashvault")
 
-# The host's ids, measured with `md inspect` on the very strings below rather
-# than copied from a doc. The template and the keyed card share a
-# TEMPLATE id and have different POLICY ids -- one wallet, two stubs.
-TEMPLATE_ID = "68a1a888385797337ce5debc90fcfb1e"
-KEYED_POLICY_ID = "a0b128ceaef3155a40af6f8e88765ecb"
+def host_id(label):
+    """An id the host run printed (transcript_hashvault.txt, section 8), so a
+    regenerated wallet cannot be compared against a typed id of the old one.
+    The template and the keyed card share a TEMPLATE id and have different
+    POLICY ids -- one wallet, two stubs."""
+    with open(os.path.join(W, "transcript_hashvault.txt")) as f:
+        for line in f:
+            if line.startswith(label):
+                return line.split()[-1]
+    sys.exit(f"transcript_hashvault.txt has no {label!r} line -- run ./transcript_hashvault.sh")
+
 
 # The seating arm's refusal, from gui/wallet_policy.go seatRefusalMessage():
 #   "Two different key cards claim the same slot, and this template can't tell
@@ -205,7 +211,7 @@ def main():
         print("NEGATIVE CONTROL: feeding the KEYED card while demanding the seating refusal.")
         print(f"  {len(md1)} chunks, no key cards, so {REFUSAL_NEEDLE!r} must NOT appear.")
     elif a.keyed:
-        md1, cards, refusal, policy_id, prefix = keyed, [], None, KEYED_POLICY_ID, "k"
+        md1, cards, refusal, policy_id, prefix = keyed, [], None, host_id("keyed   policy-id:"), "k"
         print(f"KEYED ARM: {len(md1)} chunks, no seating. Expecting the device to derive.")
         print(f"  policy id {policy_id}")
         for x in addresses:
@@ -214,7 +220,7 @@ def main():
         md1, cards, refusal, policy_id, prefix = template, key_cards, REFUSAL_NEEDLE, None, "h"
         print(f"SEATING ARM: {len(md1)} template chunks + {len(cards)} mk1 cards, "
               f"all at {shared_path}")
-        print(f"  template id {TEMPLATE_ID}")
+        print(f"  template id {host_id('keyed   template-id:')}")
         print(f"  EXPECTING A REFUSAL containing {REFUSAL_NEEDLE!r}, and no address.")
 
     if not a.no_build:

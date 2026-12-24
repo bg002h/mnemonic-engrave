@@ -194,8 +194,8 @@ emulator rendered while an assertion held. Regenerate with
 by a different version of its generator.</div>
 
 <div class="warn"><b>Test material.</b> The seven seeds come from entropy
-0x000…001 through 0x000…006 and the three passphrases are printed in the
-generator. Never put funds behind any of it.</div>
+0x000…001 through 0x000…007 and the three hashlock phrases are printed in
+<code>derive-rcw-keys.sh</code>. Never put funds behind any of it.</div>
 </section>
 
 <section class="page">
@@ -223,16 +223,14 @@ turned out to be wrong.</div>
 <h2>The gate, and proof it can fail</h2>
 
 <p><code>check_tiers.py</code> parses the real policy string and asserts each
-tier against it, per wrapper — including that <b>exactly one</b> tier is
-keyless, so neither losing that property nor gaining a second keyless branch
-passes quietly.</p>
+tier against it, per wrapper — including that <b>no</b> tier is keyless, so a
+branch that stops requiring a signature does not pass quietly.</p>
 
 {code(section(tx, "1b. WHERE THE POLICY CAME FROM").split("AND THE GATE CAN FAIL")[-1], 26, must_show="FAIL[tr]")}
 
-<div class="warn">The negative control gives tier 4 a key — the single change
-that would make this wallet importable by third-party software, and that would
+<div class="warn">The negative control takes tier 4's key away, which would
 silently falsify the table. The gate catches it on two independent grounds:
-tier 4's own claim, and the exactly-one-keyless count.</div>
+tier 4's own claim, and the keyless count.</div>
 
 <div class="note">Written after the first version of this checker reported a
 false FAIL on tier 2. Tier 2 is a <em>nested</em> <code>and_v</code> —
@@ -331,14 +329,14 @@ document says it is.</div>
 that matters:</p>
 
 <ul>
-<li><b>keyed</b> — the 15-chunk card alone. It carries its own keys, so nothing
+<li><b>keyed</b> — the 16-chunk card alone. It carries its own keys, so nothing
 is seated. Proves the device can derive this wallet at all.</li>
 <li><b>seating</b> — the keyless template plus its seven mk1 cards, which
 is <em>what actually gets engraved</em>. Proves the device can join them.</li>
 </ul>
 
 <div class="shotrow">
-{img(PFX[('tr','seating')] + "03-gather-full.png", cap="tr / seating: 5 template chunks assembled, 6 key cards gathered.")}
+{img(PFX[('tr','seating')] + "03-gather-full.png", cap="tr / seating: 5 template chunks assembled, 7 key cards gathered.")}
 {img(PFX[('tr','seating')] + "04-consent-p1.png", cap="tr / seating: the addresses, seated from the key cards.")}
 </div>
 
@@ -392,8 +390,10 @@ one character of one expected address and requires the walk to refuse; it exits
 {code(section(tx, "12. The payload route"), 22, tail=6, must_show="public records")}
 
 <div class="note">Gated both ways: the container's record count must equal the
-number of strings fed in, and the ms1 count must be <b>zero</b> — this wallet's
-three passphrases are engraved as text, not as ms1 shares.</div>
+number of strings fed in, and the ms1 count must be <b>zero</b>. No plate or
+record here carries any of this wallet's three preimages: keep each preimage (or
+its phrase, with the method sha256(phrase)) yourself, or tiers 1, 2 and 4 cannot
+be spent.</div>
 </section>
 
 <section class="page">
@@ -406,49 +406,10 @@ unsealed <code>sysw pack</code> took the same set.</div>
 
 <section class="page">
 <h1>Wallet files: what this wallet can and cannot export</h1>
-{code(section(tx, "14. Wallet files"), 26, must_show="combinations emitted")}
+{code(section(tx, "14. Wallet files"), 30, must_show="combinations emitted")}
 
-<div class="warn"><b>The taproot form emits nothing at all</b>, and every format
-fails at the same place — before format selection is even reached. That is
-<code>rust-miniscript</code>'s <code>sanity_check()</code> refusing tier 4,
-which needs no key.</div>
-</section>
-
-<section class="page">
-<h1>Why no wallet app will take it — one reason, three apps</h1>
-
-<p>Measured, not assumed. Against a real Bitcoin Core node, isolating one
-feature at a time:</p>
-
-<table>
-<tr><th>probe</th><th>Core</th></tr>
-<tr><td><code>wsh(and_v(v:sha256(H1),pk(K)))</code> — hashlock AND a key</td><td>accepts</td></tr>
-<tr><td><code>wsh(and_v(v:sha256(H1),multi(3,…)))</code> — our tier 1</td><td>accepts</td></tr>
-<tr><td><code>wsh(and_v(v:after(…),sha256(H3)))</code> — <b>tier 4 as-is</b></td><td><b>refuses</b></td></tr>
-<tr><td>the same, <b>with a key added to tier 4</b></td><td><b>accepts</b></td></tr>
-<tr><td><code>wsh(or_i(keyed, KEYLESS))</code></td><td><b>refuses</b></td></tr>
-<tr><td><code>wsh(or_i(keyed, keyed))</code></td><td>accepts</td></tr>
-</table>
-
-<p><b>Not the hashlocks. Not the mixed timelock flavours. Not
-<code>multi_a</code>, <code>or_i</code>, or the NUMS key.</b> The single sigless
-spend path, and nothing else.</p>
-
-<p>All three named apps refuse for that reason. Nunchuk reaches it through
-libnunchuk's <code>IsSane()</code>/<code>NeedsSignature()</code> — the same
-vendored Core checker. Sparrow refuses by a different mechanism: it has no
-miniscript engine at all.</p>
-
-<div class="warn"><b>In Core the rule is non-waivable.</b> No version through
-v31.1 loads this wallet, either wrapper, watch or hot. Relaxing our own gate
-would produce a file no target accepts.</div>
-
-<div class="note">Version floors, pinned on six real binaries: <code>wsh</code>
-miniscript watch v24 / sign v25, <code>tr</code> miniscript v26, and multipath
-<code>&lt;0;1&gt;</code> only v29+ — absent even from v28, and undocumented in
-the release notes that introduced it. The one Core-loadable watch artifact for
-this wallet is an <code>addr()</code> list: you can watch it, you cannot
-describe it.</div>
+<div class="warn">A refusal is one format's own limit. A file that was emitted
+has not been imported into any wallet app.</div>
 </section>
 
 <section class="page">
@@ -475,11 +436,9 @@ firmware compiled to wasm, driven over the same NFC entry point, but not a
 machine with a screen and a hammer.</li>
 <li><b>Nothing was engraved.</b> The plates are rendered previews. No steel was
 cut, and the payloads were built but not flashed to a device.</li>
-<li><b>No wallet app actually loaded these files.</b> The four wsh artifacts
-were emitted and their BSMS canary cross-checked, but no Nunchuk, Sparrow or
-Core instance was driven to import one — and per the reports, none of them
-would. The Core refusals were measured directly; the Nunchuk and Sparrow
-verdicts rest on source reading plus Core execution, not on a live import.</li>
+<li><b>No wallet app loaded these files.</b> The wallet files were emitted and
+the BSMS canary cross-checked, but no Nunchuk, Sparrow or Core instance was
+driven to import one.</li>
 <li><b>No hot wallet.</b> Every artifact here is watch-only. Hot export exists
 nowhere in the constellation and is deliberately gated on an explicit
 go-ahead — it writes spendable key material to disk.</li>
@@ -498,6 +457,9 @@ os.makedirs(OUT, exist_ok=True)
 with open(out_html, "w") as f:
     f.write(html_doc)
 print(f"wrote {out_html} ({len(html_doc)//1024} KB)")
+
+import prose_gate
+prose_gate.check(html_doc, "\n".join(tx))
 
 # THE GATE BEFORE THE PRINT. A sibling builder once printed its PDF BEFORE
 # running this, so the first bad run overwrote the published deliverable with an

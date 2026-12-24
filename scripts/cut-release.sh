@@ -818,6 +818,18 @@ local_phase() {
       say "== pin: $d_manifest $crate $old -> $new"
     done < <(jq -r --arg c "$crate" --arg root "$WS_ROOT/" '.packages[] | select(.source==null) | . as $p | .dependencies[] | select(.name==$c and .path!=null) | [($p.manifest_path|ltrimstr($root)), .req] | @tsv' "$META")
   done
+  # 2b. ms-cli's README installs by tag, and mnemonic-secret's CI holds that tag
+  # to the manifest's version, so both move in the release commit.
+  local readme=crates/ms-cli/README.md
+  for i in ${bumped[@]+"${bumped[@]}"}; do
+    X=${T_X[$i]}; N=${T_N[$i]}
+    [ "${T_CRATE[$i]}" = ms-cli ] && [ -f "$readme" ] || continue
+    xe=$(re_escape "$X")
+    grep -qE -- "--tag ms-cli-v$xe ms-cli\$" "$readme" || continue
+    touch_file "$readme"
+    sed -i -E "s/(--tag ms-cli-v)$xe( ms-cli)\$/\\1$N\\2/" "$readme"
+    say "== README: $readme --tag ms-cli-v$X -> ms-cli-v$N"
+  done
   # 3. CHANGELOG
   for i in "${!TAGS[@]}"; do
     N=${T_N[$i]}

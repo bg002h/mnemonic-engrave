@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **`me sysw pack` refuses a `pass:` record with a space at an end** (exit 8, nothing written): a passphrase that begins or ends with a
+  space, a tab or a byte-order mark, or holds nothing else. The space does not show on paper or on a screen, and the passphrase
+  without it opens another wallet. New flag `--passphrase-exact` packs the record exactly as given, as before.
+- **A path's coin type is checked against its key.** `me sysw pack` (descriptor keys, `key:` records, mk1 cards) and `me bundle`
+  (each mk1 card's own path, and each md1 slot against the mk1 card of its fingerprint) refuse a coin type `0h` path with a test
+  key, or a `1h` path with a mainnet key: exit 8, nothing written. `--accept-coin-type-mismatch` keeps the key and path as written
+  and prints a warning for each.
+- **`me bundle` refuses mk1 cards of both networks** (exit 8, no flag).
+- **`me-preview render --out FILE` never replaces.** A file or a link at `FILE` is refused with exit 1, before the input is read.
+
+### Fixed
+
+- On macOS, `--out /dev/stdout` or `--out /dev/fd/N` redirected onto the `--in` file is refused like any other output that is the
+  input. Tested on Linux with the macOS answer simulated; not yet run on a Mac.
+
 ## [0.16.0] - 2026-12-23
 
 ### Changed
