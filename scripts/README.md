@@ -130,7 +130,7 @@ Full script catalog: https://github.com/bg002h/mnemonic-refugium/blob/coordinato
 | spec-check.py | scripts/spec-check.py | Fold gate for design specs: mechanical checks on a spec document. | `scripts/spec-check.py <spec.md>` |
 | spec-structure-check.sh | scripts/spec-structure-check.sh | Mechanical structure audit of a design document. | `scripts/spec-structure-check.sh design/SPEC_mt_v0_1.md` |
 | capture_to_entry.py | scripts/test/capture_to_entry.py | Test-only: turn a refugium-otp.sh capture file into one retail-otp.json entry. | `scripts/test/capture_to_entry.py <capture.json> <capture-sha256> <capture-path-in-entry>` |
-| cut-release.test.sh | scripts/test/cut-release.test.sh | The 85 rows of SPEC_cut_release section 9: tests for scripts/cut-release.sh against fake gh and push-via-staging. | `scripts/test/cut-release.test.sh [--offline]` |
+| cut-release.test.sh | scripts/test/cut-release.test.sh | The 88 rows of SPEC_cut_release section 9: tests for scripts/cut-release.sh against fake gh and push-via-staging. | `scripts/test/cut-release.test.sh [--offline]` |
 | fake-picotool | scripts/test/fake-picotool | Stateful RP2350 simulator standing in for picotool in run-e2e.sh (OTP kept in $OTPSTATE); not a substitute for the Pico 2 rehearsal. | `OTPSTATE=<state-file> scripts/test/fake-picotool info -a` |
 | fake_otp_state.py | scripts/test/fake_otp_state.py | Test-only: build and poke the state file that fake_picotool.py serves. | `scripts/test/fake_otp_state.py new <state> --serial S --chipid 0xHEX` |
 | fake_picotool.py | scripts/test/fake_picotool.py | Row-level RP2350 simulator standing in for picotool 2.3.1 in run-e2e-otp.sh (state in $FAKE_PT_STATE). | `FAKE_PT_STATE=<state.json> scripts/test/fake_picotool.py info -a` |
