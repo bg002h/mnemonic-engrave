@@ -1031,6 +1031,9 @@ detects the downgrade. When `pub_len == 0` **nothing is displayed**: the digest
 of an empty record set is a constant, and showing the same number on every
 fully-encrypted payload would teach the operator it is furniture.
 
+This comparison applies only to `me seal` payloads. The device digest for
+`me sysw pack` is different.
+
 `me hash --sealed|--unsealed <records...>` re-derives the value from the
 operator's own cards, with no passphrase, no seal operation and no original file.
 The shape selector is required and the operator always knows which to pass —
