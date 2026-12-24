@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Run transcript_hashvault.sh first for the wrong-wallet restore control.
 # The host half of the pathological-wallet journey, captured verbatim --
 # including the three places the toolchain refuses. Failures here are results,
 # not script bugs; each is reported with its real exit code.

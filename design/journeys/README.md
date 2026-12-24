@@ -1,5 +1,8 @@
 # Operator journeys
 
+Regenerate `transcript_hashvault.sh` first. Both `transcript_pathological.sh` and
+`transcript_tr_pathological.sh` use its plates as the wrong-wallet control during restore.
+
 End-to-end walkthroughs of backing up a wallet with the constellation: host CLIs,
 the firmware GUI in the emulator, and the plates that come out.
 
