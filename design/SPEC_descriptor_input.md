@@ -1544,7 +1544,7 @@ row names the mandatory wrapper change instead (R0 r6's NEW-M4; r7's NEW-I2).
 | a **BlueWallet file with no `Name:`** | *"this is a BlueWallet setup file — it has `Policy`, `Derivation` and `Format` headers and `N` cosigner lines — but no `Name:` header, and the device requires one. Add a line `Name: <anything>`."* This is the case §4.2 measured as producing the generic message today, with the real reason destroyed. |
 | a BlueWallet file with no `Format:` | *"…no `Format:` header, so the script type is undefined. Add `Format: P2WSH` (or `P2SH`, or `P2WSH-P2SH`)."* §4.2 defect 1. |
 | a BlueWallet file with **zero cosigner lines** | *"this BlueWallet file has headers but no cosigner lines (`<8-hex-fingerprint>: <xpub>`). There is no wallet here to pack — was the export truncated? Re-export from the coordinator."* §4.2 rule 2 (F-419, written from the walk). |
-| ~~**`--as descriptor` in a build where its path has not shipped**~~ | **RETIRED 2026-08-29 (S2).** The row was §5.1's window refusal, both variants, at `EXIT_REFUSED` (3). `--as descriptor` ships: no build state reaches the trigger, so the row has no test that could reach it and was struck rather than kept alive by a weaker assertion. **§6 is 35 data rows.** S2 subtracts one and adds none — the `--as descriptor`-only set S1 recorded as EMPTY was, measured, actually empty. |
+| ~~**`--as descriptor` in a build where its path has not shipped**~~ | **RETIRED 2026-08-29 (S2).** The row was §5.1's window refusal, both variants, at `EXIT_REFUSED` (3). `--as descriptor` ships: no build state reaches the trigger, so the row has no test that could reach it and was struck rather than kept alive by a weaker assertion. **§6 had 35 data rows at S2 and has 36 since E3.** S2 subtracts one and adds none — the `--as descriptor`-only set S1 recorded as EMPTY was, measured, actually empty. |
 | a BlueWallet `Policy: k of n` with a different key count | *"`Policy: 2 of 3` declares 3 cosigners; the file has 2. Cosigner lines are `<8-hex-fingerprint>: <xpub>`."* |
 | a BlueWallet file whose keys have **no origin path** (no `Derivation:` header at all, or one placed after cosigner lines) | *"cosigner `<fp>` has no derivation path — the `Derivation:` header is missing or appears after the cosigner lines. The descriptor this file produces cannot be re-read by the device. Put `Derivation: <path>` above the first cosigner line."* §4.2 rule 3 (R0's C1). |
 | a BlueWallet cosigner fingerprint that is not 8 hex characters | *"cosigner line `ab: xpub…` — a master fingerprint is exactly 8 hex characters (4 bytes)."* §4.2 defect 4; the device PANICS on fewer, so this file must never reach it. |
@@ -2151,7 +2151,7 @@ This spec is GREEN when a review round returns 0 Critical / 0 Important. It is
    **AMENDED 2026-08-29 (S2): that S2 set is EMPTY, measured, and S2
    SUBTRACTED a row.** S3 shipped with all 36 §6 triggers reachable, so no
    row was waiting on `--as descriptor`; S2 retired `window-not-in-build`,
-   whose trigger it removed, leaving **35**. The count is asserted in the
+   whose trigger it removed, leaving **35** at S2 (**36** after E3). The count is asserted in the
    test file itself, against `descriptor::Row::ALL` and against the vector
    file's own `refusal_rows` vocabulary, so the three cannot drift. The multi-record row's test
    reaches it with the MNEMONIC-FIRST ordering (r19's plan note): a
