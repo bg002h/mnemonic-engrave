@@ -199,7 +199,7 @@ mnemonic repair md1pqztvqyyhqqpq6nxjnzqqpqqqryfzqatddeuk6
 <span class="o">repair: correction UNVERIFIED — a non-chunked single-string md1 has no cross-chunk/content-id oracle (the v0.35.0 single-string decode path skips it); a &gt;4-error correction can alias to a DIFFERENT valid descriptor undetectably — re-derive the wallet/address to confirm before trusting this correction</span></code></pre></div>
   <p class="lead">
     Before you trust a repaired card, derive an address of the wallet with it and
-    compare that address with one you already know.
+    the wallet's keys and compare that address with one you already know.
   </p>
 
   <h3>3&nbsp;Check the device's work against a second implementation</h3>
@@ -244,29 +244,30 @@ mnemonic repair md1pqztvqyyhqqpq6nxjnzqqpqqqryfzqatddeuk6
       one <code>--md1</code> for each string of the card. A <b>template card</b>
       (one that holds no keys) needs more than that, including your seed and your
       key's path, and the earlier program can print another wallet if the path is
-      left out: follow the full steps first.</li>
+      left out: follow the full steps first.
+      A single-key Taproot (BIP-86) card that holds its key is refused here with <code>taproot tree has no script leaf</code>; the card is good. Write down what <code>md address --network &lt;network&gt; &lt;string&gt; &lt;string&gt; ...</code> prints instead: <code>md</code> 0.24.0 or earlier for the old card, and today's <code>md</code> for the new card in step 3.</li>
       <li>Make the new card with today's release from the wallet itself: run
       <code>bundle</code> again with your seeds, or with each cosigner's xpub,
       fingerprint and origin path as its <code>mk1</code> card states them, and
-      with every choice you made the first time (scheme or descriptor, threshold
+      with every choice you made the first time (network, scheme or descriptor, threshold
       and cosigner order, account, multisig path family, BIP-39 passphrase, and
       the template form if the old card was a template card).</li>
       <li>Check it: <code>restore</code> the new card with today's release and
       compare <code>descriptor:</code> and <code>first recv:</code> with the
       lines you wrote down. If they differ, the new card is for another wallet:
-      do not use it, and keep the old one.</li>
+      do not use it, and keep the old one.
+      For a template card this does not check the new <code>mk1</code> cards: keep the old ones and compare the new <code>mk1</code> strings with them (the unspendable-key Taproot wallets below differ).</li>
     </ol>
-    The full steps, including how to check a wallet an earlier release restored
-    from a template card, are in the
-    <a href="https://github.com/bg002h/mnemonic-toolkit/blob/master/CHANGELOG.md">toolkit changelog</a>,
-    under &ldquo;<code>md1</code> cards made by earlier releases are not read any
-    more&rdquo;.
+    A Taproot wallet whose internal key nobody can spend with (for example <code>tr-multi-a</code>) also gets a new wallet-id and new <code>mk1</code> strings. Write down the wallet-id the new <code>bundle</code> prints: the old one no longer matches.
+    <br><br>
+    The full steps are in the <a href="https://github.com/bg002h/mnemonic-toolkit/blob/master/CHANGELOG.md">toolkit changelog</a>, under &ldquo;<code>md1</code> cards made by earlier releases are not read any more&rdquo;. <b>If you ever restored from a template card with an earlier release, the wallet it showed may not be the card&rsquo;s wallet:</b> follow &ldquo;If you restored from a template card with an earlier release&rdquo; in the same changelog, under &ldquo;<code>restore</code> of a template card uses the paths the card carries&rdquo;.
     <br><br>
     <b>On a SeedHammer II:</b> no released firmware supports the new
     <code>md1</code> and <code>mr1</code> cards yet. It cannot read the
     <code>md1</code> cards, and it does not refuse the <code>mr1</code> cards but
     counts each chunk of a split card as a separate card, so do not load new
     <code>mr1</code> cards on it.
+    The <code>md1</code> cards that released firmware makes are the earlier form: today's programs refuse them, and the Template-ID it shows for a Taproot wallet with no key-path key (such as zen-hodl) is not the one on this page. The device emulated above runs newer firmware that is not yet released.
   </div>
 
   <h3 style="font-size:.95rem;margin-top:1.25rem">&ldquo;I forgot my passphrase&rdquo;</h3>

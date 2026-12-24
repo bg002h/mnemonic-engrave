@@ -110,7 +110,13 @@ wsh(or_i(and_v(v:pkh(@0/...),sha256(2d711642...)),and_v(v:pkh(@1/...),older(4320
 md compose --wrapper tr --path '1of1,older=32768'
 ```
 ```
+note: coordinators for this template (verified versions only; newer: unmeasured):
+  Liana 8.0-15.0: refuses (NUMS key path)
+  Nunchuk 2.1.1: unproven (a template has no keys, so no import can be claimed)
+  Bitcoin Core 24.2-25.2: refuses (miniscript under tr)
+  Bitcoin Core 26.0-31.1: unproven (a template has no keys, so no import can be claimed)
 tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,and_v(v:pk(@0/48'/0'/0'/3'/<0;1>/*),older(32768)))
+note: stdout is a keyless descriptor template (no keys)
 ```
 > One key, and it cannot touch a coin younger than 32768 blocks — about 227
 > days. A wallet you deliberately cannot panic-sell from. That long hex is the
@@ -143,7 +149,8 @@ repair: correction UNVERIFIED — a non-chunked single-string md1 has no cross-c
 
 > Four characters wrong. It names every one and gives back a repaired string,
 > which it marks UNVERIFIED. Before you trust a repaired card, derive an address
-> of the wallet with it and compare that address with one you already know.
+> of the wallet with it and the wallet's keys and compare that address with one
+> you already know.
 > That's the point of engraving into steel with an error-correcting code: the
 > failure mode is a scratch, so the encoding is built to survive scratches.
 
@@ -300,16 +307,31 @@ and the earlier programs do not read the new cards. Only `md1` and `mr1` cards
 of earlier releases are not read any more: `mk1`, `ms1` and `mt1` strings stay
 readable. A word card made from an `mk1` card stays readable; one made from an
 old `md1` card is refused. There is no converter: **keep the old card and the
-old program until the new card is made and checked.** The holder reads the old
-card with the earlier `mnemonic` and writes down `descriptor:` and
-`first recv:`, makes the new card with today's `bundle` from the wallet itself
-with every choice made the first time, then restores the new card and compares
-both lines. A template card (one that holds no keys) needs more care: follow the
+old program until the new card is made and checked.** The install block above
+overwrites `md` and `mnemonic` in its folder; run it in another folder. The
+holder reads the old card with the earlier `mnemonic` and writes down
+`descriptor:` and `first recv:`, makes the new card with today's `bundle` from
+the wallet itself with every choice made the first time, then restores the new
+card and compares both lines. A single-key Taproot (BIP-86) card that holds its
+key is refused here with `taproot tree has no script leaf`; the card is good.
+Write down what `md address --network <network> <string> <string> ...` prints
+instead: `md` 0.24.0 or earlier for the old card, and today's `md` for the new
+card in step 3. A Taproot wallet whose internal key nobody can spend with (for
+example `tr-multi-a`) also gets a new wallet-id and new `mk1` strings. Write
+down the wallet-id the new `bundle` prints: the old one no longer matches. A
+template card (one that holds no keys) needs more care: follow the
 [toolkit changelog](https://github.com/bg002h/mnemonic-toolkit/blob/master/CHANGELOG.md),
-under "`md1` cards made by earlier releases are not read any more". No released
+under "`md1` cards made by earlier releases are not read any more". **If you
+ever restored from a template card with an earlier release, the wallet it showed
+may not be the card's wallet:** follow "If you restored from a template card
+with an earlier release" in the same changelog, under "`restore` of a template
+card uses the paths the card carries". No released
 SeedHammer II firmware supports the new `md1` and `mr1` cards yet: it cannot
 read the `md1` cards, and it does not refuse the `mr1` cards but counts each
 chunk of a split card as a separate card, so do not load new `mr1` cards on it.
+The `md1` cards that released firmware makes are the earlier form: today's
+programs refuse them, and the Template-ID it shows for zen-hodl is not the one
+above. The emulator runs newer firmware that is not yet released.
 
 ### "I forgot my passphrase"
 
