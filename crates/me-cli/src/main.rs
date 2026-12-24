@@ -326,7 +326,7 @@ enum SyswCmd {
     /// shortened lines are not self-verifying and are refused here — or the
     /// device will refuse to engrave it.
     ///
-    /// To encode one: `printf '%s' 'correct horse battery staple' | xxd -p -c 256`
+    /// To encode one: `printf '%s' 'correct horse battery staple' | xxd -p | tr -d '\n'`
     ///
     /// The prefixes are RESERVED (spec §5.3.1): a body that is not valid
     /// lowercase hex is refused rather than quietly engraved as free text.
@@ -6027,7 +6027,7 @@ fn canonical_sentence(i: usize, why: mnemonic_engrave::sysw::Spelling) -> String
             );
             if prefix == "text:" {
                 format!(
-                    "{head} Encode the text's own UTF-8 bytes:\n      printf '%s' 'your text here' | xxd -p -c 256"
+                    "{head} Encode the text's own UTF-8 bytes:\n      printf '%s' 'your text here' | xxd -p | tr -d '\\n'"
                 )
             } else {
                 head
@@ -6105,7 +6105,7 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
                     } else {
                         format!(
                             "{head} Encode the body first:\n      \
-                             printf '%s' 'your text here' | xxd -p -c 256"
+                             printf '%s' 'your text here' | xxd -p | tr -d '\\n'"
                         )
                     }
                 }
