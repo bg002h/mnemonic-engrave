@@ -55,6 +55,8 @@ REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source-path=SCRIPTDIR
 # shellcheck source=lib/seal-check.sh
 . "$REPO_ROOT/scripts/lib/seal-check.sh"
+# shellcheck source=lib/image-check.sh
+. "$REPO_ROOT/scripts/lib/image-check.sh"
 SEEDHAMMER_DIR="${SEEDHAMMER_DIR:-$(cd "$REPO_ROOT/../seedhammer" 2>/dev/null && pwd || true)}"
 [ -n "$SEEDHAMMER_DIR" ] && [ -d "$SEEDHAMMER_DIR" ] \
   || die "set SEEDHAMMER_DIR to the seedhammer fork (needs cmd/picosign)"
@@ -94,6 +96,16 @@ Signing over it would destroy your only local recovery image. Keep it untouched
 and sign your own build instead."
   ok "not an official SeedHammer release"
 fi
+
+hdr "0c -- refuse an image with a rollback version, TBYB flag or partition table"
+# Before anything is signed: a signed rollback image burns OTP the first time it
+# boots. The refused copy is removed, since sh2-flash flashes *.signed.uf2 as-is.
+IN_INFO="$(picotool info -a "$IMG_IN" 2>&1)" \
+  || { rm -f "$OUT"; die "picotool info failed on $IMG_IN: $IN_INFO"; }
+FOUND="$(image_forbidden "$IN_INFO")" \
+  || { rm -f "$OUT"; die "REFUSING to sign $IMG_IN:
+$FOUND"; }
+ok "no OTP rollback version, TBYB flag or partition table"
 
 hdr "1 -- ensure the image has a SIGNATURE section"
 # Distinguish "no SIGNATURE section" from every other failure. Treating any
