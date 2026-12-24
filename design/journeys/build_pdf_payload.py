@@ -175,7 +175,7 @@ published; the payload is UNSEALED, so there is no secret here to leak.</div>
 <code>0x10D00000</code>, holding records the machine's programs can draw on
 instead of asking the operator to type them. It is <b>not</b> the Sealed Payload
 — that is a different container (<code>MNEMBLOB</code>) in a different region
-(<code>0xE1000000</code>), and the two surfaces are kept apart so no invocation
+(<code>0x10E00000</code>), and the two surfaces are kept apart so no invocation
 can produce one while the operator believes they are producing the other.</p>
 
 <div class="note"><b>The firmware never writes flash.</b> Spec §13 D10. Every
