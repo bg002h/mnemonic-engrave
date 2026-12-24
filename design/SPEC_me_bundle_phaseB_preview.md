@@ -60,7 +60,7 @@ The sidecar **replicates these exact constants** in a host-side `params.go`, wit
   symlinked directory, or a hard link) is refused (before anything is rendered or written when the names show it; otherwise after the plates are rendered and before the manifest is written), also when no sidecar is
   installed: `me: --manifest names the same file as the plate preview <plate-N.ext> in the --preview directory; write the manifest to a new name`
   (neither typed path is printed: MBG-W8, architect-me-clap-echo-1208),
-  exit 2.
+  exit 8 (`EXIT_REFUSED`).
 
 ## 7. File structure
 - **New** `third_party/seedhammer` — git submodule (`https://github.com/seedhammer/seedhammer.git` @ v1.4.2 / `713aee2`), `.gitmodules` committed.
