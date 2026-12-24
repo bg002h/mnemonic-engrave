@@ -987,9 +987,9 @@ without a passphrase. A container with no public section has nothing to check.
 - **Failed writes (bh-me-I4, ruling T6, 2026-11-24).** This holds for every `me` command, not only `sysw`.
   Every stdout write is flushed and checked. A reader that closes the pipe early only stops the output; the exit
   code is the command's own. Any other stdout write error (a full disk, a read-only stdout), from a command or
-  from `--help`/`--version`, prints `me: cannot write the output: <error>` as the last stderr line and exits 1;
+  from `--help`/`--version`, prints `me: cannot write the output: <error>` as the last stderr line and exits 32;
   nothing the command would print after it is printed, so no digest card follows a failed write. An `--out` (or
-  `--manifest`) write that fails prints `me: cannot write the output: the <--out|--manifest> file: <error>` and exits 1. `me` then
+  `--manifest`) write that fails prints `me: cannot write the output: the <--out|--manifest> file: <error>` and exits 32. `me` then
   looks at the path again: if a regular file was there and is still the same file with the same size and
   modification time, the line ends `. It is unchanged.`; if nothing was there and nothing is there now, it
   ends `. Nothing was written.`; otherwise (a device, or a standard-stream name such as `/dev/stdout`, which is
