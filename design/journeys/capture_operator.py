@@ -32,7 +32,7 @@ import argparse, asyncio, json, os, subprocess, sys, threading, time
 import http.server, socketserver, functools
 
 W = os.path.dirname(os.path.abspath(__file__))
-EMU = os.path.abspath(os.path.join(W, "..", "..", "..", "seedhammer", "cmd", "emu"))
+EMU = os.path.abspath(os.path.join(W, "..", "..", "third_party", "seedhammer", "cmd", "emu"))
 SHOTS = os.path.join(W, "shots")
 
 EXPECTED = [

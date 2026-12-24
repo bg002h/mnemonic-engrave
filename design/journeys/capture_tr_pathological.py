@@ -19,7 +19,7 @@ import argparse, asyncio, functools, http.server, json, os, socketserver
 import subprocess, sys, threading, time
 
 W = os.path.dirname(os.path.abspath(__file__))
-EMU = os.path.abspath(os.path.join(W, "..", "..", "..", "seedhammer", "cmd", "emu"))
+EMU = os.path.abspath(os.path.join(W, "..", "..", "third_party", "seedhammer", "cmd", "emu"))
 SHOTS = os.path.join(W, "shots")
 OUT = os.path.join(W, "out", "tr-pathological")
 

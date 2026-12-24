@@ -13,7 +13,7 @@ some screenshots exist.
     python3 capture_csid_warning.py [--port 8798] [--shot-port 8739] [--fork-dir DIR]
 
 --fork-dir defaults to the SHIBBOLETH_SEEDHAMMER_DIR env var, or the sibling
-"../../../seedhammer" checkout the other capture_*.py scripts here assume;
+"../../third_party/seedhammer" checkout the other capture_*.py scripts here assume;
 pass it explicitly to point at a worktree (e.g. this cycle's
 sh-worktrees/dev-warn) instead of the default clone.
 
@@ -26,7 +26,7 @@ import subprocess, sys, threading, time
 W = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_FORK_DIR = os.environ.get(
     "SHIBBOLETH_SEEDHAMMER_DIR",
-    os.path.abspath(os.path.join(W, "..", "..", "..", "seedhammer")))
+    os.path.abspath(os.path.join(W, "..", "..", "third_party", "seedhammer")))
 SHOTS = os.path.join(W, "shots")
 OUT = os.path.join(W, "out", "csid-warning")
 DEST_DIR = W  # design/journeys/ -- the modal PNG's required destination
@@ -130,7 +130,7 @@ def main():
     ap.add_argument("--no-build", action="store_true")
     ap.add_argument("--fork-dir", default=DEFAULT_FORK_DIR,
                      help="the seedhammer checkout/worktree to build+serve cmd/emu from "
-                          "(default: $SHIBBOLETH_SEEDHAMMER_DIR or ../../../seedhammer)")
+                          "(default: $SHIBBOLETH_SEEDHAMMER_DIR or ../../third_party/seedhammer)")
     a = ap.parse_args()
 
     fork_dir = os.path.abspath(a.fork_dir)
