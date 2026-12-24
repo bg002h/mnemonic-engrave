@@ -1737,9 +1737,21 @@ the installed release on 2026-12-08.
   prints its normal output and sets that bit (exit-codes decision 5, R6,
   and §3's UNVERIFIED row). A second exception, ruled 2026-11-25: the `mr
   create`/`upgrade` refusal preamble.
-  Test: `for c in 'ms decode ms1qqqq' 'md decode md1qqqq' 'mk decode
-  mk1qqqq' 'mt decode mt1qqqq'; do sh -c "$c" 2>/dev/null | wc -c; done`
-  prints 0 four times, each run exiting 2 (passes today).
+  Test in Bash. Each command must exit 2 and write zero bytes to stdout.
+
+  ```bash
+  set -o pipefail
+  for tool in ms md mk mt; do
+    if "$tool" decode "${tool}1qqqq" 2>/dev/null | wc -c; then
+      exit 1
+    else
+      counts=("${PIPESTATUS[@]}")
+    fi
+    [[ ${counts[0]} == 2 && ${counts[1]} == 0 ]] || exit 1
+  done
+  ```
+
+  Expect four lines of 0.
 - **J6. `--out -` is stdout.** The parser maps `--out -` to "no `--out`", so
   stdout bytes, gates (§6e world-readable, terminal), every stderr line and
   the exit code are those of omitting `--out` (`me`'s card says `re-print it
