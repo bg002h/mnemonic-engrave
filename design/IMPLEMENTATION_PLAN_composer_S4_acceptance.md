@@ -367,8 +367,8 @@ Then the plate, keyless tr 2-of-3, ONE plate:
 Writes the payload region (reversible: `me sysw wipe`). `target/debug/me sysw
 pack --no-passphrase --region --in out/composer/records.txt --out
 out/composer/payload-region.bin`; the machine in BOOTSEL; from the fork
-checkout `nix develop --command picotool load --verify -t bin -o 0x10D00000
-out/composer/payload-region.bin` (the Load Payload journey's step 11); boot →
+checkout `nix develop --command picotool load --verify
+out/composer/payload-region.bin -t bin -o 0x10D00000` (the Load Payload journey's step 11); boot →
 LOAD → the digest `dbe9 e774 ...` compared against `payload.digest.txt`; the
 keyed itinerary of Task 3 walked by hand with the consent's ids and addresses
 read against `out/composer/keyed.*`; engrave form B (4 plates: template +

@@ -12,13 +12,13 @@ one:
 
 ```sh
 # md -- the descriptor tool
-curl -LO https://github.com/bg002h/descriptor-mnemonic/releases/download/descriptor-mnemonic-md-cli-v0.25.0/md-0.25.0-macos-amd64.tar.gz
+curl -LO https://github.com/bg002h/descriptor-mnemonic/releases/download/descriptor-mnemonic-md-cli-v0.26.0/md-0.26.0-macos-amd64.tar.gz
 # ms -- the seed tool
 curl -LO https://github.com/bg002h/mnemonic-secret/releases/download/ms-cli-v0.26.1/ms-0.26.1-macos-amd64.tar.gz
 # mnemonic -- the toolkit (repair and the recoveries)
 curl -LO https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.113.1/mnemonic-0.113.1-macos-amd64.tar.gz
 
-tar -xzf md-0.25.0-macos-amd64.tar.gz
+tar -xzf md-0.26.0-macos-amd64.tar.gz
 tar -xzf ms-0.26.1-macos-amd64.tar.gz
 tar -xzf mnemonic-0.113.1-macos-amd64.tar.gz
 chmod +x md ms mnemonic && ./md --version && ./ms --version && ./mnemonic --version
@@ -33,7 +33,7 @@ Each release carries checksum files; verify before running (`md`, `ms` and
 `mnemonic`). macOS (everything is in `SHA256SUMS.portable`):
 
 ```sh
-curl -L -o md.sums https://github.com/bg002h/descriptor-mnemonic/releases/download/descriptor-mnemonic-md-cli-v0.25.0/SHA256SUMS.portable
+curl -L -o md.sums https://github.com/bg002h/descriptor-mnemonic/releases/download/descriptor-mnemonic-md-cli-v0.26.0/SHA256SUMS.portable
 curl -L -o ms.sums https://github.com/bg002h/mnemonic-secret/releases/download/ms-cli-v0.26.1/SHA256SUMS.portable
 curl -L -o tk.sums https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.113.1/SHA256SUMS.portable
 shasum -a 256 -c md.sums --ignore-missing
@@ -45,7 +45,7 @@ Linux: md stays in portable; ms and mnemonic use SHA256SUMS.x86_64:
 
 ```sh
 # md's linux-amd64 is in SHA256SUMS.portable; ms and mnemonic are in SHA256SUMS.x86_64
-curl -L -o md.sums https://github.com/bg002h/descriptor-mnemonic/releases/download/descriptor-mnemonic-md-cli-v0.25.0/SHA256SUMS.portable
+curl -L -o md.sums https://github.com/bg002h/descriptor-mnemonic/releases/download/descriptor-mnemonic-md-cli-v0.26.0/SHA256SUMS.portable
 curl -L -o ms.sums https://github.com/bg002h/mnemonic-secret/releases/download/ms-cli-v0.26.1/SHA256SUMS.x86_64
 curl -L -o tk.sums https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.113.1/SHA256SUMS.x86_64
 sha256sum -c --ignore-missing md.sums
@@ -579,7 +579,7 @@ section above exists.
   `mnemonic-toolkit`, binary `mnemonic`); no source build in the room, nothing
   needs `cargo`. **The version split this paragraph used to describe is closed:**
   macOS, Windows and both Linux `musl` builds all ship from the SAME release,
-  v0.113.0. It said "the Linux musl binary is v0.97.0 for now ... with a v0.98.0
+  v0.113.1. It said "the Linux musl binary is v0.97.0 for now ... with a v0.98.0
   Linux build on the way" through two releases after that was true, which is the
   failure mode to watch for here -- a note written while something was pending
   reads as current long after it lands.

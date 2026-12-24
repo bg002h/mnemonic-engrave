@@ -27,6 +27,10 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+# The printed `picotool load` lines are checked from here because this is the
+# demo step CI runs on every push.
+bash ./check-picotool-order.sh
+
 PAGE="${1:-src/index.html}"
 [ -f "$PAGE" ] || { echo "no page at $PAGE" >&2; exit 2; }
 
