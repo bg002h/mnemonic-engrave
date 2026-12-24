@@ -1602,7 +1602,9 @@ the installed release on 2026-12-08.
   byte-order mark, so it was not used. Remove them; or, if they are part
   of the passphrase, give --passphrase-exact, here and every time this
   passphrase is read.` If they would leave nothing, the `held only` line
-  above is printed instead, with the same exit. At a prompt (`mr root`, `mr
+  above is printed instead, with the same exit. For this check the passphrase
+  is judged without any line end (LF or CRLF) left at its end, so that a
+  second one does not hide the space before it. At a prompt (`mr root`, `mr
   child`, `mr create --root -`, `mr-sitting`) the same line is printed;
   `mr` then exits 8, and `mr-sitting` asks again.
   `--passphrase-exact` (a boolean on every verb that reads, makes or

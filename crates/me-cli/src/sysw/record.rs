@@ -212,12 +212,15 @@ pub enum PassEdge {
     OnlySpaces,
 }
 
-/// Judge a passphrase's ends by §6j J4: past one trailing LF or CRLF, one
-/// leading U+FEFF, then at each end U+0009 and every character whose NFKD form
-/// is exactly U+0020. Judged before NFKD, so a leading U+00B4 is not a space.
+/// Judge a passphrase's ends by §6j J4: past every trailing LF or CRLF (a
+/// second one must not hide the space before it), one leading U+FEFF, then at
+/// each end U+0009 and every character whose NFKD form is exactly U+0020.
+/// Judged before NFKD, so a leading U+00B4 is not a space.
 pub fn pass_edge(pass: &str) -> Option<PassEdge> {
-    let line = pass.strip_suffix('\n').unwrap_or(pass);
-    let line = line.strip_suffix('\r').unwrap_or(line);
+    let mut line = pass;
+    while let Some(s) = line.strip_suffix('\n') {
+        line = s.strip_suffix('\r').unwrap_or(s);
+    }
     let kept = line
         .strip_prefix('\u{feff}')
         .unwrap_or(line)

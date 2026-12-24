@@ -3471,6 +3471,8 @@ fn pack_refuses_a_pass_record_with_an_edge_space() {
         ("TREZOR\u{3000}", T_EDGE),
         ("\u{feff}TREZOR", T_EDGE),
         ("TREZOR \n", T_EDGE),
+        ("TREZOR \n\n", T_EDGE),
+        ("TREZOR \r\n\r\n", T_EDGE),
         ("   ", T_ONLY),
         ("\u{feff}", T_ONLY),
     ] {
