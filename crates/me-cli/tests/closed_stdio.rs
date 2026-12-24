@@ -134,3 +134,23 @@ fn stdout_to_dev_null_still_succeeds() {
     assert_eq!(r.rc, Some(0), "{}", r.dump());
     assert!(r.stderr.is_empty(), "{}", r.dump());
 }
+
+#[test]
+fn broken_diagnostic_pipe_preserves_status_and_stdout() {
+    let run = |stderr: Stdio| {
+        Command::new(me())
+            .arg("--hex")
+            .stdin(Stdio::null())
+            .stderr(stderr)
+            .output()
+            .unwrap()
+    };
+    let normal = run(Stdio::piped());
+    assert_eq!(normal.status.code(), Some(2));
+    assert!(!normal.stderr.is_empty());
+    let (reader, writer) = std::io::pipe().unwrap();
+    drop(reader);
+    let broken = run(writer.into());
+    assert_eq!(broken.status, normal.status);
+    assert_eq!(broken.stdout, normal.stdout);
+}

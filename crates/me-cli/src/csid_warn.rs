@@ -89,7 +89,12 @@ pub fn chunk_set_id_comparison(refs: &[&str], card: &KeyCard) -> Option<(u32, u3
 pub fn warn_chunk_set_id_mismatch(comparison: Option<(u32, u32)>) {
     if let Some((declared, derived)) = comparison {
         if declared != derived {
-            eprintln!("{}", chunk_set_id_mismatch_warning(declared, derived));
+            use std::io::Write as _;
+            let _ = writeln!(
+                std::io::stderr().lock(),
+                "{}",
+                chunk_set_id_mismatch_warning(declared, derived)
+            );
         }
     }
 }
@@ -213,7 +218,7 @@ mod tests {
 
     #[test]
     fn warn_is_silent_on_a_match_or_none() {
-        // No panics, no way to assert silence of eprintln! directly in-proc
+        // No panics, no way to assert silence of stderr directly in-proc
         // -- this test exists so the no-op branches are at least exercised
         // (coverage), while the actual stderr assertion lives in the
         // process-level `assert_cmd` integration tests per surface.
