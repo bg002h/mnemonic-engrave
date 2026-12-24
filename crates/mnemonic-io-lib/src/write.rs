@@ -68,6 +68,7 @@ enum Step {
     Link,
     LinkPlant,
     FallbackWrite,
+    RemoveBeforeOpen,
     Swap,
     Metadata,
     /// Not a failure: `euid` returns another uid, so this user's FIFO is another user's.
@@ -243,6 +244,10 @@ pub fn write_private_new(path: &Path, bytes: &[u8]) -> io::Result<()> {
 /// written as it is, unless [`refuse_shared_stream`] refuses it; any other handle
 /// is `AlreadyExists` with nothing written.
 fn open_in_place(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    #[cfg(test)]
+    if FAULT.with(Cell::get) == Some(Step::RemoveBeforeOpen) {
+        fs::remove_file(path)?;
+    }
     #[cfg(test)]
     if FAULT.with(Cell::get) == Some(Step::Swap) {
         fs::remove_file(path)?;
@@ -3817,5 +3822,30 @@ open(d+'/got','wb').write(data)\n";
         write_private(&file, b"new").unwrap();
         assert_eq!(fs::read(file).unwrap(), b"new");
         assert_eq!(names(d.path()).len(), 100);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn boundaries_direct_regular_file_is_shortened_and_private() {
+        let d = tempfile::tempdir().unwrap();
+        let file = d.path().join("regular");
+        fs::write(&file, b"long initial bytes").unwrap();
+        fs::set_permissions(&file, fs::Permissions::from_mode(0o644)).unwrap();
+        write_direct(&file, b"x").unwrap();
+        assert_eq!(fs::read(&file).unwrap(), b"x");
+        assert_eq!(mode_of(&file), 0o600);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn new_a_stream_removed_before_the_open_is_not_created() {
+        let d = tempfile::tempdir().unwrap();
+        let path = d.path().join("fifo");
+        mkfifo(&path);
+        set_fault(Some(Step::RemoveBeforeOpen));
+        let result = write_private_new(&path, b"new");
+        set_fault(None);
+        assert_eq!(result.unwrap_err().kind(), io::ErrorKind::NotFound);
+        assert!(!path.try_exists().unwrap());
     }
 }
