@@ -88,7 +88,6 @@ code that the row must turn red; the build report pastes each mutant's failing r
 | [W17] | RED-1 passes (guard) | no stdio-alias rule: ATOMIC on `/dev/stdout` replaces the redirected file's inode |
 | [W19] | GREEN | prefix rule off: ATOMIC on `/dev/fd/1` replaces the redirected file's inode |
 | [W20] | 0.1.3 RED | 0.1.2 DIRECT on an alias |
-| [W21] | 0.1.3 RED | `/dev/fd/` prefix off |
 | [W22] | 0.1.3 RED | O_APPEND reopen instead of the stream; or no stdout flush |
 | [W23] | 0.1.3 RED | alias checked on the given path only |
 | [W24] | 0.1.3 RED | no canonical-parent check |
