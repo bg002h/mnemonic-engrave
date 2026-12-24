@@ -977,7 +977,7 @@ and the hashes now differ.
 changed one. **This is the count of records in the PUBLIC section, NOT §6.4's
 `1..1024` cap, which is the total across both sections.** Vector D is exactly where
 the two diverge — 5 public records, 6 total — and they produce different digests
-(`a8dd3260…` for 5, `c7e152ae…` for 6). A host counting totals and a device
+(`a8dd3260…` for 5, `c9cf828e…` for 6). A host counting totals and a device
 counting public records would disagree on every mixed payload, producing a
 mismatch on an untampered blob and teaching the operator that mismatches are
 normal.
