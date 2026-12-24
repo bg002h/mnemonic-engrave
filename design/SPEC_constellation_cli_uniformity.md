@@ -1865,7 +1865,8 @@ written to stdout (--out - is stdout and does not count)`), refuses `--out -` wi
   exit 8, `<p>the --out directory already holds <n> of the files <tool> <verb>
   writes (first: <name>); nothing was written (choose another directory, or
   add --replace to overwrite them)`. With `--replace` they are replaced, and
-  one stderr line says `<tool>: replaced <n> files in <path>`; other files in
+  one stderr line says `<tool>: replaced 1 file in <path>` for one file or
+  `<tool>: replaced <n> files in <path>` for more than one. Other files in
   DIR are left alone, and the modes of these public files are unchanged.
   `<n>` counts the files that existed before the run. When `<n>` is 0, no
   `replaced` line is printed. On `gen-man` and `vectors` the `--replace` help
