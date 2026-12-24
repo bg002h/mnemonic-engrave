@@ -5,13 +5,30 @@
 # nginx at /SH2. It holds MY pages plus the fork's emulator page copied in
 # VERBATIM under emu/, so the emulator stays byte-identical to what the fork
 # ships and cannot drift into a demo-only fork of itself.
+#
+# The fork is this repository's submodule, third_party/seedhammer. FORK=<dir>
+# builds from another checkout instead (a relative <dir> is taken from demo/sh2).
 set -euo pipefail
 cd "$(dirname "$0")"
 
-FORK="${FORK:-../../../seedhammer}"
+if [ -z "${FORK:-}" ]; then
+  FORK=../../third_party/seedhammer
+  [ -d "$FORK/cmd/emu" ] || {
+    echo "submodule third_party/seedhammer is not checked out. From the repository root, run:" >&2
+    echo "  git submodule update --init third_party/seedhammer" >&2
+    exit 1
+  }
+fi
 EMU="$FORK/cmd/emu"
 
 [ -d "$EMU" ] || { echo "no emulator at $EMU (set FORK=/path/to/seedhammer)" >&2; exit 1; }
+
+# Say which emulator this bundle is made from. Without its own .git, FORK has
+# no commit of its own (git would report an enclosing repository's).
+SRC="$(cd "$FORK" && pwd)"
+COMMIT="unknown (not a git checkout)"
+[ ! -e "$SRC/.git" ] || COMMIT="$(git -C "$SRC" rev-parse HEAD)"
+echo "== building from $SRC at commit $COMMIT"
 
 # emu.wasm is gitignored in the fork and is rebuilt on every run: Go's build
 # cache tracks every input, //go:embed payloads included. A freshness test on

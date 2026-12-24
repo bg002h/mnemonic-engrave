@@ -12,7 +12,9 @@ python3 -m http.server 8391 --directory dist
 ```
 
 `build.sh` builds `emu.wasm` in the fork if it is stale, then assembles `dist/`.
-Set `FORK=/path/to/seedhammer` if the fork is not at `../../../seedhammer`.
+The fork is this repository's submodule, `third_party/seedhammer` (check it out
+with `git submodule update --init third_party/seedhammer`). Set
+`FORK=/path/to/seedhammer` to build from another checkout.
 
 **The demo machine needs no toolchain** — no Go, no Rust. Build `dist/` here,
 copy it, serve it. macOS already has `python3`.

@@ -15,14 +15,17 @@ one:
 curl -LO https://github.com/bg002h/descriptor-mnemonic/releases/download/descriptor-mnemonic-md-cli-v0.25.0/md-0.25.0-macos-amd64.tar.gz
 # ms -- the seed tool
 curl -LO https://github.com/bg002h/mnemonic-secret/releases/download/ms-cli-v0.26.0/ms-0.26.0-macos-amd64.tar.gz
+# mnemonic -- the toolkit (repair and the recoveries)
+curl -LO https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.113.0/mnemonic-0.113.0-macos-amd64.tar.gz
 
 tar -xzf md-0.25.0-macos-amd64.tar.gz
 tar -xzf ms-0.26.0-macos-amd64.tar.gz
-chmod +x md ms && ./md --version && ./ms --version
+tar -xzf mnemonic-0.113.0-macos-amd64.tar.gz
+chmod +x md ms mnemonic && ./md --version && ./ms --version && ./mnemonic --version
 ```
 
 macOS Gatekeeper will quarantine an unsigned downloaded binary. Clear it with
-`xattr -d com.apple.quarantine ./md ./ms`, or right-click → Open once. **Say this
+`xattr -d com.apple.quarantine ./md ./ms ./mnemonic`, or right-click → Open once. **Say this
 out loud if anyone downloads on the day** — it is the single most likely thing
 to make a binary look broken.
 
@@ -32,7 +35,7 @@ Each release carries checksum files; verify before running (`md`, `ms` and
 ```sh
 curl -L -o md.sums https://github.com/bg002h/descriptor-mnemonic/releases/download/descriptor-mnemonic-md-cli-v0.25.0/SHA256SUMS.portable
 curl -L -o ms.sums https://github.com/bg002h/mnemonic-secret/releases/download/ms-cli-v0.26.0/SHA256SUMS.portable
-curl -L -o tk.sums https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.112.0/SHA256SUMS.portable
+curl -L -o tk.sums https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.113.0/SHA256SUMS.portable
 shasum -a 256 -c md.sums --ignore-missing
 shasum -a 256 -c ms.sums --ignore-missing
 shasum -a 256 -c tk.sums --ignore-missing
@@ -44,15 +47,17 @@ Linux: md stays in portable; ms and mnemonic use SHA256SUMS.x86_64:
 # md's linux-amd64 is in SHA256SUMS.portable; ms and mnemonic are in SHA256SUMS.x86_64
 curl -L -o md.sums https://github.com/bg002h/descriptor-mnemonic/releases/download/descriptor-mnemonic-md-cli-v0.25.0/SHA256SUMS.portable
 curl -L -o ms.sums https://github.com/bg002h/mnemonic-secret/releases/download/ms-cli-v0.26.0/SHA256SUMS.x86_64
-curl -L -o tk.sums https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.112.0/SHA256SUMS.x86_64
+curl -L -o tk.sums https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.113.0/SHA256SUMS.x86_64
 sha256sum -c --ignore-missing md.sums
 sha256sum -c --ignore-missing ms.sums
 sha256sum -c --ignore-missing tk.sums
 ```
 
-Only `mnemonic-engrave` is signed (minisign); the others ship checksums alone,
-and their `VERIFY.txt` says plainly that a checksum proves integrity, **not
-origin**. Do not overstate it to the room.
+A checksum alone shows an intact download, **not who made it**. The releases
+linked here ship checksum files that are signed with minisign (the `.minisig`
+file beside each); the public key is in the
+[toolkit README](https://github.com/bg002h/mnemonic-toolkit#verifying-your-download),
+under "Verifying your download". Do not overstate it to the room.
 
 Building from source still works if anyone prefers it —
 `cargo install --git https://github.com/bg002h/descriptor-mnemonic md-cli` —
@@ -74,6 +79,10 @@ but note published crates.io builds are OLDER and lack `md compose` entirely.
 md compose --wrapper wsh --preset 'plain-multisig,2of3'
 ```
 ```
+note: coordinators for this template (verified versions only; newer: unmeasured):
+  Liana 8.0-15.0: refuses (no locked path)
+  Nunchuk 2.1.1: unproven (a template has no keys, so no import can be claimed)
+  Bitcoin Core 24.2-31.1: unproven (a template has no keys, so no import can be claimed)
 wsh(sortedmulti(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/2'/<0;1>/*,@2/48'/0'/2'/2'/<0;1>/*))
 note: stdout is a keyless descriptor template (no keys)
 ```
@@ -101,7 +110,13 @@ wsh(or_i(and_v(v:pkh(@0/...),sha256(2d711642...)),and_v(v:pkh(@1/...),older(4320
 md compose --wrapper tr --path '1of1,older=32768'
 ```
 ```
+note: coordinators for this template (verified versions only; newer: unmeasured):
+  Liana 8.0-15.0: refuses (NUMS key path)
+  Nunchuk 2.1.1: unproven (a template has no keys, so no import can be claimed)
+  Bitcoin Core 24.2-25.2: refuses (miniscript under tr)
+  Bitcoin Core 26.0-31.1: unproven (a template has no keys, so no import can be claimed)
 tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,and_v(v:pk(@0/48'/0'/0'/3'/<0;1>/*),older(32768)))
+note: stdout is a keyless descriptor template (no keys)
 ```
 > One key, and it cannot touch a coin younger than 32768 blocks — about 227
 > days. A wallet you deliberately cannot panic-sell from. That long hex is the
@@ -123,15 +138,19 @@ md decode md1pqztvqyyhqqpq6nxjnzqqpqqqryfzqatddeuk6
 md: codec error: codex32 decode error: BCH checksum verification failed
 ```
 ```sh
-md repair md1pqztvqyyhqqpq6nxjnzqqpqqqryfzqatddeuk6
+mnemonic repair md1pqztvqyyhqqpq6nxjnzqqpqqqryfzqatddeuk6
 ```
 ```
 # Repair report
 #   md1 chunk 0: 4 corrections at position 5: 'q' -> 'y', position 11: 'p' -> 'x', position 18: 'z' -> 's', position 25: 'r' -> 'n'
 md1pqztvyyyhqqxq6nxjnsqqpqqqnyfzqatddeuk6
+repair: correction UNVERIFIED — a non-chunked single-string md1 has no cross-chunk/content-id oracle (the v0.35.0 single-string decode path skips it); a >4-error correction can alias to a DIFFERENT valid descriptor undetectably — re-derive the wallet/address to confirm before trusting this correction
 ```
 
-> Four characters wrong. It names every one and hands the policy back intact.
+> Four characters wrong. It names every one and gives back a repaired string,
+> which it marks UNVERIFIED. Before you trust a repaired card, derive an address
+> of the wallet with it and the wallet's keys and compare that address with one
+> you already know.
 > That's the point of engraving into steel with an error-correcting code: the
 > failure mode is a scratch, so the encoding is built to survive scratches.
 
@@ -142,7 +161,9 @@ md inspect md1pqztvyyyhqqxq6nxjnsqqpqqqnyfzqatddeuk6
 ```
 ```
 template: tr(50929b74...ac0,and_v(v:pk(@0/<0;1>/*),older(32768)))
+...
 wallet-descriptor-template-id: 00dccddc0c8ffaeb57107786e95c5612
+...
 wallet-policy-id: ff735f1371d8841ed0185542a91d10c3
 ```
 
@@ -167,6 +188,7 @@ sed -n '1p;3p;5p' shares.txt > three.txt && ms combine --in three.txt
 ```
 entropy: 00000000000000000000000000000000
 phrase: abandon abandon ... about
+language: english (12 words, default — verify against your records)
 ```
 
 > That is one combination. The claim is about *any* three — so don't assert it,
@@ -215,7 +237,7 @@ old=$(sed -n 2p shares.txt | cut -c40); sed -i "2s/./$([ "$old" = q ] && echo p 
 ms split --phrase "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about" -k 3 -n 5
 ```
 ```
-ms: argument 3 on ARGV ... is a BIP-39 mnemonic, 93 characters long.
+ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is a BIP-39 mnemonic.
       Refused BEFORE the command line was parsed; nothing was read and nothing was written.
       ... `ps` shows it, and your shell has ALREADY written the line to its history.
 ```
@@ -239,7 +261,7 @@ ms split --phrase "<your words>" -k 3 -n 5 --group-size 0 --allow-argv-secret
 share 1 of 5:
 ms13zereq3arxz33xqwgeswner6uet85ncm6sgsukqw9yykxzy
 ...
-warning: stdout carries private key material (can spend) — redirect or encrypt
+warning: stdout carries private key material (can spend) — encrypt it (e.g. '| age -e ...') or rerun with --out FILE, which writes it owner-only
 ```
 
 > Exit 0, five shares. **The other warnings do not go away** — it still tells you
@@ -250,8 +272,10 @@ warning: stdout carries private key material (can spend) — redirect or encrypt
 > thing a reviewer can find, which is the point of spelling it out rather than
 > having an `ARGV_OK=1` environment variable nobody ever sees.
 
-**Same escape hatch across the constellation** — `md`, `mk`, `mt` and `mnemonic`
-all take `--allow-argv-secret`, with the same meaning.
+**Which tools take the flag** — `ms` and `mnemonic` take
+`--allow-argv-secret`, with the same meaning. `mt` accepts it and it changes
+nothing there. `md` and `mk` do not take it: they work with public keys, and stop
+with `unexpected argument` if you pass it.
 
 ### And if you already typed it before reading any of this
 
@@ -273,9 +297,41 @@ fish:   history clear-session
 
 ## 3b · Two recoveries the toolkit can already do
 
-`mnemonic` (mnemonic-toolkit v0.104.0) is the constellation's swiss-army tool.
+`mnemonic` (mnemonic-toolkit v0.113.0) is the constellation's swiss-army tool.
 Two of its searches are worth showing, because they answer questions people
 actually arrive with. **Both were run to produce the output below.**
+
+**Cards made by an earlier release — say this if anyone in the room holds one.**
+Today's `mnemonic` and `md` do not read `md1` cards made by earlier releases,
+and the earlier programs do not read the new cards. Only `md1` and `mr1` cards
+of earlier releases are not read any more: `mk1`, `ms1` and `mt1` strings stay
+readable. A word card made from an `mk1` card stays readable; one made from an
+old `md1` card is refused. There is no converter: **keep the old card and the
+old program until the new card is made and checked.** The install block above
+overwrites `md` and `mnemonic` in its folder; run it in another folder. The
+holder reads the old card with the earlier `mnemonic` and writes down
+`descriptor:` and `first recv:`, makes the new card with today's `bundle` from
+the wallet itself with every choice made the first time, then restores the new
+card and compares both lines. A single-key Taproot (BIP-86) card that holds its
+key is refused here with `taproot tree has no script leaf`; the card is good.
+Write down what `md address --network <network> <string> <string> ...` prints
+instead: `md` 0.24.0 or earlier for the old card, and today's `md` for the new
+card in step 3. A Taproot wallet whose internal key nobody can spend with (for
+example `tr-multi-a`) also gets a new wallet-id and new `mk1` strings. Write
+down the wallet-id the new `bundle` prints: the old one no longer matches. A
+template card (one that holds no keys) needs more care: follow the
+[toolkit changelog](https://github.com/bg002h/mnemonic-toolkit/blob/master/CHANGELOG.md),
+under "`md1` cards made by earlier releases are not read any more". **If you
+ever restored from a template card with an earlier release, the wallet it showed
+may not be the card's wallet:** follow "If you restored from a template card
+with an earlier release" in the same changelog, under "`restore` of a template
+card uses the paths the card carries". No released
+SeedHammer II firmware supports the new `md1` and `mr1` cards yet: it cannot
+read the `md1` cards, and it does not refuse the `mr1` cards but counts each
+chunk of a split card as a separate card, so do not load new `mr1` cards on it.
+The `md1` cards that released firmware makes are the earlier form: today's
+programs refuse them, and the Template-ID it shows for zen-hodl is not the one
+above. The emulator runs newer firmware that is not yet released.
 
 ### "I forgot my passphrase"
 
@@ -291,11 +347,12 @@ printf '<your 12 words>' | mnemonic xpub-search passphrase-of-xpub \
 ```
 ```
 match: candidate on line 4 derives the target xpub at m/84'/0'/0' (template=bip84, account=0)
-searched: 140 candidate paths per passphrase
+target-xpub: xpub6CvHDtn5otAu9fjb7mPpbfizn2A31pQkwLsogfkHaMfsnoGVCwRidN6rZryTBE6G8b6MF152XgJSKiEBpgt3Jx7udU43auRCHB1hvJTRuBu
+searched: 161 candidate paths per passphrase
 ```
 
 > It tries each line against BIP-44/49/84/86 + BIP-48 across an account range —
-> 140 paths per candidate — and stops at the first hit. **It reports the LINE
+> 161 paths per candidate — and stops at the first hit. **It reports the LINE
 > NUMBER, not the passphrase**: your secret does not go to stdout unless you ask
 > for `--json`. Five candidates took 31 ms.
 
@@ -324,18 +381,17 @@ RULES
 john --config=mangle.rules --wordlist=roots.lst --rules=Demo --stdout
 ```
 ```
-Satoshi        satoshi        Satoshi1      Satoshi!      satoshi2009
-hodl           SATOSHI        Hodl1         Hodl!         hodl2009
-bitcoin        HODL           Bitcoin1      Bitcoin!      bitcoin2009
-               BITCOIN
-               Hodl
-               Bitcoin
+Satoshi
+hodl
+bitcoin
+satoshi
+...
 ```
 
-> Three roots and seven habits -> 18 candidates: as-is, lowercased, upcased,
-> capitalised, with a `1`, with a `!`, lowercased-plus-a-year. The stock
+> Three roots and seven habits make a short list of variants: as-is, lowercased,
+> upcased, capitalised, with a `1`, with a `!`, lowercased-plus-a-year. The stock
 > rulesets (`--rules=Jumbo`, `--rules=Single`) generate thousands more on their
-> own; the seven-line file just keeps this legible and its output stable.
+> own; the seven-line file just keeps this legible.
 
 Now pipe that straight into the search -- **process substitution, so the list
 of guesses never touches disk**:
@@ -347,7 +403,8 @@ printf '<your 12 words>' | mnemonic xpub-search passphrase-of-xpub \
 ```
 ```
 match: candidate on line 4 derives the target xpub at m/84'/0'/0' (template=bip84, account=0)
-searched: 140 candidate paths per passphrase
+target-xpub: <your xpub>
+searched: 161 candidate paths per passphrase
 ```
 
 > Line 4 is `satoshi` -- the lowercase mangle of the "Satoshi" you'd have typed.
@@ -366,8 +423,9 @@ Guess wrong and you get a different wallet, silently. `mnemonic` says so:
 
 ```
 warning: explicit --cosigner @N= mode builds the wallet from the ASSERTED
-         key→slot assignment WITHOUT verifying it. A wrong assignment produces
-         a wrong wallet silently.
+         key→slot assignment WITHOUT verifying it against a recorded
+         id/address. A wrong assignment produces a wrong wallet silently.
+         Record + check --expect-wallet-id or a receive address.
 ```
 
 So give it the one thing you do have — **an address you know is yours**:
@@ -416,9 +474,9 @@ printf '<your 12 words>' | mnemonic restore --from phrase=- --md1 <template-md1>
 | `72` (2 hex) | **refused** — below the 2-byte floor |
 | `72d9` (4 hex) | ≥2 matches → **lists candidates**, reconstructs none; 1 match → completes with `UNIQUENESS NOT PROVEN` |
 | `72d94d49` (8 hex) | same band as above |
-| `72d94d49b0ac` (10 hex) | **accepted** — the uniqueness threshold for this space |
+| `72d94d49b0ac` (12 hex) | **accepted** — past the uniqueness threshold (10 hex) for this space |
 | `72d94d49b0aca695` (16 hex) | accepted → the right wallet |
-| `deadbeef…` (wrong) | **`✗ NO MATCH`**, exit 4 |
+| `deadbeef…` (wrong) | **`✗ NO MATCH`**, exit 1 |
 
 > **Changed in v0.100.0.** A short id used to be refused outright. Verified
 > against the shipped binary: only a 1-byte prefix still refuses; 2 and 4 bytes
@@ -438,7 +496,7 @@ printf '<your 12 words>' | mnemonic restore --from phrase=- --md1 <template-md1>
 > behaviour you want from anything that reconstructs a wallet from parts.
 >
 > Say the number out loud when demoing: the refusal message contains it
-> (`need ≥5 bytes … got 4`), so the tool is not just saying no, it is saying
+> (`need ≥5 bytes … got 1`), so the tool is not just saying no, it is saying
 > exactly what would work.
 
 ### Short on id? Reach for the address — it is the better key anyway
@@ -521,7 +579,7 @@ section above exists.
   `mnemonic-toolkit`, binary `mnemonic`); no source build in the room, nothing
   needs `cargo`. **The version split this paragraph used to describe is closed:**
   macOS, Windows and both Linux `musl` builds all ship from the SAME release,
-  v0.101.0. It said "the Linux musl binary is v0.97.0 for now ... with a v0.98.0
+  v0.113.0. It said "the Linux musl binary is v0.97.0 for now ... with a v0.98.0
   Linux build on the way" through two releases after that was true, which is the
   failure mode to watch for here -- a note written while something was pending
   reads as current long after it lands.
