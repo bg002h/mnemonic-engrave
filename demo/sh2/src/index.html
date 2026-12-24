@@ -79,12 +79,12 @@ chmod +x md ms</code></pre></div>
     the binary is <code>mnemonic</code>.
   </p>
   <div class="code"><pre><code><span class="c"># macOS Intel (swap macos-amd64 -> macos-arm64 on Apple Silicon)</span>
-curl -LO https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.112.0/mnemonic-0.112.0-macos-amd64.tar.gz
-tar -xzf mnemonic-0.112.0-macos-amd64.tar.gz &amp;&amp; chmod +x mnemonic
-<span class="c"># Windows: mnemonic-0.112.0-windows-amd64.zip from the same release</span>
+curl -LO https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.113.0/mnemonic-0.113.0-macos-amd64.tar.gz
+tar -xzf mnemonic-0.113.0-macos-amd64.tar.gz &amp;&amp; chmod +x mnemonic
+<span class="c"># Windows: mnemonic-0.113.0-windows-amd64.zip from the same release</span>
 <span class="c"># Linux x86-64 (static musl):</span>
-curl -LO https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.112.0/mnemonic-0.112.0-x86_64-linux-musl.tar.gz
-tar -xzf mnemonic-0.112.0-x86_64-linux-musl.tar.gz &amp;&amp; chmod +x mnemonic</code></pre></div>
+curl -LO https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.113.0/mnemonic-0.113.0-x86_64-linux-musl.tar.gz
+tar -xzf mnemonic-0.113.0-x86_64-linux-musl.tar.gz &amp;&amp; chmod +x mnemonic</code></pre></div>
   <div class="note">
     <b>One version, every platform.</b> macOS, Windows and Linux
     <code>musl</code> all ship from <b>the same release</b> &mdash; the
@@ -102,7 +102,7 @@ tar -xzf mnemonic-0.112.0-x86_64-linux-musl.tar.gz &amp;&amp; chmod +x mnemonic<
   <code>mnemonic</code>). Each release ships checksum files. macOS (Intel or Apple Silicon):</p>
   <div class="code"><pre><code>curl -L -o md.sums https://github.com/bg002h/descriptor-mnemonic/releases/download/descriptor-mnemonic-md-cli-v0.25.0/SHA256SUMS.portable
 curl -L -o ms.sums https://github.com/bg002h/mnemonic-secret/releases/download/ms-cli-v0.26.0/SHA256SUMS.portable
-curl -L -o tk.sums https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.112.0/SHA256SUMS.portable
+curl -L -o tk.sums https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.113.0/SHA256SUMS.portable
 shasum -a 256 -c md.sums --ignore-missing
 shasum -a 256 -c ms.sums --ignore-missing
 shasum -a 256 -c tk.sums --ignore-missing</code></pre></div>
@@ -110,7 +110,7 @@ shasum -a 256 -c tk.sums --ignore-missing</code></pre></div>
   <div class="code"><pre><code><span class="c"># md's linux-amd64 is in SHA256SUMS.portable; ms and mnemonic are in SHA256SUMS.x86_64</span>
 curl -L -o md.sums https://github.com/bg002h/descriptor-mnemonic/releases/download/descriptor-mnemonic-md-cli-v0.25.0/SHA256SUMS.portable
 curl -L -o ms.sums https://github.com/bg002h/mnemonic-secret/releases/download/ms-cli-v0.26.0/SHA256SUMS.x86_64
-curl -L -o tk.sums https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.112.0/SHA256SUMS.x86_64
+curl -L -o tk.sums https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.113.0/SHA256SUMS.x86_64
 sha256sum -c --ignore-missing md.sums
 sha256sum -c --ignore-missing ms.sums
 sha256sum -c --ignore-missing tk.sums</code></pre></div>
@@ -137,7 +137,7 @@ sed -n '1p;3p;5p' shares.txt > three.txt
 ms combine --in three.txt
 <span class="o">entropy: 00000000000000000000000000000000</span>
 <span class="o">phrase: abandon abandon ... about</span>
-<span class="o">language: english (12 words)</span></code></pre></div>
+<span class="o">language: english (12 words, default — verify against your records)</span></code></pre></div>
 
   <p>
     Now <b>every</b> combination there is. Five shares give exactly ten ways to
@@ -187,7 +187,7 @@ done; echo
 md decode md1pqztvqyyhqqpq6nxjnzqqpqqqryfzqatddeuk6
 <span class="o">md: codec error: codex32 decode error: BCH checksum verification failed</span>
 
-md repair md1pqztvqyyhqqpq6nxjnzqqpqqqryfzqatddeuk6
+mnemonic repair md1pqztvqyyhqqpq6nxjnzqqpqqqryfzqatddeuk6
 <span class="o"># Repair report</span>
 <span class="o">#   md1 chunk 0: 4 corrections at position 5: 'q' -&gt; 'y', position 11: 'p' -&gt; 'x',</span>
 <span class="o">#                position 18: 'z' -&gt; 's', position 25: 'r' -&gt; 'n'</span>
@@ -203,7 +203,7 @@ md repair md1pqztvqyyhqqpq6nxjnzqqpqqqryfzqatddeuk6
   <div class="code"><pre><code>md inspect md1pqztvyyyhqqxq6nxjnsqqpqqqnyfzqatddeuk6
 <span class="o">template: tr(50929b74...ac0,and_v(v:pk(@0/&lt;0;1&gt;/*),older(32768)))</span>
 <span class="o">wallet-descriptor-template-id: 00dccddc0c8ffaeb57107786e95c5612</span>
-<span class="o">wallet-policy-id:              ff735f1371d8841ed0185542a91d10c3</span></code></pre></div>
+<span class="o">wallet-policy-id: ff735f1371d8841ed0185542a91d10c3</span></code></pre></div>
   <p class="lead">
     Two independent implementations agreeing, to the bit, on what your wallet
     <em>is</em>. That is the whole point of a template identity.
@@ -215,6 +215,51 @@ md repair md1pqztvqyyhqqpq6nxjnzqqpqqqryfzqatddeuk6
     tool. They answer the questions people actually turn up with.
   </p>
 
+  <div class="note warn">
+    <b>Cards made by an earlier release.</b> Today's <code>mnemonic</code> and
+    <code>md</code> do not read <code>md1</code> cards made by earlier releases,
+    and the earlier programs do not read the new cards. Only <code>md1</code> and
+    <code>mr1</code> cards of earlier releases are not read any more:
+    <code>mk1</code>, <code>ms1</code> and <code>mt1</code> strings stay
+    readable. A word card made from an <code>mk1</code> card stays readable; one
+    made from an old <code>md1</code> card is refused. There is no converter.
+    <br><br>
+    <b>Keep the old card and the old program until the new card is made and
+    checked.</b> The install commands above overwrite <code>md</code> and
+    <code>mnemonic</code> in the folder you run them in, so run them in another
+    folder. Earlier releases also stay on their GitHub release pages.
+    <ol>
+      <li>Read the old card with the earlier <code>mnemonic</code> and write down
+      its <code>descriptor:</code> and <code>first recv:</code> lines:
+      <code>mnemonic restore --network &lt;network&gt; --md1 &lt;string&gt; --md1 &lt;string&gt; ...</code>,
+      one <code>--md1</code> for each string of the card. A <b>template card</b>
+      (one that holds no keys) needs more than that, including your seed and your
+      key's path, and the earlier program can print another wallet if the path is
+      left out: follow the full steps first.</li>
+      <li>Make the new card with today's release from the wallet itself: run
+      <code>bundle</code> again with your seeds, or with each cosigner's xpub,
+      fingerprint and origin path as its <code>mk1</code> card states them, and
+      with every choice you made the first time (scheme or descriptor, threshold
+      and cosigner order, account, multisig path family, BIP-39 passphrase, and
+      the template form if the old card was a template card).</li>
+      <li>Check it: <code>restore</code> the new card with today's release and
+      compare <code>descriptor:</code> and <code>first recv:</code> with the
+      lines you wrote down. If they differ, the new card is for another wallet:
+      do not use it, and keep the old one.</li>
+    </ol>
+    The full steps, including how to check a wallet an earlier release restored
+    from a template card, are in the
+    <a href="https://github.com/bg002h/mnemonic-toolkit/blob/master/CHANGELOG.md">toolkit changelog</a>,
+    under &ldquo;<code>md1</code> cards made by earlier releases are not read any
+    more&rdquo;.
+    <br><br>
+    <b>On a SeedHammer II:</b> no released firmware supports the new
+    <code>md1</code> and <code>mr1</code> cards yet. It cannot read the
+    <code>md1</code> cards, and it does not refuse the <code>mr1</code> cards but
+    counts each chunk of a split card as a separate card, so do not load new
+    <code>mr1</code> cards on it.
+  </div>
+
   <h3 style="font-size:.95rem;margin-top:1.25rem">&ldquo;I forgot my passphrase&rdquo;</h3>
   <p class="lead">
     You have the seed and the wallet's xpub, and a shortlist of what the
@@ -224,8 +269,8 @@ md repair md1pqztvqyyhqqpq6nxjnzqqpqqqryfzqatddeuk6
 printf 'hunter2\ncorrect horse\nbitcoin\nsatoshi\nnakamoto\n' &gt; candidates.txt
 
 printf '&lt;your 12 words&gt;' | mnemonic xpub-search passphrase-of-xpub   --phrase-stdin --passphrase-candidates-file candidates.txt   --target-xpub &lt;your xpub&gt;
-<span class="o">match: candidate on line 4 derives the target xpub at m/84'/0'/0'</span>
-<span class="o">searched: 140 candidate paths per passphrase</span></code></pre></div>
+<span class="o">match: candidate on line 4 derives the target xpub at m/84'/0'/0' (template=bip84, account=0)</span>
+<span class="o">searched: 161 candidate paths per passphrase</span></code></pre></div>
   <p class="lead">
     It tries each line against the standard path templates across an account
     range and stops at the first hit. Note what it prints: <b>the line number,
@@ -260,7 +305,7 @@ john --config=mangle.rules --wordlist=roots.lst --rules=Demo --stdout
     guesses never touches disk:
   </p>
   <div class="code"><pre><code>printf '&lt;your 12 words&gt;' | mnemonic xpub-search passphrase-of-xpub   --phrase-stdin --target-xpub &lt;your xpub&gt;   --passphrase-candidates-file &lt;(john --config=mangle.rules --wordlist=roots.lst --rules=Demo --stdout)
-<span class="o">match: candidate on line 4 derives the target xpub at m/84'/0'/0'</span></code></pre></div>
+<span class="o">match: candidate on line 4 derives the target xpub at m/84'/0'/0' (template=bip84, account=0)</span></code></pre></div>
   <p class="lead">
     Line 4 is <code>satoshi</code> &mdash; the lowercase mangle of the
     &ldquo;Satoshi&rdquo; you would have typed. John generates,
@@ -315,7 +360,7 @@ john --config=mangle.rules --wordlist=roots.lst --rules=Demo --stdout
       <tr><td style="padding:.15rem .8rem .15rem 0"><code>72d94d49b0ac</code>+ (10 hex)</td>
           <td><b>accepted</b> &mdash; uniqueness proven, no caveat</td></tr>
     </table>
-    A <em>wrong</em> id still returns <code>✗ NO MATCH</code> and exit 4 &mdash;
+    A <em>wrong</em> id still returns <code>✗ NO MATCH</code> and exit 1 &mdash;
     never a plausible wrong wallet. And a candidate list is deliberately
     <b>not importable</b>: rows carry an id, the key&rarr;slot assignment and an
     address, but <em>no descriptor</em>, so nothing downstream can act on a
@@ -377,7 +422,7 @@ john --config=mangle.rules --wordlist=roots.lst --rules=Demo --stdout
     anything &mdash; the command is complete on purpose, so the refusal is real.
   </p>
   <div class="code"><pre><code>ms split --phrase "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about" -k 3 -n 5
-<span class="o">ms: argument 3 on ARGV ... is a BIP-39 mnemonic, 93 characters long.</span>
+<span class="o">ms: argument 3 on ARGV (arguments count from 0, and 0 is `ms` itself) is a BIP-39 mnemonic.</span>
 <span class="o">      Refused BEFORE the command line was parsed; nothing was read</span>
 <span class="o">      and nothing was written.</span>
 <span class="o">      ... `ps` shows it, and your shell has ALREADY written the line</span>
@@ -396,7 +441,7 @@ john --config=mangle.rules --wordlist=roots.lst --rules=Demo --stdout
 <span class="o">share 1 of 5:</span>
 <span class="o">ms13zereq3arxz33xqwgeswner6uet85ncm6sgsukqw9yykxzy</span>
 <span class="o">...</span>
-<span class="o">warning: stdout carries private key material (can spend) — redirect or encrypt</span></code></pre></div>
+<span class="o">warning: stdout carries private key material (can spend) — encrypt it (e.g. '| age -e ...') or rerun with --out FILE, which writes it owner-only</span></code></pre></div>
   <p class="lead">
     Exit 0, five shares &mdash; and note the other warnings do <b>not</b> go
     away. Opting out of one protection does not opt you out of the rest. The flag

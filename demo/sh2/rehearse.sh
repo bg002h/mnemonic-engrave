@@ -14,7 +14,7 @@ ok()   { printf '  \033[32mok\033[0m   %s\n' "$1"; pass=$((pass+1)); }
 bad()  { printf '  \033[31mFAIL\033[0m %s\n     %s\n' "$1" "$2"; fail=$((fail+1)); }
 need() { command -v "$1" >/dev/null || { echo "missing: $1 -- see CLI_SPINE.md"; exit 2; }; }
 
-need md; need ms
+need md; need ms; need mnemonic
 
 # CAPABILITY CHECK, not just presence. `md compose` and `ms split --in` are both
 # NEWER than the crates.io releases: published md-cli 0.13.0 has no `compose`
@@ -56,10 +56,10 @@ echo "== 2 damage and repair"
 BAD=md1pqztvqyyhqqpq6nxjnzqqpqqqryfzqatddeuk6
 GOOD=md1pqztvyyyhqqxq6nxjnsqqpqqqnyfzqatddeuk6
 if md decode "$BAD" >/dev/null 2>&1; then bad "the damaged string should NOT decode" "it decoded"; else ok "damaged string is rejected"; fi
-out=$(md repair "$BAD" 2>/dev/null); rc=$?
+out=$(mnemonic repair "$BAD" 2>/dev/null); rc=$?
 # A single (unchunked) string: 16 REPAIRED + 4 UNVERIFIED = 20 (exit-codes
 # spec decision 7; a chunked set that reassembles would be 16).
-[[ $rc -eq 20 ]] && ok "md repair exits 20 (repaired, unverified)" || bad "md repair exit code" "got $rc, want 20"
+[[ $rc -eq 20 ]] && ok "mnemonic repair exits 20 (repaired, unverified)" || bad "mnemonic repair exit code" "got $rc, want 20"
 grep -q '4 corrections' <<<"$out" && ok "repair reports 4 corrections" || bad "correction count" "$(head -2 <<<"$out")"
 [[ $(grep -o '^md1[a-z0-9]*' <<<"$out" | head -1) == "$GOOD" ]] \
   && ok "repaired string is byte-identical to the original" || bad "repair output" "$(grep -o '^md1[a-z0-9]*' <<<"$out" | head -1)"
