@@ -42,6 +42,7 @@ enum Source {
     Card,
     /// An mk1 card's own path in `me bundle`, where both cards are made again.
     BundleCard,
+    ConflictingBundleCard,
     /// An md1 slot against the mk1 cards of its fingerprint, none of which has
     /// the slot's path (SPEC Amendment 1, A1).
     Md1Slot {
@@ -105,14 +106,14 @@ impl Finding {
         let net = net(!self.path_test);
         let who = &self.who;
         match &self.source {
+            Source::ConflictingBundleCard => format!(
+                "network mismatch (coin type): {who}'s path {path} is a {path_class} path (coin type {c}h), but {who} is a {key_class} key ({pfx}). Nothing was written. Check the wallet network and the paths on both cards before using {FLAG}. The flag does not reconcile paths."
+            ),
             Source::Md1Slot { card_path } => format!(
                 "network mismatch (coin type): the md1 card's path {path} for {who} is a \
                  {path_class} path (coin type {c}h), but the mk1 card{fp} for it is a {key_class} \
                  key ({pfx}) at {}. Nothing was written. The two cards name different paths, so \
-                 they do not restore a wallet together. If this wallet already exists, make both \
-                 cards again with the key and the path your wallet software shows for it. For a \
-                 new wallet, export the key again from its signer at the path you mean, and make \
-                 both cards again from it. {FLAG} writes the output all the same.",
+                 they do not restore a wallet together. Check the key and path in the wallet software or, for a new wallet, on the signer. If the md1 changes, remake every mk1 card for that md1. Otherwise correct the mismatched mk1 card. {FLAG} permits output but does not reconcile paths.",
                 written(card_path),
                 fp = self.spaced_fingerprint(),
             ),
@@ -129,9 +130,9 @@ impl Finding {
                         "make the mk1 card again from that key, with that path",
                     ),
                     Source::BundleCard => (
-                        "make both cards again, md1 and mk1, with the key and the path it shows",
+                        "use the key and path it shows. If the md1 changes, remake every mk1 card for the new md1",
                         ", and make the mk1 card again from that key",
-                        "make both cards again, the md1 with that path and the mk1 from that key",
+                        "make the md1 with that path and all its mk1 cards for that md1",
                     ),
                     _ => (
                         "rerun with the key and the path it shows, without the flag",
@@ -143,6 +144,7 @@ impl Finding {
                 let pfx2 = if self.path_test { "a tpub" } else { "an xpub" };
                 // The composer that reads `key:` records makes mainnet wallets
                 // only (E4).
+                let again = if *source == Source::Record { "use the key and path it shows. For a test wallet, make md1 and mk1 cards with md encode and mk encode and pack those cards instead of a key: record" } else { again };
                 let test_wallet = if *source == Source::Record && self.path_test {
                     format!(
                         "do not pack a key: record: the SeedHammer's composer makes mainnet \
@@ -176,8 +178,7 @@ impl Finding {
         if let Source::Md1Slot { card_path } = &self.source {
             return format!(
                 "warning: network mismatch (coin type) accepted with {FLAG}: the md1 card's path \
-                 {} for {} is a {} path, but the mk1 card{} is at {}. These two cards do not \
-                 restore a wallet together.",
+                 {} for {} is a {} path, but the mk1 card{} is at {}. Check both paths before using these cards. The flag does not reconcile them.",
                 self.path(),
                 self.who,
                 class(self.path_test).0,
@@ -357,8 +358,8 @@ pub fn both_networks(manifest: &Manifest) -> Option<String> {
          are cards of two wallets, change no card: run me bundle once for each wallet. If they \
          are of one wallet, export the key of the wrong one again at the same path with its \
          signer set to the wallet's network, make that mk1 card again, then rerun.",
-        main.name(),
-        test.name()
+        format_args!("{} at {}", main.name(), written(&main.path)),
+        format_args!("{} at {}", test.name(), written(&test.path))
     ))
 }
 
@@ -368,9 +369,16 @@ pub fn both_networks(manifest: &Manifest) -> Option<String> {
 pub fn of_manifest(manifest: &Manifest) -> Result<Vec<Finding>, md_codec::Error> {
     let groups = card_strings(manifest);
     let cards = mk1_cards(&groups);
+    let has_md1 = groups.iter().any(|(kind, _, _)| *kind == PlateKind::Md1);
     let mut found: Vec<Finding> = cards
         .iter()
-        .filter_map(|c| c.own_path(Source::BundleCard))
+        .filter_map(|c| {
+            c.own_path(if has_md1 {
+                Source::BundleCard
+            } else {
+                Source::Card
+            })
+        })
         .collect();
 
     for (kind, id, strings) in &groups {
@@ -414,6 +422,16 @@ pub fn of_manifest(manifest: &Manifest) -> Result<Vec<Finding>, md_codec::Error>
                     card_path: card.path.clone(),
                 },
             ));
+        }
+    }
+    if found
+        .iter()
+        .any(|f| matches!(f.source, Source::Md1Slot { .. }))
+    {
+        for f in &mut found {
+            if f.source == Source::BundleCard {
+                f.source = Source::ConflictingBundleCard;
+            }
         }
     }
     Ok(found)
