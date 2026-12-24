@@ -159,6 +159,10 @@ ME_PREVIEW_BIN=/path/to/me-preview me bundle --preview ./plates
 If no sidecar is found, previews are skipped (a note is printed) and the manifest
 is still emitted. A set-but-missing `ME_PREVIEW_BIN` is a hard error (exit 32). A `--manifest` that is one of the plate previews is refused (exit 8).
 
+`me-preview render --format svg --out FILE`, run by hand, only creates files and
+has no `--replace`: a file or a link already at `FILE` is refused with exit 1 and
+left as it is. `--out -` writes to stdout.
+
 ## Subcommands
 
 `me --help` and `me <subcommand> --help` are the full reference; this is the

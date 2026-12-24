@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   key, or a `1h` path with a mainnet key: exit 8, nothing written. `--accept-coin-type-mismatch` keeps the key and path as written
   and prints a warning for each.
 - **`me bundle` refuses mk1 cards of both networks** (exit 8, no flag).
+- **`me-preview render --out FILE` never replaces.** A file or a link at `FILE` is refused with exit 1, before the input is read.
 
 ## [0.16.0] - 2026-12-23
 
