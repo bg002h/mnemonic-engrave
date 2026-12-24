@@ -164,6 +164,13 @@ is still emitted. A set-but-missing `ME_PREVIEW_BIN` is a hard error (exit 32). 
 `me --help` and `me <subcommand> --help` are the full reference; this is the
 map.
 
+`me bundle` and `me sysw pack` compare the coin type of a written key path (`0h`
+mainnet, `1h` test network) with the key beside it (xpub or tpub). Where they
+disagree nothing is written (exit 8) unless `--accept-coin-type-mismatch` is
+given; the key and the path are kept as written. If the wallet already exists,
+use the flag: another path is another wallet. `me bundle` also refuses mk1 cards
+of both networks in one set, and no flag lifts that.
+
 - **`me bundle`** reads a wallet backup's public `md1`/`mk1` strings (stdin or
   `--in`), validates every one, and prints a plate manifest (JSON, stdout or
   `--manifest <FILE>`) and a checklist. `--preview <DIR>` renders the plates

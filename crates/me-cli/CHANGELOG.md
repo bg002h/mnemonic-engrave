@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **A path's coin type is checked against its key.** `me sysw pack` (descriptor keys, `key:` records, mk1 cards) and `me bundle`
+  (each mk1 card's own path, and each md1 slot against the mk1 card of its fingerprint) refuse a coin type `0h` path with a test
+  key, or a `1h` path with a mainnet key: exit 8, nothing written. `--accept-coin-type-mismatch` keeps the key and path as written
+  and prints a warning for each.
+- **`me bundle` refuses mk1 cards of both networks** (exit 8, no flag).
+
 ## [0.16.0] - 2026-12-23
 
 ### Changed

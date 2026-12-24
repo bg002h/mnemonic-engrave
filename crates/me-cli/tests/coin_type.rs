@@ -1,0 +1,379 @@
+//! SPEC_network_rule_rest_v0_1 §3.3: the coin type of a written origin path
+//! (0h or 1h) against the version of the key beside it. A mismatch is refused
+//! (exit 8, nothing written) unless `--accept-coin-type-mismatch` is given.
+//! Test names carry the spec's §5 row ids. Published test words only.
+
+use assert_cmd::Command;
+use std::path::PathBuf;
+
+const FLAG: &str = "--accept-coin-type-mismatch";
+
+const XPUB: &str = "xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8";
+const TPUB: &str = "tpubD6NzVbkrYhZ4XgiXtGrdW5XDAPFCL9h7we1vwNCpn8tGbBcgfVYjXyhWo4E1xkh56hjod1RhGjxbaTLV3X4FyWuejifB9jusQ46QzG87VKp";
+
+/// The key inside `KEY_X_C1`: mainnet, derived at m/48'/1'/0'/2'.
+const XPUB_48_1: &str = "xpub6EuX7TBEwhFgifQY24vFeMRqeWHGyGCupztDxk7G2ECAqGQ22Fik8E811p8GrM2LfajQzLidXy4qECxhdcxChkjiKhnq2fiVMVjdfSoZQwg";
+
+/// An mk1 card: a mainnet key (xpub) at m/84'/1'/0', fingerprint 73c5da0a.
+const MK_X_C1: &str = "mk1qphcqmpqqsqsqqqqqpeutks2zvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qq24s8h4fk2lq2y6
+mk1qphcqmpp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nwlqrw3uq6pjkkt34stcn
+";
+
+/// `key:` record: a mainnet key at m/48'/1'/0'/2'.
+const KEY_X_C1: &str = "key:5b37336335646130612f3438272f31272f30272f32275d787075623645755837544245776846676966515932347646654d52716557484779474375707a7444786b374732454341714751323246696b3845383131703847724d324c66616a517a4c6964587934714543786864637843686b6a694b686e71326669564d566a6466536f5a517767";
+
+/// A signet card set: its mk1 card (tpub at coin type 1h) and its md1.
+const MK_SIG: &str = "mk1qpg397pqqsq5gjlze9eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpms6mzamgctgratycf
+mk1qpg397pp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3l6fyxg6m66tmvhzh70a
+";
+const MD_SIG: &str = "md1plq5msqqypfds3cf2qqvzrss59uyw0za5zkux3r03qd8vyv3ad3v8c0
+";
+/// Two cosigners: an xpub card at 0h, a tpub card at 1h, and their md1.
+const CARDS_BOTH: &str = "md1pg2tvyyy5jmprsj5qqcy8ppgtcgu79mg9dcdzxlzegd9sc28aes9w
+mk1qpsk2epqqsq6458qupeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5zskfqvk9fjw0vwu
+mk1qpsk2epp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9xzetxzkvt380mmq78x34
+mk1qpp28xpqqsq6458quzux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pezxja6q4uhwydymhw
+mk1qpp28xppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6s9gueqw74vflw02a7486
+";
+/// The same wallet on mainnet: its mk1 card (xpub at 0h) and its md1.
+const MK_MAIN: &str = "mk1qprsqhpqqsq3cqtsleeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qp3yxg3dpe854wq4
+mk1qprsqhpp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nwa2n977sw6zh34rma0nh
+";
+const MD_MAIN: &str = "md1pua7ssqqypfdsssj5qqcy8ppgtcgu79mg9dcdzxlzqpk47lvacm2yu7
+";
+
+fn wpkh(origin: &str, key: &str) -> String {
+    format!("wpkh({origin}{key}/0/*)\n")
+}
+
+/// What one run left: exit code, stderr, stdout, and the output file.
+struct Run {
+    code: Option<i32>,
+    stderr: String,
+    stdout: String,
+    out: Option<Vec<u8>>,
+}
+
+fn run(input: &str, args: &[&str], out_flag: &str) -> Run {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let src: PathBuf = dir.path().join("in.txt");
+    let out: PathBuf = dir.path().join("out.bin");
+    std::fs::write(&src, input).expect("write input");
+    let o = Command::cargo_bin("me")
+        .expect("me")
+        .args(args)
+        .arg("--in")
+        .arg(&src)
+        .arg(out_flag)
+        .arg(&out)
+        .output()
+        .expect("run me");
+    Run {
+        code: o.status.code(),
+        stderr: String::from_utf8_lossy(&o.stderr).into_owned(),
+        stdout: String::from_utf8_lossy(&o.stdout).into_owned(),
+        out: std::fs::read(&out).ok(),
+    }
+}
+
+fn pack(input: &str, extra: &[&str]) -> Run {
+    let mut args = vec!["sysw", "pack", "--no-passphrase", "--no-now"];
+    args.extend_from_slice(extra);
+    run(input, &args, "--out")
+}
+
+fn bundle(input: &str, extra: &[&str]) -> Run {
+    let mut args = vec!["bundle"];
+    args.extend_from_slice(extra);
+    run(input, &args, "--manifest")
+}
+
+/// S-KEY, with `me`'s prefix: SPEC §2 as amended by review finding I-5.
+fn s_key(who: &str, path: &str, path_test: bool, card: bool) -> String {
+    let (path_class, c) = class(path_test);
+    let (key_class, c2) = class(!path_test);
+    let pfx = if path_test { "xpub" } else { "tpub" };
+    let tail = if card {
+        ", and make the mk1 card again from that key"
+    } else {
+        ""
+    };
+    format!(
+        "me: network mismatch (coin type): {who}'s path {path} is a {path_class} path (coin type {c}h), \
+         but {who} is a {key_class} key ({pfx}). Nothing was written. If this wallet already exists, \
+         change neither key nor path (another path is another wallet): add {FLAG}; the output is \
+         then for {} and this warning is printed every time. Only for a new wallet whose path is a \
+         mistake: export the key again from its signer at the {key_class} path (coin type \
+         {c2}h){tail}.\n",
+        net(!path_test)
+    )
+}
+
+/// S-BUNDLE after `Nothing was written.`, as amended by review finding I-5.
+fn s_bundle_advice(net: &str) -> String {
+    format!(
+        "Nothing was written. If this wallet already exists, change no card (another path is \
+         another wallet): add {FLAG}; the output is then for {net} and this warning is printed \
+         every time. Only for a new wallet: export the key again from its signer at the path you \
+         mean, and make both cards again from it.\n"
+    )
+}
+
+/// S-OK, as SPEC §2 writes it. The key is of the other class than the path.
+fn s_ok(who: &str, path: &str, path_test: bool) -> String {
+    let only = if path_test { "mainnet" } else { "test-network" };
+    format!(
+        "warning: network mismatch (coin type) accepted with {FLAG}: {who}'s path {path} is a {} \
+         path; the output is for {}. A signer or recovery tool that looks only at {only} paths \
+         will not find coins sent here.\n",
+        class(path_test).0,
+        net(!path_test)
+    )
+}
+
+fn class(test: bool) -> (&'static str, u8) {
+    if test {
+        ("test-network", 1)
+    } else {
+        ("mainnet", 0)
+    }
+}
+
+fn net(test: bool) -> &'static str {
+    if test {
+        "a test network"
+    } else {
+        "mainnet"
+    }
+}
+
+fn mismatch_lines(stderr: &str) -> usize {
+    stderr
+        .lines()
+        .filter(|l| l.contains("network mismatch (coin type)"))
+        .count()
+}
+
+/// Refused: exit 8, nothing written, and `line` once on stderr.
+fn assert_refused(r: &Run, line: &str) {
+    assert_eq!(r.code, Some(8), "{}", r.stderr);
+    assert!(r.out.is_none(), "a file was written");
+    assert!(r.stdout.is_empty(), "stdout: {}", r.stdout);
+    assert!(r.stderr.contains(line), "want:\n{line}got:\n{}", r.stderr);
+}
+
+/// Accepted with the flag: exit 0, a file, and the S-OK line.
+fn assert_accepted(r: &Run, line: &str) {
+    assert_eq!(r.code, Some(0), "{}", r.stderr);
+    assert!(r.out.is_some(), "no file");
+    assert!(r.stderr.contains(line), "want:\n{line}got:\n{}", r.stderr);
+}
+
+fn assert_silent(r: &Run) {
+    assert_eq!(r.code, Some(0), "{}", r.stderr);
+    assert!(r.out.is_some(), "no file");
+    assert_eq!(mismatch_lines(&r.stderr), 0, "{}", r.stderr);
+}
+
+#[test]
+fn r6_1_descriptor_tpub_at_coin_type_0() {
+    let d = wpkh("[00000000/84h/0h/0h]", TPUB);
+    let r = pack(&d, &["--as", "descriptor"]);
+    assert_refused(&r, &s_key("key @0", "m/84h/0h/0h", false, false));
+    // The reading of the descriptor comes first, as today.
+    let at = |s: &str| r.stderr.find(s).unwrap_or_else(|| panic!("{}", r.stderr));
+    assert!(at("address 0: tb1") < at("network mismatch"));
+    let ok = pack(&d, &["--as", "descriptor", FLAG]);
+    assert_accepted(&ok, &s_ok("key @0", "m/84h/0h/0h", false));
+}
+
+/// The same check on the md1 form. md1 needs a key whose depth and child
+/// number agree with its origin: the depth-4 key of `KEY_X_C1`.
+#[test]
+fn r6_1_md1_form() {
+    let d = format!("wsh(sortedmulti(1,[73c5da0a/48h/1h/0h/2h]{XPUB_48_1}/<0;1>/*))\n");
+    let r = pack(&d, &["--as", "md1"]);
+    assert_refused(&r, &s_key("key @0", "m/48h/1h/0h/2h", true, false));
+    let ok = pack(&d, &["--as", "md1", FLAG]);
+    assert_accepted(&ok, &s_ok("key @0", "m/48h/1h/0h/2h", true));
+}
+
+#[test]
+fn r6_2_descriptor_xpub_at_coin_type_1() {
+    let d = wpkh("[00000000/84h/1h/0h]", XPUB);
+    let r = pack(&d, &["--as", "descriptor"]);
+    assert_refused(&r, &s_key("key @0", "m/84h/1h/0h", true, false));
+    let ok = pack(&d, &["--as", "descriptor", FLAG]);
+    assert_accepted(&ok, &s_ok("key @0", "m/84h/1h/0h", true));
+}
+
+#[test]
+fn r6_4_bundle_signet_md1_mainnet_mk1() {
+    let set = format!("{MK_MAIN}{MD_SIG}");
+    let r = bundle(&set, &[]);
+    assert_eq!(r.code, Some(8), "{}", r.stderr);
+    assert!(r.out.is_none(), "a manifest was written");
+    assert!(r.stdout.is_empty(), "{}", r.stdout);
+    let tail = "me: network mismatch (coin type): the md1 card's path m/48h/1h/0h/2h for key @0 \
+                is a test-network path (coin type 1h), but the mk1 card 73c5da0a for it is a \
+                mainnet key (xpub). ";
+    let line = format!("{tail}{}", s_bundle_advice("mainnet"));
+    assert!(r.stderr.contains(&line), "{}", r.stderr);
+    assert!(
+        !r.stderr.contains("backup needs"),
+        "a checklist: {}",
+        r.stderr
+    );
+    let ok = bundle(&set, &[FLAG]);
+    assert_eq!(ok.code, Some(0), "{}", ok.stderr);
+    assert!(ok.out.is_some());
+    assert!(ok.stderr.contains("backup needs"), "{}", ok.stderr);
+    assert!(ok
+        .stderr
+        .contains("warning: network mismatch (coin type) accepted"));
+}
+
+#[test]
+fn r6_5_bundle_mainnet_md1_signet_mk1() {
+    let r = bundle(&format!("{MK_SIG}{MD_MAIN}"), &[]);
+    assert_eq!(r.code, Some(8), "{}", r.stderr);
+    assert!(r.out.is_none(), "a manifest was written");
+    let tail = "the md1 card's path m/48h/0h/0h/2h for key @0 is a mainnet path (coin type 0h), \
+                but the mk1 card 73c5da0a for it is a test-network key (tpub). ";
+    let line = format!("{tail}{}", s_bundle_advice("a test network"));
+    assert!(r.stderr.contains(&line), "{}", r.stderr);
+}
+
+#[test]
+fn r6_6_bundle_matching_cards_control() {
+    assert_silent(&bundle(&format!("{MK_SIG}{MD_SIG}"), &[]));
+    assert_silent(&bundle(&format!("{MK_MAIN}{MD_MAIN}"), &[]));
+}
+
+/// mk1 cards of both networks in one bundle: refused, and no flag lifts it
+/// (review finding I-7). The first set is the review's `cards.both`: every card
+/// agrees with its own path and its own md1 slot.
+#[test]
+fn r6_11_bundle_cards_of_both_networks() {
+    let line = |main: &str, test: &str| {
+        format!(
+            "me: network mismatch: the mk1 card {main} is a mainnet key (xpub), but the mk1 card \
+             {test} is a test-network key (tpub), and the keys of one wallet are all for one \
+             network. Nothing was written. Export the key of the wrong one again at the same path \
+             with its signer set to the wallet's network, make that mk1 card again, then rerun.\n"
+        )
+    };
+    let two = line("73c5da0a", "b8688df1");
+    for extra in [&[][..], &[FLAG][..]] {
+        let r = bundle(CARDS_BOTH, extra);
+        assert_refused(&r, &two);
+        assert!(!r.stderr.contains("backup needs"), "{}", r.stderr);
+    }
+    // One seed with a card of each network is the same refusal.
+    let one = line("73c5da0a", "73c5da0a");
+    assert_refused(&bundle(&format!("{MK_MAIN}{MK_SIG}{MD_SIG}"), &[]), &one);
+    // Hard before soft: a card with a coin-type mismatch adds no soft line.
+    let r = bundle(&format!("{MK_SIG}{MK_X_C1}"), &[]);
+    assert_refused(&r, &one);
+    assert_eq!(mismatch_lines(&r.stderr), 0, "{}", r.stderr);
+}
+
+#[test]
+fn r6_7_no_written_origin_control() {
+    let d = wpkh("", TPUB);
+    assert_silent(&pack(&d, &["--as", "descriptor"]));
+}
+
+#[test]
+fn bundle_checks_each_mk1_cards_own_path() {
+    let r = bundle(MK_X_C1, &[]);
+    assert_refused(
+        &r,
+        &s_key("the mk1 card 73c5da0a", "m/84h/1h/0h", true, true),
+    );
+    let ok = bundle(MK_X_C1, &[FLAG]);
+    assert_accepted(&ok, &s_ok("the mk1 card 73c5da0a", "m/84h/1h/0h", true));
+}
+
+#[test]
+fn r6_9_key_record() {
+    let input = format!("{KEY_X_C1}\n");
+    let r = pack(&input, &[]);
+    assert_refused(&r, &s_key("record 0", "m/48h/1h/0h/2h", true, false));
+    let ok = pack(&input, &[FLAG]);
+    assert_accepted(&ok, &s_ok("record 0", "m/48h/1h/0h/2h", true));
+}
+
+#[test]
+fn r6_10_mk1_record() {
+    let r = pack(MK_X_C1, &[]);
+    assert_refused(
+        &r,
+        &s_key("the mk1 card 73c5da0a", "m/84h/1h/0h", true, true),
+    );
+    assert_eq!(
+        mismatch_lines(&r.stderr),
+        1,
+        "one line per card: {}",
+        r.stderr
+    );
+    let ok = pack(MK_X_C1, &[FLAG]);
+    assert_accepted(&ok, &s_ok("the mk1 card 73c5da0a", "m/84h/1h/0h", true));
+}
+
+/// One line per mismatched key, in record order, and no passphrase is made or
+/// shown for a payload that is not written.
+#[test]
+fn one_line_per_record_before_the_passphrase() {
+    let input = format!("{MK_X_C1}{KEY_X_C1}\n");
+    let r = run(&input, &["sysw", "pack"], "--out");
+    assert_eq!(r.code, Some(8), "{}", r.stderr);
+    assert!(r.out.is_none());
+    assert_eq!(mismatch_lines(&r.stderr), 2, "{}", r.stderr);
+    let at = |s: &str| r.stderr.find(s).unwrap_or_else(|| panic!("{}", r.stderr));
+    assert!(at("the mk1 card 73c5da0a's") < at("record 2's"));
+    assert!(!r.stderr.contains("passphrase"), "{}", r.stderr);
+}
+
+/// The flag changes no byte where nothing mismatches, and prints nothing.
+#[test]
+fn flag_with_nothing_to_accept() {
+    let d = wpkh("[00000000/84h/0h/0h]", XPUB);
+    let plain = pack(&d, &["--as", "descriptor"]);
+    let flagged = pack(&d, &["--as", "descriptor", FLAG]);
+    assert_silent(&flagged);
+    assert_eq!(plain.out, flagged.out);
+    assert_eq!(plain.stderr.lines().count(), flagged.stderr.lines().count());
+}
+
+/// A path with no coin type (45h) is not checked.
+#[test]
+fn no_coin_type_control() {
+    let d = wpkh("[00000000/45h/1h/0h]", XPUB);
+    assert_silent(&pack(&d, &["--as", "descriptor"]));
+}
+
+#[test]
+fn help_names_the_flag_and_the_refusal() {
+    for args in [&["sysw", "pack", "--help"][..], &["bundle", "--help"][..]] {
+        let o = Command::cargo_bin("me")
+            .unwrap()
+            .args(args)
+            .env("COLUMNS", "10000")
+            .output()
+            .unwrap();
+        let text = String::from_utf8_lossy(&o.stdout)
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
+        assert!(
+            text.contains(
+                "Go on when an origin path's coin type (0h or 1h) disagrees with its key or the \
+                 network; the output is for the run's network, every path is kept as written, and \
+                 a warning is printed each time"
+            ),
+            "{text}"
+        );
+        assert!(text.contains("a network mismatch,"), "{text}");
+    }
+}

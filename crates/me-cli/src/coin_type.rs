@@ -1,0 +1,337 @@
+//! SPEC_network_rule_rest_v0_1 §1 to §3: the coin type of a written origin
+//! path (0h or 1h) against the version of the key beside it.
+//!
+//! A mismatch is SOFT: `me sysw pack` and `me bundle` refuse it unless the
+//! operator gives `--accept-coin-type-mismatch`, and then say so for each key.
+//! This module finds the mismatches and words them; it changes no byte.
+
+use crate::descriptor::cascade::{self, Network, HARDENED};
+use crate::manifest::{Manifest, PlateKind};
+use crate::sysw::composer_records::{self, ComposerRecord};
+
+/// The flag that accepts a mismatch.
+pub const FLAG: &str = "--accept-coin-type-mismatch";
+
+/// The first steps whose second step is a coin type (SPEC §1).
+const PURPOSES: [u32; 8] = [44, 48, 49, 84, 86, 87, 352, 270028];
+
+/// `Some(true)` for a test-network path (coin type 1h), `Some(false)` for a
+/// mainnet one (0h), `None` for a path with no coin type.
+fn coin_type_is_test(path: &[u32]) -> Option<bool> {
+    let [purpose, coin, ..] = path else {
+        return None;
+    };
+    if !PURPOSES.iter().any(|p| *purpose == p | HARDENED) {
+        return None;
+    }
+    match *coin {
+        c if c == HARDENED => Some(false),
+        c if c == HARDENED | 1 => Some(true),
+        _ => None,
+    }
+}
+
+/// Where a mismatch stands.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Source {
+    /// A descriptor key or a `key:` record.
+    Key,
+    /// An mk1 card's own path.
+    Card,
+    /// An md1 slot against the mk1 card of its fingerprint.
+    Md1Slot { fingerprint: String },
+}
+
+/// One key whose path's coin type disagrees with its version. The key is of
+/// the class the path is not.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Finding {
+    who: String,
+    path: Vec<u32>,
+    path_test: bool,
+    source: Source,
+}
+
+impl Finding {
+    fn check(who: String, path: &[u32], key_test: bool, source: Source) -> Option<Self> {
+        let path_test = coin_type_is_test(path)?;
+        (path_test != key_test).then(|| Finding {
+            who,
+            path: path.to_vec(),
+            path_test,
+            source,
+        })
+    }
+
+    fn path(&self) -> String {
+        format!("m{}", cascade::path_encode(&self.path))
+    }
+
+    /// The refusal, without the tool's prefix (S-KEY and S-BUNDLE).
+    pub fn refusal(&self) -> String {
+        let path = self.path();
+        let (path_class, c) = class(self.path_test);
+        let (key_class, c2) = class(!self.path_test);
+        let pfx = if self.path_test { "xpub" } else { "tpub" };
+        let net = net(!self.path_test);
+        let who = &self.who;
+        match &self.source {
+            Source::Md1Slot { fingerprint } => format!(
+                "network mismatch (coin type): the md1 card's path {path} for {who} is a \
+                 {path_class} path (coin type {c}h), but the mk1 card {fingerprint} for it is a \
+                 {key_class} key ({pfx}). Nothing was written. If this wallet already exists, \
+                 change no card (another path is another wallet): add {FLAG}; the output is then \
+                 for {net} and this warning is printed every time. Only for a new wallet: export \
+                 the key again from its signer at the path you mean, and make both cards again \
+                 from it."
+            ),
+            source => {
+                let tail = if *source == Source::Card {
+                    ", and make the mk1 card again from that key"
+                } else {
+                    ""
+                };
+                format!(
+                    "network mismatch (coin type): {who}'s path {path} is a {path_class} path \
+                     (coin type {c}h), but {who} is a {key_class} key ({pfx}). Nothing was \
+                     written. If this wallet already exists, change neither key nor path (another \
+                     path is another wallet): add {FLAG}; the output is then for {net} and this \
+                     warning is printed every time. Only for a new wallet whose path is a \
+                     mistake: export the key again from its signer at the {key_class} path (coin \
+                     type {c2}h){tail}."
+                )
+            }
+        }
+    }
+
+    /// The warning for a mismatch the operator accepted (S-OK).
+    pub fn accepted(&self) -> String {
+        let only = if self.path_test {
+            "mainnet"
+        } else {
+            "test-network"
+        };
+        format!(
+            "warning: network mismatch (coin type) accepted with {FLAG}: {}'s path {} is a {} \
+             path; the output is for {}. A signer or recovery tool that looks only at {only} \
+             paths will not find coins sent here.",
+            self.who,
+            self.path(),
+            class(self.path_test).0,
+            net(!self.path_test),
+        )
+    }
+}
+
+fn class(test: bool) -> (&'static str, u8) {
+    if test {
+        ("test-network", 1)
+    } else {
+        ("mainnet", 0)
+    }
+}
+
+fn net(test: bool) -> &'static str {
+    if test {
+        "a test network"
+    } else {
+        "mainnet"
+    }
+}
+
+/// A descriptor's keys with a written origin, in slot order.
+pub fn of_descriptor(d: &cascade::Parsed) -> Vec<Finding> {
+    d.keys
+        .iter()
+        .enumerate()
+        .filter(|(_, k)| k.origin_explicit)
+        .filter_map(|(i, k)| {
+            Finding::check(
+                format!("key @{i}"),
+                &k.origin,
+                k.network == Network::Testnet,
+                Source::Key,
+            )
+        })
+        .collect()
+}
+
+/// An mk1 card's fingerprint, path and whether its key is a test key.
+struct Card {
+    fingerprint: Option<String>,
+    path: Vec<u32>,
+    key_test: bool,
+}
+
+impl Card {
+    /// `None` for strings that are not one whole card: nothing is known of it.
+    fn read(strings: &[&str]) -> Option<Self> {
+        let card = mk_codec::decode(strings).ok()?;
+        Some(Card {
+            fingerprint: card.origin_fingerprint.map(|f| f.to_string()),
+            path: card
+                .origin_path
+                .into_iter()
+                .map(|c| u32::from(*c))
+                .collect(),
+            key_test: card.xpub.network != bitcoin::NetworkKind::Main,
+        })
+    }
+
+    /// How a message names the card.
+    fn name(&self) -> String {
+        match &self.fingerprint {
+            Some(fp) => format!("the mk1 card {fp}"),
+            None => "the mk1 card".to_string(),
+        }
+    }
+
+    fn own_path(&self) -> Option<Finding> {
+        Finding::check(self.name(), &self.path, self.key_test, Source::Card)
+    }
+}
+
+/// The `key:` records and mk1 cards of a payload, in record order. Records are
+/// not compared with each other.
+pub fn of_records(records: &[String]) -> Vec<Finding> {
+    let mut found: Vec<(usize, Finding)> = Vec::new();
+    for (i, r) in records.iter().enumerate() {
+        if let Some(Ok(ComposerRecord::Key(k))) = composer_records::parse(r) {
+            let path: Vec<u32> = k.origin.into_iter().map(|c| u32::from(*c)).collect();
+            let key_test = k.xpub.network != bitcoin::NetworkKind::Main;
+            let who = format!("record {i}");
+            found.extend(Finding::check(who, &path, key_test, Source::Key).map(|f| (i, f)));
+        }
+    }
+    for group in crate::sysw::record::mdmk_cards(records) {
+        if group.hrp != 'k' {
+            continue;
+        }
+        let strings: Vec<&str> = group
+            .members
+            .iter()
+            .map(|&(i, _)| records[i].as_str())
+            .collect();
+        if let Some(f) = Card::read(&strings).and_then(|c| c.own_path()) {
+            found.push((group.members[0].0, f));
+        }
+    }
+    found.sort_by_key(|(i, _)| *i);
+    found.into_iter().map(|(_, f)| f).collect()
+}
+
+/// The strings of each card of a bundle, in the manifest's order.
+fn card_strings(manifest: &Manifest) -> Vec<(PlateKind, Option<&str>, Vec<&str>)> {
+    let mut groups: Vec<(PlateKind, Option<&str>, Vec<&str>)> = Vec::new();
+    for p in &manifest.plates {
+        let Some(s) = p.string.as_deref() else {
+            continue;
+        };
+        let id = p.chunk_set_id.as_deref();
+        match groups.last_mut() {
+            Some((kind, last, strings)) if *kind == p.kind && id.is_some() && *last == id => {
+                strings.push(s);
+            }
+            _ => groups.push((p.kind, id, vec![s])),
+        }
+    }
+    groups
+}
+
+fn mk1_cards(groups: &[(PlateKind, Option<&str>, Vec<&str>)]) -> Vec<Card> {
+    groups
+        .iter()
+        .filter(|(kind, ..)| *kind == PlateKind::Mk1Chunk)
+        .filter_map(|(_, _, strings)| Card::read(strings))
+        .collect()
+}
+
+/// The HARD refusal of a bundle, without the tool's prefix: mk1 cards of both
+/// networks are not one wallet. No flag lifts it.
+pub fn both_networks(manifest: &Manifest) -> Option<String> {
+    let cards = mk1_cards(&card_strings(manifest));
+    let main = cards.iter().find(|c| !c.key_test)?;
+    let test = cards.iter().find(|c| c.key_test)?;
+    Some(format!(
+        "network mismatch: {} is a mainnet key (xpub), but {} is a test-network key (tpub), \
+         and the keys of one wallet are all for one network. Nothing was written. Export the \
+         key of the wrong one again at the same path with its signer set to the wallet's \
+         network, make that mk1 card again, then rerun.",
+        main.name(),
+        test.name()
+    ))
+}
+
+/// A bundle: each mk1 card's own path, then each md1 slot against the mk1
+/// card of its fingerprint. `manifest` is `run_bundle`'s, so every card in it
+/// has already been read.
+pub fn of_manifest(manifest: &Manifest) -> Result<Vec<Finding>, md_codec::Error> {
+    let groups = card_strings(manifest);
+    let cards = mk1_cards(&groups);
+    let mut found: Vec<Finding> = cards.iter().filter_map(Card::own_path).collect();
+
+    for (kind, id, strings) in &groups {
+        if *kind != PlateKind::Md1 {
+            continue;
+        }
+        let d = match id {
+            Some(_) => md_codec::chunk::reassemble(strings)?,
+            None => md_codec::decode::decode_md1_string(strings[0])?,
+        };
+        for key in md_codec::canonicalize::expand_per_at_n(&d)? {
+            let Some(fp) = key.fingerprint else {
+                continue;
+            };
+            let fp = bitcoin::bip32::Fingerprint::from(fp).to_string();
+            let path: Vec<u32> = key
+                .origin_path
+                .components
+                .iter()
+                .map(|c| c.value | if c.hardened { HARDENED } else { 0 })
+                .collect();
+            // The cards are all of one network (`both_networks` ran first), so
+            // the first card of the fingerprint speaks for it.
+            let Some(card) = cards
+                .iter()
+                .find(|c| c.fingerprint.as_deref() == Some(fp.as_str()))
+            else {
+                continue;
+            };
+            found.extend(Finding::check(
+                format!("key @{}", key.idx),
+                &path,
+                card.key_test,
+                Source::Md1Slot { fingerprint: fp },
+            ));
+        }
+    }
+    Ok(found)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn h(n: u32) -> u32 {
+        n | HARDENED
+    }
+
+    /// SPEC §1: which paths have a coin type.
+    #[test]
+    fn coin_type_of_a_path() {
+        for p in [44, 48, 49, 84, 86, 87, 352, 270028] {
+            assert_eq!(coin_type_is_test(&[h(p), h(0), h(0)]), Some(false), "{p}");
+            assert_eq!(coin_type_is_test(&[h(p), h(1), h(0)]), Some(true), "{p}");
+        }
+        for none in [
+            &[h(45), h(1), h(0)][..],
+            &[h(84), 1, h(0)],
+            &[84, h(1), h(0)],
+            &[h(84), h(2), h(0)],
+            &[h(84)],
+            &[],
+        ] {
+            assert_eq!(coin_type_is_test(none), None, "{none:?}");
+        }
+    }
+}

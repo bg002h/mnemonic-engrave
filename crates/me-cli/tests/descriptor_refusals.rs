@@ -1180,9 +1180,19 @@ fn e3_one_bad_key_of_a_multisig_has_no_md1_id() {
     let doc = format!(
         "wsh(sortedmulti(2,[73c5da0a/84h/0h/7h]{E3_XPUB}/<0;1>/*,[b8688df1/48h/1h/0h/2h]{XPUB2}/<0;1>/*))\n"
     );
+    // The second key is a mainnet key at a coin-type-1h path: accepted here,
+    // as the subject is the first key's origin (SPEC_network_rule_rest §3.3).
     for (args, code) in [
         (&["--as", "md1"][..], 2),
-        (&["--as", "descriptor", "--no-now"][..], 0),
+        (
+            &[
+                "--as",
+                "descriptor",
+                "--no-now",
+                "--accept-coin-type-mismatch",
+            ][..],
+            0,
+        ),
     ] {
         let out = run(&doc, args);
         let err = String::from_utf8_lossy(&out.stderr);
