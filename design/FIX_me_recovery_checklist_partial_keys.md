@@ -5,7 +5,7 @@
   spec delta, the RED rows and the build order; there is no separate plan. Up to three review rounds.
 - Ruling T3 (decided): the md-codec API already exposes slot indices (`TlvSection::pubkeys:
   Option<Vec<(u8, [u8; 65])>>`), so missing slots = `0..d.n` minus those indices. **No md-codec pin bump.**
-  Re-checked at the current pin c8bb97a5 (md-codec 0.48.5): `tlv.rs:31-33` is unchanged, and
+  Re-checked at the then-current pin c8bb97a5 (md-codec 0.48.5): `tlv.rs:31-33` is unchanged, and
   `read_sparse_tlv_idx` (`tlv.rs:360-376`) refuses an index `>= n` or not strictly ascending, so present
   indices are distinct, ascending and in range.
 - Release: a fixed me release per fleet rulings 2026-11-22 item 4 (no advisory, no yank).
