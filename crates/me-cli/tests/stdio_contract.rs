@@ -665,3 +665,28 @@ fn stdio_d17_pack_typed_record_is_echoed() {
 fn stdio_e4_pack_line_never_says_typing_is_hidden() {
     zero("E4");
 }
+
+#[test]
+fn stdio_runner_pins_bash_for_rows() {
+    let dir = tempfile::tempdir().unwrap();
+    let rows = dir.path().join("rows");
+    let out = dir.path().join("out");
+    std::fs::write(&rows, "probe\tprintf '%s\\n' \"$SHELL\"\n").unwrap();
+    let runner = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../design/FIX_stdio_contract.run-rows.sh");
+    let status = Command::new("bash")
+        .arg(runner)
+        .arg(rows)
+        .arg(dir.path())
+        .arg(&out)
+        .env("ROWTMP", dir.path())
+        .env("SHELL", "/bin/false")
+        .status()
+        .unwrap();
+    assert!(status.success());
+    let result = std::fs::read_to_string(out).unwrap();
+    assert!(
+        result.contains("exit=0\n--- stdout\n/bin/bash\n--- stderr"),
+        "{result}"
+    );
+}
