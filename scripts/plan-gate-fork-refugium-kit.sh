@@ -12,7 +12,7 @@
 #   release            the G-REL gate (plan §9): fail-closed: exit 1 unless F-124 and F-123 are both CLOSED in ME_WT's design/FOLLOWUPS.md (exit 2 if the file is missing)
 #
 # Env: S1B_SPEC_OVERRIDE (a file used instead of the pinned S1b spec; the selftest uses it), PLAN, COV (default: this repo's plan and map), ME_REPO (default /scratch/code/shibboleth/mnemonic-engrave),
-#      FORK, ME_WT, GO_BIN (default /home/bcg/.local/go/bin), CARGO_TARGET_DIR (counts: set your own).
+#      FORK, ME_WT, GO_BIN (default /home/bcg/.local/go/bin).
 #
 # NOT COVERED: whether a Rule cell is the right behaviour; the rows' RED/GREEN runs after the baseline (each phase's
 # build runs them; `probes` shows only the RED state of the work-item-A rows that can be probed without writing the row);
@@ -103,7 +103,6 @@ counts() {
 	local built="${1:-}" field=now phases="${2:-}"
 	[ "$built" = "--built" ] && field=built
 	: "${FORK:?set FORK to a seedhammer checkout}" "${ME_WT:?set ME_WT to a mnemonic-engrave checkout}"
-	: "${CARGO_TARGET_DIR:?set CARGO_TARGET_DIR (your own)}"
 	local tmp
 	tmp="$(mktemp -d)"
 	(cd "$ME_WT" && PATH="$HOME/.cargo/bin:$PATH" cargo nextest list --locked --workspace) >"$tmp/me.txt" 2>"$tmp/me.err" ||
@@ -158,7 +157,6 @@ PY
 
 probes() {
 	: "${FORK:?set FORK to a clean seedhammer checkout at the fork baseline}" "${ME_WT:?set ME_WT to a clean mnemonic-engrave checkout at the ME baseline}"
-	: "${CARGO_TARGET_DIR:?set CARGO_TARGET_DIR (your own)}"
 	if [ -n "$(git -C "$FORK" status --porcelain)" ]; then
 		echo "probes: FORK is not clean" >&2; exit 2
 	fi
@@ -243,12 +241,13 @@ selftest() {
 	printf '### F-124: x\n**Status:** CLOSED\n### F-123 x\n**Status:** CLOSED\n' >"$tmp/ren/design/FOLLOWUPS.md"
 	ME_WT="$tmp/ren" "$0" release >"$tmp/6.log" 2>&1 && rc=0 || rc=$?
 	[ $rc -eq 1 ] && grep -q 'G-REL: F-124 not found' "$tmp/6.log" && echo "selftest 6 (renamed heading): RED as required, rc=$rc" || { echo "selftest 6: gate did not fail"; fails=1; }
-	# 7. counts --built ME-2b at the baselines reports exactly the one ME-2b ROW failure (needs FORK, ME_WT, CARGO_TARGET_DIR)
-	if [ -n "${FORK:-}" ] && [ -n "${ME_WT:-}" ] && [ -n "${CARGO_TARGET_DIR:-}" ]; then
+	# 7. counts --built ME-2b at the baselines reports exactly the one ME-2b ROW failure (needs FORK, ME_WT)
+	if [ -n "${FORK:-}" ] && [ -n "${ME_WT:-}" ]; then
 		"$0" counts --built ME-2b >"$tmp/7.log" 2>&1 && rc=0 || rc=$?
 		[ $rc -ne 0 ] && grep -q 'counts (built): 2 lines, 1 failures' "$tmp/7.log" && echo "selftest 7 (counts --built ME-2b): RED as required, rc=$rc" || { echo "selftest 7: unexpected counts"; cat "$tmp/7.log"; fails=1; }
 	else
-		echo "selftest 7 skipped: set FORK, ME_WT, CARGO_TARGET_DIR"
+		echo "selftest 7 requires FORK and ME_WT" >&2
+		fails=1
 	fi
 	rm -r -- "$tmp"
 	return $fails
