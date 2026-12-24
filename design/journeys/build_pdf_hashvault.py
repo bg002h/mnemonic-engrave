@@ -319,11 +319,12 @@ than merely unguaranteed, which is a worse class of mistake. And it warns on
 every use, because the card carries no record that a flag authored it.</div>
 
 <div class="warn"><b>What tier 4 means in practice.</b> After block 1,383,520,
-whoever holds preimage C can spend this wallet alone. That preimage is
-engraved on a plate. <b>The plate is bearer access.</b> That is the design, not
-an oversight — but it is the reason this wallet's plates are not all equal, and
-the reason the preimage plates want a different hiding place from the key
-plates. No signature covers a tier 4 spend: once it is broadcast, anyone who
+whoever holds preimage C can spend this wallet alone. That preimage must be
+kept (this journey engraves no preimage plate and does not show how to make
+one). <b>Whatever holds it is bearer access.</b> That is the design, not an
+oversight — but it is the reason this wallet's backups are not all equal, and
+the reason the preimage wants a different hiding place from the key plates. No
+signature covers a tier 4 spend: once it is broadcast, anyone who
 sees it before it is mined can copy preimage C and send the coins elsewhere.
 Once C is public, any other coin on an address already spent from can be taken
 the same way.</div>

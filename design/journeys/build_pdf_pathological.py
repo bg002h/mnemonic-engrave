@@ -417,7 +417,7 @@ word needed;</li>
 needed; and tier 2 (@4 and @5 of its 2-of-3) from 2030-01-01, with the word.</li>
 </ul>
 <p>So this vault <i>survives losing any two</i> seed plates, if you still have the
-secret word — and <i>falls to the theft of any one</i>, given time. That is a deliberate trade if you chose it and a nasty
+secret word — and <i>falls to the theft of any one</i>, given time; for master A the thief also needs the secret word. That is a deliberate trade if you chose it and a nasty
 surprise if you did not.</p>
 </div>
 

@@ -342,7 +342,8 @@ tier 1 (from block 1,000,000, not yet reached, and only with the secret word),
 <b>C</b> alone for tier 4 after ~365 days with no word, and <b>B</b> alone for
 tier 3 after ~455 days with no word, or for tier 2 (@4 and @5) from 2030-01-01
 with the word. The vault survives losing any two seed plates, if you still have
-the secret word, and falls to the theft of any one, given time.</p>
+the secret word, and falls to the theft of any one, given time; for master A the thief also
+needs the secret word.</p>
 </div>
 
 <h2>What this journey does NOT show</h2>

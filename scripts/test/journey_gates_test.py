@@ -95,6 +95,18 @@ class SpendingSentences(unittest.TestCase):
             self.assertNotIn("unlocked since", text, name)
             self.assertIn("not yet reached", text, name)
 
+    def test_hashvault_says_no_preimage_plate_is_engraved(self):
+        text = flat("build_pdf_hashvault.py")
+        self.assertNotIn("engraved on a plate", text)
+        self.assertNotIn("preimage plates want", text)
+        self.assertIn("this journey engraves no preimage plate", text)
+        self.assertIn("Whatever holds it is bearer access.", text)
+
+    def test_theft_of_master_a_also_needs_the_secret_word(self):
+        for name in ("build_pdf_pathological.py", "build_pdf_tr_pathological.py"):
+            self.assertIn("given time; for master A the thief also needs the secret word",
+                          flat(name), name)
+
 
 TX = """=== 1. Things ===
 $ me seal
