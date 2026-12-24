@@ -1264,7 +1264,7 @@ pub fn plate_size_warning(len: usize, test_network: bool, md1_carries: bool) -> 
     let way = if md1_carries {
         "Use `--as md1` instead: it splits the wallet over several cards."
     } else {
-        "`--as md1` cannot carry this wallet as written."
+        "`--as md1` cannot carry this wallet as written; run it to see why."
     };
     Some(format!(
         "warning: this record is {len} characters, {verdict} {way}"

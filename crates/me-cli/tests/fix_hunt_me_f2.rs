@@ -270,7 +270,7 @@ fn hunt_f2_no_plate_and_no_md1_is_said() {
     assert!(p.err.contains(NO_PLATE), "{}", p.err);
     assert!(
         p.err
-            .contains("`--as md1` cannot carry this wallet as written"),
+            .contains("`--as md1` cannot carry this wallet as written; run it to see why."),
         "{}",
         p.err
     );
