@@ -741,7 +741,7 @@ all yet; plan stage 11 owns it.)*
 #### 5.3.3 Admission spelling — NORMATIVE (bughunt-1119 B1, 2026-11-23)
 
 `me sysw pack` writes each record exactly as admitted, so admission checks the spelling that will be written,
-not only its class. A record that classifies is still refused, exit 4, when (first match wins): it contains LF or
+not only its class. A record that classifies is still refused, exit 2 (`EXIT_INVALID`), when (first match wins): it contains LF or
 CR; it begins or ends with whitespace; it is a BIP-39 mnemonic whose words are not separated by single U+0020
 spaces; or it is a `text:` or `pass:` record whose decoded body is not UTF-8 (`tx:` bodies are bytes).
 The LF diagnostic’s `--as` advice applies only to library callers. On the CLI, the descriptor choice in SPEC_descriptor_input §5.1 takes precedence.
