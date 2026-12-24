@@ -159,10 +159,23 @@ ME_PREVIEW_BIN=/path/to/me-preview me bundle --preview ./plates
 If no sidecar is found, previews are skipped (a note is printed) and the manifest
 is still emitted. A set-but-missing `ME_PREVIEW_BIN` is a hard error (exit 32). A `--manifest` that is one of the plate previews is refused (exit 8).
 
+`me-preview render --format svg --out FILE`, run by hand, only creates files and
+has no `--replace`: a file or a link already at `FILE` is refused with exit 1 and
+left as it is. `--out -` writes to stdout.
+
 ## Subcommands
 
 `me --help` and `me <subcommand> --help` are the full reference; this is the
 map.
+
+`me bundle` and `me sysw pack` compare the coin type of a written key path (`0h`
+mainnet, `1h` test network) with the key beside it (xpub or tpub). Where they
+disagree nothing is written (exit 8) unless `--accept-coin-type-mismatch` is
+given; the key and the path are kept as written. If the wallet already exists,
+first look up its key and path in the wallet's own software; use the flag only
+when that shows the same key at the same path, because another path is another
+wallet. `me bundle` also refuses mk1 cards of both networks in one set, and no
+flag lifts that.
 
 - **`me bundle`** reads a wallet backup's public `md1`/`mk1` strings (stdin or
   `--in`), validates every one, and prints a plate manifest (JSON, stdout or

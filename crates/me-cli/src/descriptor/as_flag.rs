@@ -47,6 +47,9 @@ pub struct Run {
     /// prefixes each with `me: `.
     pub notes: Vec<String>,
     pub decision: Decision,
+    /// The keys whose written origin's coin type disagrees with their version,
+    /// for a run that packs. The caller refuses or accepts them.
+    pub coin_type: Vec<crate::coin_type::Finding>,
 }
 
 /// §5.1's single-document contract, as a usage check over the invocation shape.
@@ -72,6 +75,7 @@ pub fn run(form: Form, document: &str) -> Run {
             return Run {
                 notes: Vec::new(),
                 decision: Decision::Refused(vec![gate::select_cause(&doc, &errs)]),
+                coin_type: Vec::new(),
             }
         }
     };
@@ -98,7 +102,15 @@ pub fn run(form: Form, document: &str) -> Run {
             notes.push(identify::label_warning(label));
         }
     }
-    Run { notes, decision }
+    let coin_type = match decision {
+        Decision::Pack(_) => crate::coin_type::of_descriptor(&d),
+        Decision::Refused(_) => Vec::new(),
+    };
+    Run {
+        notes,
+        decision,
+        coin_type,
+    }
 }
 
 fn md1_follower(d: &cascade::Parsed) -> Decision {
