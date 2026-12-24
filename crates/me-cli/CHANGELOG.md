@@ -18,13 +18,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and prints a warning for each.
 - **`me bundle` refuses mk1 cards of both networks** (exit 8, no flag).
 - **`me-preview render --out FILE` never replaces.** A file or a link at `FILE` is refused with exit 1, before the input is read.
+- **`me seal` refuses an md1 or mk1 card that lacks a string** (exit 2) and names the missing strings, before a passphrase is made. The
+  machine labels the strings it gets as the whole card.
+- **`me sysw pack --passphrase-ask` asks twice** and refuses two different answers (exit 2). More than 24 words are refused (exit 2):
+  the machine takes 24.
+- **`me bundle` warns when the policy card is missing.** With mk1 cards and no md1, the count is given as the count of these key cards,
+  no longer as what the backup needs. Exit 0 and the JSON are as before.
+- `me hash` says on stderr and in its help that its number is for a `me seal` payload; for a `me sysw pack` payload see `me sysw show`.
 
 ### Fixed
 
 - **`me sysw pack --as md1` no longer writes a derivation path nobody gave without a word.** A key with no `[…]` origin gets a path
   from its script (or, for a single key, its version), and the md1 card states it: each such path is now named on stderr, with what to
   do if it is wrong. A test-network key given a mainnet path this way is refused (exit 2); write the path before the key as
-  `[00000000/<path>]`.
+  `[00000000/<path>]`, without a leading `m/`, and delete the old `#…` checksum.
+- A seed phrase in another BIP-39 language is refused by `me sysw pack` and `me seal` for that reason, with the `ms encode --language`
+  command that keeps the wallet. The old texts called it no BIP-39 mnemonic, or a string to regroup.
 - The printed command that encodes a `text:` body now gives one line for any length (`xxd -p | tr -d '\n'`). The old `xxd -p -c 256`
   broke a text over 256 bytes into two lines, which `me sysw pack` refused.
 - On macOS, `--out /dev/stdout` or `--out /dev/fd/N` redirected onto the `--in` file is refused like any other output that is the
