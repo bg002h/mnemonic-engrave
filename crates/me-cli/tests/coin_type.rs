@@ -104,13 +104,18 @@ fn bundle(input: &str, extra: &[&str]) -> Run {
     run(input, &args, "--manifest")
 }
 
-/// Where a key of an S-KEY line comes from (SPEC Amendment 3, C1).
+/// Where a key of an S-KEY line comes from (SPEC Amendment 3, C1, and
+/// Amendment 5, D2, and Amendment 6, E4).
 #[derive(Clone, Copy)]
 enum From {
-    /// A descriptor key or a `key:` record.
+    /// A descriptor key.
     Typed,
-    /// One mk1 card.
+    /// A `key:` record.
+    Record,
+    /// The mk1 card of a `me sysw pack` record.
     Card,
+    /// An mk1 card in `me bundle`: both cards are made again.
+    BundleCard,
 }
 
 /// S-KEY, with `me`'s prefix: SPEC §2 as amended by Amendment 3 (C1).
@@ -126,7 +131,7 @@ fn s_key(who: &str, path: &str, path_test: bool, fp: Option<&str>, from: From) -
         None => "this key".to_string(),
     };
     let (again, same, new) = match from {
-        From::Typed => (
+        From::Typed | From::Record => (
             "rerun with the key and the path it shows, without the flag",
             ", and rerun with that key",
             "rerun with that key and that path",
@@ -136,6 +141,21 @@ fn s_key(who: &str, path: &str, path_test: bool, fp: Option<&str>, from: From) -
             ", and make the mk1 card again from that key",
             "make the mk1 card again from that key, with that path",
         ),
+        From::BundleCard => (
+            "make both cards again, md1 and mk1, with the key and the path it shows",
+            ", and make the mk1 card again from that key",
+            "make both cards again, the md1 with that path and the mk1 from that key",
+        ),
+    };
+    let test_wallet = if matches!(from, From::Record) && path_test {
+        format!(
+            "do not pack a key: record: the SeedHammer's composer makes mainnet wallets only. Make \
+             the wallet's md1 and mk1 cards on the computer with md encode and mk encode, with the \
+             key exported at {path} with its signer set to a test network (a tpub), and pack those \
+             cards"
+        )
+    } else {
+        format!("export the key again at {path} with its signer set to {path_net} ({pfx2}){same}")
     };
     format!(
         "me: network mismatch (coin type): {who}'s path {path} is a {path_class} path (coin type {c}h), \
@@ -143,25 +163,9 @@ fn s_key(who: &str, path: &str, path_test: bool, fp: Option<&str>, from: From) -
          first look up the path of {key} in the wallet's own software. If it shows another path, \
          {again}. If it shows {path} and the wallet is on {net}, change neither key nor path (another \
          path is another wallet): add {FLAG}; the output is then for {net} and this warning is \
-         printed every time. If the wallet, old or new, is for {path_net}, export the key again at \
-         {path} with its signer set to {path_net} ({pfx2}){same}. For a new wallet on {net}, export \
+         printed every time. If the wallet, old or new, is for {path_net}, {test_wallet}. For a new \
+         wallet on {net}, export \
          the key again from its signer at the {key_class} path (coin type {c2}h), and {new}.\n"
-    )
-}
-
-/// S-BUNDLE where an mk1 card of the fingerprint has the slot's path.
-fn s_bundle(path: &str, path_test: bool) -> String {
-    let (path_class, c) = class(path_test);
-    let (key_class, _) = class(!path_test);
-    let pfx = if path_test { "xpub" } else { "tpub" };
-    let net = net(!path_test);
-    format!(
-        "me: network mismatch (coin type): the md1 card's path {path} for key @0 is a {path_class} \
-         path (coin type {c}h), but the mk1 card 73c5da0a for it is a {key_class} key ({pfx}). \
-         Nothing was written. If this wallet already exists, change no card (another path is \
-         another wallet): add {FLAG}; the output is then for {net} and this warning is printed \
-         every time. Only for a new wallet: export the key again from its signer at the path you \
-         mean, and make both cards again from it.\n"
     )
 }
 
@@ -324,26 +328,28 @@ fn r6_5_bundle_mainnet_md1_signet_mk1() {
     assert_accepted(&bundle(&set, &[FLAG]), &s_ok_two_paths(slot, false, card));
 }
 
-/// Where a card of the fingerprint has the slot's path, S-BUNDLE stays, also
-/// when another card of that fingerprint, read first, has another path.
+/// Where a card of the fingerprint has the slot's path, the card's S-KEY is the
+/// only line (Amendment 5, D1), also when another card of that fingerprint,
+/// read first, has another path.
 #[test]
-fn bundle_slot_path_of_a_card_keeps_s_bundle() {
+fn bundle_slot_path_of_a_card_gives_s_key_alone() {
     let card = s_key(
         "the mk1 card 73c5da0a",
         "m/84h/1h/0h",
         true,
         Some("73c5da0a"),
-        From::Card,
+        From::BundleCard,
     );
     for set in [
         format!("{MD_84_1}{MK_X_84_1}"),
         format!("{MD_84_1}{MK_X_84_0}{MK_X_84_1}"),
     ] {
         let r = bundle(&set, &[]);
-        assert_refused(&r, &s_bundle("m/84h/1h/0h", true));
-        assert_line(&r, &card);
-        assert_eq!(mismatch_lines(&r.stderr), 2, "{}", r.stderr);
-        assert_accepted(&bundle(&set, &[FLAG]), &s_ok("key @0", "m/84h/1h/0h", true));
+        assert_refused(&r, &card);
+        assert_eq!(mismatch_lines(&r.stderr), 1, "{}", r.stderr);
+        let ok = bundle(&set, &[FLAG]);
+        assert_accepted(&ok, &s_ok("the mk1 card 73c5da0a", "m/84h/1h/0h", true));
+        assert_eq!(mismatch_lines(&ok.stderr), 1, "{}", ok.stderr);
     }
 }
 
@@ -394,7 +400,7 @@ fn card_without_a_fingerprint_is_named_the_mk1_card() {
     let r = bundle(MK_NOFP, &[]);
     assert_refused(
         &r,
-        &s_key("the mk1 card", "m/84h/1h/0h", true, None, From::Card),
+        &s_key("the mk1 card", "m/84h/1h/0h", true, None, From::BundleCard),
     );
     let r = bundle(&format!("{MK_NOFP}{MK_SIG}"), &[]);
     assert_eq!(r.code, Some(8), "{}", r.stderr);
@@ -467,7 +473,7 @@ fn bundle_checks_each_mk1_cards_own_path() {
             "m/84h/1h/0h",
             true,
             Some("73c5da0a"),
-            From::Card,
+            From::BundleCard,
         ),
     );
     let ok = bundle(MK_X_C1, &[FLAG]);
@@ -485,7 +491,7 @@ fn r6_9_key_record() {
             "m/48h/1h/0h/2h",
             true,
             Some("73c5da0a"),
-            From::Typed,
+            From::Record,
         ),
     );
     let ok = pack(&input, &[FLAG]);
