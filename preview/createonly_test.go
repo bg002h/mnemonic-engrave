@@ -120,3 +120,47 @@ func TestOutNewFileAndStdoutStillWork(t *testing.T) {
 		t.Fatalf("code %d, stderr %q", code, stderr)
 	}
 }
+
+type createDuringRead struct {
+	t   *testing.T
+	out string
+	io.Reader
+}
+
+func (r *createDuringRead) Read(buf []byte) (int, error) {
+	if r.out != "" {
+		if err := os.WriteFile(r.out, []byte("first"), 0600); err != nil {
+			r.t.Fatal(err)
+		}
+		r.out = ""
+	}
+	return r.Reader.Read(buf)
+}
+
+func TestOutAppearsWhileReading(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "plate.svg")
+	input := &createDuringRead{t, path, strings.NewReader("md1pua7ssqqypfdsssj5qqcy8ppgtcgu79mg9dcdzxlzqpk47lvacm2yu7\n")}
+	status, stdout, stderr := render(path, input)
+	if status != 1 || stderr != existsLine || stdout != "" {
+		t.Fatalf("status %d stdout %q stderr %q", status, stdout, stderr)
+	}
+	if got, err := os.ReadFile(path); err != nil || string(got) != "first" {
+		t.Fatalf("contents %q, error %v", got, err)
+	}
+	onlyEntries(t, dir, "plate.svg")
+}
+
+func TestExclusiveFallbackKeepsExistingFile(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "plate.svg")
+	if err := os.WriteFile(path, []byte("first"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := createExclusive(path, []byte("second")); !os.IsExist(err) {
+		t.Fatalf("expected already exists, got %v", err)
+	}
+	if got, err := os.ReadFile(path); err != nil || string(got) != "first" {
+		t.Fatalf("contents %q, error %v", got, err)
+	}
+}
