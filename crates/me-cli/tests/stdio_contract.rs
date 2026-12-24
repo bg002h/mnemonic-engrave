@@ -167,7 +167,8 @@ fn stdio_r11_manifest_dash_is_stdout() {
         Command::new(&me)
             .current_dir(dir.path())
             .args(args)
-            .arg("--in").arg(&input)
+            .arg("--in")
+            .arg(&input)
             .output()
             .unwrap()
     };
@@ -196,7 +197,8 @@ fn root_dash_out_is_absent_before_a_verb() {
         Command::new(&me)
             .current_dir(dir.path())
             .args(args)
-            .arg("--in").arg(&input)
+            .arg("--in")
+            .arg(&input)
             .output()
             .unwrap()
     };
@@ -219,7 +221,8 @@ fn stream_alias_is_not_reported_as_a_saved_file() {
         let r = Command::new(assert_cmd::cargo::cargo_bin("me"))
             .arg("--out")
             .arg(output)
-            .arg("--in").arg(&input)
+            .arg("--in")
+            .arg(&input)
             .output()
             .unwrap();
         assert!(r.status.success());

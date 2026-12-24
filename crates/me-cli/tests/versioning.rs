@@ -981,9 +981,7 @@ fn versioning_me_sets_counted_over_all_counts() {
     let (code, out, err) = me(&["sysw", "show", file_arg], "");
     assert_eq!(code, 0, "{err}");
     for i in 0..records.len() {
-        let line = format!(
-            "public record {i}: md1/mk1 — unconfirmed; {sentence}"
-        );
+        let line = format!("public record {i}: md1/mk1 — unconfirmed; {sentence}");
         assert!(out.lines().any(|l| l == line), "{i}: {out}");
     }
 }
