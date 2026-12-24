@@ -1945,6 +1945,7 @@ mod tests {
             .open(&f)
             .unwrap();
         let n = h.as_raw_fd();
+        #[cfg_attr(not(target_os = "linux"), allow(unused_mut))]
         let mut spellings = vec![format!("/dev/fd/{n}")];
         #[cfg(target_os = "linux")]
         {
