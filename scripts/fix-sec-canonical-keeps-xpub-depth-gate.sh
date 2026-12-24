@@ -9,7 +9,7 @@
 #
 # What it runs:
 #   A. static: the seam file's sha256 and both me pins; the 16-key row's canonical
-#      is its input plus `#thg3nw30`; rows.py no longer carries `canonical_from`
+#      is its input plus `#khry96w4`; rows.py no longer carries `canonical_from`
 #      on that row nor `origin_serialised`; the spec, gate.rs and CHANGELOG carry
 #      the FIX's new sentences and no longer carry the old ones.
 #   B. CLI row: builds `me` (--locked) and packs the depth-4 promotion fixture;
@@ -42,7 +42,7 @@ lacksw() { inw "$1" "$2" && bad "$1 still has: $2" || echo "ok   $1 lacks: ${2:0
 
 # Re-pinned by the constellation exit-code change (the file's exit_code values moved;
 # design/FIX_sec_canonical_keeps_xpub_depth.md records the earlier 71bba6f2 pin).
-SHA=ec4b6e216bb9e064319ec5c66fcdac47f64055ce4089e2058ed211f911bb5ade
+SHA=31d817f6b6d9cca5f5ff670727fb50b3e93af0a86b427c33bbbef21ae9e97af0
 J=crates/me-cli/testdata/descriptor_seam_vectors.json
 SPEC=design/SPEC_descriptor_input.md
 
@@ -54,7 +54,7 @@ python3 -I - "$J" <<'PY' || bad "A: 16-key canonical"
 import json, sys
 v = {r["name"]: r for r in json.load(open(sys.argv[1]))["vectors"]}
 r = v["accepted/sh-wsh-sortedmulti-16-keys"]
-sys.exit(0 if r["canonical"] == r["input"] + "#thg3nw30" else 1)
+sys.exit(0 if r["canonical"] == r["input"] + "#khry96w4" else 1)
 PY
 lacks scripts/descriptor-seam-vectors/rows.py "origin_serialised"
 lacks scripts/descriptor-seam-vectors/rows.py "sh2-me-canonical-depth"
