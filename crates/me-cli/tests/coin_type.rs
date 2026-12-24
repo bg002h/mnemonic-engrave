@@ -42,6 +42,22 @@ mk1qprsqhpp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nwa2n977sw6zh34rma0nh
 const MD_MAIN: &str = "md1pua7ssqqypfdsssj5qqcy8ppgtcgu79mg9dcdzxlzqpk47lvacm2yu7
 ";
 
+/// A template-only `wpkh` md1 at m/84'/1'/0', fingerprint 73c5da0a.
+const MD_84_1: &str = "md1pqpm6j8pqqxqqks883w6pg08d298mmf2xqg
+";
+/// An xpub card for it at m/84'/1'/0'.
+const MK_X_84_1: &str = "mk1qp0jqjpqqsq52a6af4eutks2zvzg3vs7pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpms8phz7ncempupv6p
+mk1qp0jqjpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk37gztfku5vg08q8nand9
+";
+/// An xpub card of the same seed at m/84'/0'/0'.
+const MK_X_84_0: &str = "mk1qpqns3pqqsq52a6af4eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qkeqmdaqv4gxj2wu
+mk1qpqns3pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nvzwz8qpqu9p8uylelrd5
+";
+/// An xpub card at m/84'/1'/0' with no fingerprint.
+const MK_NOFP: &str = "mk1qphwulpqqqqsqqqqqqfsfz9jrc80fvd08jxzqdlwfstzrksdxjxm2ytrwzdxytgd9qudmekcgxw9ra3sr33q8wywp7lr7umdzmgthy6hl0gu
+mk1qphwulppv33n0mvnhsxq7wuy8l8h6fvfuhkgs365ueqzqfagjz6thw0m7qemxher6h6cvwh
+";
+
 fn wpkh(origin: &str, key: &str) -> String {
     format!("wpkh({origin}{key}/0/*)\n")
 }
@@ -88,34 +104,90 @@ fn bundle(input: &str, extra: &[&str]) -> Run {
     run(input, &args, "--manifest")
 }
 
-/// S-KEY, with `me`'s prefix: SPEC §2 as amended by review finding I-5.
-fn s_key(who: &str, path: &str, path_test: bool, card: bool) -> String {
+/// Where a key of an S-KEY line comes from (SPEC Amendment 3, C1).
+#[derive(Clone, Copy)]
+enum From {
+    /// A descriptor key or a `key:` record.
+    Typed,
+    /// One mk1 card.
+    Card,
+}
+
+/// S-KEY, with `me`'s prefix: SPEC §2 as amended by Amendment 3 (C1).
+/// `fp` is the key's fingerprint, where it is known.
+fn s_key(who: &str, path: &str, path_test: bool, fp: Option<&str>, from: From) -> String {
     let (path_class, c) = class(path_test);
     let (key_class, c2) = class(!path_test);
     let pfx = if path_test { "xpub" } else { "tpub" };
-    let tail = if card {
-        ", and make the mk1 card again from that key"
-    } else {
-        ""
+    let pfx2 = if path_test { "a tpub" } else { "an xpub" };
+    let (net, path_net) = (net(!path_test), net(path_test));
+    let key = match fp {
+        Some(fp) => format!("the key with fingerprint {fp}"),
+        None => "this key".to_string(),
+    };
+    let (again, same, new) = match from {
+        From::Typed => (
+            "rerun with that path, without the flag",
+            ", and rerun with that key",
+            "rerun with that key and that path",
+        ),
+        From::Card => (
+            "make the mk1 card again with that path",
+            ", and make the mk1 card again from that key",
+            "make the mk1 card again from that key, with that path",
+        ),
     };
     format!(
         "me: network mismatch (coin type): {who}'s path {path} is a {path_class} path (coin type {c}h), \
          but {who} is a {key_class} key ({pfx}). Nothing was written. If this wallet already exists, \
-         change neither key nor path (another path is another wallet): add {FLAG}; the output is \
-         then for {} and this warning is printed every time. Only for a new wallet whose path is a \
-         mistake: export the key again from its signer at the {key_class} path (coin type \
-         {c2}h){tail}.\n",
-        net(!path_test)
+         first look up the path of {key} in the wallet's own software. If it shows another path, \
+         {again}. If it shows {path} and the wallet is on {net}, change neither key nor path (another \
+         path is another wallet): add {FLAG}; the output is then for {net} and this warning is \
+         printed every time. If the wallet, old or new, is for {path_net}, export the key again at \
+         {path} with its signer set to {path_net} ({pfx2}){same}. For a new wallet on {net}, export \
+         the key again from its signer at the {key_class} path (coin type {c2}h), and {new}.\n"
     )
 }
 
-/// S-BUNDLE after `Nothing was written.`, as amended by review finding I-5.
-fn s_bundle_advice(net: &str) -> String {
+/// S-BUNDLE where an mk1 card of the fingerprint has the slot's path.
+fn s_bundle(path: &str, path_test: bool) -> String {
+    let (path_class, c) = class(path_test);
+    let (key_class, _) = class(!path_test);
+    let pfx = if path_test { "xpub" } else { "tpub" };
+    let net = net(!path_test);
     format!(
-        "Nothing was written. If this wallet already exists, change no card (another path is \
+        "me: network mismatch (coin type): the md1 card's path {path} for key @0 is a {path_class} \
+         path (coin type {c}h), but the mk1 card 73c5da0a for it is a {key_class} key ({pfx}). \
+         Nothing was written. If this wallet already exists, change no card (another path is \
          another wallet): add {FLAG}; the output is then for {net} and this warning is printed \
          every time. Only for a new wallet: export the key again from its signer at the path you \
          mean, and make both cards again from it.\n"
+    )
+}
+
+/// SPEC Amendment 1, A1: no mk1 card of the fingerprint has the slot's path.
+fn s_bundle_two_paths(path: &str, path_test: bool, card_path: &str) -> String {
+    let (path_class, c) = class(path_test);
+    let (key_class, _) = class(!path_test);
+    let pfx = if path_test { "xpub" } else { "tpub" };
+    format!(
+        "me: network mismatch (coin type): the md1 card's path {path} for key @0 is a {path_class} \
+         path (coin type {c}h), but the mk1 card 73c5da0a for it is a {key_class} key ({pfx}) at \
+         {card_path}. Nothing was written. The two cards name different paths, so they do not \
+         restore a wallet together. If this wallet already exists, make both cards again with the \
+         key and the path your wallet software shows for it. For a new wallet, export the key \
+         again from its signer at the path you mean, and make both cards again from it. {FLAG} \
+         writes the output all the same.\n"
+    )
+}
+
+/// SPEC Amendment 1, A1, with the flag.
+fn s_ok_two_paths(path: &str, path_test: bool, card_path: &str) -> String {
+    format!(
+        "warning: network mismatch (coin type) accepted with {FLAG}: the md1 card's path {path} \
+         for key @0 is a {} path, but the mk1 card 73c5da0a is at {card_path}. These two cards do \
+         not restore a wallet together.\n",
+        class(path_test).0
     )
 }
 
@@ -159,14 +231,21 @@ fn assert_refused(r: &Run, line: &str) {
     assert_eq!(r.code, Some(8), "{}", r.stderr);
     assert!(r.out.is_none(), "a file was written");
     assert!(r.stdout.is_empty(), "stdout: {}", r.stdout);
-    assert!(r.stderr.contains(line), "want:\n{line}got:\n{}", r.stderr);
+    assert_line(r, line);
+}
+
+/// `line` is one whole line of stderr, once.
+fn assert_line(r: &Run, line: &str) {
+    let want = line.trim_end_matches('\n');
+    let n = r.stderr.lines().filter(|l| *l == want).count();
+    assert_eq!(n, 1, "want:\n{line}got:\n{}", r.stderr);
 }
 
 /// Accepted with the flag: exit 0, a file, and the S-OK line.
 fn assert_accepted(r: &Run, line: &str) {
     assert_eq!(r.code, Some(0), "{}", r.stderr);
     assert!(r.out.is_some(), "no file");
-    assert!(r.stderr.contains(line), "want:\n{line}got:\n{}", r.stderr);
+    assert_line(r, line);
 }
 
 fn assert_silent(r: &Run) {
@@ -179,7 +258,10 @@ fn assert_silent(r: &Run) {
 fn r6_1_descriptor_tpub_at_coin_type_0() {
     let d = wpkh("[00000000/84h/0h/0h]", TPUB);
     let r = pack(&d, &["--as", "descriptor"]);
-    assert_refused(&r, &s_key("key @0", "m/84h/0h/0h", false, false));
+    assert_refused(
+        &r,
+        &s_key("key @0", "m/84h/0h/0h", false, None, From::Typed),
+    );
     // The reading of the descriptor comes first, as today.
     let at = |s: &str| r.stderr.find(s).unwrap_or_else(|| panic!("{}", r.stderr));
     assert!(at("address 0: tb1") < at("network mismatch"));
@@ -193,7 +275,16 @@ fn r6_1_descriptor_tpub_at_coin_type_0() {
 fn r6_1_md1_form() {
     let d = format!("wsh(sortedmulti(1,[73c5da0a/48h/1h/0h/2h]{XPUB_48_1}/<0;1>/*))\n");
     let r = pack(&d, &["--as", "md1"]);
-    assert_refused(&r, &s_key("key @0", "m/48h/1h/0h/2h", true, false));
+    assert_refused(
+        &r,
+        &s_key(
+            "key @0",
+            "m/48h/1h/0h/2h",
+            true,
+            Some("73c5da0a"),
+            From::Typed,
+        ),
+    );
     let ok = pack(&d, &["--as", "md1", FLAG]);
     assert_accepted(&ok, &s_ok("key @0", "m/48h/1h/0h/2h", true));
 }
@@ -202,7 +293,7 @@ fn r6_1_md1_form() {
 fn r6_2_descriptor_xpub_at_coin_type_1() {
     let d = wpkh("[00000000/84h/1h/0h]", XPUB);
     let r = pack(&d, &["--as", "descriptor"]);
-    assert_refused(&r, &s_key("key @0", "m/84h/1h/0h", true, false));
+    assert_refused(&r, &s_key("key @0", "m/84h/1h/0h", true, None, From::Typed));
     let ok = pack(&d, &["--as", "descriptor", FLAG]);
     assert_accepted(&ok, &s_ok("key @0", "m/84h/1h/0h", true));
 }
@@ -211,37 +302,49 @@ fn r6_2_descriptor_xpub_at_coin_type_1() {
 fn r6_4_bundle_signet_md1_mainnet_mk1() {
     let set = format!("{MK_MAIN}{MD_SIG}");
     let r = bundle(&set, &[]);
-    assert_eq!(r.code, Some(8), "{}", r.stderr);
-    assert!(r.out.is_none(), "a manifest was written");
-    assert!(r.stdout.is_empty(), "{}", r.stdout);
-    let tail = "me: network mismatch (coin type): the md1 card's path m/48h/1h/0h/2h for key @0 \
-                is a test-network path (coin type 1h), but the mk1 card 73c5da0a for it is a \
-                mainnet key (xpub). ";
-    let line = format!("{tail}{}", s_bundle_advice("mainnet"));
-    assert!(r.stderr.contains(&line), "{}", r.stderr);
+    let (slot, card) = ("m/48h/1h/0h/2h", "m/84h/0h/0h");
+    assert_refused(&r, &s_bundle_two_paths(slot, true, card));
+    assert_eq!(mismatch_lines(&r.stderr), 1, "{}", r.stderr);
     assert!(
         !r.stderr.contains("backup needs"),
         "a checklist: {}",
         r.stderr
     );
     let ok = bundle(&set, &[FLAG]);
-    assert_eq!(ok.code, Some(0), "{}", ok.stderr);
-    assert!(ok.out.is_some());
+    assert_accepted(&ok, &s_ok_two_paths(slot, true, card));
     assert!(ok.stderr.contains("backup needs"), "{}", ok.stderr);
-    assert!(ok
-        .stderr
-        .contains("warning: network mismatch (coin type) accepted"));
 }
 
 #[test]
 fn r6_5_bundle_mainnet_md1_signet_mk1() {
-    let r = bundle(&format!("{MK_SIG}{MD_MAIN}"), &[]);
-    assert_eq!(r.code, Some(8), "{}", r.stderr);
-    assert!(r.out.is_none(), "a manifest was written");
-    let tail = "the md1 card's path m/48h/0h/0h/2h for key @0 is a mainnet path (coin type 0h), \
-                but the mk1 card 73c5da0a for it is a test-network key (tpub). ";
-    let line = format!("{tail}{}", s_bundle_advice("a test network"));
-    assert!(r.stderr.contains(&line), "{}", r.stderr);
+    let set = format!("{MK_SIG}{MD_MAIN}");
+    let r = bundle(&set, &[]);
+    let (slot, card) = ("m/48h/0h/0h/2h", "m/84h/1h/0h");
+    assert_refused(&r, &s_bundle_two_paths(slot, false, card));
+    assert_accepted(&bundle(&set, &[FLAG]), &s_ok_two_paths(slot, false, card));
+}
+
+/// Where a card of the fingerprint has the slot's path, S-BUNDLE stays, also
+/// when another card of that fingerprint, read first, has another path.
+#[test]
+fn bundle_slot_path_of_a_card_keeps_s_bundle() {
+    let card = s_key(
+        "the mk1 card 73c5da0a",
+        "m/84h/1h/0h",
+        true,
+        Some("73c5da0a"),
+        From::Card,
+    );
+    for set in [
+        format!("{MD_84_1}{MK_X_84_1}"),
+        format!("{MD_84_1}{MK_X_84_0}{MK_X_84_1}"),
+    ] {
+        let r = bundle(&set, &[]);
+        assert_refused(&r, &s_bundle("m/84h/1h/0h", true));
+        assert_line(&r, &card);
+        assert_eq!(mismatch_lines(&r.stderr), 2, "{}", r.stderr);
+        assert_accepted(&bundle(&set, &[FLAG]), &s_ok("key @0", "m/84h/1h/0h", true));
+    }
 }
 
 #[test]
@@ -259,8 +362,10 @@ fn r6_11_bundle_cards_of_both_networks() {
         format!(
             "me: network mismatch: the mk1 card {main} is a mainnet key (xpub), but the mk1 card \
              {test} is a test-network key (tpub), and the keys of one wallet are all for one \
-             network. Nothing was written. Export the key of the wrong one again at the same path \
-             with its signer set to the wallet's network, make that mk1 card again, then rerun.\n"
+             network. Nothing was written. If these are cards of two wallets, change no card: run me \
+             bundle once for each wallet. If they are of one wallet, export the key of the wrong one \
+             again at the same path with its signer set to the wallet's network, make that mk1 card \
+             again, then rerun.\n"
         )
     };
     let two = line("73c5da0a", "b8688df1");
@@ -276,6 +381,74 @@ fn r6_11_bundle_cards_of_both_networks() {
     let r = bundle(&format!("{MK_SIG}{MK_X_C1}"), &[]);
     assert_refused(&r, &one);
     assert_eq!(mismatch_lines(&r.stderr), 0, "{}", r.stderr);
+    // Two wallets, one of each network: refused together, each passes alone.
+    let (main, sig) = (format!("{MD_MAIN}{MK_MAIN}"), format!("{MD_SIG}{MK_SIG}"));
+    assert_refused(&bundle(&format!("{main}{sig}"), &[]), &one);
+    assert_silent(&bundle(&main, &[]));
+    assert_silent(&bundle(&sig, &[]));
+}
+
+/// A card with no fingerprint is named `the mk1 card`.
+#[test]
+fn card_without_a_fingerprint_is_named_the_mk1_card() {
+    let r = bundle(MK_NOFP, &[]);
+    assert_refused(
+        &r,
+        &s_key("the mk1 card", "m/84h/1h/0h", true, None, From::Card),
+    );
+    let r = bundle(&format!("{MK_NOFP}{MK_SIG}"), &[]);
+    assert_eq!(r.code, Some(8), "{}", r.stderr);
+    assert_line(
+        &r,
+        "me: network mismatch: the mk1 card is a mainnet key (xpub), but the mk1 card 73c5da0a is \
+         a test-network key (tpub), and the keys of one wallet are all for one network. Nothing \
+         was written. If these are cards of two wallets, change no card: run me bundle once for \
+         each wallet. If they are of one wallet, export the key of the wrong one again at the same \
+         path with its signer set to the wallet's network, make that mk1 card again, then rerun.\n",
+    );
+}
+
+/// A refused bundle renders no plate preview.
+#[cfg(unix)]
+#[test]
+fn refused_bundle_preview_writes_no_plates() {
+    use std::os::unix::fs::PermissionsExt;
+    let tools = tempfile::tempdir().expect("tempdir");
+    let log = tools.path().join("log");
+    let stub = tools.path().join("me-preview");
+    let script = format!(
+        "#!/bin/sh\necho \"$1\" >> '{}'\n\
+         if [ \"$1\" = \"--version\" ]; then echo 'me-preview {}'; exit 0; fi\n\
+         while [ $# -gt 0 ]; do if [ \"$1\" = \"--out\" ]; then o=\"$2\"; fi; shift; done\n\
+         cat > /dev/null; printf '<svg/>' > \"$o\"\n",
+        log.display(),
+        env!("CARGO_PKG_VERSION"),
+    );
+    std::fs::write(&stub, script).expect("write stub");
+    std::fs::set_permissions(&stub, std::fs::Permissions::from_mode(0o755)).expect("chmod");
+    let run = |input: &str, extra: &[&str]| {
+        let plates = tempfile::tempdir().expect("tempdir");
+        let o = Command::cargo_bin("me")
+            .expect("me")
+            .env("ME_PREVIEW_BIN", &stub)
+            .args(["bundle", "--preview"])
+            .arg(plates.path())
+            .args(extra)
+            .write_stdin(input.to_string())
+            .output()
+            .expect("run me");
+        let count = std::fs::read_dir(plates.path()).expect("read").count();
+        (o.status.code(), count)
+    };
+    // The coin-type refusal, then the both-networks one.
+    assert_eq!(run(MK_X_C1, &[]), (Some(8), 0));
+    assert_eq!(run(CARDS_BOTH, &[]), (Some(8), 0));
+    assert_eq!(run(CARDS_BOTH, &[FLAG]), (Some(8), 0));
+    assert!(!log.exists(), "the sidecar was run");
+    // Control: with the flag the same card is rendered.
+    let (code, plates) = run(MK_X_C1, &[FLAG]);
+    assert_eq!(code, Some(0));
+    assert!(plates > 0, "no plate: the refusals above prove nothing");
 }
 
 #[test]
@@ -289,7 +462,13 @@ fn bundle_checks_each_mk1_cards_own_path() {
     let r = bundle(MK_X_C1, &[]);
     assert_refused(
         &r,
-        &s_key("the mk1 card 73c5da0a", "m/84h/1h/0h", true, true),
+        &s_key(
+            "the mk1 card 73c5da0a",
+            "m/84h/1h/0h",
+            true,
+            Some("73c5da0a"),
+            From::Card,
+        ),
     );
     let ok = bundle(MK_X_C1, &[FLAG]);
     assert_accepted(&ok, &s_ok("the mk1 card 73c5da0a", "m/84h/1h/0h", true));
@@ -299,7 +478,16 @@ fn bundle_checks_each_mk1_cards_own_path() {
 fn r6_9_key_record() {
     let input = format!("{KEY_X_C1}\n");
     let r = pack(&input, &[]);
-    assert_refused(&r, &s_key("record 0", "m/48h/1h/0h/2h", true, false));
+    assert_refused(
+        &r,
+        &s_key(
+            "record 0",
+            "m/48h/1h/0h/2h",
+            true,
+            Some("73c5da0a"),
+            From::Typed,
+        ),
+    );
     let ok = pack(&input, &[FLAG]);
     assert_accepted(&ok, &s_ok("record 0", "m/48h/1h/0h/2h", true));
 }
@@ -309,7 +497,13 @@ fn r6_10_mk1_record() {
     let r = pack(MK_X_C1, &[]);
     assert_refused(
         &r,
-        &s_key("the mk1 card 73c5da0a", "m/84h/1h/0h", true, true),
+        &s_key(
+            "the mk1 card 73c5da0a",
+            "m/84h/1h/0h",
+            true,
+            Some("73c5da0a"),
+            From::Card,
+        ),
     );
     assert_eq!(
         mismatch_lines(&r.stderr),

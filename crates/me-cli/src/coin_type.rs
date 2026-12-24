@@ -39,7 +39,11 @@ enum Source {
     /// An mk1 card's own path.
     Card,
     /// An md1 slot against the mk1 card of its fingerprint.
-    Md1Slot { fingerprint: String },
+    Md1Slot {
+        /// Set when no card of the fingerprint has the slot's path (SPEC
+        /// Amendment 1, A1): the path of the first such card.
+        card_path: Option<Vec<u32>>,
+    },
 }
 
 /// One key whose path's coin type disagrees with its version. The key is of
@@ -49,22 +53,36 @@ pub struct Finding {
     who: String,
     path: Vec<u32>,
     path_test: bool,
+    /// The key's fingerprint, where it is known.
+    fingerprint: Option<String>,
     source: Source,
 }
 
+/// Zero is how a key with no fingerprint is written.
+fn known(fingerprint: String) -> Option<String> {
+    (fingerprint != "00000000").then_some(fingerprint)
+}
+
 impl Finding {
-    fn check(who: String, path: &[u32], key_test: bool, source: Source) -> Option<Self> {
+    fn check(
+        who: String,
+        path: &[u32],
+        key_test: bool,
+        fingerprint: Option<String>,
+        source: Source,
+    ) -> Option<Self> {
         let path_test = coin_type_is_test(path)?;
         (path_test != key_test).then(|| Finding {
             who,
             path: path.to_vec(),
             path_test,
+            fingerprint: fingerprint.and_then(known),
             source,
         })
     }
 
     fn path(&self) -> String {
-        format!("m{}", cascade::path_encode(&self.path))
+        written(&self.path)
     }
 
     /// The refusal, without the tool's prefix (S-KEY and S-BUNDLE).
@@ -75,30 +93,62 @@ impl Finding {
         let pfx = if self.path_test { "xpub" } else { "tpub" };
         let net = net(!self.path_test);
         let who = &self.who;
+        // An md1 slot is judged against a card of its fingerprint: it has one.
+        let fp = self.fingerprint.as_deref().unwrap_or("00000000");
         match &self.source {
-            Source::Md1Slot { fingerprint } => format!(
+            Source::Md1Slot {
+                card_path: Some(at),
+            } => format!(
                 "network mismatch (coin type): the md1 card's path {path} for {who} is a \
-                 {path_class} path (coin type {c}h), but the mk1 card {fingerprint} for it is a \
+                 {path_class} path (coin type {c}h), but the mk1 card {fp} for it is a {key_class} \
+                 key ({pfx}) at {}. Nothing was written. The two cards name different paths, so \
+                 they do not restore a wallet together. If this wallet already exists, make both \
+                 cards again with the key and the path your wallet software shows for it. For a \
+                 new wallet, export the key again from its signer at the path you mean, and make \
+                 both cards again from it. {FLAG} writes the output all the same.",
+                written(at)
+            ),
+            Source::Md1Slot { card_path: None } => format!(
+                "network mismatch (coin type): the md1 card's path {path} for {who} is a \
+                 {path_class} path (coin type {c}h), but the mk1 card {fp} for it is a \
                  {key_class} key ({pfx}). Nothing was written. If this wallet already exists, \
                  change no card (another path is another wallet): add {FLAG}; the output is then \
                  for {net} and this warning is printed every time. Only for a new wallet: export \
                  the key again from its signer at the path you mean, and make both cards again \
                  from it."
             ),
+            // S-KEY (SPEC Amendment 3, C1).
             source => {
-                let tail = if *source == Source::Card {
-                    ", and make the mk1 card again from that key"
-                } else {
-                    ""
+                let key = match &self.fingerprint {
+                    Some(fp) => format!("the key with fingerprint {fp}"),
+                    None => "this key".to_string(),
                 };
+                let (again, same_path, new_path) = if *source == Source::Card {
+                    (
+                        "make the mk1 card again with that path",
+                        ", and make the mk1 card again from that key",
+                        "make the mk1 card again from that key, with that path",
+                    )
+                } else {
+                    (
+                        "rerun with that path, without the flag",
+                        ", and rerun with that key",
+                        "rerun with that key and that path",
+                    )
+                };
+                let path_net = self::net(self.path_test);
+                let pfx2 = if self.path_test { "a tpub" } else { "an xpub" };
                 format!(
                     "network mismatch (coin type): {who}'s path {path} is a {path_class} path \
                      (coin type {c}h), but {who} is a {key_class} key ({pfx}). Nothing was \
-                     written. If this wallet already exists, change neither key nor path (another \
-                     path is another wallet): add {FLAG}; the output is then for {net} and this \
-                     warning is printed every time. Only for a new wallet whose path is a \
-                     mistake: export the key again from its signer at the {key_class} path (coin \
-                     type {c2}h){tail}."
+                     written. If this wallet already exists, first look up the path of {key} in \
+                     the wallet's own software. If it shows another path, {again}. If it shows \
+                     {path} and the wallet is on {net}, change neither key nor path (another path \
+                     is another wallet): add {FLAG}; the output is then for {net} and this warning \
+                     is printed every time. If the wallet, old or new, is for {path_net}, export \
+                     the key again at {path} with its signer set to {path_net} ({pfx2}){same_path}. \
+                     For a new wallet on {net}, export the key again from its signer at the \
+                     {key_class} path (coin type {c2}h), and {new_path}."
                 )
             }
         }
@@ -106,6 +156,21 @@ impl Finding {
 
     /// The warning for a mismatch the operator accepted (S-OK).
     pub fn accepted(&self) -> String {
+        if let Source::Md1Slot {
+            card_path: Some(at),
+        } = &self.source
+        {
+            return format!(
+                "warning: network mismatch (coin type) accepted with {FLAG}: the md1 card's path \
+                 {} for {} is a {} path, but the mk1 card {} is at {}. These two cards do not \
+                 restore a wallet together.",
+                self.path(),
+                self.who,
+                class(self.path_test).0,
+                self.fingerprint.as_deref().unwrap_or("00000000"),
+                written(at),
+            );
+        }
         let only = if self.path_test {
             "mainnet"
         } else {
@@ -121,6 +186,10 @@ impl Finding {
             net(!self.path_test),
         )
     }
+}
+
+fn written(path: &[u32]) -> String {
+    format!("m{}", cascade::path_encode(path))
 }
 
 fn class(test: bool) -> (&'static str, u8) {
@@ -150,6 +219,7 @@ pub fn of_descriptor(d: &cascade::Parsed) -> Vec<Finding> {
                 format!("key @{i}"),
                 &k.origin,
                 k.network == Network::Testnet,
+                Some(format!("{:08x}", k.fingerprint)),
                 Source::Key,
             )
         })
@@ -187,7 +257,13 @@ impl Card {
     }
 
     fn own_path(&self) -> Option<Finding> {
-        Finding::check(self.name(), &self.path, self.key_test, Source::Card)
+        Finding::check(
+            self.name(),
+            &self.path,
+            self.key_test,
+            self.fingerprint.clone(),
+            Source::Card,
+        )
     }
 }
 
@@ -200,7 +276,8 @@ pub fn of_records(records: &[String]) -> Vec<Finding> {
             let path: Vec<u32> = k.origin.into_iter().map(|c| u32::from(*c)).collect();
             let key_test = k.xpub.network != bitcoin::NetworkKind::Main;
             let who = format!("record {i}");
-            found.extend(Finding::check(who, &path, key_test, Source::Key).map(|f| (i, f)));
+            let fp = Some(k.fingerprint.to_string());
+            found.extend(Finding::check(who, &path, key_test, fp, Source::Key).map(|f| (i, f)));
         }
     }
     for group in crate::sysw::record::mdmk_cards(records) {
@@ -254,9 +331,10 @@ pub fn both_networks(manifest: &Manifest) -> Option<String> {
     let test = cards.iter().find(|c| c.key_test)?;
     Some(format!(
         "network mismatch: {} is a mainnet key (xpub), but {} is a test-network key (tpub), \
-         and the keys of one wallet are all for one network. Nothing was written. Export the \
-         key of the wrong one again at the same path with its signer set to the wallet's \
-         network, make that mk1 card again, then rerun.",
+         and the keys of one wallet are all for one network. Nothing was written. If these \
+         are cards of two wallets, change no card: run me bundle once for each wallet. If they \
+         are of one wallet, export the key of the wrong one again at the same path with its \
+         signer set to the wallet's network, make that mk1 card again, then rerun.",
         main.name(),
         test.name()
     ))
@@ -291,17 +369,21 @@ pub fn of_manifest(manifest: &Manifest) -> Result<Vec<Finding>, md_codec::Error>
                 .collect();
             // The cards are all of one network (`both_networks` ran first), so
             // the first card of the fingerprint speaks for it.
-            let Some(card) = cards
-                .iter()
-                .find(|c| c.fingerprint.as_deref() == Some(fp.as_str()))
-            else {
+            let of_fp = || {
+                cards
+                    .iter()
+                    .filter(|c| c.fingerprint.as_deref() == Some(fp.as_str()))
+            };
+            let Some(card) = of_fp().next() else {
                 continue;
             };
+            let card_path = (!of_fp().any(|c| c.path == path)).then(|| card.path.clone());
             found.extend(Finding::check(
                 format!("key @{}", key.idx),
                 &path,
                 card.key_test,
-                Source::Md1Slot { fingerprint: fp },
+                Some(fp.clone()),
+                Source::Md1Slot { card_path },
             ));
         }
     }
