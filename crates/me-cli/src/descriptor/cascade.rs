@@ -172,7 +172,7 @@ impl Script {
         }
     }
 
-    /// The descriptor spelling, for §6's substituted remedies.
+    /// The descriptor spelling for library callers composing their own §6 remedies.
     pub fn descriptor_form(self) -> &'static str {
         match self {
             Self::P2SH => "sh",
