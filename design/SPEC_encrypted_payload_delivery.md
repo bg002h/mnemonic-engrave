@@ -593,7 +593,7 @@ fails closed with "payload unreadable":
 - `pub_len + ct_len > 0` — an empty payload is malformed
 - `52 + pub_len + ct_len + (16 if ct_len > 0 else 0) <= 65536` (fits the region)
 
-The `ct_len` and `pub_len` ceilings are 8191. The number comes from the NFC scan buffer (`gui/scan.go` flags overflow when its `8*1024` buffer is exactly *full*), but a MNEMBLOB payload never passes through that buffer: the device reads it from flash over XIP (`seal.XIPReader`, the only `PayloadReader`) and classifies each record on its own. 8191 is kept as a conservative bound that every reader and writer already shares; it is not a scan limit (amended 2026-12-13, FIX_me_seal_record_cap).
+The `ct_len` and `pub_len` ceilings are 8191. The number comes from the NFC scan buffer (`gui/scan.go` flags overflow when its `8*1024` buffer is exactly *full*), but a MNEMBLOB payload never passes through that buffer: the device reads it from flash over XIP (`seal.XIPReader`, the only device `PayloadReader`) and classifies each record on its own. 8191 is kept as a conservative bound that every reader and writer already shares; it is not a scan limit (amended 2026-12-13, FIX_me_seal_record_cap).
 
 The length arithmetic MUST be performed in unsigned arithmetic wider than 32
 bits, or be otherwise overflow-checked. TinyGo's `int` is 32-bit on this target,
