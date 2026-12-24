@@ -89,6 +89,13 @@ impl Finding {
         written(&self.path)
     }
 
+    /// The fingerprint after `the mk1 card`; nothing where it is not known.
+    fn spaced_fingerprint(&self) -> String {
+        self.fingerprint
+            .as_ref()
+            .map_or_else(String::new, |fp| format!(" {fp}"))
+    }
+
     /// The refusal, without the tool's prefix (S-KEY, and A1's for two paths).
     pub fn refusal(&self) -> String {
         let path = self.path();
@@ -100,15 +107,14 @@ impl Finding {
         match &self.source {
             Source::Md1Slot { card_path } => format!(
                 "network mismatch (coin type): the md1 card's path {path} for {who} is a \
-                 {path_class} path (coin type {c}h), but the mk1 card {fp} for it is a {key_class} \
+                 {path_class} path (coin type {c}h), but the mk1 card{fp} for it is a {key_class} \
                  key ({pfx}) at {}. Nothing was written. The two cards name different paths, so \
                  they do not restore a wallet together. If this wallet already exists, make both \
                  cards again with the key and the path your wallet software shows for it. For a \
                  new wallet, export the key again from its signer at the path you mean, and make \
                  both cards again from it. {FLAG} writes the output all the same.",
                 written(card_path),
-                // An md1 slot is judged against a card of its fingerprint.
-                fp = self.fingerprint.as_deref().unwrap_or("00000000"),
+                fp = self.spaced_fingerprint(),
             ),
             // S-KEY (SPEC Amendment 3, C1; Amendment 5, D2; Amendment 6, E4).
             source => {
@@ -170,12 +176,12 @@ impl Finding {
         if let Source::Md1Slot { card_path } = &self.source {
             return format!(
                 "warning: network mismatch (coin type) accepted with {FLAG}: the md1 card's path \
-                 {} for {} is a {} path, but the mk1 card {} is at {}. These two cards do not \
+                 {} for {} is a {} path, but the mk1 card{} is at {}. These two cards do not \
                  restore a wallet together.",
                 self.path(),
                 self.who,
                 class(self.path_test).0,
-                self.fingerprint.as_deref().unwrap_or("00000000"),
+                self.spaced_fingerprint(),
                 written(card_path),
             );
         }
@@ -258,7 +264,7 @@ impl Card {
 
     /// How a message names the card.
     fn name(&self) -> String {
-        match &self.fingerprint {
+        match self.fingerprint.clone().and_then(known) {
             Some(fp) => format!("the mk1 card {fp}"),
             None => "the mk1 card".to_string(),
         }

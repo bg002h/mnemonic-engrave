@@ -394,7 +394,19 @@ fn r6_11_bundle_cards_of_both_networks() {
     assert_silent(&bundle(&sig, &[]));
 }
 
-/// A card with no fingerprint is named `the mk1 card`.
+/// Cards whose fingerprint is `00000000`: an xpub at m/84'/1'/0' and one at
+/// m/84'/0'/0', and a template-only `wpkh` md1 at m/84'/1'/0'.
+const MK_Z_84_1: &str = "mk1qp0a8apqqsq52a6af5qqqqqqzvzg3vs7pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsept0q8epxx5z799
+mk1qp0a8app3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3l5l4m2dwe4d3eug4yu2
+";
+const MK_Z_84_0: &str = "mk1qpcd2kpqqsq52a6af5qqqqqqqvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qcllpwwtrychxaxx
+mk1qpcd2kpp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6n0p42mc58wmhwj7hunnl2
+";
+const MD_Z_84_1: &str = "md1pqpm6j8pqqxqqksqqqqqqqkjc6v2ny2mg28
+";
+
+/// A card with no fingerprint, or with `00000000` (Amendment 7, G3), is named
+/// `the mk1 card`.
 #[test]
 fn card_without_a_fingerprint_is_named_the_mk1_card() {
     let r = bundle(MK_NOFP, &[]);
@@ -411,6 +423,37 @@ fn card_without_a_fingerprint_is_named_the_mk1_card() {
          was written. If these are cards of two wallets, change no card: run me bundle once for \
          each wallet. If they are of one wallet, export the key of the wrong one again at the same \
          path with its signer set to the wallet's network, make that mk1 card again, then rerun.\n",
+    );
+
+    // `00000000`: the card's own line, in a bundle and in a payload.
+    let line = |from| s_key("the mk1 card", "m/84h/1h/0h", true, None, from);
+    let ok_line = s_ok("the mk1 card", "m/84h/1h/0h", true);
+    assert_refused(&bundle(MK_Z_84_1, &[]), &line(From::BundleCard));
+    assert_accepted(&bundle(MK_Z_84_1, &[FLAG]), &ok_line);
+    assert_refused(&pack(MK_Z_84_1, &[]), &line(From::Card));
+    assert_accepted(&pack(MK_Z_84_1, &[FLAG]), &ok_line);
+    // Both networks.
+    let r = bundle(&format!("{MK_Z_84_0}{MK_SIG}"), &[]);
+    assert_eq!(r.code, Some(8), "{}", r.stderr);
+    assert_line(
+        &r,
+        "me: network mismatch: the mk1 card is a mainnet key (xpub), but the mk1 card 73c5da0a is \
+         a test-network key (tpub), and the keys of one wallet are all for one network. Nothing \
+         was written. If these are cards of two wallets, change no card: run me bundle once for \
+         each wallet. If they are of one wallet, export the key of the wrong one again at the same \
+         path with its signer set to the wallet's network, make that mk1 card again, then rerun.\n",
+    );
+    // The md1 slot's path against the card's (A1).
+    let set = format!("{MD_Z_84_1}{MK_Z_84_0}");
+    let (slot, card) = ("m/84h/1h/0h", "m/84h/0h/0h");
+    let no_fp = |line: String| line.replace("the mk1 card 73c5da0a", "the mk1 card");
+    assert_refused(
+        &bundle(&set, &[]),
+        &no_fp(s_bundle_two_paths(slot, true, card)),
+    );
+    assert_accepted(
+        &bundle(&set, &[FLAG]),
+        &no_fp(s_ok_two_paths(slot, true, card)),
     );
 }
 
