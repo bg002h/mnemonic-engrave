@@ -294,7 +294,9 @@ pub fn of_records(records: &[String]) -> Vec<Finding> {
             found.extend(Finding::check(who, &path, key_test, fp, Source::Record).map(|f| (i, f)));
         }
     }
-    for group in crate::sysw::record::mdmk_cards(records) {
+    let groups = crate::sysw::record::mdmk_cards(records);
+    let has_md1 = groups.iter().any(|g| g.hrp != 'k');
+    for group in groups {
         if group.hrp != 'k' {
             continue;
         }
@@ -303,7 +305,13 @@ pub fn of_records(records: &[String]) -> Vec<Finding> {
             .iter()
             .map(|&(i, _)| records[i].as_str())
             .collect();
-        if let Some(f) = Card::read(&strings).and_then(|c| c.own_path(Source::Card)) {
+        if let Some(f) = Card::read(&strings).and_then(|c| {
+            c.own_path(if has_md1 {
+                Source::BundleCard
+            } else {
+                Source::Card
+            })
+        }) {
             found.push((group.members[0].0, f));
         }
     }

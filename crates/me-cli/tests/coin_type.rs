@@ -620,3 +620,11 @@ fn help_names_the_flag_and_the_refusal() {
         assert!(text.contains("a network mismatch,"), "{text}");
     }
 }
+
+#[test]
+fn pack_of_md1_and_mk1_asks_for_both_cards_again() {
+    let r = pack(&format!("{MD_84_1}{MK_X_84_1}"), &[]);
+    assert_eq!(r.code, Some(8), "{}", r.stderr);
+    let both = "make both cards again, md1 and mk1, with the key and the path it shows";
+    assert!(r.stderr.contains(both), "{}", r.stderr);
+}
