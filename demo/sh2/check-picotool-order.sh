@@ -28,7 +28,7 @@ fi
 
 rc=0
 hits=$(git grep -nIE -e "$BAD" -- . ':!third_party' ':!vendor' ':!design/agent-reports' \
-         ':!design/FOLLOWUPS.md' ':!demo/sh2/check-picotool-order.sh') || rc=$?
+         ':!design/FOLLOWUPS*' ':!demo/sh2/check-picotool-order.sh') || rc=$?
 case $rc in
   1) echo "OK: no printed picotool load line puts -o before the file name." ;;
   0) printf '%s\n' "$hits"
