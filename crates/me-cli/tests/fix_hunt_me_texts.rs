@@ -83,6 +83,54 @@ fn hunt_m4_a_wrong_english_phrase_keeps_its_reason() {
     }
 }
 
+/// `me sysw pack --as md1` on this document: (exit code, stderr).
+fn as_md1(document: &str) -> (Option<i32>, String) {
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("document.txt");
+    std::fs::write(&input, format!("{document}\n")).unwrap();
+    let args = "sysw pack --no-passphrase --as md1 --in";
+    let mut args: Vec<&str> = args.split(' ').collect();
+    args.push(input.to_str().unwrap());
+    let out = me(&args);
+    (out.status.code(), text(&out.stderr))
+}
+
+/// The advice to write a path before the key works as written, on an input
+/// with a checksum: without the leading `m/`, and with the checksum deleted.
+#[test]
+fn review_141_the_path_advice_works_on_an_input_with_a_checksum() {
+    const XPUB: &str = "xpub6CUGRUonZSQ4TWtTMmzXdrXDtypWKiKrhko4egpiMZbpiaQL2jkwSB1icqYh2cfDfVxdx4df189oLKnC5fSwqPfgyP3hooxujYzAu3fDVmz";
+    const LEAVE_OUT: &str = "Leave out a leading `m/`, and delete the `#…` checksum at the end if \
+                             the input has one.";
+    let mut test_key: bitcoin::bip32::Xpub = XPUB.parse().unwrap();
+    test_key.network = bitcoin::NetworkKind::Test;
+
+    // The warning (a mainnet key, packed) and the refusal (a test key).
+    for (key, path, code) in [
+        (XPUB.to_string(), "84h/0h/0h", Some(0)),
+        (test_key.to_string(), "84h/1h/0h", Some(2)),
+    ] {
+        let sum = |body: String| {
+            let sum = mnemonic_engrave::descriptor::checksum::compute(&body).unwrap();
+            (body, sum)
+        };
+        let (body, checksum) = sum(format!("wpkh({key}/<0;1>/*)"));
+        let (got, err) = as_md1(&format!("{body}#{checksum}"));
+        assert_eq!(got, code, "{err}");
+        assert!(err.contains(LEAVE_OUT), "no {LEAVE_OUT:?} in\n{err}");
+
+        let followed = format!("wpkh([00000000/{path}]{key}/<0;1>/*)");
+        assert_eq!(as_md1(&followed).0, Some(0), "{}", as_md1(&followed).1);
+        // Why the two words are there.
+        for slip in [
+            format!("{followed}#{checksum}"),
+            format!("wpkh([00000000/m/{path}]{key}/<0;1>/*)"),
+        ] {
+            assert_eq!(as_md1(&slip).0, Some(2), "{slip}");
+        }
+    }
+}
+
 /// `me hash` says whose number it is, and the command it names for a `sysw`
 /// payload prints the other one.
 #[test]

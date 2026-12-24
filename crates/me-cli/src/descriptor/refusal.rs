@@ -1120,12 +1120,14 @@ pub fn md1_origin_mismatch(slots: &[usize], keys: &[Key], multi: Option<Multi>) 
     };
     // A path nobody wrote: say how to write one.
     let give = if slots.iter().any(|i| !keys[*i].origin_explicit) {
-        " To use `--as md1`, where the input gave no origin, write the path yourself before \
-         the key, as `[00000000/<path>]` (your master fingerprint in place of 00000000 if \
-         you know it): the path your wallet software shows for that key; on a test network \
-         its second step is 1h."
+        format!(
+            " To use `--as md1`, where the input gave no origin, write the path yourself before \
+             the key, as `[00000000/<path>]` (your master fingerprint in place of 00000000 if \
+             you know it): the path your wallet software shows for that key; on a test network \
+             its second step is 1h. {LEAVE_OUT}"
+        )
     } else {
-        ""
+        String::new()
     };
     // `multi` is carried by `--as md1` alone (conjunct 1), so for it the
     // descriptor remedy would be false; name the only fix that works.
@@ -1166,6 +1168,11 @@ fn network_clause(i: usize, k: &Key) -> String {
     )
 }
 
+/// What a holder who writes `[00000000/<path>]` into the input must leave out:
+/// `[…/m/84h…]` is not a path, and the old checksum no longer fits.
+const LEAVE_OUT: &str = "Leave out a leading `m/`, and delete the `#…` checksum at the end if the \
+                         input has one.";
+
 /// The word for a path `me` filled in and the md1 card states
 /// (bh1125-e3-originless-implied-path). `None` for a written origin.
 pub fn filled_path_warning(i: usize, k: &Key, promoted: bool) -> Option<String> {
@@ -1182,7 +1189,7 @@ pub fn filled_path_warning(i: usize, k: &Key, promoted: bool) -> Option<String> 
          {from}, and the md1 card states it. Check it against the path your wallet software \
          shows for this key. If it differs, do not engrave these cards: write that path \
          before the key as `[00000000/<path>]` (your master fingerprint in place of 00000000 \
-         if you know it) and pack again.",
+         if you know it) and pack again. {LEAVE_OUT}",
         key_name(i, k),
         super::cascade::path_encode(&k.origin)
     ))
