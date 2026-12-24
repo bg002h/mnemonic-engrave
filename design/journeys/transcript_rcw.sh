@@ -89,10 +89,8 @@ bytes; the passphrases are 34-40, so committing to their digest directly left
 three of the four tiers unspendable by anyone. The preimage is the 32-byte inner
 digest, in preimages/preimage-N.hex.
 
-What the old text said about bearer risk, kept because it is still the reason
-the preimages are handled the way they are: whoever learns a preimage can
-height passes, which is why every encode below carries and why
-the preimages are as sensitive as the seeds.
+A preimage alone spends nothing, since every tier requires a signature. It is
+still handled like a seed: losing it closes its tier.
 
 Two wrappings, which are DIFFERENT WALLETS with different addresses:
 
@@ -167,7 +165,7 @@ for i in 0 1 2 3 4 5 6; do
   printf 'key-%d: %s\n' "$i" "$(cat "$IN/seeds/key-$i.seed")"
 done
 echo
-echo "TEST MATERIAL: entropy 0x000..001 through 0x000..006. Never put funds behind these."
+echo "TEST MATERIAL: entropy 0x000..001 through 0x000..007. Never put funds behind these."
 echo
 
 echo "=== 3. The seed fingerprint of each seed ==="
@@ -180,7 +178,7 @@ for i in 0 1 2 3 4 5 6; do
 done
 echo
 NFP=$(cat "$IN"/seeds/key-*.fingerprint | sort -u | wc -l)
-echo "$NFP distinct fingerprints across 6 seeds."
+echo "$NFP distinct fingerprints across 7 seeds."
 [ "$NFP" -eq 7 ] || fatal "expected 7 distinct seed fingerprints, got $NFP"
 echo
 
@@ -356,8 +354,7 @@ NMS1=$(grep -c '^ms1' "$OUT/payload-strings.txt" || true)
 echo "Strings for the payload: $(grep -c . "$OUT/payload-strings.txt") total, ms1 count = $NMS1"
 [ "$NMS1" -eq 0 ] || fatal "ms1 strings present in a payload that must carry none"
 echo
-runcap "$OUT/payload-pack.txt" '.' \
-  "$ME" sysw pack --in "$OUT/payload-strings.txt" --out "$OUT/payload.bin" --no-passphrase
+run "$ME" sysw pack --in "$OUT/payload-strings.txt" --out "$OUT/payload.bin" --no-passphrase
 [ -s "$OUT/payload.bin" ] || fatal "sysw pack produced no payload"
 echo "Payload: $(wc -c < "$OUT/payload.bin") bytes."
 echo
@@ -422,20 +419,10 @@ rm -f "$EXP/e"
 echo
 echo "$NEMIT of 18 (wrapper x format) combinations emitted a file."
 echo
-cat <<'TXT'
-THE TAPROOT FORM EMITS NOTHING, and every format fails at the SAME place --
-"All spend paths must require a signature", before format selection is even
-reached. That is rust-miniscript's sanity_check() refusing tier 4, which needs
-no key. `md encode` has for exactly this; export-wallet has no
-equivalent (filed as G1 in design/PLAN_wallet_file_export.md).
-
-AND IT WOULD NOT HELP THE OPERATOR IF IT DID. Measured against a real Bitcoin
-Core 25 node: Core refuses the keyless tier 4 too, and accepts the identical
-script once tier 4 has a key. Nunchuk refuses through the same check
-(libnunchuk's IsSane/NeedsSignature). Sparrow refuses for a different reason --
-it has no miniscript engine at all. Relaxing OUR gate would emit a file no
-target will import.
-TXT
+NTR=$(find "$EXP" -name 'rcw-tr.*' | wc -l)
+NWSH=$(find "$EXP" -name 'rcw-wsh.*' | wc -l)
+echo "Of those, $NTR are the taproot form and $NWSH the segwit v0 form. Each refusal is that"
+echo "format's own limit; the text beside it is the tool's last error line."
 echo
 
 echo "=== 15. Three implementations, one address ==="
