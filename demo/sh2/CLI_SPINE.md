@@ -76,7 +76,7 @@ but note published crates.io builds are OLDER and lack `md compose` entirely.
 ## 1 · Four wallets, four shapes
 
 ```sh
-md compose --wrapper wsh --preset 'plain-multisig,2of3'
+md compose --wrapper wsh --scheme 'plain-multisig,2of3'
 ```
 ```
 note: coordinators for this template (verified versions only; newer: unmeasured):
@@ -91,14 +91,14 @@ note: stdout is a keyless descriptor template (no keys)
 > do — that's what makes it engravable and what makes it checkable.
 
 ```sh
-md compose --wrapper tr --preset 'decaying-multisig,2of3,2of5,older1=1000,older2=26280,after=900000'
+md compose --wrapper tr --scheme 'decaying-multisig,2of3,2of5,older1=1000,older2=26280,after=900000'
 ```
 > Three tiers: 2-of-3 after 1000 blocks, a wider 2-of-5 after 26280, and a
 > single key after block 900000. A wallet that gets easier to spend as time
 > passes — inheritance without a lawyer.
 
 ```sh
-md compose --wrapper wsh --preset 'hashlock-gated,sha256=2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881,older=4320'
+md compose --wrapper wsh --scheme 'hashlock-gated,sha256=2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881,older=4320'
 ```
 ```
 wsh(or_i(and_v(v:pkh(@0/...),sha256(2d711642...)),and_v(v:pkh(@1/...),older(4320))))
@@ -107,7 +107,7 @@ wsh(or_i(and_v(v:pkh(@0/...),sha256(2d711642...)),and_v(v:pkh(@1/...),older(4320
 > only after a month. A second factor that isn't a key.
 
 ```sh
-md compose --wrapper tr --path '1of1,older=32768'
+md compose --wrapper tr --spend-path '1of1,older=32768'
 ```
 ```
 note: coordinators for this template (verified versions only; newer: unmeasured):
