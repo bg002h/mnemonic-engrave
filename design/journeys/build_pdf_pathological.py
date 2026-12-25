@@ -322,47 +322,21 @@ the keys actually live at. The restore test is the next page: it measures the ol
 </div>
 
 <div class="page">
-<h2>Host step 4 — the key cards bind themselves to the policy</h2>
-<p>Every mk1 key card carries a 4-byte policy-id stub; <code>mk encode</code>
-refuses without one. The stub is derived straight from the wallet card with
-<code>--from-md1</code>, so no hand-copied hex sits between the policy and the
-eleven cards that claim membership in it:</p>
-{code(sect('5. mk derives the stub from the CHUNKED md1 itself'), 12)}
+<h2>Host step 4 — the key cards name the wallet</h2>
+<p>An mk1 key card names its wallet by the <b>wallet tie</b>, 4 bytes that
+<code>md inspect</code> prints as <code>wallet-tie</code>. The tie needs every
+key, so the keyless template that is engraved gives none: <code>mk encode</code>
+reads the same policy with its keys, through <code>--from-md1</code>, so no
+hand-copied hex sits between the policy and the eleven cards:</p>
+{code(sect('5. mk works the wallet tie out from the md1 that holds the keys'), 12)}
 
-<p><b>This did not work when this journey was first walked.</b> <code>mk</code>
-vendored <code>md-codec 0.34.0</code> against a primary at <code>0.42.0</code>,
-and every chunk was refused with
-<code>wire-format version mismatch: got 9, expected 4</code> — so the stub had
-to be computed by hand and passed as <code>--policy-id-stub</code>. Fixed
-2026-08-21 (F-127), and it was two defects stacked: the stale pin, and then
-<code>mk</code> decoding each <code>--from-md1</code> value independently, so a
-four-chunk card was four incomplete sets. Values are now grouped by the 20-bit
-chunk-set id in their wire header.</p>
+<h3>The tie, checked against md's own</h3>
+<p>The journey reads the tie back out of the card <code>mk</code> just built and
+fails the build if it disagrees with <code>md inspect</code>:</p>
+{code(sect('6. the tie on the card, checked against md\'s own'), 12)}
 
-<h3>The stub, cross-checked against the identity it should be</h3>
-<p>The workaround became a check. This card is a keyless template, so the stub
-must be the top 4 bytes of the key-stable <b>WalletDescriptorTemplateId</b> —
-not the key-dependent WalletPolicyId. The journey now reads the stub back out
-of the card <code>mk</code> just built and fails the build if it disagrees:</p>
-{code(sect('6. the stub mk chose, cross-checked against the template id'), 12)}
-
-<h3>Which identity a key card indexes — settled</h3>
-<p>Walking this journey turned up a spec/implementation disagreement.
-<code>SPEC_mk_v0_1.md</code> §3.3 said the stub is "the top 4 bytes of the
-MD-encoded policy's <b>WalletPolicyId</b>", and that is not the one
-<code>mk</code> uses — it uses the <b>template-id</b> for a keyless card. The
-document originally guessed this was "most likely a rename across versions".
-<b>That guess was wrong.</b> The md-codec pin moved 0.34.0 → 0.42.0 and the
-behaviour did not change, so the dispatch is deliberate and form-aware:
-WalletPolicyId for a keyed policy, WalletDescriptorTemplateId for a keyless
-template. The SPEC was the stale half and was corrected 2026-08-21 (F-128),
-along with its §5 recovery flow — which, followed literally, would have made a
-recovery tool reject every card minted from a template.</p>
-<p>The consequence is worth carrying: <b>one wallet has two stubs</b>, one per
-form, and membership compares them verbatim.</p>
-{code(sect('9. the ids, and which one mk actually uses for the stub'), 10)}
-<p>Following the binary rather than the sentence, this wallet's stub is
-<b><code>5b48af35</code></b>, derived by <code>mk encode --from-md1</code>.</p>
+<h3>The ids of the engraved template</h3>
+{code(sect('9. the ids of the engraved template'), 10)}
 </div>
 
 <div class="page">
@@ -558,7 +532,7 @@ P.append(f"""
 chunked md1. FIXED 2026-08-21 (F-127).</b>
 Every chunk was refused with
 <code>wire-format version mismatch: got 9, expected 4</code>, exit 2 — and a
-stub is mandatory, so for any policy large enough to need chunking the
+stub was then mandatory, so for any policy large enough to need chunking the
 documented route to a key card did not work. This document's original
 workaround was to read the identity out of <code>md inspect</code> and pass
 <code>--policy-id-stub</code> by hand.
@@ -577,26 +551,11 @@ single-string cap of 80, so <b>every</b> keyed card in the constellation is
 chunked. Not a large-wallet corner — the feature was absent for all of them and
 only ever worked on templates short enough to fit one string.</div>
 
-<div class="note"><b>2. The spec and the binary disagreed about which identity
-the stub indexes. FIXED 2026-08-21 (F-128) — in the SPEC, not the code.</b>
-<code>SPEC_mk_v0_1.md</code> §3.3 said the stub is the top 4 bytes of the
-<b>WalletPolicyId</b>, and <code>md</code> prints a field of exactly that name.
-Measured, <code>mk</code> embeds the top 4 bytes of the
-<b>wallet-descriptor-template-id</b> instead — <code>5b48af35</code> where the
-<code>wallet-policy-id</code> began <code>024a9921</code> (this wallet, as shown
-in the transcript).
-<br><br>
-This document originally guessed that was "probably a rename that landed in
-md-codec after 0.34.0". <b>The guess was wrong.</b> The pin moved 0.34.0 →
-0.42.0 and the behaviour did not change, establishing the dispatch as
-deliberate and form-aware: WalletPolicyId for a keyed policy,
-WalletDescriptorTemplateId for a keyless template. The SPEC was the stale half.
-Its §5 recovery flow mattered more than §3.3 — followed literally it would have
-made a recovery tool reject <em>every</em> card minted from a template, and
-present it as "none of my cards belong to this wallet".
-<br><br>
-The consequence the spec now states: <b>one wallet has two stubs</b>, one per
-form, and membership compares them verbatim.</div>
+<div class="note"><b>2. The spec and the binary disagreed about which id a
+key card carried. FIXED 2026-08-21 (F-128).</b> The key cards of that time
+carried a stub of the template id or of the policy id, by the form of the card.
+Since mk1 version 1 a card carries neither: it names the wallet by its tie, which
+is the same for the keyless and the keyed form of one wallet.</div>
 
 
 <div class="note"><b>3. <code>--path</code> flattens (historical).</b>

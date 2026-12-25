@@ -40,7 +40,7 @@ def host_id(label):
     """An id the host run printed (transcript_hashvault.txt, section 8), so a
     regenerated wallet cannot be compared against a typed id of the old one.
     The template and the keyed card share a TEMPLATE id and have different
-    POLICY ids -- one wallet, two stubs."""
+    POLICY ids."""
     with open(os.path.join(W, "transcript_hashvault.txt")) as f:
         for line in f:
             if line.startswith(label):

@@ -300,15 +300,13 @@ the worst outcome.</div>
 </section>
 
 <section class="page">
-<h1>The key cards bind to the TEMPLATE id</h1>
-<p>An mk1 card carries a <code>policy_id_stub</code>, and the stub is
-<b>form-aware</b>: a card minted against the keyed policy roots on the
-wallet-policy id, while one minted against the keyless template roots on the
-template id. Same wallet, two ids — so a card made for the wrong form is
-refused at membership before seating is even attempted.</p>
-{code(section(tx, "9tr. The mk1 key cards"), 16, must_show="stub the cards embed")}
+<h1>The key cards name the wallet</h1>
+<p>An mk1 card names its wallet by the <b>wallet tie</b>. The tie needs every
+key, so <code>mk encode</code> reads the keyed md1. One wallet has one tie, in
+its keyless and its keyed form.</p>
+{code(section(tx, "9tr. The mk1 key cards"), 16, must_show="tie on the key cards")}
 <div class="note">The transcript gates on that equality rather than printing it:
-if the cards ever bound to the policy id instead, the run goes red.</div>
+if the cards ever named another wallet, the run goes red.</div>
 </section>
 
 <section class="page">
