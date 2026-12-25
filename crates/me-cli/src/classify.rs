@@ -34,13 +34,16 @@ pub enum ClassifyError {
 /// message may name because they are not secret and naming them helps
 /// (`me seal` on an mr1 card says `'mr'`, as SPEC_systemwide_payloads §14d
 /// rules). Nothing else from the input is ever shown.
-pub const KNOWN_PUBLIC_HRPS: &[&str] = &["mr"];
+pub const KNOWN_PUBLIC_HRPS: &[&str] = &["mr", "bc", "tb", "bcrt"];
 
 impl std::fmt::Display for ClassifyError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             ClassifyError::NoSeparator => {
                 write!(f, "not a bech32 string (no '1' separator / empty HRP)")
+            }
+            ClassifyError::UnknownHrp(Some(h)) if h.ends_with(':') => {
+                write!(f, "expected a card string, got a {h} record")
             }
             ClassifyError::UnknownHrp(Some(h)) => {
                 write!(f, "unrecognized HRP '{h}' (expected md, mk, ms, or mt)")
@@ -61,6 +64,13 @@ impl std::error::Error for ClassifyError {}
 /// the HRP before matching (bech32 is case-insensitive).
 pub fn classify(s: &str) -> Result<Format, ClassifyError> {
     let s = s.trim();
+    for prefix in ["key:", "text:", "tx:", "pass:", "hash:", "now:"] {
+        if s.get(..prefix.len())
+            .is_some_and(|v| v.eq_ignore_ascii_case(prefix))
+        {
+            return Err(ClassifyError::UnknownHrp(Some(prefix)));
+        }
+    }
     let sep = s.find('1').ok_or(ClassifyError::NoSeparator)?;
     if sep == 0 {
         return Err(ClassifyError::NoSeparator);
@@ -122,5 +132,21 @@ mod tests {
             assert!(!shown.contains("abandon"), "echoed the input: {shown}");
             assert!(!shown.contains("e3b0"), "echoed the input: {shown}");
         }
+    }
+}
+
+#[test]
+fn public_address_prefix_hints_never_echo_the_body() {
+    for prefix in ["key:", "text:", "tx:", "pass:", "hash:", "now:"] {
+        let err = classify(&format!("{prefix}private")).unwrap_err();
+        assert_eq!(
+            err.to_string(),
+            format!("expected a card string, got a {prefix} record")
+        );
+    }
+    for prefix in ["bc", "tb", "bcrt"] {
+        let err = classify(&format!("{prefix}1private")).unwrap_err();
+        assert_eq!(err, ClassifyError::UnknownHrp(Some(prefix)));
+        assert!(!err.to_string().contains("private"));
     }
 }
