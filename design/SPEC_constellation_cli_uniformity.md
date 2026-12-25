@@ -1854,7 +1854,8 @@ written to stdout (--out - is stdout and does not count)`), refuses `--out -` wi
   as an input (after following links) is refused with exit 8 before reading
   (exit-codes §3 test 5); `--out -` is never the same file as an input.
   Standard input is not compared with the output, except where a verb's spec
-  says so. `ms decode` and `ms combine` refuse an `--out` that is the same
+  says so. `ms` (encode, split, repair, hashlock, decode and combine) and
+  `mnemonic repair --ms1` (Unix) refuse an `--out` that is the same
   file as the standard input they read, with exit 8, with or without
   `--replace` (SPEC_daybreak_ms1 §1.1 DP5), and `mt repair`
   keeps refusing an `--out` that is the same file as the stdin it reads (`-`,
