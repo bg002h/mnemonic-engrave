@@ -266,7 +266,10 @@ impl Manifest {
             }
             if let Some(sid) = p.chunk_set_id.as_deref() {
                 origin_sets
-                    .entry((p.card_fingerprint.as_deref(), p.card_path.as_deref()))
+                    .entry((
+                        p.card_fingerprint.as_deref().filter(|fp| *fp != "00000000"),
+                        p.card_path.as_deref(),
+                    ))
                     .or_default()
                     .insert(sid);
             }
@@ -287,7 +290,10 @@ impl Manifest {
 
                     // Name the card. An operator cutting 34 plates could not
                     // otherwise tell whose key is on the one in front of them.
-                    let ident = match (p.card_fingerprint.as_deref(), p.card_path.as_deref()) {
+                    let ident = match (
+                        p.card_fingerprint.as_deref().filter(|fp| *fp != "00000000"),
+                        p.card_path.as_deref(),
+                    ) {
                         (Some(f), Some(path)) => format!("[{f}/{path}]"),
                         // Privacy-preserving cards omit the fingerprint by
                         // design. Never fabricate one.
@@ -299,7 +305,10 @@ impl Manifest {
                     // Two DIFFERENT cards sharing an origin would otherwise
                     // render identically; the set id keeps them apart.
                     let ambiguous = origin_sets
-                        .get(&(p.card_fingerprint.as_deref(), p.card_path.as_deref()))
+                        .get(&(
+                            p.card_fingerprint.as_deref().filter(|fp| *fp != "00000000"),
+                            p.card_path.as_deref(),
+                        ))
                         .is_some_and(|ids| ids.len() > 1);
                     let suffix = if ambiguous {
                         format!(" set {}", p.chunk_set_id.as_deref().unwrap_or("?"))

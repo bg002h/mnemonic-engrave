@@ -287,7 +287,7 @@ Fault seam (test-only, **PROPOSED**): a `#[cfg(test)]` thread-local `Cell<Option
 the step returns `io::Error::other(format!("injected at {step:?}"))` instead of running. Release builds carry none of
 it.
 
-No row writes to `/dev/null` or any device: a root run would chmod it (today's DIRECT does).
+No row writes to `/dev/null` or any device: older DIRECT implementations could change its mode.
 
 Gate (me repo): `cargo nextest run --locked -p mnemonic-io-lib` plus the full me CI test job and
 `scripts/lint-gate.sh`; Windows and macOS run no row of this spec (io-lib's unit tests run only in me's ubuntu job); md's and mk's
@@ -333,8 +333,6 @@ Outside the table: mnemonic-refugium (`6e2072e72`) has no `write_private` and no
 
 ## 11. Out of scope, and proposed FOLLOWUPS lines (listed, not appended)
 
-- `--out /dev/null` refuses for a non-root holder (`Operation not permitted`, measured), and a root run chmods
-  `/dev/null` to 0600, because DIRECT chmods any handle. Kept unchanged here by the ruling ("non-regular keeps
-  today's direct write"). Proposed line (Minor): the DIRECT path should skip the chmod for a non-regular handle.
+- `--out /dev/null` writes directly without changing the device mode since 0.1.6 (§4).
 - ms `write_artifact_create_new` is not atomic on a failed write either (a create-new file is cut, but no old file
   exists); deferred-minor M1 already tracks the create-new twin.

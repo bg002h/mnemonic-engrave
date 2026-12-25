@@ -1219,3 +1219,32 @@ fn e3_depth_one_mismatch_keeps_the_ends_in_sentence() {
     );
     assert!(!err.contains("depth-0 xpub requires"), "{err}");
 }
+
+#[test]
+fn e3_shared_depth_error_names_each_key_once() {
+    let doc =
+        format!("wsh(sortedmulti(2,[73c5da0a/48h]{XPUB}/<0;1>/*,[b8688df1/48h]{XPUB2}/<0;1>/*))\n");
+    let out = run(&doc, &["--as", "md1"]);
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(2), "{err}");
+    assert!(err.contains("@0") && err.contains("@1"), "{err}");
+    assert_eq!(err.matches("has 1 step").count(), 1, "{err}");
+    assert!(
+        err.contains("these keys") && err.contains("--as descriptor"),
+        "{err}"
+    );
+}
+
+#[test]
+fn e3_different_origins_keep_separate_explanations() {
+    let doc = format!(
+        "wsh(sortedmulti(2,[73c5da0a/48h]{XPUB}/<0;1>/*,[b8688df1/48h/0h]{XPUB2}/<0;1>/*))\n"
+    );
+    let out = run(&doc, &["--as", "md1"]);
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(2), "{err}");
+    assert!(
+        err.contains("has 1 step") && err.contains("has 2 steps"),
+        "{err}"
+    );
+}

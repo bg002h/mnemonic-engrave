@@ -143,7 +143,7 @@ All on stderr. Every text marked PROPOSED is new (architect confirms).
 | id | text | exit | when |
 | --- | --- | --- | --- |
 | T-CONFLICT (PROPOSED) | `me: --<opt> was given before '<leaf>' and again after it, with a different value; give it once, after '<leaf>'` | 2 | D2 |
-| T-NOTAKE (PROPOSED; STOP-1) | `me: --<opt> is a converter option (me with no subcommand); '<leaf>' does not take it` | 2 | D3 |
+| T-NOTAKE (PROPOSED; STOP-1) | `me: --<opt> is a converter option (me ndef, or bare me); '<leaf>' does not take it` | 2 | D3 |
 | T-SHOW (PROPOSED form) | `          re-print it with: me sysw show <shell_word(path)>` | 0 | D6; the prefix is unchanged |
 | T-LOAD (PROPOSED form) | `load:  picotool load --verify <shell_word(path)>   (machine in BOOTSEL)` | 0 | D6; the frame is unchanged |
 | T-OPERAND (PROPOSED) | `me-preview: unexpected operand "<arg>"` (Go `%q`), then the line `usage: me-preview [--version] \| render --format <svg\|png> --out <FILE\|-> [--mode <text+qr\|text\|qr>]` (existing, unchanged) | 1 | D7 |

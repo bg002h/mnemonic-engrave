@@ -741,11 +741,12 @@ all yet; plan stage 11 owns it.)*
 #### 5.3.3 Admission spelling — NORMATIVE (bughunt-1119 B1, 2026-11-23)
 
 `me sysw pack` writes each record exactly as admitted, so admission checks the spelling that will be written,
-not only its class. A record that classifies is still refused, exit 2, when (first match wins): it contains LF or
+not only its class. A record that classifies is still refused, exit 2 (`EXIT_INVALID`), when (first match wins): it contains LF or
 CR; it begins or ends with whitespace; it is a BIP-39 mnemonic whose words are not separated by single U+0020
 spaces; or it is a `text:` or `pass:` record whose decoded body is not UTF-8 (`tx:` bodies are bytes); or it is a
 `text:` record whose text holds a character other than printable ASCII (0x20 to 0x7E) and LF, which is all the
 device's plate fonts can engrave (F-706); the refusal names the record and the character's place, never the character.
+The LF diagnostic’s `--as` advice applies only to library callers. On the CLI, the descriptor choice in SPEC_descriptor_input §5.1 takes precedence.
 Classification itself is unchanged, and readers keep reading. The only changes to a record's SPELLING are one byte-order mark removed from the start of an `--in` file or of stdin, and CRLF line ends in those streams; whitespace-only lines in a stream are skipped, as before. Nothing is trimmed. (The `hash:` producer rule, SPEC_hashlock_kinds §6, and `--as`'s canonical re-encode rewrite a record's form, not its spelling, and are unchanged.)
 
 ### 5.4 Flash-delivered input is digest-verified, once per payload — operator ruling 2026-08-11
@@ -988,16 +989,18 @@ without a passphrase. A container with no public section has nothing to check.
 - **Failed writes (bh-me-I4, ruling T6, 2026-11-24).** This holds for every `me` command, not only `sysw`.
   Every stdout write is flushed and checked. A reader that closes the pipe early only stops the output; the exit
   code is the command's own. Any other stdout write error (a full disk, a read-only stdout), from a command or
-  from `--help`/`--version`, prints `me: cannot write the output: <error>` as the last stderr line and exits 1;
+  from `--help`/`--version`, prints `me: cannot write the output: <error>` as the last stderr line and exits 32;
   nothing the command would print after it is printed, so no digest card follows a failed write. An `--out` (or
-  `--manifest`) write that fails prints `me: cannot write the output: the <--out|--manifest> file: <error>` and exits 1. `me` then
+  `--manifest`) write that fails prints `me: cannot write the output: the <--out|--manifest> file: <error>` and exits 32. `me` then
   looks at the path again: if a regular file was there and is still the same file with the same size and
   modification time, the line ends `. It is unchanged.`; if nothing was there and nothing is there now, it
   ends `. Nothing was written.`; otherwise (a device, or a standard-stream name such as `/dev/stdout`, which is
   written into the open stream) it says nothing about the disk. These replace exit 2 for a failed write.
 - **The script contract (§6j J3, J4, J6, J8; FIX_stdio_contract, 2026-12-09).** This holds for every `me`
   command. `--out -` is no `--out`: stdout, every stderr line, every gate and the exit code are those of the
-  command without `--out`; `seal`, which never writes to stdout, refuses it (exit 64, `me: seal needs --out
+  command without `--out`. A root `--out -` leaves a subcommand's filename in effect. For `bundle`,
+  `--manifest -` writes JSON to stdout, as when omitted. Use `--manifest ./-` for a literal dash filename.
+  With no real destination, `seal`, which never writes to stdout, refuses it (exit 64, `me: seal needs --out
   FILE: the UF2 is never written to stdout (--out - is stdout and does not count)`). An `--out` or `--manifest`
   that is the same file as the `--in` file (the same path, a symlink or a hard link) is refused before the input
   is read (exit 8, `me: the <--out|--manifest> file and the --in file are the same file (the same path, a symlink

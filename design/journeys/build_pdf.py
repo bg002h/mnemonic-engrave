@@ -528,10 +528,8 @@ Unrelated files may stay in the directory.</div>
 <h2 style="margin-top:16px">Reproducing this document</h2>
 {code('''cd <this directory>
 bash transcript.sh > transcript.txt 2>&1         # every CLI block
-python3 build_pdf.py                              # this PDF
-
-# the cosigner set (run inside the seedhammer flake)
-go run ./cmd/journeykeys > keys.json''')}
+python3 capture_operator.py                       # emulator frames and capture data
+python3 build_pdf.py                              # this PDF''')}
 <div class="foot">The emulator frames were captured by POSTing
 <code>canvas.toDataURL()</code> to a local receiver, so each screenshot is the
 device framebuffer exactly — no browser chrome, no scaling.</div>

@@ -121,6 +121,22 @@ func TestOutNewFileAndStdoutStillWork(t *testing.T) {
 	}
 }
 
+func TestLongOutputName(t *testing.T) {
+	dir := t.TempDir()
+	name := strings.Repeat("p", 246) + ".svg"
+	path := filepath.Join(dir, name)
+	if err := os.WriteFile(path, []byte("probe"), 0600); err != nil {
+		t.Skipf("filesystem cannot store a 250-byte name: %v", err)
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeOut(path, []byte("<svg/>"), io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	onlyEntries(t, dir, name)
+}
+
 type createDuringRead struct {
 	t   *testing.T
 	out string

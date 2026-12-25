@@ -1159,7 +1159,7 @@ mod rv_rows {
     /// §14b check 5: `u`, `a`, `7` are versions this release does not read, and
     /// so is every first symbol but `p` (version 1).
     #[test]
-    fn rv_reserved_symbols_are_u_a_and_7() {
+    fn rv_only_the_supported_version_symbol_is_read_among_samples() {
         for sym in *b"ua7e6m" {
             let v = ALPHA.iter().position(|&a| a == sym).unwrap() as u8;
             let s = mr1(&[v, 0]);

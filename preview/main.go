@@ -160,7 +160,7 @@ func writeOut(path string, payload []byte, stdout io.Writer) error {
 	//
 	// J8: create only. The bytes go to a temporary file beside path, which is
 	// then linked at path: a link never replaces an entry.
-	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*.tmp")
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".me-*.tmp")
 	if err != nil {
 		return err
 	}

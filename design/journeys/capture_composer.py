@@ -38,7 +38,7 @@ W = os.path.dirname(os.path.abspath(__file__))
 # least as often as from the main checkout, and the relative default resolves to
 # the main one -- which is the wrong tree while a fork change is on a branch.
 EMU = os.environ.get("EMU") or os.path.abspath(
-    os.path.join(W, "..", "..", "..", "seedhammer", "cmd", "emu"))
+    os.path.join(W, "..", "..", "third_party", "seedhammer", "cmd", "emu"))
 SHOTS = os.path.join(W, "shots")
 OUT = os.path.join(W, "out", "composer")
 
@@ -157,7 +157,6 @@ def read_keyless():
 def build_wasm():
     print(f"building emu.wasm in {EMU} ...", flush=True)
     env = dict(os.environ)
-    env.setdefault("TMPDIR", "/scratch/code/shibboleth/.tmp")
     r = subprocess.run(["sh", "build.sh"], cwd=EMU, capture_output=True, text=True, env=env)
     if r.returncode != 0:
         sys.exit(f"emu build failed:\n{r.stdout}\n{r.stderr}")

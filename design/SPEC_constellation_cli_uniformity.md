@@ -1832,6 +1832,8 @@ written to stdout (--out - is stdout and does not count)`), refuses `--out -` wi
   success lines (`mnemonic` and `mt` print it after them, because their write
   follows them), and exits 0. With nothing at the
   name, `--replace` writes a new file and prints no `replaced` line.
+  In `me sysw pack`, the card starts with `sealing:` and `strength:` before
+  the write. The replacement notice follows those two lines.
   `--replace` without the output flag, or with `--out -`, exits 64, judged
   from argv: `<p>--replace requires <flag> FILE`. A directory verb whose
   `--out` has a default (`md vectors`, default `./vectors`) applies `--replace`
@@ -1877,7 +1879,8 @@ written to stdout (--out - is stdout and does not count)`), refuses `--out -` wi
   exit 8, `<p>the --out directory already holds <n> of the files <tool> <verb>
   writes (first: <name>); nothing was written (choose another directory, or
   add --replace to overwrite them)`. With `--replace` they are replaced, and
-  one stderr line says `<tool>: replaced <n> files in <path>`; other files in
+  one stderr line says `<tool>: replaced 1 file in <path>` for one file or
+  `<tool>: replaced <n> files in <path>` for more than one. Other files in
   DIR are left alone, and the modes of these public files are unchanged.
   `<n>` counts the files that existed before the run. When `<n>` is 0, no
   `replaced` line is printed. On `gen-man` and `vectors` the `--replace` help

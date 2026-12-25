@@ -38,6 +38,7 @@ export PATH="$HOME/.cargo/bin:$PATH"
 export RUSTUP_TOOLCHAIN=1.85.0
 export CARGO_TARGET_DIR=${CARGO_TARGET_DIR:-/scratch/cache/target-io-lib-safe-write}
 FAILS=0
+SKIP_NOTE=
 ok() { echo "PASS $*"; }
 bad() { echo "FAIL $*"; FAILS=$((FAILS + 1)); }
 
@@ -129,7 +130,7 @@ mode_green() {
   need_toolchain; need_not_root
   nextest green-io -p mnemonic-io-lib -E "$IOFILTER"
   local sum; sum=$(grep -E 'Summary' "$OUT/green-io.txt" | tail -1); echo "$sum"
-  echo "$sum" | grep -qE ' 50 tests run: 50 passed' && ok "50 tests (49 rows + child) passed" || bad "not 50 run / 50 passed"
+  echo "$sum" | grep -qE ' 50 tests run: 50 passed' || bad "not 50 run / 50 passed"
   local id name
   while read -r id name; do
     [ "$id" = W32 ] && continue # judged below: a SKIP is not a pass
@@ -138,6 +139,7 @@ mode_green() {
   local w32; w32=$(rows_from_spec | awk '$1=="W32"{print $2}')
   nextest green-w32 -p mnemonic-io-lib -E "test(=write::tests::$w32)" --no-capture
   if grep -q 'W32 SKIP' "$OUT/green-w32.txt"; then
+    SKIP_NOTE=" — W32 skipped (48 of 49 rows ran)"
     echo "SKIP row W32 $w32: unshare -Urpf unavailable (not counted as a passed row; 48 of 49 rows ran)"
   else
     grep -qE "PASS .*write::tests::$w32\$" "$OUT/green-w32.txt" && ok "row W32 ran and passed" || bad "row W32 $w32 did not PASS"
@@ -181,4 +183,4 @@ case "$MODE" in
 esac
 echo "out dir: $OUT"
 if [ "$FAILS" -ne 0 ]; then echo "GATE FAIL ($MODE): $FAILS"; exit 1; fi
-echo "GATE PASS ($MODE)"
+echo "GATE PASS ($MODE)$SKIP_NOTE"

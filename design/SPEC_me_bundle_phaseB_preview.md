@@ -54,13 +54,13 @@ The sidecar **replicates these exact constants** in a host-side `params.go`, wit
 - Without `--preview`, `me bundle` is byte-for-byte Phase A behavior.
 
 ## 6. Error handling / exit codes (consistent with Phase A: 0/2/3/4)
-- `--preview` + version mismatch, or `--preview <DIR>` unwritable/not-a-dir → exit 2. Sidecar render failure (e.g. string too large for any plate) → `me: me-preview render failed for plate-N.ext in the --preview directory (exit <c>); its own message is not shown because it can name the directory` (the sidecar's stderr is not relayed: MBG-W8, architect-me91-preview-relay-1208), exit 4. `me-preview` absent + `--preview` → exit 0 (degrade, with note). `ms1`/validation/integrity failures are unchanged from Phase A (3/4) and happen BEFORE any render.
+- `--preview` + version mismatch, or `--preview <DIR>` unwritable/not-a-dir → exit 32 (IO). Sidecar render failure (e.g. string too large for any plate) → `me: me-preview render failed for plate-N.ext in the --preview directory (exit <c>); its own message is not shown because it can name the directory` (the sidecar's stderr is not relayed: MBG-W8, architect-me91-preview-relay-1208), exit 32 (IO). `me-preview` absent + `--preview` → exit 0 (degrade, with note). `ms1`/validation/integrity failures are unchanged from Phase A (3/4) and happen BEFORE any render.
 - **The manifest is never a plate preview (bh-me-I10, 2026-11-24).** With `--preview DIR` and `--manifest M`,
   M that is the same file as a plate preview this run would write (the same path, a symlink to it, a path through a
   symlinked directory, or a hard link) is refused (before anything is rendered or written when the names show it; otherwise after the plates are rendered and before the manifest is written), also when no sidecar is
   installed: `me: --manifest names the same file as the plate preview <plate-N.ext> in the --preview directory; write the manifest to a new name`
   (neither typed path is printed: MBG-W8, architect-me-clap-echo-1208),
-  exit 2.
+  exit 8 (`EXIT_REFUSED`).
 
 ## 7. File structure
 - **New** `third_party/seedhammer` — git submodule (`https://github.com/seedhammer/seedhammer.git` @ v1.4.2 / `713aee2`), `.gitmodules` committed.

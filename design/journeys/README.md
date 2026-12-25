@@ -223,8 +223,9 @@ From the Load Payload run:
 
 - **F-153** — `me sysw pack`'s refusal named a cause that had not occurred; the
   message is fixed, the 0-based record index is still filed.
-- **F-154** is resolved. With twelve programs the carousel dots end before
-  the firmware version line.
+- **F-154** — in the original ten-program capture the dots reached x≈322 and
+  overlapped the firmware version starting at x≈305. The twelve-program
+  capture in the payload journey shows the overlap resolved.
 - **F-155** — the home screen is byte-for-byte identical whether a payload is
   loaded, was unloaded, or was never offered.
 - **F-156** — the break below.
