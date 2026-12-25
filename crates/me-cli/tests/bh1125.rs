@@ -47,6 +47,7 @@ fn bh1125_e1_unknown_hrp_never_echoes_the_input() {
             format!("{MANGLED_MS1} plate 1\n{MD1}\n"),
         ),
         ("mnemonic", format!("{MNEMONIC}\n{MD1}\n")),
+        ("mnemonic-with-separator", format!("{MNEMONIC} plate 1\n{MD1}\n")),
         ("seed-note", format!("seed: {MNEMONIC} (12 words)\n{MD1}\n")),
     ];
     for (label, text) in &cases {
