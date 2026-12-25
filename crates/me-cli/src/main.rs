@@ -2312,7 +2312,6 @@ fn argv_position(
                     .err()
                     .is_some_and(|e| e.kind() == kind)
             })
-            .or_else(|| c.first().copied())
     };
     let long = flag.and_then(|f| f.split_whitespace().next());
     let after_flag = long.and_then(|f| {
@@ -6952,4 +6951,14 @@ mod zero_free_main_tests {
         let left = buf[32..].iter().filter(|&&b| b == MARK).count();
         assert_eq!(left, 0, "freed block keeps {left} marker bytes");
     }
+}
+
+#[test]
+fn argv_position_does_not_blame_an_accepted_token() {
+    let argv = ["me", "sysw", "show", "c.bin"].map(String::from);
+    let kind = clap::error::ErrorKind::UnknownArgument;
+    assert_eq!(argv_position(&argv, None, "c.bin", None, kind), None);
+    let mut repeated = argv.to_vec();
+    repeated.push("c.bin".into());
+    assert_eq!(argv_position(&repeated, None, "c.bin", None, kind), Some(4));
 }
