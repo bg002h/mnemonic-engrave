@@ -43,7 +43,7 @@ use sha2::Digest as _;
 /// header, and `scripts/descriptor-seam-vectors/README.md` for the regenerate
 /// + re-pin recipe.
 const SEAM_VECTORS_SHA256: &str =
-    "31d817f6b6d9cca5f5ff670727fb50b3e93af0a86b427c33bbbef21ae9e97af0";
+    "37205c13aa2105a497c8a920986324d86db9b88b73c7a609f101f8a0483bd69a";
 
 const PATH: &str = "testdata/descriptor_seam_vectors.json";
 

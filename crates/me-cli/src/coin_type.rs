@@ -17,7 +17,7 @@ const PURPOSES: [u32; 8] = [44, 48, 49, 84, 86, 87, 352, 270028];
 
 /// `Some(true)` for a test-network path (coin type 1h), `Some(false)` for a
 /// mainnet one (0h), `None` for a path with no coin type.
-fn coin_type_is_test(path: &[u32]) -> Option<bool> {
+pub(crate) fn coin_type_is_test(path: &[u32]) -> Option<bool> {
     let [purpose, coin, ..] = path else {
         return None;
     };

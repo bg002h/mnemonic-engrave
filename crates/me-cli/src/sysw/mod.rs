@@ -110,6 +110,9 @@ pub enum SyswError {
     NotEnterableOnDevice(usize),
     /// Normalised passphrase longer than `[passphrase-bounds]` (§12.5) allows.
     PassphraseTooLong(usize),
+    /// More words than the device's passphrase entry has slots
+    /// (`wire::WORDS_MAX`); carries the count.
+    PassphraseTooManyWords(usize),
     NotUtf8,
     /// An mr1 set that breaks S1 §14c (or an mr1 card split by another record).
     MrSet(mr::Refusal),
@@ -166,6 +169,7 @@ impl SyswError {
                 | UnknownReason::PreimagePlate { .. }
                 | UnknownReason::TagKindMismatch
                 | UnknownReason::Ms1Unread(_)
+                | UnknownReason::OtherLanguage(_)
                 | UnknownReason::Unrecognised
                 | UnknownReason::Composer(_)
                 | UnknownReason::Mr(_) => exit::INVALID,
@@ -187,6 +191,7 @@ impl SyswError {
             | SyswError::EmptyPassphrase
             | SyswError::NotEnterableOnDevice(_)
             | SyswError::PassphraseTooLong(_)
+            | SyswError::PassphraseTooManyWords(_)
             | SyswError::NotUtf8
             | SyswError::MrSet(_)
             | SyswError::NotCanonical(..) => exit::INVALID,
@@ -207,6 +212,10 @@ pub enum Spelling {
     /// A `text:` or `pass:` record whose body does not decode to UTF-8; carries
     /// the prefix.
     NotUtf8Body(&'static str),
+    /// A `text:` record with a rune the device's plate font lacks
+    /// ([`record::plate_has_glyph`]); carries that rune's place in the text,
+    /// counted in characters from 1, and never the rune.
+    NoPlateGlyph(usize),
 }
 
 /// The 4-character id of a kind-`0x03` record, as far as admission cares.
@@ -305,6 +314,9 @@ pub enum UnknownReason {
     /// An `ms1` whose version or kind this release does not read. Carries the
     /// codec's sentence, which names no operator data.
     Ms1Unread(String),
+    /// A checksum-valid seed phrase of another BIP-39 list. Carries the
+    /// language, never a word.
+    OtherLanguage(&'static str),
     /// No reserved prefix, not a BIP-39 mnemonic, and not a constellation
     /// string. This is the case the address gap belongs to — and, since S2,
     /// the case a descriptor `me` REFUSES lands in: the descriptor arm places
@@ -393,6 +405,9 @@ fn unknown_reason(record: &str) -> UnknownReason {
     }
     if crate::seal::record::bip93_outside_the_profile(record) {
         return UnknownReason::Bip93OutsideTheProfile(record.trim().chars().count());
+    }
+    if let Some(language) = crate::seal::passphrase::other_language(record) {
+        return UnknownReason::OtherLanguage(language);
     }
     UnknownReason::Unrecognised
 }
@@ -632,7 +647,20 @@ pub fn pack_deterministic_with(
     if !(wire::MIN_ITERATIONS..=wire::MAX_ITERATIONS).contains(&iterations) {
         return Err(SyswError::Iterations(iterations));
     }
+    check_passphrase(pass)?;
+    // No secret records: nothing to encrypt, so the unsealed container (the
+    // CLI's decide_sealing rule), after the passphrase checks above still ran.
+    if payload.secret.is_empty() {
+        let mut blob = header.encode().to_vec();
+        blob.extend_from_slice(&pub_bytes);
+        return bound(blob);
+    }
+    seal_with(payload, pub_bytes, header, pass, iterations, salt, iv)
+}
 
+/// Whether the device can be given this passphrase. Every sealing `pack` asks
+/// it, and `--passphrase-ask` asks it of the first answer.
+pub fn check_passphrase(pass: &str) -> Result<(), SyswError> {
     // NOT a strength rule — those warn and proceed (spec §13 D3), and this must
     // not be mistaken for one. It is an UNOPENABLE-ARTIFACT rule. Rust models
     // "no passphrase" as `None`, so `Some("")` is a real passphrase and this
@@ -670,14 +698,14 @@ pub fn pack_deterministic_with(
             return Err(SyswError::NotEnterableOnDevice(i + 1));
         }
     }
-    // No secret records: nothing to encrypt, so the unsealed container (the
-    // CLI's decide_sealing rule), after the passphrase checks above still ran.
-    if payload.secret.is_empty() {
-        let mut blob = header.encode().to_vec();
-        blob.extend_from_slice(&pub_bytes);
-        return bound(blob);
+
+    // The device's entry has WORDS_MAX slots (`gui/sysw_load.go`), and short
+    // words pass the length limit above with more.
+    let words = normalised.split_whitespace().count();
+    if words > wire::WORDS_MAX {
+        return Err(SyswError::PassphraseTooManyWords(words));
     }
-    seal_with(payload, pub_bytes, header, pass, iterations, salt, iv)
+    Ok(())
 }
 
 /// SPEC §5.3.3 spelling rules for one record that classified; see [`admit_check`].
@@ -697,15 +725,22 @@ pub fn spelling_fault(r: &str, class: record::Class) -> Option<Spelling> {
             let canonical = r.split_whitespace().collect::<Vec<_>>().join(" ");
             (r != canonical).then_some(Spelling::MnemonicSeparator)
         }
-        record::Class::FreeText | record::Class::Passphrase => {
-            record::decode_text(r).is_err().then(|| {
-                Spelling::NotUtf8Body(if r.starts_with(record::PASS_PREFIX) {
+        record::Class::FreeText | record::Class::Passphrase => match record::decode_text(r) {
+            Err(_) => Some(Spelling::NotUtf8Body(
+                if r.starts_with(record::PASS_PREFIX) {
                     record::PASS_PREFIX
                 } else {
                     record::TEXT_PREFIX
-                })
-            })
-        }
+                },
+            )),
+            // A passphrase is not held to the plate font here: the device
+            // refuses one it cannot engrave with a message of its own.
+            Ok(text) if class == record::Class::FreeText => text
+                .chars()
+                .position(|c| !record::plate_has_glyph(c))
+                .map(|at| Spelling::NoPlateGlyph(at + 1)),
+            Ok(_) => None,
+        },
         _ => None,
     }
 }
@@ -961,6 +996,7 @@ mod tests {
                 UnknownReason::PreimagePlate { .. } => "Unclassifiable::PreimagePlate",
                 UnknownReason::TagKindMismatch => "Unclassifiable::TagKindMismatch",
                 UnknownReason::Ms1Unread(_) => "Unclassifiable::Ms1Unread",
+                UnknownReason::OtherLanguage(_) => "Unclassifiable::OtherLanguage",
                 UnknownReason::Unrecognised => "Unclassifiable::Unrecognised",
                 UnknownReason::Composer(_) => "Unclassifiable::Composer",
                 UnknownReason::Mr(_) => "Unclassifiable::Mr",
@@ -974,6 +1010,7 @@ mod tests {
             SyswError::EmptyPassphrase => "EmptyPassphrase",
             SyswError::NotEnterableOnDevice(_) => "NotEnterableOnDevice",
             SyswError::PassphraseTooLong(_) => "PassphraseTooLong",
+            SyswError::PassphraseTooManyWords(_) => "PassphraseTooManyWords",
             SyswError::NotUtf8 => "NotUtf8",
             SyswError::MrSet(_) => "MrSet",
             SyswError::PreimageNotAdmitted(..) => "PreimageNotAdmitted",
@@ -1012,6 +1049,7 @@ mod tests {
             ),
             (un(U::TagKindMismatch), 2),
             (un(U::Ms1Unread("x".into())), 2),
+            (un(U::OtherLanguage("french")), 2),
             (un(U::Unrecognised), 2),
             (
                 un(U::Composer(
@@ -1035,6 +1073,7 @@ mod tests {
             (SyswError::EmptyPassphrase, 2),
             (SyswError::NotEnterableOnDevice(1), 2),
             (SyswError::PassphraseTooLong(1), 2),
+            (SyswError::PassphraseTooManyWords(25), 2),
             (SyswError::NotUtf8, 2),
             (
                 SyswError::MrSet(mr::Refusal {
@@ -1053,7 +1092,7 @@ mod tests {
         let names: std::collections::BTreeSet<_> =
             table.iter().map(|(e, _)| sysw_variant(e)).collect();
         assert_eq!(names.len(), table.len(), "a variant is listed twice");
-        assert_eq!(names.len(), 32, "the table must list every variant");
+        assert_eq!(names.len(), 34, "the table must list every variant");
         for (e, want) in table {
             assert_eq!(e.exit_code(), want, "{e:?}");
         }
@@ -1799,7 +1838,7 @@ mod tests {
         let e = refused(&["text:c0af"]);
         assert!(is_nc(&e, 0, Spelling::NotUtf8Body("text:")), "{e:?}");
         let six = record::encode_pass("abandon abandon abandon abandon abandon abandon");
-        admit_check(&["text:c3a9".to_string(), (*six).clone()], adm())
+        admit_check(&["text:6869".to_string(), (*six).clone()], adm())
             .expect("valid UTF-8 admitted");
         let tx = format!("tx:{}", TX_HEX);
         admit_check(&[tx], adm()).expect("a tx: record is bytes and stays admitted");
@@ -1815,7 +1854,7 @@ mod tests {
         assert!(is_nc(&e, 0, Spelling::Padding), "{e:?}");
         let e = refused(&[&format!("{m2}\n")]);
         assert!(is_nc(&e, 0, Spelling::LineBreak), "{e:?}");
-        let e = refused(&[D, "text:c3a9", &m2]);
+        let e = refused(&[D, "text:6869", &m2]);
         assert!(is_nc(&e, 2, Spelling::MnemonicSeparator), "{e:?}");
     }
 
@@ -1833,7 +1872,7 @@ mod tests {
             let e = pack(vec![r], None, ITER).unwrap_err();
             assert!(is_nc(&e, 0, Spelling::Padding), "{e:?}");
         }
-        let recs = vec![D.to_string(), "text:c3a9".to_string()];
+        let recs = vec![D.to_string(), "text:6869".to_string()];
         let blob = pack(recs.clone(), None, ITER).unwrap();
         let p = open(&blob, None).unwrap();
         assert_eq!(p.public, recs);

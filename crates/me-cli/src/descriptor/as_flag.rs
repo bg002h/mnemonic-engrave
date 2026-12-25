@@ -26,7 +26,7 @@ use super::cascade;
 use super::gate;
 use super::identify::{self, Form};
 use super::md1;
-use super::refusal::{Refusal, Row};
+use super::refusal::{self, Refusal, Row};
 
 /// What the invocation does after the block has printed.
 pub enum Decision {
@@ -98,6 +98,26 @@ pub fn run(form: Form, document: &str) -> Run {
     // refusal too, and never on the `--as`-omitted choice block: three paths,
     // three different answers. One rule now: it follows a PACK.
     if matches!(decision, Decision::Pack(_)) {
+        // md1 states each key's path: name every one the input did not give.
+        // The descriptor record carries no origin for such a key.
+        if form == Form::Md1 {
+            notes.extend(
+                d.keys
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(i, k)| refusal::filled_path_warning(i, k, d.promoted)),
+            );
+        }
+        notes.extend(refusal::added_path_note(&d, form));
+        if let (Form::Descriptor, Decision::Pack(records)) = (form, &decision) {
+            let test = md1::network(&d) != bitcoin::Network::Bitcoin;
+            let md1_carries = || matches!(md1_follower(&d), Decision::Pack(_));
+            notes.extend(
+                records
+                    .iter()
+                    .filter_map(|r| refusal::plate_size_warning(r.len(), test, md1_carries())),
+            );
+        }
         if let Some(label) = d.title.as_deref().filter(|l| !l.is_empty()) {
             notes.push(identify::label_warning(label));
         }

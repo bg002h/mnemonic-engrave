@@ -51,6 +51,16 @@ const DEFAULT_CHILDREN: [Derivation; 2] = [
     Derivation::Wildcard { hardened: false },
 ];
 
+/// The path below this key as every address is derived from it: its own, or
+/// the default.
+pub(crate) fn effective_children(k: &Key) -> &[Derivation] {
+    if k.children.is_empty() {
+        &DEFAULT_CHILDREN
+    } else {
+        &k.children
+    }
+}
+
 /// One element as `derive` resolves it for `change`: the child id, and whether
 /// this is the trailing wildcard (whose id is the address index, equal for
 /// equal indices).
@@ -89,16 +99,7 @@ pub(crate) fn derives_same_key(a: &Key, b: &Key) -> bool {
     if a.identity() != b.identity() {
         return false;
     }
-    let ac: &[Derivation] = if a.children.is_empty() {
-        &DEFAULT_CHILDREN
-    } else {
-        &a.children
-    };
-    let bc: &[Derivation] = if b.children.is_empty() {
-        &DEFAULT_CHILDREN
-    } else {
-        &b.children
-    };
+    let (ac, bc) = (effective_children(a), effective_children(b));
     if ac.len() != bc.len() {
         return false;
     }

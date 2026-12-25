@@ -61,6 +61,9 @@ pub enum RecordError {
     /// A BIP-39 mnemonic that parses only after NFKD (a fullwidth or U+017F
     /// letter). The device parses the words as plain ASCII and refuses it.
     NonAsciiWord(usize),
+    /// A seed phrase of another BIP-39 list; carries the language
+    /// (`passphrase::other_language`).
+    OtherLanguage(&'static str),
     Unclassifiable(String),
     Invalid(String),
     UndecodableSet(String),
@@ -115,6 +118,13 @@ impl std::fmt::Display for RecordError {
                 "record has a non-ASCII character at byte {pos} — BIP-39 English words are \
                  plain ASCII letters, and the machine refuses this record (§6.4)"
             ),
+            RecordError::OtherLanguage(l) => {
+                write!(
+                    f,
+                    "this is {}",
+                    super::passphrase::other_language_sentence(l)
+                )
+            }
             RecordError::Unclassifiable(e) => write!(f, "unrecognised record: {e}"),
             RecordError::Invalid(e) => write!(f, "invalid record: {e}"),
             RecordError::UndecodableSet(e) => write!(

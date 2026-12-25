@@ -413,7 +413,7 @@ fn promotion_announces_both_the_supplied_key_and_the_inferred_wallet() {
     let canonical = deep.encode();
     assert_eq!(
         canonical,
-        format!("pkh([4bbaa801/44h/0h/0h]{COSIGNER})#57c9a380")
+        format!("pkh([4bbaa801/44h/0h/0h]{COSIGNER}/<0;1>/*)#lx25x0vs")
     );
     let a = crate::descriptor::gate::promotion_announcement(&deep).expect("promoted");
     assert!(
@@ -701,7 +701,7 @@ fn an_unrecognised_purpose_names_no_script() {
 fn canonical_keeps_a_promoted_keys_own_depth_and_child() {
     assert_eq!(
         ok(&format!("[4bbaa801/44h/0h/0h]{D4}")).encode(),
-        format!("pkh([4bbaa801/44h/0h/0h]{D4})#57c9a380")
+        format!("pkh([4bbaa801/44h/0h/0h]{D4}/<0;1>/*)#lx25x0vs")
     );
 }
 
@@ -712,7 +712,7 @@ fn canonical_keeps_a_coldcard_keys_own_depth_and_child() {
     );
     assert_eq!(
         ok(&input).encode(),
-        format!("wsh(sortedmulti(1,[dc567276/48h/0h/0h]{D4}))#8nt5gkve")
+        format!("wsh(sortedmulti(1,[dc567276/48h/0h/0h]{D4}/<0;1>/*))#ldrat6lr")
     );
 }
 
@@ -720,7 +720,7 @@ fn canonical_keeps_a_coldcard_keys_own_depth_and_child() {
 fn canonical_keeps_the_keys_own_child_number_when_the_origin_ends_elsewhere() {
     assert_eq!(
         ok(&format!("pkh([4bbaa801/44h/0h/5h]{XPUB})")).encode(),
-        format!("pkh([4bbaa801/44h/0h/5h]{XPUB})#vxseckva")
+        format!("pkh([4bbaa801/44h/0h/5h]{XPUB}/<0;1>/*)#gcrhfvsv")
     );
 }
 
@@ -728,6 +728,6 @@ fn canonical_keeps_the_keys_own_child_number_when_the_origin_ends_elsewhere() {
 fn canonical_keeps_the_keys_own_depth_with_no_origin_block() {
     assert_eq!(
         ok(&format!("pkh({D4})")).encode(),
-        format!("pkh({D4})#0dksumg9")
+        format!("pkh({D4}/<0;1>/*)#tx4yvut7")
     );
 }

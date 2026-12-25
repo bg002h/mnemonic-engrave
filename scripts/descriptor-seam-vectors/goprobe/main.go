@@ -64,6 +64,23 @@ func classOf(c sysw.Class) string {
 	return fmt.Sprintf("Class(%d)", int(c))
 }
 
+// withPaths is desc with the path the device derives a bare key's addresses
+// with written after it, as `me` packs it (SPEC S5.2, amended 2026-12-24). The
+// device's own Encode leaves the path out.
+func withPaths(desc *bip380.Descriptor) *bip380.Descriptor {
+	d := *desc
+	d.Keys = append([]bip380.Key(nil), desc.Keys...)
+	for i := range d.Keys {
+		if len(d.Keys[i].Children) == 0 {
+			d.Keys[i].Children = []bip380.Derivation{
+				{Type: bip380.RangeDerivation, Index: 0, End: 1},
+				{Type: bip380.WildcardDerivation},
+			}
+		}
+	}
+	return &d
+}
+
 func main() {
 	var ins []In
 	if err := json.NewDecoder(os.Stdin).Decode(&ins); err != nil {
@@ -108,7 +125,7 @@ func main() {
 					o.EncodePanic = fmt.Sprint(r)
 				}
 			}()
-			o.Canonical = desc.Encode()
+			o.Canonical = withPaths(desc).Encode()
 		}()
 		if o.Canonical != "" {
 			rd, err := bip380.Parse(o.Canonical)

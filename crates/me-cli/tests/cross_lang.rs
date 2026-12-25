@@ -119,8 +119,9 @@ fn go_canonical(input: &str) -> String {
 }
 
 /// FIX_sec_canonical_keeps_xpub_depth §1: a depth-4 key under a depth-3 origin.
-/// `me`'s canonical and the pinned fork's `OutputDescriptor`+`Encode` must be
-/// byte-identical. Auto-skips without `go` UNLESS `ME_REQUIRE_GO=1`.
+/// The pinned fork's `OutputDescriptor`+`Encode` must give `me`'s canonical back
+/// byte for byte. (Not the bare input: `me` writes `/<0;1>/*` after a key that
+/// names no path and the fork's `Encode` does not.) Auto-skips without `go` UNLESS `ME_REQUIRE_GO=1`.
 #[test]
 fn descriptor_canonical_keeps_xpub_depth_cross_lang() {
     if Command::new("go").arg("version").output().is_err() {
@@ -141,8 +142,8 @@ fn descriptor_canonical_keeps_xpub_depth_cross_lang() {
     let mine = parsed.encode();
     assert_eq!(
         mine,
-        format!("pkh([4bbaa801/44h/0h/0h]{D4})#57c9a380"),
+        format!("pkh([4bbaa801/44h/0h/0h]{D4}/<0;1>/*)#lx25x0vs"),
         "me's own canonical moved"
     );
-    assert_eq!(go_canonical(&input), mine, "Go canonical differs from me's");
+    assert_eq!(go_canonical(&mine), mine, "Go canonical differs from me's");
 }
