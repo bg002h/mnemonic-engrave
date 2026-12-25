@@ -411,20 +411,20 @@ NEGATIVE CONTROL PASSED: the rebuild produced a different wallet and the LAYER-2
 === Artifacts ===
 $ ls -la /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/tr-pathological
 total 60
-drwxr-xr-x 1 bcg bcg   308 Dec 25 10:19 .
-drwxr-xr-x 1 bcg bcg   308 Dec 25 08:07 ..
--rw-r--r-- 1 bcg bcg  3102 Dec 25 10:18 backup-strings.txt
--rw-r--r-- 1 bcg bcg   265 Dec 25 10:18 keys-meta.txt
--rw-r--r-- 1 bcg bcg  1485 Dec 25 10:18 keys.txt
--rw------- 1 bcg bcg 19167 Dec 25 10:19 manifest.json
--rw-r--r-- 1 bcg bcg  2087 Dec 25 10:18 md1-keyed.txt
--rw-r--r-- 1 bcg bcg   491 Dec 25 10:18 md1-template.txt
--rw-r--r-- 1 bcg bcg  4016 Dec 25 10:18 mk-encode.json
--rw-r--r-- 1 bcg bcg  2611 Dec 25 10:18 mk-encode-raw.txt
-drwxr-xr-x 1 bcg bcg   846 Dec 25 10:19 plates
--rw-r--r-- 1 bcg bcg   126 Dec 25 10:18 tr.change.txt
--rw-r--r-- 1 bcg bcg    51 Dec 25 10:18 tr.id.txt
--rw-r--r-- 1 bcg bcg   126 Dec 25 10:18 tr.receive.txt
+drwxr-xr-x 1 bcg bcg   308 Dec 25 11:36 .
+drwxr-xr-x 1 bcg bcg   794 Dec 25 11:30 ..
+-rw-r--r-- 1 bcg bcg  3102 Dec 25 11:36 backup-strings.txt
+-rw-r--r-- 1 bcg bcg   265 Dec 25 11:36 keys-meta.txt
+-rw-r--r-- 1 bcg bcg  1485 Dec 25 11:36 keys.txt
+-rw------- 1 bcg bcg 19167 Dec 25 11:36 manifest.json
+-rw-r--r-- 1 bcg bcg  2087 Dec 25 11:36 md1-keyed.txt
+-rw-r--r-- 1 bcg bcg   491 Dec 25 11:36 md1-template.txt
+-rw-r--r-- 1 bcg bcg  4016 Dec 25 11:36 mk-encode.json
+-rw-r--r-- 1 bcg bcg  2611 Dec 25 11:36 mk-encode-raw.txt
+drwxr-xr-x 1 bcg bcg   846 Dec 25 11:36 plates
+-rw-r--r-- 1 bcg bcg   126 Dec 25 11:36 tr.change.txt
+-rw-r--r-- 1 bcg bcg    51 Dec 25 11:36 tr.id.txt
+-rw-r--r-- 1 bcg bcg   126 Dec 25 11:36 tr.receive.txt
 [exit 0]
 
 All gates green.

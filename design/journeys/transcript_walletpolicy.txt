@@ -76,9 +76,9 @@ note: the fingerprints shown are privacy-sensitive: a fingerprint identifies the
 
 === Artifacts for the device half ===
 $ ls -la /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/walletpolicy.md1.txt /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/walletpolicy.id.txt /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/walletpolicy.receive.txt /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/walletpolicy.change.txt
--rw-r--r-- 1 bcg bcg 126 Dec 25 10:19 /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/walletpolicy.change.txt
--rw-r--r-- 1 bcg bcg 115 Dec 25 10:19 /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/walletpolicy.id.txt
--rw-r--r-- 1 bcg bcg 692 Dec 25 10:19 /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/walletpolicy.md1.txt
--rw-r--r-- 1 bcg bcg 126 Dec 25 10:19 /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/walletpolicy.receive.txt
+-rw-r--r-- 1 bcg bcg 126 Dec 25 11:30 /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/walletpolicy.change.txt
+-rw-r--r-- 1 bcg bcg 115 Dec 25 11:30 /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/walletpolicy.id.txt
+-rw-r--r-- 1 bcg bcg 692 Dec 25 11:30 /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/walletpolicy.md1.txt
+-rw-r--r-- 1 bcg bcg 126 Dec 25 11:30 /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/walletpolicy.receive.txt
 [exit 0]
 

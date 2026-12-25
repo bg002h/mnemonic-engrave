@@ -761,7 +761,7 @@ me: wrote 9216 bytes to /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/j
 
 passphrase — write this down and store it APART from the machine:
 
-    essay young radar medal whip benefit various country theory volume identify ripple
+    curtain believe setup talk ostrich jump tenant outside beef zoo mass icon
 
 load:  picotool load --verify /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/rcw/sealed-both.uf2   (machine in BOOTSEL)
 wipe:  picotool erase -r 0x10E00000 0x10E10000
@@ -809,15 +809,15 @@ ALL THREE AGREE — three implementations, two languages, one air gap.
 === Artifacts ===
 $ ls -la /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/rcw
 total 32
-drwxr-xr-x 1 bcg bcg  168 Dec 25 10:27 .
-drwxr-xr-x 1 bcg bcg  594 Dec 25 10:22 ..
-drwxr-xr-x 1 bcg bcg  322 Dec 25 10:27 exports
--rw------- 1 bcg bcg 4423 Dec 25 10:27 payload.bin
--rw-r--r-- 1 bcg bcg 4372 Dec 25 10:27 payload-strings.txt
--rw-r--r-- 1 bcg bcg  576 Dec 25 10:27 policy-tr-DEKEYED-TIER4.txt
--rw------- 1 bcg bcg 9216 Dec 25 10:27 sealed-both.uf2
-drwxr-xr-x 1 bcg bcg  280 Dec 25 10:27 tr
-drwxr-xr-x 1 bcg bcg  280 Dec 25 10:27 wsh
+drwxr-xr-x 1 bcg bcg  168 Dec 25 11:38 .
+drwxr-xr-x 1 bcg bcg  794 Dec 25 11:30 ..
+drwxr-xr-x 1 bcg bcg  322 Dec 25 11:38 exports
+-rw------- 1 bcg bcg 4423 Dec 25 11:38 payload.bin
+-rw-r--r-- 1 bcg bcg 4372 Dec 25 11:38 payload-strings.txt
+-rw-r--r-- 1 bcg bcg  576 Dec 25 11:38 policy-tr-DEKEYED-TIER4.txt
+-rw------- 1 bcg bcg 9216 Dec 25 11:38 sealed-both.uf2
+drwxr-xr-x 1 bcg bcg  280 Dec 25 11:38 tr
+drwxr-xr-x 1 bcg bcg  280 Dec 25 11:38 wsh
 [exit 0]
 
 All gates green.

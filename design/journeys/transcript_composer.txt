@@ -21,7 +21,7 @@ go version go1.26.7 linux/amd64
 
 fork checkout: /scratch/cache/tie-step6/jroot/seedhammer
 $ git -C /scratch/cache/tie-step6/jroot/seedhammer rev-parse --short HEAD
-927704e
+84d0d9a
 [exit 0]
 
 
@@ -571,36 +571,36 @@ note: stdout is a keyless descriptor template (no keys)
 $ ls -la /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/composer /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/composer/cards
 /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/composer:
 total 76
-drwxr-xr-x 1 bcg bcg  640 Dec 25 10:19 .
-drwxr-xr-x 1 bcg bcg  308 Dec 25 08:07 ..
+drwxr-xr-x 1 bcg bcg  640 Dec 25 11:29 .
+drwxr-xr-x 1 bcg bcg  794 Dec 25 10:32 ..
 drwxr-xr-x 1 bcg bcg   78 Dec 25 08:04 cards
--rw-r--r-- 1 bcg bcg 1362 Dec 25 10:19 compose.json
--rw-r--r-- 1 bcg bcg  126 Dec 25 10:19 keyed.change.txt
--rw-r--r-- 1 bcg bcg  206 Dec 25 10:19 keyed.id.txt
--rw-r--r-- 1 bcg bcg  615 Dec 25 10:19 keyed.md1.txt
--rw-r--r-- 1 bcg bcg  126 Dec 25 10:19 keyed.receive.txt
--rw-r--r-- 1 bcg bcg  201 Dec 25 10:19 keyed.template
--rw-r--r-- 1 bcg bcg  172 Dec 25 10:19 keyed-template.md1.txt
--rw-r--r-- 1 bcg bcg   21 Dec 25 10:19 keyed.tie.txt
--rw-r--r-- 1 bcg bcg  177 Dec 25 10:19 keyless-tr.id.txt
--rw-r--r-- 1 bcg bcg   57 Dec 25 10:19 keyless-tr.md1.txt
--rw-r--r-- 1 bcg bcg  158 Dec 25 10:19 keyless-tr.template
--rw-r--r-- 1 bcg bcg  198 Dec 25 10:19 liana-kofn.id.txt
--rw-r--r-- 1 bcg bcg   76 Dec 25 10:19 liana-kofn.md1.txt
--rw-r--r-- 1 bcg bcg  114 Dec 25 10:19 liana-kofn-nums-twin.id.txt
--rw-r--r-- 1 bcg bcg  158 Dec 25 10:19 liana-kofn.template
--rw------- 1 bcg bcg  782 Dec 25 10:19 payload.bin
--rw-r--r-- 1 bcg bcg   50 Dec 25 10:19 payload.digest.txt
--rw-r--r-- 1 bcg bcg  731 Dec 25 10:19 records-from-fork.txt
--rw-r--r-- 1 bcg bcg  731 Dec 25 10:19 records.txt
+-rw-r--r-- 1 bcg bcg 1362 Dec 25 11:29 compose.json
+-rw-r--r-- 1 bcg bcg  126 Dec 25 11:29 keyed.change.txt
+-rw-r--r-- 1 bcg bcg  206 Dec 25 11:29 keyed.id.txt
+-rw-r--r-- 1 bcg bcg  615 Dec 25 11:29 keyed.md1.txt
+-rw-r--r-- 1 bcg bcg  126 Dec 25 11:29 keyed.receive.txt
+-rw-r--r-- 1 bcg bcg  201 Dec 25 11:29 keyed.template
+-rw-r--r-- 1 bcg bcg  172 Dec 25 11:29 keyed-template.md1.txt
+-rw-r--r-- 1 bcg bcg   21 Dec 25 11:29 keyed.tie.txt
+-rw-r--r-- 1 bcg bcg  177 Dec 25 11:30 keyless-tr.id.txt
+-rw-r--r-- 1 bcg bcg   57 Dec 25 11:30 keyless-tr.md1.txt
+-rw-r--r-- 1 bcg bcg  158 Dec 25 11:30 keyless-tr.template
+-rw-r--r-- 1 bcg bcg  198 Dec 25 11:30 liana-kofn.id.txt
+-rw-r--r-- 1 bcg bcg   76 Dec 25 11:30 liana-kofn.md1.txt
+-rw-r--r-- 1 bcg bcg  114 Dec 25 11:30 liana-kofn-nums-twin.id.txt
+-rw-r--r-- 1 bcg bcg  158 Dec 25 11:30 liana-kofn.template
+-rw------- 1 bcg bcg  782 Dec 25 11:29 payload.bin
+-rw-r--r-- 1 bcg bcg   50 Dec 25 11:29 payload.digest.txt
+-rw-r--r-- 1 bcg bcg  731 Dec 25 11:29 records-from-fork.txt
+-rw-r--r-- 1 bcg bcg  731 Dec 25 11:29 records.txt
 
 /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/composer/cards:
 total 12
 drwxr-xr-x 1 bcg bcg  78 Dec 25 08:04 .
-drwxr-xr-x 1 bcg bcg 640 Dec 25 10:19 ..
--rw-r--r-- 1 bcg bcg 193 Dec 25 10:19 slot0.mk1.txt
--rw-r--r-- 1 bcg bcg 254 Dec 25 10:19 slot1.mk1.txt
--rw-r--r-- 1 bcg bcg 193 Dec 25 10:19 slot2.mk1.txt
+drwxr-xr-x 1 bcg bcg 640 Dec 25 11:29 ..
+-rw-r--r-- 1 bcg bcg 193 Dec 25 11:29 slot0.mk1.txt
+-rw-r--r-- 1 bcg bcg 254 Dec 25 11:30 slot1.mk1.txt
+-rw-r--r-- 1 bcg bcg 193 Dec 25 11:30 slot2.mk1.txt
 [exit 0]
 
 ########## RESULT
