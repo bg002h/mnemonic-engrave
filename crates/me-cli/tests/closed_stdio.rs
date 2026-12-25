@@ -73,6 +73,43 @@ fn a_passphrase_that_cannot_be_shown_is_a_failure() {
     assert_eq!(seal.rc, Some(32), "{}", seal.dump());
 }
 
+/// The passphrase is shown before the write, so a write that fails leaves the
+/// holder with words for no payload, perhaps beside an older payload that has
+/// its own. The last line says so.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_failed_write_says_the_shown_passphrase_opens_nothing() {
+    let ms = "ms10entrsqqg5y2z9pzs3gg5y2z9pzs3gg5y2z9pzs3gg5y2z9pzs3gg5y2z9q5f042qmrw90mw\n";
+    for verb in ["sysw pack", "seal --seal-secret"] {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("ms"), ms).unwrap();
+        let r = sh(
+            dir.path(),
+            &format!("\"$ME\" {verb} --in ms --out no/such/p"),
+        );
+        assert_eq!(r.rc, Some(32), "{}", r.dump());
+        assert!(r.err().contains("write this down"), "{}", r.dump());
+        assert!(
+            r.err().ends_with(
+                ". Nothing was written. The passphrase above opens nothing: cross it out.\n"
+            ),
+            "{}",
+            r.dump()
+        );
+        // THE CONTROL: no passphrase was shown, so none is spoken of.
+        fs::write(dir.path().join("m.txt"), format!("{MD1}\n")).unwrap();
+        let r = sh(
+            dir.path(),
+            "\"$ME\" sysw pack --in m.txt --no-passphrase --out no/such/p",
+        );
+        assert!(
+            r.err().ends_with(". Nothing was written.\n"),
+            "{}",
+            r.dump()
+        );
+    }
+}
+
 /// Row me-passphrase-closed-stderr. A passphrase `me` made and cannot show (a
 /// closed, read-only or full stderr) is a failed write: exit 32, no payload, and
 /// no part of one, in a file or on stdout.

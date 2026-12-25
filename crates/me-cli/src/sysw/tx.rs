@@ -42,8 +42,10 @@ pub struct TxSummary {
     pub outputs: usize,
     pub segwit: bool,
     /// **Every input carries a signature** — at least one witness item, or a
-    /// scriptSig that holds more than a nested segwit redeem script. False
-    /// means the transaction cannot be broadcast.
+    /// scriptSig that holds more than a nested segwit redeem script, and not
+    /// only a multisig script with empty items. False means the transaction
+    /// cannot be broadcast. True is not a proof that it can: a multisig input
+    /// with some of its signatures counts as signed.
     ///
     /// This is the ONLY thing that separates a signature-stripped transaction
     /// from the honest one it was made from: stripping the witness is precisely
@@ -59,7 +61,7 @@ pub struct TxSummary {
     /// legacy transaction, and a signed one has non-empty scriptSigs. This
     /// predicate catches both cases and carries no field at all.
     pub every_input_signed: bool,
-    /// The INDICES of the inputs that carry neither. Empty exactly when
+    /// The INDICES of the inputs that carry no signature. Empty exactly when
     /// [`TxSummary::every_input_signed`] is true.
     ///
     /// Carried rather than recomputed by the caller because a refusal that
@@ -213,6 +215,71 @@ fn is_nested_segwit_push(script_sig: &[u8]) -> bool {
         || matches!(script_sig, [0x22, 0x00, 0x20, h @ ..] if h.len() == 32)
 }
 
+/// The number of signatures a multisig script asks for: `k`, `n` keys, `n`,
+/// OP_CHECKMULTISIG. `None` for every other script.
+fn multisig_threshold(script: &[u8]) -> Option<usize> {
+    // OP_1 to OP_16, or a push of 17 to 20.
+    fn number(s: &[u8]) -> Option<(usize, &[u8])> {
+        match s {
+            [op @ 0x51..=0x60, rest @ ..] => Some(((op - 0x50) as usize, rest)),
+            [0x01, v @ 17..=20, rest @ ..] => Some((*v as usize, rest)),
+            _ => None,
+        }
+    }
+    let (k, mut rest) = number(script)?;
+    let mut keys = 0;
+    while let [len @ (33 | 65), tail @ ..] = rest {
+        rest = tail.get(*len as usize..)?;
+        keys += 1;
+    }
+    let (n, end) = number(rest)?;
+    (end == [0xae] && n == keys && k <= n).then_some(k)
+}
+
+/// What an input puts on the stack: the last item, and how many of the items
+/// before it are not empty.
+#[derive(Default)]
+struct Items<'a> {
+    last: &'a [u8],
+    before: usize,
+}
+
+impl<'a> Items<'a> {
+    fn push(&mut self, item: &'a [u8]) {
+        self.before += usize::from(!self.last.is_empty());
+        self.last = item;
+    }
+
+    /// A multisig script with nothing but empty items before it. Bitcoin Core
+    /// writes this for a multisig input it has no key for ("complete": false).
+    /// No multisig script is met by empty items, so this refuses no signed
+    /// input. Not so for other scripts: an empty item may choose a timelock.
+    fn is_unsigned_multisig(&self) -> bool {
+        self.before == 0 && multisig_threshold(self.last).is_some()
+    }
+}
+
+/// [`Items::is_unsigned_multisig`] of a scriptSig that only pushes.
+fn is_unsigned_p2sh_multisig(script_sig: &[u8]) -> bool {
+    let mut items = Items::default();
+    let mut rest = script_sig;
+    while let [op, tail @ ..] = rest {
+        let (len, tail) = match (*op, tail) {
+            (n @ 0..=0x4b, t) => (n as usize, t),
+            (0x4c, [n, t @ ..]) => (*n as usize, t),
+            (0x4d, [a, b, t @ ..]) => (u16::from_le_bytes([*a, *b]) as usize, t),
+            _ => return false,
+        };
+        if len > tail.len() {
+            return false;
+        }
+        let (item, after) = tail.split_at(len);
+        items.push(item);
+        rest = after;
+    }
+    items.is_unsigned_multisig()
+}
+
 /// Parse one serialized transaction. The WHOLE buffer must be consumed.
 pub fn parse(bytes: &[u8]) -> Result<TxSummary, TxError> {
     let mut c = Cursor { buf: bytes, pos: 0 };
@@ -246,7 +313,11 @@ pub fn parse(bytes: &[u8]) -> Result<TxSummary, TxError> {
     for _ in 0..n_in {
         c.take(36)?; // outpoint: txid + vout
         let script_sig = c.skip_bytes()?;
-        input_has_script_sig.push(!script_sig.is_empty() && !is_nested_segwit_push(script_sig));
+        input_has_script_sig.push(
+            !script_sig.is_empty()
+                && !is_nested_segwit_push(script_sig)
+                && !is_unsigned_p2sh_multisig(script_sig),
+        );
         c.take(4)?; // sequence
     }
     let n_out = c.count()?;
@@ -261,19 +332,22 @@ pub fn parse(bytes: &[u8]) -> Result<TxSummary, TxError> {
 
     let mut input_has_witness = vec![false; n_in];
     if segwit {
+        let mut any_item = false;
         for slot in input_has_witness.iter_mut() {
-            let items = c.count()?;
-            for _ in 0..items {
-                c.skip_bytes()?;
+            let n_items = c.count()?;
+            let mut items = Items::default();
+            for _ in 0..n_items {
+                items.push(c.skip_bytes()?);
             }
-            *slot = items > 0;
+            any_item |= n_items > 0;
+            *slot = n_items > 0 && !items.is_unsigned_multisig();
         }
         // P5 M-6 — the marker CLAIMS witness data. All-empty stacks means the
         // bytes are neither a valid segwit transaction (Core: "Superfluous
         // witness record") nor a legacy one (its re-parse hits the 0x00 input
         // count). Accepting them lets a plate be cut for a transaction that
         // cannot be broadcast, under a legend that says it can.
-        if input_has_witness.iter().all(|&w| !w) {
+        if !any_item {
             return Err(TxError::EmptyWitnessOnSegwitMarker);
         }
     }
@@ -548,6 +622,30 @@ mod signature_predicate_tests {
         legacy.push(0x21);
         legacy.extend_from_slice(&[0x02; 0x21]);
         assert!(parse(&body(&legacy)).unwrap().every_input_signed);
+    }
+
+    /// What Bitcoin Core 25 `signrawtransactionwithkey` returns ("complete":
+    /// false) for a 2-of-3 with none of its keys: it writes the script and an
+    /// empty place for each signature. Its `testmempoolaccept` refuses all three
+    /// ("Operation not valid with the current stack size"). The device's test
+    /// has the same rows (seedhammer `mt/signed_inputs_test.go`).
+    const KEYLESS_MULTISIG: [(&str, &str); 3] = [
+        ("p2sh", "02000000016c56c71a4971f191e4df2fe1da8aafd64e61d538522249a406315bee3ac2cc1e010000006d00004c6952210320b84800ddac383c398d81511c191c71c4023587fad2cd4f3291c5edbbfa51772103bdf4c8bb63f0cb61539090c8c24c824a4a221172e0883b7e6552db3ac01fc84f2102348bb8c38be3c6f05767c5e6f88fd0a0f6235b2d74dc0fdd2072ff786d3098ca53aefdffffff0130d397000000000016001442007ee5ce162cfe3c01cfff56a260008d6b2a5600000000"),
+        ("p2wsh", "020000000001016c56c71a4971f191e4df2fe1da8aafd64e61d538522249a406315bee3ac2cc1e0300000000fdffffff0130d397000000000016001442007ee5ce162cfe3c01cfff56a260008d6b2a5603000069522102558a588e4dbc1dbe46d457e3b2707d849224a39fada26acc6ecc23986593fe592103c7d8b39e3fa5a36156359228ada284710e3541820c14863ce04b7f1995bbe32621024d5145d0bd47a63a328cd1d2eb63f9a8e2c6df86beb45791a39e25d5abeb78ce53ae00000000"),
+        ("p2sh_p2wsh", "020000000001016c56c71a4971f191e4df2fe1da8aafd64e61d538522249a406315bee3ac2cc1e06000000232200201db08fb6c738592b6801ac6e0609995eea6707d2c019e921a497d1e2567c3933fdffffff0130d397000000000016001442007ee5ce162cfe3c01cfff56a260008d6b2a5603000069522103d94cde6259ce76f49e736852e172e63e471a33be690ea6c509ffbb19ffe5ae252103f5b414ae18b3d838e5c7202d9d031e1af2bd3331736d0876cc2abf2269d3d10221027ee0cb50189ab566b1a801ff41064aadf900c8dddc35495684b0f76078745cd653ae00000000"),
+    ];
+
+    #[test]
+    fn a_multisig_script_with_no_signature_beside_it_is_unsigned() {
+        for (name, raw) in KEYLESS_MULTISIG {
+            let t = parse(&unhex(raw)).expect(name);
+            assert_eq!(t.unsigned_inputs, vec![0], "{name}");
+        }
+        // THE CONTROL: the same shape with a script that is no multisig. A
+        // timelock branch is met by an empty item, so it stays as it was.
+        let (_, p2wsh) = KEYLESS_MULTISIG[1];
+        let t = parse(&unhex(&p2wsh.replace("53ae00000000", "53ac00000000"))).unwrap();
+        assert!(t.every_input_signed);
     }
 
     /// Real transactions from a regtest node, one row per kind of input; the

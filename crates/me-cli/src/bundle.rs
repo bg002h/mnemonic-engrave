@@ -531,11 +531,17 @@ pub fn run_bundle(input: &str) -> Result<Manifest, BundleError> {
         // order too, but the origin line stays load-bearing: two cards can share
         // a path, and the operator's input list is not on the plate.
         let card = mk_codec::decode(&refs).map_err(|e| {
+            // "Give each once" helps only when that makes the card whole. If
+            // not, the error of the strings given once is the one to show.
             let mut seen = std::collections::HashSet::new();
-            if refs.iter().all(|s| seen.insert(*s)) {
-                BundleError::SetIncompleteMk(fmt_chunk_set_id(id), e)
-            } else {
-                BundleError::Mk1StringsRepeated(fmt_chunk_set_id(id))
+            let once: Vec<&str> = refs.iter().copied().filter(|s| seen.insert(*s)).collect();
+            let id = fmt_chunk_set_id(id);
+            if once.len() == refs.len() {
+                return BundleError::SetIncompleteMk(id, e);
+            }
+            match mk_codec::decode(&once) {
+                Ok(_) => BundleError::Mk1StringsRepeated(id),
+                Err(e) => BundleError::SetIncompleteMk(id, e),
             }
         })?;
 
@@ -947,14 +953,34 @@ mod tests {
         );
     }
 
+    /// "Give each once" is said only of a card that is whole when each string is
+    /// given once. A set that is short or mixed as well keeps its own message,
+    /// and that message counts each string once.
     #[test]
-    fn duplicate_mk1_chunk_index_fails() {
-        // MK1_A twice (same chunk_index 0) → reassembly dup detection.
-        let input = lines(&[MK1_A, MK1_A]);
-        assert!(matches!(
-            run_bundle(&input),
-            Err(BundleError::Mk1StringsRepeated(_))
-        ));
+    fn a_damaged_or_mixed_set_is_not_explained_away_as_repeated() {
+        let other = {
+            // Another card under the same chunk_set_id, 0x12345.
+            let mut card = mk_codec::decode(&[MK1_A, MK1_B]).unwrap();
+            card.wallet_ties[0][0] ^= 1;
+            mk_codec::encode_with_chunk_set_id(&card, 0x12345).unwrap()
+        };
+        let other: Vec<&str> = other.iter().map(String::as_str).collect();
+        for set in [
+            vec![MK1_A, MK1_A],
+            vec![MK1_B, MK1_B, MK1_B],
+            vec![MK1_A, MK1_A, other[1]],
+            vec![MK1_A, MK1_B, other[0], MK1_A],
+        ] {
+            let e = run_bundle(&lines(&set)).unwrap_err();
+            assert!(matches!(e, BundleError::SetIncompleteMk(..)), "{e}");
+            assert_eq!(e.exit_code(), 2);
+        }
+        let e = run_bundle(&lines(&[MK1_A, MK1_A])).unwrap_err();
+        let once = run_bundle(&lines(&[MK1_A])).unwrap_err();
+        assert_eq!(e.to_string(), once.to_string());
+        // THE CONTROL: one line of a whole card given twice.
+        let e = run_bundle(&lines(&[MK1_A, MK1_B, MK1_B])).unwrap_err();
+        assert!(matches!(e, BundleError::Mk1StringsRepeated(_)), "{e}");
     }
 
     #[test]

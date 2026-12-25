@@ -1953,7 +1953,7 @@ fn the_report_distinguishes_why_a_set_did_not_confirm() {
     // -- stripping the witnesses leaves the txid alone. Nothing else can see it.
     let stripped = say(&(MT_STRIPPED.join("\n") + "\n"));
     assert!(
-        stripped.contains("scriptSig") && stripped.contains("input 0"),
+        stripped.contains("no signature") && stripped.contains("input 0"),
         "must name the unsigned input: {stripped}"
     );
 

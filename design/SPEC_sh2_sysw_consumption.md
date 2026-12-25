@@ -288,11 +288,14 @@ chunk-set id to the top 20 bits of the display txid.
 holds more than a nested segwit redeem script.** A scriptSig that is only one
 push of a version 0 witness program (P2SH-P2WPKH: `16 00 14` and 20 bytes;
 P2SH-P2WSH: `22 00 20` and 32 bytes) is no signature: BIP-141 puts that input's
-signature in the witness. This is the only thing separating a
+signature in the witness. A witness, or a scriptSig that only pushes, whose
+last item is a multisig script (`k`, `n` keys, `n`, OP_CHECKMULTISIG) and whose
+other items are all empty is no signature either: Bitcoin Core writes that for a
+multisig input it has no key for. This is the only thing separating a
 signature-stripped transaction from the honest one it came from, since
 stripping the witness is exactly what the txid ignores. Enforced on both the
 `tx:` and `mt1` classes, on both sides. The vectors of both sides are
-`signed_inputs_v1.json`.
+`signed_inputs_v1.json`, and three keyless multisig rows in each side's test.
 
 ---
 

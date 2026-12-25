@@ -4,6 +4,7 @@ use mnemonic_engrave::seating::{Judged, Verdict};
 use std::fmt::Write as _;
 use std::io::Read;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use clap::{CommandFactory, Parser, Subcommand};
 use mnemonic_engrave::{convert, ConvertError};
@@ -12,8 +13,8 @@ use zeroize::Zeroizing;
 // Diagnostics are best effort. A reader closing stderr must not change the
 // command's status. Keep stdout on its separate, checked output path.
 // One exception: a passphrase `me` made is no diagnostic (`show_passphrase`).
-// If it cannot be written, `me sysw pack` and `me seal` exit 32; `sysw pack`
-// writes no payload, `seal` has already written its UF2.
+// If it cannot be written, `me sysw pack` and `me seal` exit 32 and write no
+// payload.
 macro_rules! eprint {
     ($($arg:tt)*) => {{
         use std::io::Write as _;
@@ -417,9 +418,8 @@ enum SyswCmd {
         /// kept so existing invocations keep working.
         #[arg(long)]
         allow_weak: bool,
-        /// Admit a `tx:` record with an input carrying no signature (no
-        /// witness, and no scriptSig, or only a nested segwit redeem script in
-        /// it) (FORWARD_PLAN §2.1).
+        /// Admit a `tx:` record with an input carrying no signature (nothing
+        /// at all, or only the script that asks for one) (FORWARD_PLAN §2.1).
         ///
         /// The predicate this overrides has honest false positives -- a P2A
         /// anchor-spend input carries no scriptSig and no witness and is
@@ -1372,7 +1372,25 @@ fn argv_refusal(
 /// architect-me-bip93-r1-1208 Q1). `argv_refusal`'s remedies cannot be
 /// printed for it: `classify` does not place it, so `sysw pack` and `seal`
 /// refuse it from a file too, and `--allow-argv-secret` does not lift it.
+///
+/// A file name can have the shape too (Q1 of review H68). Its path is not
+/// refused when a folder stands before it, so the refusal says so, but only
+/// where it helps: not for a string whose checksum verifies, and not for a name
+/// its folder does not lift (`my ms1…`, read again from each word on).
 fn argv_refusal_ms1_shaped(argv: &[String], i: usize) -> String {
+    let token = argv[i].as_str();
+    let value = match token.split_once('=') {
+        Some((flag, v)) if flag.starts_with("--") => v,
+        _ => token,
+    };
+    let caught = |c: &str| (argv_ms1_shaped(c) || argv_ms1_inside(c)).then_some(());
+    let is_card = argv_candidates(token, |c| argv_ms1_inside(c).then_some(())).is_some();
+    let hint = if is_card || argv_candidates(&format!("/f/{value}"), caught).is_some() {
+        ""
+    } else {
+        "If it is the name of a file, give the file's full path, with its folder in \
+         front: /home/me/cards/NAME.\n\n      "
+    };
     let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
     format!(
         "argument {i} on ARGV (arguments count from 0, and 0 is `me` itself) is SECRET \
@@ -1388,7 +1406,7 @@ fn argv_refusal_ms1_shaped(argv: &[String], i: usize) -> String {
          `me seal` place only constellation `ms1` records, and `me`, `me ndef` \
          and `me bundle` refuse every `ms1`. `--allow-argv-secret` does not lift \
          this refusal. Keep it off argv.\n\n      \
-         {purge}"
+         {hint}{purge}"
     )
 }
 
@@ -3590,7 +3608,14 @@ fn write_out_checked(
         (OutState::Absent, OutState::Absent) => ". Nothing was written.".to_string(),
         _ => String::new(),
     };
-    eprintln!("me: cannot write the output: the {flag} file: {e}{tail}");
+    // The passphrase is shown before the write, so it is on the screen with no
+    // payload it belongs to, perhaps beside an older file with its own.
+    let void = if !tail.is_empty() && PASSPHRASE_SHOWN.load(Ordering::Relaxed) {
+        " The passphrase above opens nothing: cross it out."
+    } else {
+        ""
+    };
+    eprintln!("me: cannot write the output: the {flag} file: {e}{tail}{void}");
     Err(EXIT_WRITE)
 }
 use mnemonic_engrave::io::{no_records_guard, split_record_stream, write_block, WriteBlock};
@@ -4831,8 +4856,8 @@ fn describe_set_problem(p: &mnemonic_engrave::sysw::mt::SetProblem) -> String {
         ),
         P::UnsignedInputs { txid, inputs } => format!(
             "The set is complete, reassembles, parses and binds to its set id -- and {} \n      \
-             carr{} no signature (no witness, and no scriptSig, or only a nested \n      \
-             segwit redeem script in it). Nothing else here can see that: \n      \
+             carr{} no signature (nothing at all, or only the script that asks \n      \
+             for one). Nothing else here can see that: \n      \
              stripping the signatures leaves the txid ({txid}) unchanged, which is \n      \
              precisely what the txid is defined to ignore. Re-export the FINALIZED \n      \
              transaction from your signer.",
@@ -4881,8 +4906,8 @@ fn report_unsigned_overrides(records: &[String]) {
         }
         eprintln!(
             "me: WARNING — record {i}, as given (records count from 0): {} of this \n      \
-             transaction carr{} no signature (no witness, and no scriptSig, or only a \n      \
-             nested segwit redeem script in it). ADMITTED because you \n      \
+             transaction carr{} no signature (nothing at all, or only the script that \n      \
+             asks for one). ADMITTED because you \n      \
              passed --allow-unsigned-inputs.\n      \
              txid {} — the SAME txid a fully signed version would have, because \n      \
              stripping signatures is exactly what the txid ignores. If those inputs are \n      \
@@ -5672,6 +5697,9 @@ fn class_name(c: mnemonic_engrave::sysw::record::Class) -> &'static str {
     c.name()
 }
 
+/// Set by [`show_passphrase`], read by [`write_out_checked`].
+static PASSPHRASE_SHOWN: AtomicBool = AtomicBool::new(false);
+
 /// Show a passphrase `me` made. It is no diagnostic: this is its only copy, so a
 /// failed write is the command's failure and not best effort.
 fn show_passphrase(p: &str) -> Result<(), i32> {
@@ -5685,7 +5713,9 @@ fn show_passphrase(p: &str) -> Result<(), i32> {
     std::io::stderr()
         .lock()
         .write_all(text.as_bytes())
-        .map_err(|_| EXIT_IO)
+        .map_err(|_| EXIT_IO)?;
+    PASSPHRASE_SHOWN.store(true, Ordering::Relaxed);
+    Ok(())
 }
 
 fn report_strength(passphrase: Option<&str>, records: &[String]) {
@@ -6450,8 +6480,8 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
                 ),
                 U::UnsignedInputs(idx) => format!(
                     "record {i}, as given (records count from 0) is a `tx:` record whose transaction \
-                     parses but whose {} carries no signature (no witness, and no scriptSig, or \
-                     only a nested segwit redeem script in it) — it is \
+                     parses but whose {} carries no signature (nothing at all, or only the \
+                     script that asks for one) — it is \
                      unsigned, or its signatures were stripped in transit.\n      \
                      This is refused because the txid does NOT change when signatures are \
                      removed: the record would show the txid you expect, and the plate cut \

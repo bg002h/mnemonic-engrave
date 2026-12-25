@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `me sysw pack --out` and `me sysw wipe --out`: a terminal (`/dev/tty`) is refused (exit 8), as a terminal on stdout was.
 - `me sysw pack`: a nested segwit input without its witness (P2SH-P2WPKH, P2SH-P2WSH) carries no signature, in a `tx:`
   record or an `mt1` set; it was called signed. `--allow-unsigned-inputs` admits it, and `me sysw show` marks it.
+- `me sysw pack`: a multisig input that holds its script and none of its signatures (what Bitcoin Core writes when it has
+  no key for the input) carries no signature either; it was called signed.
 - `me sysw pack` and `me seal`: a passphrase that `me` made and cannot show (standard error closed or read-only; for
   `seal` also a failed write) is exit 32 and writes no payload; before, a payload was written that nobody could open.
 
@@ -27,8 +29,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The sealing line of `me sysw pack` says that the device may classify an unconfirmed md1 or mk1 record as secret.
 - `me sysw pack --as descriptor` warns, once per key, when the input gives a key an origin path with fingerprint
   `00000000`, which the record does not carry, and then no longer says "Nothing else is lost.".
-- `me bundle` of an mk1 card whose strings are given more than once says so, in place of "incomplete/inconsistent".
+- `me bundle` of an mk1 card whose strings are given more than once says so, in place of "incomplete/inconsistent". A
+  card that is also short or mixed keeps that message.
 - `me seal` shows the passphrase it made before it writes the payload, so the notice comes above `me: wrote …`.
+- `me sysw pack` and `me seal`: when the `--out` file cannot be written after the passphrase was shown, the last line says
+  that the passphrase opens nothing.
+- The command-line refusal of an ms1-shaped argument says how to give a file with such a name: by its full path.
 - The command-line refusal of words that are not a phrase now says that one "has an extra word beside it" may be the cause.
 - `me gui-schema` offers `random`, `zeros` and `ones` for `sysw wipe --fill`.
 - **`me sysw pack` of a descriptor shows the first two receive addresses** (`address 0:` and `address 1:`) and asks for

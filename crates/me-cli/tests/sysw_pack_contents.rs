@@ -352,7 +352,7 @@ fn pack_takes_every_signed_input_kind_and_refuses_a_removed_witness() {
 /// The help of the override says what "unsigned" is: a non-empty scriptSig is
 /// not always a signature.
 #[test]
-fn pack_help_says_a_nested_segwit_redeem_script_is_no_signature() {
+fn pack_help_says_a_script_alone_is_no_signature() {
     let o = me().args(["sysw", "pack", "--help"]).output().unwrap();
     let help = String::from_utf8(o.stdout)
         .unwrap()
@@ -361,8 +361,8 @@ fn pack_help_says_a_nested_segwit_redeem_script_is_no_signature() {
         .join(" ");
     assert!(
         help.contains(
-            "Admit a `tx:` record with an input carrying no signature (no witness, and no \
-             scriptSig, or only a nested segwit redeem script in it)"
+            "Admit a `tx:` record with an input carrying no signature (nothing at all, or only \
+             the script that asks for one)"
         ),
         "{help}"
     );
