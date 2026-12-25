@@ -14,12 +14,12 @@ one:
 # md -- the descriptor tool
 curl -LO https://github.com/bg002h/descriptor-mnemonic/releases/download/descriptor-mnemonic-md-cli-v0.27.0/md-0.27.0-macos-amd64.tar.gz
 # ms -- the seed tool
-curl -LO https://github.com/bg002h/mnemonic-secret/releases/download/ms-cli-v0.27.0/ms-0.27.0-macos-amd64.tar.gz
+curl -LO https://github.com/bg002h/mnemonic-secret/releases/download/ms-cli-v0.28.0/ms-0.28.0-macos-amd64.tar.gz
 # mnemonic -- the toolkit (repair and the recoveries)
 curl -LO https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.113.1/mnemonic-0.113.1-macos-amd64.tar.gz
 
 tar -xzf md-0.27.0-macos-amd64.tar.gz
-tar -xzf ms-0.27.0-macos-amd64.tar.gz
+tar -xzf ms-0.28.0-macos-amd64.tar.gz
 tar -xzf mnemonic-0.113.1-macos-amd64.tar.gz
 chmod +x md ms mnemonic && ./md --version && ./ms --version && ./mnemonic --version
 ```
@@ -34,7 +34,7 @@ Each release carries checksum files; verify before running (`md`, `ms` and
 
 ```sh
 curl -L -o md.sums https://github.com/bg002h/descriptor-mnemonic/releases/download/descriptor-mnemonic-md-cli-v0.27.0/SHA256SUMS.portable
-curl -L -o ms.sums https://github.com/bg002h/mnemonic-secret/releases/download/ms-cli-v0.27.0/SHA256SUMS.portable
+curl -L -o ms.sums https://github.com/bg002h/mnemonic-secret/releases/download/ms-cli-v0.28.0/SHA256SUMS.portable
 curl -L -o tk.sums https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.113.1/SHA256SUMS.portable
 shasum -a 256 -c md.sums --ignore-missing
 shasum -a 256 -c ms.sums --ignore-missing
@@ -46,7 +46,7 @@ Linux: md stays in portable; ms and mnemonic use SHA256SUMS.x86_64:
 ```sh
 # md's linux-amd64 is in SHA256SUMS.portable; ms and mnemonic are in SHA256SUMS.x86_64
 curl -L -o md.sums https://github.com/bg002h/descriptor-mnemonic/releases/download/descriptor-mnemonic-md-cli-v0.27.0/SHA256SUMS.portable
-curl -L -o ms.sums https://github.com/bg002h/mnemonic-secret/releases/download/ms-cli-v0.27.0/SHA256SUMS.x86_64
+curl -L -o ms.sums https://github.com/bg002h/mnemonic-secret/releases/download/ms-cli-v0.28.0/SHA256SUMS.x86_64
 curl -L -o tk.sums https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.113.1/SHA256SUMS.x86_64
 sha256sum -c --ignore-missing md.sums
 sha256sum -c --ignore-missing ms.sums
