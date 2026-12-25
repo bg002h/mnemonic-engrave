@@ -237,7 +237,7 @@ ROW titles_accepts_exactly_the_59_plate_titles | ME-2b | me | me-cli | - | now=0
   DEVICE` to `SEED P: DEVICE`, `ROOT 1: OFFLINE PC` to `ROOT 9: OFFLINE PC`, `ROOT: OFFLINE PC`, `KEEP; DO NOT LOAD`) and
   refuses each of these as `Line(2)`: `SEED Q`, `SEED a`, `HOT SEED A: DEVICE`, `SEED A:DEVICE`, `SEED A: DEVICE `, `ROOT 0:
   OFFLINE PC`, `ROOT 10: OFFLINE PC`, `ROOT 1: OFFLINE`, `ROOT: OFFLINE PC ` and `KEEP; DO NOT LOAD ` (trailing space); the
-  tool's `check_titles` returns the same set as `is_title`. RED (run 2026-12-20, `scripts/plan-gate-fork-refugium-kit.sh
+  tool's `check_titles` over `[A16, titles(T)]` accepts exactly the T that `is_title` accepts. RED (run 2026-12-20, `scripts/plan-gate-fork-refugium-kit.sh
   probes`): `ROOT 1: OFFLINE PC` is `Err(Line(2))`. Mutant: `is_title` as today (`title_letter(t).is_some()` or KEEP, 33 titles);
   a prefix test on `ROOT`.
 
