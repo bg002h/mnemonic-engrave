@@ -1937,8 +1937,9 @@ written to stdout (--out - is stdout and does not count)`), refuses `--out -` wi
   (today rc 64); `ms encode --phrase - --replace --out n.txt < p.txt
   2>&1 >/dev/null | grep -c replaced` prints 0, and `head -c 3 n.txt` prints
   `ms1` (today: rc 64, no such flag, and no `n.txt`);
-  `ms encode --phrase - --replace --out /dev/null < p.txt 2>&1 >/dev/null |
-  grep -c replaced` prints 0 (today 0: rc 64); `mk vectors --replace 2>&1
+  `ms encode --phrase - --replace --out /dev/null < p.txt 2>notice.txt`
+  must exit 0 and `grep -c replaced notice.txt` must print 0 (the count
+  alone also passes when the command exits 64); `mk vectors --replace 2>&1
   >/dev/null | grep -c -- '--replace requires --out DIR'` prints 1 (today 0:
   rc 64, `unexpected argument`).
 - **J9. An error names a file by its flag and never prints file contents.**
