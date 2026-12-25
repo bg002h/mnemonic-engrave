@@ -977,7 +977,7 @@ and the hashes now differ.
 changed one. **This is the count of records in the PUBLIC section, NOT §6.4's
 `1..1024` cap, which is the total across both sections.** Vector D is exactly where
 the two diverge — 5 public records, 6 total — and they produce different digests
-(`a8dd3260…` for 5, `c7e152ae…` for 6). A host counting totals and a device
+(`a8dd3260…` for 5, `c9cf828e…` for 6). A host counting totals and a device
 counting public records would disagree on every mixed payload, producing a
 mismatch on an untampered blob and teaching the operator that mismatches are
 normal.
@@ -1030,6 +1030,9 @@ payload, including fully-encrypted ones, because that recorded value is what
 detects the downgrade. When `pub_len == 0` **nothing is displayed**: the digest
 of an empty record set is a constant, and showing the same number on every
 fully-encrypted payload would teach the operator it is furniture.
+
+This comparison applies only to `me seal` payloads. The device digest for
+`me sysw pack` is different.
 
 `me hash --sealed|--unsealed <records...>` re-derives the value from the
 operator's own cards, with no passphrase, no seal operation and no original file.

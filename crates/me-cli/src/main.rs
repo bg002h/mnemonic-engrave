@@ -8,6 +8,23 @@ use clap::{CommandFactory, Parser, Subcommand};
 use mnemonic_engrave::{convert, ConvertError};
 use zeroize::Zeroizing;
 
+// Diagnostics are best effort. A reader closing stderr must not change the
+// command's status. Keep stdout on its separate, checked output path.
+macro_rules! eprint {
+    ($($arg:tt)*) => {{
+        use std::io::Write as _;
+        let _ = write!(std::io::stderr().lock(), $($arg)*);
+    }};
+}
+
+macro_rules! eprintln {
+    () => { eprint!("\n") };
+    ($($arg:tt)*) => {{
+        use std::io::Write as _;
+        let _ = writeln!(std::io::stderr().lock(), $($arg)*);
+    }};
+}
+
 mod gui_schema;
 mod stdout_out;
 mod zero_free;
@@ -248,7 +265,7 @@ enum Command {
         iterations: u32,
     },
 
-    /// Re-derive the §6.6 public-data hash from your own cards.
+    /// Re-derive the public-data hash for a payload made with me seal.
     ///
     /// No passphrase, no seal operation, no original file — so the expected
     /// value can be regenerated months later and compared against what the

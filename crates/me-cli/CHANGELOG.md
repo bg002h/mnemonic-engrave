@@ -69,7 +69,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   payload and prints the same sentence beside the record, and still exits 0.
 
 - **`--as md1` mints through md-codec's checked writer** (`md_codec::authoring::split`; Daybreak me-A). The writer refuses a policy
-  that fails the miniscript type check, a key with no origin and a zero-delay relative lock. No wallet `me` admits reaches those
+  that fails the miniscript type check, a key with no origin, a zero-delay relative lock, or an `older()` value
+  containing bits BIP 68 discards. No wallet `me` admits reaches those
   refusals: it caps keys at 20 (15 under a bare `sh`), needs every key's origin to match its depth, and reads no time locks. So the
   same wallets are accepted as before, but the cards are new: they begin `md1p`, and an md1 card made by an earlier `me` is not read.
   Make it again from the full wallet descriptor, with its keys and origins (`me sysw pack --as md1`), and do not throw the old card

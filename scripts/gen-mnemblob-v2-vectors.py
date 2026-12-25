@@ -7,7 +7,8 @@ pins, so a Rust bug cannot also be a vector bug. Inputs are the literal ms1
 strings below (made by `ms encode --hex -`, ms 0.20.4, from test entropies;
 test material only, never a real seed).
 
-Usage: gen-mnemblob-v2-vectors.py [--check FILE]
+Usage: gen-mnemblob-v2-vectors.py [--tables | --check FILE]
+  gen-mnemblob-v2-vectors.py --tables   print Markdown tables
   gen-mnemblob-v2-vectors.py            print every vector as JSON
   gen-mnemblob-v2-vectors.py --check F  exit 1 unless every value the spec
                                         prints (header hex, key, tag, blob
@@ -211,7 +212,7 @@ def vectors():
 
 def main():
     if sys.argv[1:] != [] and sys.argv[1:] != ["--tables"] and not (len(sys.argv) == 3 and sys.argv[1] == "--check"):
-        print("usage: gen-mnemblob-v2-vectors.py [--check FILE]", file=sys.stderr)
+        print("usage: gen-mnemblob-v2-vectors.py [--tables | --check FILE]", file=sys.stderr)
         sys.exit(2)
     vs = vectors()
     if len(sys.argv) == 3 and sys.argv[1] == "--check":

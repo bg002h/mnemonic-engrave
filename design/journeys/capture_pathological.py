@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Capture the pathological-wallet journey's screenshots, end to end.
 
+Before regenerating the host transcript, run transcript_hashvault.sh first.
+Its plates supply the wrong-wallet control in the restore test.
+
 F-210: the PDFs were committed while the process that produced their
 screenshots was not -- it was console code in a session that no longer exists.
 This is that process, committed. It:
