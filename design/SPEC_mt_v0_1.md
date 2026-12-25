@@ -2762,12 +2762,13 @@ exactly as permanent, as a machine-engraved one.
    **`mt` never refuses the bytes — it refuses to pretend it checked something
    it did not.** This supersedes the earlier PSBT-only input ruling.
 
-2f. **A PSBT, transaction or `mt1` string passed as a COMMAND-LINE ARGUMENT**
+2f. **A PSBT, transaction, `mt1` string or elided chunk passed as a COMMAND-LINE ARGUMENT**
    → **use it as given, with a WARNING** that names the private channel and the
    history-purge recipe. Operator ruling 2026-08-23 refused it (exit 8);
    changed by Brian's ruling 2026-11-29 (Batch 5/5b;
    mnemonic-transaction `design/FIX_mt_argv_1130.md`), which moves it to
-   accept and warn.
+   accept and warn. The shell may already have recorded the argument in history
+   before the guard runs. Refusing it cannot undo that disclosure.
 
    **A finalized transaction is a BEARER artifact** — anyone holding it can
    broadcast it, exactly like the plate it becomes. As an argument it lands in
