@@ -1440,9 +1440,9 @@ fn argv_refusal_not_a_phrase(argv: &[String], subject: &str) -> String {
     let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
     format!(
         "{subject} SECRET key material -- twelve or more BIP-39 words that are not a \
-         phrase whose checksum verifies (a damaged or mistyped copy of one). A phrase \
-         with a word wrong is easy to repair, and then it can spend everything derived \
-         from it, forever.\n      \
+         phrase whose checksum verifies (a copy of one that is damaged or mistyped, or \
+         has an extra word beside it). A phrase with a word wrong is easy to repair, \
+         and then it can spend everything derived from it, forever.\n      \
          Refused BEFORE the command line was parsed; nothing was read and \
          nothing was written.\n      \
          argv is public: /proc, `ps` and your shell history all keep a \

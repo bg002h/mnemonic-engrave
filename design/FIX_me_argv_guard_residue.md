@@ -233,6 +233,8 @@ All refusals exit 8 (EXIT_REFUSED), unchanged code.
    and 0 is `me` itself) is" or "arguments <a> through <b> on ARGV (arguments count from 0, and 0 is `me` itself)
    are"):
    > "<subject> SECRET key material -- twelve or more BIP-39 words that are not a phrase whose checksum verifies (a damaged or mistyped copy of one). A phrase with a word wrong is easy to repair, and then it can spend everything derived from it, forever." then the shared "Refused BEFORE the command line was parsed; nothing was read and nothing was written." and "argv is public: ..." lines, then: "No `me` command takes these words, by any channel: `me sysw pack` and `me seal` place only a BIP-39 phrase whose checksum verifies, and `me`, `me ndef` and `me bundle` take no phrase. Check the words against your backup. `--allow-argv-secret` does not lift this refusal. Keep them off argv." then the existing purge block.
+   Changed 2026-12-25 (me-argv-rows-beside-a-label-get-w4): the bracket now reads "(a copy of one that is damaged or
+   mistyped, or has an extra word beside it)". The rest is as above.
 8. **MBG-W6** (patch 3, `argv_refusal_near_phrase`; exit 8; not lifted). Used for: twelve consecutive letter runs of
    argv, read across tokens, each a BIP-39 word or its first four or more letters but for at most one, with no
    twelve whole list words among them (whole words: `argv_phrase_cover` gives W3 for One, W10 for Several, else W4). Exact stderr:

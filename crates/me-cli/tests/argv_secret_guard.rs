@@ -3163,3 +3163,33 @@ fn the_printed_private_command_and_override_run_for_every_class() {
     }
     assert!(bad.is_empty(), "{bad:#?}");
 }
+
+/// A phrase whose checksum verifies, beside one more list word, is refused as
+/// before (MBG-W4, the indel ruling), and the text no longer says only that it
+/// is damaged (me-argv-rows-beside-a-label-get-w4).
+#[test]
+fn me_argv_rows_beside_a_label_get_w4() {
+    let words: Vec<&str> = MNEMONIC.split(' ').collect();
+    let mut bad = Vec::new();
+    for (lead, tail) in [
+        (&["sysw", "pack"][..], &["text:my cold wallet"][..]),
+        (&["sysw", "pack", "pass:x"][..], &[][..]),
+        (&["sysw", "pack", "--in", "card"][..], &[][..]),
+    ] {
+        let mut args = lead.to_vec();
+        args.extend(&words);
+        args.extend(tail);
+        let o = run(&args);
+        let err = stderr_of(&o);
+        if !is_guard_refusal(&o)
+            || !err.contains(MBG_W4_WHAT)
+            || !err.contains(
+                "(a copy of one that is damaged or mistyped, or has an extra word beside it)",
+            )
+            || err.contains("abandon")
+        {
+            bad.push(format!("{}: {:?}", lead.join(" "), o.status.code()));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:#?}");
+}
