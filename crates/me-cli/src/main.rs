@@ -3458,8 +3458,23 @@ fn out_state(path: &std::path::Path) -> OutState {
 /// sentence is said only when a second look confirms it. The file is named by
 /// `flag`, never by the path typed (MBG-W8, architect-me-clap-echo-1208 Q1).
 fn write_out(path: &std::path::Path, flag: &str, bytes: &[u8]) -> Result<(), i32> {
+    write_out_checked(path, flag, bytes, None)
+}
+
+fn write_out_checked(
+    path: &std::path::Path,
+    flag: &str,
+    bytes: &[u8],
+    payload: Option<PayloadKind>,
+) -> Result<(), i32> {
+    use mnemonic_engrave::io::write::{write_private_nonterminal, TerminalOutput};
     let before = out_state(path);
-    let Err(e) = write_private(path, bytes) else {
+    let result = if payload.is_some() {
+        write_private_nonterminal(path, bytes)
+    } else {
+        write_private(path, bytes)
+    };
+    let Err(e) = result else {
         // FIX_stdio_contract D7 (§6j J8): replacing an existing regular file is
         // said, right after the write and before any line printed after it.
         if matches!(before, OutState::Regular(..)) {
@@ -3467,6 +3482,14 @@ fn write_out(path: &std::path::Path, flag: &str, bytes: &[u8]) -> Result<(), i32
         }
         return Ok(());
     };
+    if let Some(kind) = payload {
+        if e.get_ref()
+            .is_some_and(|cause| cause.is::<TerminalOutput>())
+        {
+            refuse_terminal_destination(bytes.len(), kind);
+            return Err(EXIT_REFUSED);
+        }
+    }
     let after = out_state(path);
     let tail = match (&before, &after) {
         (OutState::Regular(..), OutState::Regular(..)) if before == after => {
@@ -6002,7 +6025,7 @@ fn emit(
         return code;
     }
     match out {
-        Some(p) => match write_out(p, "--out", bytes) {
+        Some(p) => match write_out_checked(p, "--out", bytes, Some(kind)) {
             Ok(()) => EXIT_OK,
             // A write that failed is the environment, not the artifact: a
             // read-only directory or a full disk. IO, exit 32 (R8).

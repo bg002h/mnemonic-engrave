@@ -185,3 +185,16 @@ fn a_passphrase_nonword_is_named_by_position_not_echoed() {
     );
     assert!(!out_path.exists(), "nothing written");
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn named_terminal_is_not_a_payload_destination() {
+    for path in ["/dev/tty", "/dev/stdout", "/proc/self/fd/1"] {
+        let (code, text) = pty(&format!("sysw pack --no-passphrase --out {path} text:6869"));
+        assert_eq!(code, 8, "{path}");
+        assert!(
+            text.contains("TERMINAL") && text.contains("Nothing was written"),
+            "{path}"
+        );
+    }
+}

@@ -130,15 +130,43 @@ fn fault(step: Step) -> io::Result<()> {
 /// Errors are the `std::io::Error` of the system call that failed, unmodified, except those refusals.
 /// On non-Unix there are no mode calls and no directory sync.
 pub fn write_private(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    write_private_inner(path, bytes, false)
+}
+
+/// Rejected a terminal as a binary output destination before writing.
+#[derive(Debug)]
+pub struct TerminalOutput;
+impl std::fmt::Display for TerminalOutput {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("a terminal is not a binary output destination")
+    }
+}
+impl std::error::Error for TerminalOutput {}
+
+/// Like [`write_private`], but reject a terminal on the opened handle,
+/// including descriptor aliases. The error wraps [`TerminalOutput`].
+pub fn write_private_nonterminal(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    write_private_inner(path, bytes, true)
+}
+
+fn check_terminal(file: &File, reject: bool) -> io::Result<()> {
+    use std::io::IsTerminal;
+    if reject && file.is_terminal() {
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, TerminalOutput));
+    }
+    Ok(())
+}
+
+fn write_private_inner(path: &Path, bytes: &[u8], reject: bool) -> io::Result<()> {
     #[cfg(unix)]
     {
         if let Some(fd) = stdio_alias_of(path) {
-            return write_alias(fd, bytes);
+            return write_alias(fd, bytes, reject);
         }
     }
     match classify(path) {
         Some((final_path, replace)) => write_atomic(&final_path, replace, bytes),
-        None => write_direct(path, bytes),
+        None => write_direct_checked(path, bytes, reject),
     }
 }
 
@@ -221,7 +249,7 @@ pub fn write_private_new(path: &Path, bytes: &[u8]) -> io::Result<()> {
     #[cfg(unix)]
     {
         if let Some(fd) = stdio_alias_of(path) {
-            return write_alias(fd, bytes);
+            return write_alias(fd, bytes, false);
         }
     }
     if path.as_os_str().as_encoded_bytes().last() == Some(&b'/') {
@@ -380,6 +408,10 @@ fn fallback_create(path: &Path, bytes: &[u8], temp: &Path, dir: &Path) -> io::Re
 
 /// DIRECT: open in place, `0o600` on the handle, truncate a regular file, write.
 fn write_direct(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    write_direct_checked(path, bytes, false)
+}
+
+fn write_direct_checked(path: &Path, bytes: &[u8], reject: bool) -> io::Result<()> {
     let mut opts = OpenOptions::new();
     opts.write(true).create(true);
     #[cfg(unix)]
@@ -388,6 +420,7 @@ fn write_direct(path: &Path, bytes: &[u8]) -> io::Result<()> {
         opts.mode(0o600);
     }
     let mut f = opts.open(path)?;
+    check_terminal(&f, reject)?;
     #[cfg(test)]
     swap_after_open(path)?;
     #[cfg(test)]
@@ -625,7 +658,7 @@ fn dup_alias(fd: i32) -> io::Result<std::os::fd::OwnedFd> {
 /// is duplicated, so the write lands at the stream's own offset and keeps its
 /// `O_APPEND`, whatever `fd` is.
 #[cfg(unix)]
-fn write_alias(fd: i32, bytes: &[u8]) -> io::Result<()> {
+fn write_alias(fd: i32, bytes: &[u8], reject: bool) -> io::Result<()> {
     use std::os::unix::fs::PermissionsExt;
     use std::os::unix::io::AsFd;
     // Held across the write: nothing else here prints to stdout in between.
@@ -644,6 +677,7 @@ fn write_alias(fd: i32, bytes: &[u8]) -> io::Result<()> {
         dup_alias(fd)?
     };
     let mut f = File::from(owned);
+    check_terminal(&f, reject)?;
     // A descriptor not open for writing (an input, `/dev/stdin < f`) is
     // refused before its file's mode is touched.
     if !open_for_writing(&f)? {
