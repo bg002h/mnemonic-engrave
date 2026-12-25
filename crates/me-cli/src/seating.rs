@@ -242,7 +242,7 @@ pub fn not_read_as_unspendable(strings: &[&str]) -> Option<Words> {
     read_policy(strings).err().as_ref().and_then(unspendable)
 }
 
-fn unspendable(e: &md_codec::Error) -> Option<Words> {
+pub(crate) fn unspendable(e: &md_codec::Error) -> Option<Words> {
     matches!(e, md_codec::Error::MultisigKeyCount { .. }).then(|| no_backup(&e.to_string()))
 }
 

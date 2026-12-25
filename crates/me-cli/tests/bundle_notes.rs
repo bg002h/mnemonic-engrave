@@ -259,7 +259,11 @@ fn me_calls_no_policy_a_backup_that_md_refuses() {
                 "this md1 card is no backup, because md restores no wallet from it: {reason}. "
             );
             let (code, stderr) = me(&["bundle"], &lines);
-            if code != Some(2) || !stderr.contains(reason) {
+            if code != Some(2)
+                || stderr.matches(&why).count() != 1
+                || stderr.matches("Send no money to this wallet").count() != 1
+                || stderr.contains("incomplete/inconsistent")
+            {
                 wrong.push(format!("{} bundle: exit {code:?} {stderr}", r["name"]));
             }
             // `--expect descriptor,cosigner` needs an mk1 card, and a keyed md1 has none.

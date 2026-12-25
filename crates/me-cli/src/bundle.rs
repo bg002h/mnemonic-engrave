@@ -152,9 +152,13 @@ impl std::fmt::Display for BundleError {
             BundleError::SetIncompleteMk(id, e) => {
                 write!(f, "mk1 set {id} is incomplete/inconsistent: {e}")
             }
-            BundleError::SetIncompleteMd(id, e) => {
-                write!(f, "md1 set {id} is incomplete/inconsistent: {e}")
-            }
+            // A whole card that md-codec does not read because money sent to it
+            // can never be spent is not an incomplete set: say what the other
+            // verbs say.
+            BundleError::SetIncompleteMd(id, e) => match crate::seating::unspendable(e) {
+                Some(words) => write!(f, "{}", words.refusal),
+                None => write!(f, "md1 set {id} is incomplete/inconsistent: {e}"),
+            },
         }
     }
 }
