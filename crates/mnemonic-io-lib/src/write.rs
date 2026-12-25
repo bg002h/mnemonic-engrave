@@ -171,7 +171,7 @@ fn write_private_inner(path: &Path, bytes: &[u8], reject: bool) -> io::Result<()
     }
     #[cfg(unix)]
     {
-        if let Some(fd) = stdio_alias_of(path) {
+        if let Some(fd) = checked_alias(path)? {
             return write_alias(fd, bytes, reject);
         }
     }
@@ -202,7 +202,7 @@ pub enum Existing {
 /// On non-Unix there is no stdio alias and no stream or socket class: a directory is [`Existing::NotWritable`] and any other entry [`Existing::Exists`] (std reports a device such as `NUL` as a file).
 pub fn existing(path: &Path) -> io::Result<Existing> {
     #[cfg(unix)]
-    if stdio_alias_of(path).is_some() {
+    if checked_alias(path)?.is_some() {
         return Ok(Existing::Stream);
     }
     let mut p = path.to_path_buf();
@@ -264,7 +264,7 @@ pub fn write_private_new(path: &Path, bytes: &[u8]) -> io::Result<()> {
     }
     #[cfg(unix)]
     {
-        if let Some(fd) = stdio_alias_of(path) {
+        if let Some(fd) = checked_alias(path)? {
             return write_alias(fd, bytes, false);
         }
     }
@@ -580,6 +580,36 @@ fn spelled_alias(p: &Path) -> Option<i32> {
     // ENOTDIR to the kernel.
     fs::symlink_metadata(p).ok()?;
     alias_fd(&fs::canonicalize(dir).ok()?.join(p.file_name()?))
+}
+
+/// Return a process descriptor named by this path, including permitted
+/// symlink chains. This is a classification hint, not authority to write.
+pub fn names_stdio_stream(path: &Path) -> Option<i32> {
+    #[cfg(unix)]
+    {
+        checked_alias(path).ok().flatten()
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = path;
+        None
+    }
+}
+
+// read_link does not enforce the kernel's protected-symlink follow policy.
+// Check the original spelling before substituting the process descriptor.
+#[cfg(unix)]
+fn checked_alias(path: &Path) -> io::Result<Option<i32>> {
+    let alias = stdio_alias_of(path);
+    if alias.is_some() && spelled_alias(path).is_none() {
+        if let Err(e) = fs::metadata(path) {
+            // A closed descriptor still needs the ordinary EBADF diagnosis.
+            if e.kind() != io::ErrorKind::NotFound {
+                return Err(e);
+            }
+        }
+    }
+    Ok(alias)
 }
 
 /// The descriptor `path` reaches: itself, or a hop of its last component's
@@ -3998,5 +4028,16 @@ open(d+'/got','wb').write(data)\n";
         assert!(t.is_dir());
         assert!(names(&t).is_empty());
         assert_eq!(names(d.path()), ["result"]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn stdio_names_include_permitted_links_only() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("link");
+        std::os::unix::fs::symlink("/dev/stdout", &p).unwrap();
+        assert_eq!(names_stdio_stream(&p), Some(1));
+        assert_eq!(names_stdio_stream(Path::new("/dev/null")), None);
+        assert_eq!(names_stdio_stream(Path::new("/dev/stdout/.")), None);
     }
 }
