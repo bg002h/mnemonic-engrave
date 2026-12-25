@@ -1,5 +1,9 @@
 //! **Creating a file that a bearer artifact may be written into.**
 //!
+//! Use a trusted filesystem. Owner and permission checks rely on metadata
+//! supplied by the mount, including its userspace server on FUSE. A hostile
+//! server can report false ownership and read the data.
+//!
 //! Two writing functions, `write_private` (create or replace) and `write_private_new` (create only), the classifier `existing`, and `same_file`,
 //! below. They are here rather than in [`super::channel`] or [`super::fd`]
 //! because both of those declare narrower contracts than an effectful write:
@@ -129,7 +133,7 @@ fn fault(step: Step) -> io::Result<()> {
 /// could have opened (mode NNN): use a new FIFO made with mkfifo -m 600".
 ///
 /// Errors are the `std::io::Error` of the system call that failed, unmodified, except those refusals.
-/// On non-Unix there are no mode calls and no directory sync.
+/// On non-Unix a warning goes to stderr because owner-only mode cannot be enforced. There is no directory sync.
 pub fn write_private(path: &Path, bytes: &[u8]) -> io::Result<()> {
     write_private_inner(path, bytes, false)
 }
@@ -158,6 +162,14 @@ fn check_terminal(file: &File, reject: bool) -> io::Result<()> {
     Ok(())
 }
 
+#[cfg(not(unix))]
+fn warn_no_modes() {
+    let _ = writeln!(
+        io::stderr().lock(),
+        "Warning: owner-only file permissions cannot be enforced here. Use a private destination."
+    );
+}
+
 // Path::file_name strips a final dot. A spelling requiring a directory
 // must fail at open, before creating a sibling for a different name.
 fn directory_spelling(path: &Path) -> bool {
@@ -166,6 +178,8 @@ fn directory_spelling(path: &Path) -> bool {
 }
 
 fn write_private_inner(path: &Path, bytes: &[u8], reject: bool) -> io::Result<()> {
+    #[cfg(not(unix))]
+    warn_no_modes();
     if directory_spelling(path) {
         return write_direct_checked(path, bytes, reject);
     }
@@ -257,8 +271,10 @@ pub fn existing(path: &Path) -> io::Result<Existing> {
 ///
 /// A standard-stream alias is written as [`write_private`] writes it. Otherwise `path` is classified with [`existing`]: [`Existing::Exists`] returns `ErrorKind::AlreadyExists` and touches nothing. [`Existing::Stream`] and [`Existing::NotWritable`] are opened in place without creating or truncating and written (a stream keeps its own mode; a stream another user could read is refused as [`write_private`] refuses it); a directory, socket or link loop fails at that open with its OS error, and anything else found there (a regular file or a block device: the stream was replaced after the check) returns `ErrorKind::AlreadyExists` with nothing written. [`Existing::Absent`]: the bytes go to a sibling temp `<name>.<pid>.<n>.tmp`, created `0o600` and synced, which is then hard-linked to `path`. A link never replaces, so a file that appeared at `path` meanwhile gets `ErrorKind::AlreadyExists` and is untouched. Where the filesystem has no hard links, `path` is created with `create_new` instead and removed again if the write fails. The temp is removed in every case.
 ///
-/// A trailing `/` fails at the open (`Is a directory`) before any temp is written. Errors are the `std::io::Error` of the call that failed, unmodified, except the `AlreadyExists` of an existing name and the refusals of [`write_private`]. On non-Unix there are no mode calls and no directory sync.
+/// A trailing `/` fails at the open (`Is a directory`) before any temp is written. Errors are the `std::io::Error` of the call that failed, unmodified, except the `AlreadyExists` of an existing name and the refusals of [`write_private`]. On non-Unix a warning goes to stderr because owner-only mode cannot be enforced. There is no directory sync.
 pub fn write_private_new(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    #[cfg(not(unix))]
+    warn_no_modes();
     if directory_spelling(path) {
         return write_direct(path, bytes);
     }
@@ -3367,6 +3383,7 @@ mod tests {
             eprintln!("E6 SKIP (no block device)");
             return;
         };
+        assert!(!is_stream_type(&dev.metadata().unwrap()));
         assert_eq!(existing(&dev.path()).unwrap(), Existing::Exists);
     }
 
@@ -3968,6 +3985,8 @@ open(d+'/got','wb').write(data)\n";
 
     #[cfg(unix)]
     #[test]
+    // Path::file_name strips a final dot. A spelling requiring a directory
+    // must fail at open, before creating a sibling for a different name.
     fn directory_spellings_never_attempt_temp() {
         let d = tempfile::tempdir().unwrap();
         for t in [
