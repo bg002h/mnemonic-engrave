@@ -184,11 +184,13 @@ no mk1 card, but each one given must hold one of those keys at its path.
 
 - Cards that conflict (a wrong path or fingerprint, a card of another wallet, two
   for one key) are refused (exit 8): it names the card and both paths, and writes
-  nothing; no flag lifts that. So is an md1 whose keys' order no card can tell.
+  nothing; no flag lifts that. So is an md1 whose keys' order no card can tell, also with no mk1 card.
 - Cards that only lack others, such as the wallet card with one co-signer's own
   key card, are planned (exit 0). The first line then names each key without a
   card and says that these plates alone cannot restore the wallet. An md1 with
-  only some of its keys is such a set too, whatever mk1 cards are with it.
+  only some of its keys is such a set too, whatever mk1 cards are with it. Where two
+  md1 cards are given, a card made for one fills a key of the other only if that md1
+  names its fingerprint; else it is named as a card of another wallet.
 
 `me sysw pack --expect descriptor,cosigner` refuses both kinds. Without that
 claim, `me sysw pack` prints one warning for cards that conflict, and packs.

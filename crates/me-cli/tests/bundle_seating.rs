@@ -298,7 +298,8 @@ fn planned(lines: &[String], plates: usize, warnings: &[&str]) -> Run {
     for w in warnings {
         want.push_str(&format!("me: WARNING — {w}\n"));
     }
-    let want = format!("{want}me: {plates} public plates for these cards (what is missing is not counted), plus one ms1 plate per seed you hold:\n");
+    let s = if plates == 1 { "" } else { "s" };
+    let want = format!("{want}me: {plates} public plate{s} for these cards (what is missing is not counted), plus one ms1 plate per seed you hold:\n");
     assert!(
         got.stderr.starts_with(&want),
         "want:\n{want}\ngot:\n{}",
@@ -334,13 +335,18 @@ fn me_bundle_names_the_keys_without_a_card() {
             "no mk1 card is given for key @0 (no fingerprint at m/48h/1h/0h/2h), {ALONE} {WHOLE}"
         )],
     );
-    // With the third card md would still refuse this one.
-    refused(
+    // With every card there md would still refuse this one, also from no card on.
+    for name in ["order-unknown", "order-unknown-no-card"] {
+        refused(
         &["bundle"],
-        &incomplete("order-unknown"),
+        &incomplete(name),
         &format!("{TOGETHER}: the md1 card names no fingerprint for the keys @0, @1, @2, so an mk1 card fits more than one of them, and another order of the keys can be another wallet"),
         "Make the md1 card again with the fingerprint of every key (md encode --fingerprint), and then every mk1 card for the new md1, each with its fingerprint.",
     );
+    }
+    let twice = me(&["bundle"], &incomplete("same-origin-twice-no-card"));
+    assert_eq!(twice.code, Some(8), "{}", twice.stderr);
+    assert!(twice.stderr.contains("the same origin"), "{}", twice.stderr);
 }
 
 /// Two policies over the same keys: a card whose stub names one serves both.
@@ -360,6 +366,63 @@ fn me_bundle_one_card_serves_two_policies() {
         &incomplete("two-policies-one-lacks"),
         4,
         &[&lacks(1), &lacks(2)],
+    );
+}
+
+/// A card made for another wallet fills no key by its path alone: the md1 card must
+/// name its fingerprint. Else a set without a key card would be called a backup.
+#[test]
+fn me_bundle_other_wallets_card_fills_no_nameless_key() {
+    let lines = incomplete("other-wallet-same-path");
+    let fact =
+        "no mk1 card is given for key @1 (no fingerprint at m/48h/1h/0h/2h) of md1 card 1 of 2";
+    let other = "the mk1 card with fingerprint b8688df1 at m/48h/1h/0h/2h (set 0x13a79) is of another wallet, at the same path";
+    let shared = "If both wallets have that key, make an mk1 card of it for this md1 card too (mk encode --from-md1).";
+    planned(
+        &lines,
+        6,
+        &[&format!(
+            "{fact}, so the wallet cannot be restored from these plates alone; {other}. {WHOLE} {shared}"
+        )],
+    );
+    refused(
+        &[
+            "sysw",
+            "pack",
+            "--no-now",
+            "--out",
+            "/dev/null",
+            "--expect",
+            "descriptor,cosigner",
+        ],
+        &lines,
+        &format!(
+            "the md1 cards and the mk1 cards do not restore a wallet together: {fact}; {other}"
+        ),
+        &format!("{ADD} {shared}"),
+    );
+    // The two ways to share a key between wallets.
+    for name in [
+        "other-wallet-key-made-for-both",
+        "shared-key-fingerprint-named",
+    ] {
+        let got = me(&["bundle"], &incomplete(name));
+        assert_eq!(got.code, Some(0), "{name}: {}", got.stderr);
+        assert!(
+            got.stderr.starts_with("me: backup needs "),
+            "{name}: {}",
+            got.stderr
+        );
+    }
+}
+
+/// No card tells the network, so the standard path is named for both.
+#[test]
+fn me_bundle_standard_path_left_out_names_both_networks() {
+    planned(
+        &incomplete("standard-path-left-out"),
+        1,
+        &[&format!("no mk1 card is given for key @0 (no fingerprint at m/84h/0h/0h, or m/84h/1h/0h on a test network), {ALONE} {WHOLE}")],
     );
 }
 

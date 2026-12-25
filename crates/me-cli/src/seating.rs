@@ -36,6 +36,8 @@ struct Slot {
     path: Vec<u32>,
     /// The key that the md1 card itself has for the slot.
     key: Option<[u8; 65]>,
+    /// The path is the script's standard one, and no card tells the network.
+    either_network: bool,
 }
 
 /// An mk1 card.
@@ -59,7 +61,21 @@ fn origin(fingerprint: Option<[u8; 4]>, path: &[u32]) -> String {
 
 impl Slot {
     fn origin(&self) -> String {
-        origin(self.fingerprint, &self.path)
+        let mut text = origin(self.fingerprint, &self.path);
+        if self.either_network {
+            let mut test = self.path.clone();
+            test[1] = 1 | HARDENED;
+            text.push_str(&format!(", or {} on a test network", written(&test)));
+        }
+        text
+    }
+
+    /// The md1 card itself says that this is the slot's card: by the key, or by the
+    /// fingerprint and the path. An equal path alone says nothing.
+    fn identifies(&self, card: &Card) -> bool {
+        self.fits(card)
+            && (self.key.is_some()
+                || (self.fingerprint.is_some() && self.fingerprint == card.fingerprint))
     }
 
     /// Where the md1 has the slot's own key, that key says whose card it is, and a
@@ -160,6 +176,8 @@ struct Gap {
     keys: String,
     /// The md1 card has some of its keys.
     partial: bool,
+    /// Cards of other wallets that have the path of a key without a card.
+    foreign: Vec<String>,
 }
 
 /// Judge a set. Each item is the strings of one card.
@@ -184,7 +202,7 @@ pub fn judge_set(md1: &[Vec<&str>], mk1: &[Vec<&str>]) -> Result<Verdict, md_cod
             }
             _ => md_codec::chunk::reassemble(strings)?,
         };
-        let slots = slots(&d, test)?;
+        let slots = slots(&d, test, cards.is_empty())?;
         policies.push((d, slots));
     }
     if let [(d, slots)] = &policies[..] {
@@ -231,7 +249,10 @@ pub fn judge_set(md1: &[Vec<&str>], mk1: &[Vec<&str>]) -> Result<Verdict, md_cod
     for (p, (d, slots)) in policies.iter().enumerate() {
         let name = format!("md1 card {} of {}", p + 1, policies.len());
         let mut seating = judge(d, slots, &own[p])?;
-        // A card made for another of these md1 cards can hold this one's key too.
+        // A card made for another of these md1 cards can hold this one's key too, but
+        // only where this md1 says so: else any wallet's card at the same path would
+        // fill a key whose fingerprint the md1 does not name.
+        let mut foreign = Vec::new();
         for card in &cards {
             if !matches!(seating, Seating::Lacks(_)) {
                 break;
@@ -244,8 +265,15 @@ pub fn judge_set(md1: &[Vec<&str>], mk1: &[Vec<&str>]) -> Result<Verdict, md_cod
                 Seating::Conflict(_) => {
                     own[p].pop();
                 }
+                _ if !slots.iter().any(|s| s.identifies(card)) => {
+                    foreign.push(card.name());
+                    own[p].pop();
+                }
                 with => seating = with,
             }
+        }
+        if let Seating::Lacks(gap) = &mut seating {
+            gap.foreign = foreign;
         }
         match seating {
             Seating::Whole => {}
@@ -305,12 +333,25 @@ fn lacks(md1: &str, gaps: Vec<(String, Gap)>) -> Verdict {
                 WHOLE,
             )
         };
+        let (mut other, mut shared) = (String::new(), "");
+        if !gap.partial && !gap.foreign.is_empty() {
+            other = format!(
+                "; {} {} of another wallet, at the same path",
+                gap.foreign.join(" and "),
+                if gap.foreign.len() == 1 { "is" } else { "are" }
+            );
+            shared = SHARED;
+        }
         warning.push_str(&format!(
-            "WARNING — {fact}, so the wallet cannot be restored from these plates alone. {add}\n"
+            "WARNING — {fact}, so the wallet cannot be restored from these plates alone{other}. \
+             {add}{}{shared}\n",
+            if shared.is_empty() { "" } else { " " }
         ));
-        why.facts.push(fact);
-        if !why.remedies.contains(&remedy) {
-            why.remedies.push(remedy);
+        why.facts.push(format!("{fact}{other}"));
+        for remedy in [remedy, shared] {
+            if !remedy.is_empty() && !why.remedies.contains(&remedy) {
+                why.remedies.push(remedy);
+            }
         }
     }
     Verdict::Incomplete(Words {
@@ -342,6 +383,8 @@ const MISMATCH: &str = "Look up the fingerprint and the path of each key named h
 const ADD: &str = "Add this wallet's mk1 card for each key that has none, and run this again.";
 const WHOLE: &str = "To plan the whole backup, add the mk1 card of each such key and run \
     `me bundle` again.";
+const SHARED: &str = "If both wallets have that key, make an mk1 card of it for this md1 card too \
+    (mk encode --from-md1).";
 const PARTIAL: &str = "For the whole backup, make the md1 card again with the keys of all its \
     signers; or make it with no keys, and then an mk1 card of every key for the new md1.";
 const OTHER_WALLET: &str = "Leave out a card of another wallet: run this once for each wallet, \
@@ -368,7 +411,7 @@ fn top4(id: &[u8; 16]) -> [u8; 4] {
 
 /// The slots with the origin md gives them: one that states no path has the
 /// standard path of its script, for the network of the cards.
-fn slots(d: &Descriptor, test: bool) -> Result<Vec<Slot>, md_codec::Error> {
+fn slots(d: &Descriptor, test: bool, no_card: bool) -> Result<Vec<Slot>, md_codec::Error> {
     let mut standard = md_codec::canonical_origin::canonical_origin(&d.tree);
     if test {
         if let Some(coin) = standard.as_mut().and_then(|o| o.components.get_mut(1)) {
@@ -382,9 +425,9 @@ fn slots(d: &Descriptor, test: bool) -> Result<Vec<Slot>, md_codec::Error> {
     Ok(md_codec::canonicalize::expand_per_at_n(d)?
         .into_iter()
         .map(|k| {
-            let path = match &standard {
-                Some(s) if k.origin_path.components.is_empty() && !overridden(k.idx) => s,
-                _ => &k.origin_path,
+            let (path, left_out) = match &standard {
+                Some(s) if k.origin_path.components.is_empty() && !overridden(k.idx) => (s, true),
+                _ => (&k.origin_path, false),
             };
             Slot {
                 index: k.idx,
@@ -401,6 +444,7 @@ fn slots(d: &Descriptor, test: bool) -> Result<Vec<Slot>, md_codec::Error> {
                     .flatten()
                     .find(|(i, _)| *i == k.idx)
                     .map(|(_, key)| *key),
+                either_network: left_out && no_card && path.components.len() > 1,
             }
         })
         .collect())
@@ -409,13 +453,14 @@ fn slots(d: &Descriptor, test: bool) -> Result<Vec<Slot>, md_codec::Error> {
 /// md's checks, in md's order.
 fn judge(d: &Descriptor, slots: &[Slot], cards: &[&Card]) -> Result<Seating, md_codec::Error> {
     let keyed = slots.iter().any(|s| s.key.is_some());
-    if cards.is_empty() {
+    if cards.is_empty() && keyed {
         let empty: Vec<&Slot> = slots.iter().filter(|s| s.key.is_none()).collect();
         return Ok(match empty.len() {
             0 => Seating::Whole,
             n => Seating::Lacks(Gap {
                 keys: name_keys(&empty, n),
-                partial: keyed,
+                partial: true,
+                foreign: Vec::new(),
             }),
         });
     }
@@ -461,6 +506,7 @@ fn judge(d: &Descriptor, slots: &[Slot], cards: &[&Card]) -> Result<Seating, md_
             n => Seating::Lacks(Gap {
                 keys: name_keys(&none, n),
                 partial: true,
+                foreign: Vec::new(),
             }),
         });
     }
@@ -474,7 +520,7 @@ fn judge(d: &Descriptor, slots: &[Slot], cards: &[&Card]) -> Result<Seating, md_
     // more cards do not help, and the md1 must be made again.
     let blanks: Vec<Card> = empty
         .iter()
-        .map(|s| Card::blank(s, cards[0].test))
+        .map(|s| Card::blank(s, cards.first().is_some_and(|c| c.test)))
         .collect();
     let full: Vec<&Card> = cards.iter().copied().chain(&blanks).collect();
     let fits: Vec<Vec<usize>> = slots
@@ -504,6 +550,7 @@ fn judge(d: &Descriptor, slots: &[Slot], cards: &[&Card]) -> Result<Seating, md_
     Ok(Seating::Lacks(Gap {
         keys: name_keys(&can, empty.len()),
         partial: false,
+        foreign: Vec::new(),
     }))
 }
 

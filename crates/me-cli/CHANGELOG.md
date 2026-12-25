@@ -32,6 +32,8 @@ Each is described below. Exit 8 unless another code is given.
   `--accept-coin-type-mismatch` no longer writes such a set.
 - **`me bundle` no longer calls a set that lacks keys a backup.** An md1 with no or some of its keys, and not an mk1 card for each
   key, is still planned (exit 0), but the first line names each key without a card, in place of `backup needs`.
+  A card made for another given md1 fills a key only where the md1 names its fingerprint. An md1 whose keys' order no card can tell
+  is refused (exit 8) also when no mk1 card is given.
 - **`me sysw pack --expect descriptor,cosigner` refuses both kinds of set** (exit 8). Without that claim `me sysw pack` prints one
   warning for cards that conflict; its exit code is unchanged.
 - **A `pass:` record of `me sysw pack` holds 1 to 100 printable ASCII characters** (0x20 to 0x7e), as the SeedHammer's passphrase

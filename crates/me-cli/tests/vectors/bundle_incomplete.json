@@ -49,6 +49,41 @@
    "md1ph9quqsfkq5v3dmgmdyxrncf23ecxqwegp0fsee0js8efrzj4xca2q7e84nl42kad4s",
    "mk1qpk6j0pqqsqc4e2j7s5xg5qxz5zrtp7034c0j37ew36cgra3ahjmh5y92aa4x58vtlw20u02juallz9xkqh8nghmlqpcynec2w20jv6lseky",
    "mk1qpk6j0pp25rjwulmdh6quacvup8hs6dwyz797z40msdd6hhywn3h830zh7m2flcju3gxxfwg5m9f8"
+  ],
+  "other-wallet-same-path": [
+   "md1pq2tvywz2sqrqsuy9pdp883w6pgwj52cp4xe3ewk",
+   "md1pqztvywz2sqrq3g95zux3r03my5vsg4zatdfx",
+   "mk1qptcxppqqsq6458qupeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vmvencp5u6f5e9cf",
+   "mk1qptcxppp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4f0qcxsg06dqnjwarus9h",
+   "mk1qpzwnepqqsqeyz84jzux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pezxlal0vc44guh75k",
+   "mk1qpzwneppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6sf60853yz56exf62fgzj"
+  ],
+  "other-wallet-key-made-for-both": [
+   "md1pq2tvywz2sqrqsuy9pdp883w6pgwj52cp4xe3ewk",
+   "md1pqztvywz2sqrq3g95zux3r03my5vsg4zatdfx",
+   "mk1qptcxppqqsq6458qupeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vmvencp5u6f5e9cf",
+   "mk1qptcxppp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4f0qcxsg06dqnjwarus9h",
+   "mk1qpzwnepqqsqeyz84jzux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pezxlal0vc44guh75k",
+   "mk1qpzwneppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6sf60853yz56exf62fgzj",
+   "mk1qpp28xpqqsq6458quzux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pezxja6q4uhwydymhw",
+   "mk1qpp28xppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6s9gueqw74vflw02a7486"
+  ],
+  "shared-key-fingerprint-named": [
+   "md1pq2tvywz2sqrqsuy9p0prnchdq4hp5gmug688td5aruz0sr",
+   "md1pqztvywz2sqrq3g95zux3r03my5vsg4zatdfx",
+   "mk1qptcxppqqsq6458qupeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vmvencp5u6f5e9cf",
+   "mk1qptcxppp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4f0qcxsg06dqnjwarus9h",
+   "mk1qpzwnepqqsqeyz84jzux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pezxlal0vc44guh75k",
+   "mk1qpzwneppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6sf60853yz56exf62fgzj"
+  ],
+  "standard-path-left-out": [
+   "md1pqqgqpsqw3qj3kpgceney"
+  ],
+  "order-unknown-no-card": [
+   "md1pqjtvywz2sqrqscygvz2u0de53vvqey"
+  ],
+  "same-origin-twice-no-card": [
+   "md1pq2tvywz2sqrqsuy9p0prnchdq4w0za5zs4fh24ck6fr58u"
   ]
  }
 }
