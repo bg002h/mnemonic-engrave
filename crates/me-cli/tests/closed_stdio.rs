@@ -169,9 +169,9 @@ fn broken_diagnostic_pipe_preserves_status_and_stdout() {
     let normal = run(Stdio::piped());
     assert_eq!(normal.status.code(), Some(2));
     assert!(!normal.stderr.is_empty());
-    let (reader, writer) = std::io::pipe().unwrap();
+    let (reader, writer) = std::os::unix::net::UnixStream::pair().unwrap();
     drop(reader);
-    let broken = run(writer.into());
+    let broken = run(std::os::fd::OwnedFd::from(writer).into());
     assert_eq!(broken.status, normal.status);
     assert_eq!(broken.stdout, normal.stdout);
 }
