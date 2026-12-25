@@ -3233,8 +3233,9 @@ exactly as permanent, as a machine-engraved one.
    plus, after the `nLockTime` line, one line per input carrying a BIP-68
    relative lock (the amendment at the end of this section):
 
-       RELATIVE LOCK 32768 BLOCKS ON INPUT 0   counted from the block that confirms the coin it spends
-       RELATIVE LOCK 51200 SECONDS ON INPUT 1   counted from the block that confirms the coin it spends
+       RELATIVE LOCK 32768 BLOCKS ON INPUT 0  after its coin confirms
+       RELATIVE LOCK 51200 SECONDS ON INPUT 1  after its coin confirms
+       SECONDS are measured by the median time of past blocks
 
    When `nLockTime` locks nothing (`nLockTime = 0`), the `RELATIVE LOCK` lines
    replace the `NO TIMELOCK` line rather than follow it.
@@ -3522,7 +3523,7 @@ exactly as permanent, as a machine-engraved one.
 
    | surface | spelling |
    | --- | --- |
-   | the `stderr` REPORT | `RELATIVE LOCK <n> BLOCKS ON INPUT <i>   counted from the block that confirms the coin it spends`, or `… <s> SECONDS …` |
+   | the `stderr` REPORT | `RELATIVE LOCK <n> BLOCKS ON INPUT <i>  after its coin confirms`, or `… <s> SECONDS …` |
    | the engraved LEGEND | `RELATIVE LOCK <n> BLOCKS ON INPUT <i>`, or `RELATIVE LOCK <s> SECONDS ON INPUT <i>` |
 
    `<n>` is the 16-bit value; `<s>` is the value × 512, so the plate states
@@ -3530,11 +3531,12 @@ exactly as permanent, as a machine-engraved one.
    every input index `mt` prints does. The `nLockTime` line keeps its five
    spellings and comes first; **`NO TIMELOCK` is never printed or engraved
    beside a relative lock**, so with `nLockTime = 0` the `RELATIVE LOCK` lines
-   are the whole lock report and legend. A relative row carries **no `current
-   height` clause and no season estimate**: the lock counts from the block that
-   confirmed the coin each input spends, which the transaction does not
-   contain, so the chain height alone says nothing about it (§8.4 compares like
-   with like). The negative-subtraction warning above does not say "Treat it as
+   are the only lock rows. For a seconds lock the report also prints
+   `SECONDS are measured by the median time of past blocks`. A relative row carries **no `current
+   height` clause and no season estimate**: a block lock counts from the height that confirmed
+   the input coin. A seconds lock counts from the median time past of the block
+   **before** that confirmation block (BIP-68). The transaction alone supplies
+   neither starting point, so current height alone cannot settle either lock. The negative-subtraction warning above does not say "Treat it as
    spendable now" when a relative lock is present; it says the relative lock
    still binds. With no node, the "has the locktime passed?" line reads
    `UNKNOWN`, not `N/A`, when a relative lock is present.
