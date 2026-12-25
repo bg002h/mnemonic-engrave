@@ -807,6 +807,7 @@ fn sweep_dead_temps(dir: &Path, name: &OsStr) {
         let Some(pid) = leftover_pid(f.as_encoded_bytes(), base) else {
             continue;
         };
+        // Exclude ourselves and process-group selectors before converting to signed pid_t.
         if pid == own || pid == 0 || pid > i32::MAX as u32 {
             continue;
         }
