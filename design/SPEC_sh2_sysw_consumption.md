@@ -284,10 +284,15 @@ set of BCH-valid `mt1` strings reassembles — the payload is opaque bytes — s
 `mt.Decode` must also parse the bytes as one transaction *and* match the 20-bit
 chunk-set id to the top 20 bits of the display txid.
 
-**N14. Every input must carry a non-empty scriptSig or at least one witness
-item.** This is the only thing separating a signature-stripped transaction from
-the honest one it came from, since stripping the witness is exactly what the
-txid ignores. Enforced on both the `tx:` and `mt1` classes, on both sides.
+**N14. Every input must carry at least one witness item, or a scriptSig that
+holds more than a nested segwit redeem script.** A scriptSig that is only one
+push of a version 0 witness program (P2SH-P2WPKH: `16 00 14` and 20 bytes;
+P2SH-P2WSH: `22 00 20` and 32 bytes) is no signature: BIP-141 puts that input's
+signature in the witness. This is the only thing separating a
+signature-stripped transaction from the honest one it came from, since
+stripping the witness is exactly what the txid ignores. Enforced on both the
+`tx:` and `mt1` classes, on both sides. The vectors of both sides are
+`signed_inputs_v1.json`.
 
 ---
 

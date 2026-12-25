@@ -417,11 +417,12 @@ enum SyswCmd {
         /// kept so existing invocations keep working.
         #[arg(long)]
         allow_weak: bool,
-        /// Admit a `tx:` record with an input carrying NEITHER a scriptSig NOR
-        /// a witness (FORWARD_PLAN §2.1).
+        /// Admit a `tx:` record with an input carrying no signature (no
+        /// witness, and no scriptSig, or only a nested segwit redeem script in
+        /// it) (FORWARD_PLAN §2.1).
         ///
         /// The predicate this overrides has honest false positives -- a P2A
-        /// anchor-spend input carries neither and is perfectly valid -- so the
+        /// anchor-spend input carries no scriptSig and no witness and is perfectly valid -- so the
         /// escape hatch exists rather than a check nobody can get past. Every
         /// admitted record is named on stderr, with the failing input indices.
         ///
