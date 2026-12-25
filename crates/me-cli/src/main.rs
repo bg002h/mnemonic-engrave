@@ -102,7 +102,7 @@ does not lift the refusal of cards that do not restore a wallet together, such a
 an mk1 card with different coin types";
 const EXIT_BUNDLE: &str = "Exit status: 0 = done. 64 = bad command line. 101 = internal error. \
 Otherwise the sum of: 2 an input is invalid; 8 refused (a network mismatch, md1 and \
-mk1 cards that conflict, unsafe output, manifest over a plate preview, a preview directory already holding plates); 32 a file, stdout or \
+mk1 cards that conflict, more than one md1 card, unsafe output, manifest over a plate preview, a preview directory already holding plates); 32 a file, stdout or \
 the preview sidecar failed. Full legend: me --help.";
 const EXIT_SEAL: &str = "Exit status: 0 = done. 64 = bad command line. 101 = internal error. \
 Otherwise the sum of: 2 an input is invalid; 8 refused (a secret on the command line, seed \
@@ -112,7 +112,8 @@ input is invalid; 32 stdout failed. Full legend: me --help.";
 const EXIT_PACK: &str = "Exit status: 0 = done. 64 = bad command line. 101 = internal error. \
 Otherwise the sum of: 1 --expect said no; 2 an input is invalid; 8 refused (a secret or bearer \
 record on the command line, unsafe output, --as not given, a network mismatch, \
---expect descriptor,cosigner with cards that do not restore a wallet together, an unsigned \
+--expect descriptor,cosigner with cards that do not restore a wallet together or with more than \
+one md1 card, an unsigned \
 transaction, a preimage, a digest-shaped phrase, a pass: record with a space at an end or outside \
 1 to 100 printable ASCII characters); 32 a file, stdout or the prompt failed. Full \
 legend: me --help.";
@@ -165,6 +166,9 @@ enum Command {
     GuiSchema,
 
     /// Validate a wallet backup's public strings and emit a plate manifest + checklist.
+    ///
+    /// One wallet at a time: two or more different md1 cards are refused (exit 8), because the
+    /// cards cannot show which key card is of which wallet. Run it once for each md1 card.
     #[command(after_help = EXIT_BUNDLE)]
     Bundle {
         /// Read newline-separated public strings from this file instead of stdin. `-` reads stdin; a file named `-` is `./-`.
@@ -478,7 +482,8 @@ enum SyswCmd {
         /// It checks COMPLETENESS as well as presence: a half-transmitted
         /// `md1` or `mt1` set is present and still cannot be restored from.
         /// With both descriptor and cosigner, md1 and mk1 cards that do not
-        /// restore a wallet together are refused too (exit 8).
+        /// restore a wallet together are refused too (exit 8), and so are two or
+        /// more different md1 cards: `me` compares the cards of one wallet only.
         ///
         /// `address` and `passphrase` are deliberately not in the vocabulary —
         /// neither can ever be satisfied here, and a kind that cannot be
@@ -2814,15 +2819,16 @@ fn run_bundle_cli(
     }
     // A set that md does not seat is no backup. No flag lifts this either.
     // One that only lacks key cards goes on; `Manifest::checklist` says so.
-    let unconfirmed = match mnemonic_engrave::coin_type::seating(&manifest) {
+    // Nor is there a verdict on several md1 cards.
+    let notes = match mnemonic_engrave::coin_type::seating(&manifest) {
         Ok(Judged {
-            verdict: Verdict::Conflict(why),
+            verdict: Verdict::Conflict(why) | Verdict::Several(why),
             ..
         }) => {
             eprintln!("me: {}", why.refusal);
             return EXIT_REFUSED;
         }
-        Ok(judged) => judged.unconfirmed,
+        Ok(judged) => judged.notes,
         Err(e) => {
             eprintln!("me: {e}");
             return EXIT_INVALID;
@@ -2832,7 +2838,7 @@ fn run_bundle_cli(
     if let Some(code) = judge_coin_types(&found, accept_coin_type_mismatch) {
         return code;
     }
-    warn_unconfirmed(&unconfirmed);
+    print_notes(&notes);
 
     // Phase B: optional plate previews via the `me-preview` sidecar. Without
     // --preview this block is skipped entirely → byte-for-byte Phase A output.
@@ -3896,6 +3902,17 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                             eprintln!("me: {}", why.refusal);
                             return EXIT_REFUSED;
                         }
+                        Ok(Judged {
+                            verdict: Verdict::Several(why),
+                            ..
+                        }) => {
+                            eprintln!(
+                                "me: {} To pack them in one payload, leave out --expect \
+                                 descriptor,cosigner.",
+                                why.refusal
+                            );
+                            return EXIT_REFUSED;
+                        }
                         Err(e) => {
                             eprintln!("me: {e}");
                             return EXIT_INVALID;
@@ -4098,12 +4115,12 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                 return code;
             }
             // Without `--expect` a payload claims no wallet, so cards that conflict
-            // are only named. Cards that are missing are no news here.
-            // With the claim, a card whose stub names none of the wallets is
-            // named too.
+            // are only named, and of several md1 cards only that nothing was
+            // compared. Cards that are missing are no news here.
+            // With the claim, what md says of the cards is said too.
             match sysw::expect::seating(&recs) {
                 Ok(Judged {
-                    verdict: Verdict::Conflict(why),
+                    verdict: Verdict::Conflict(why) | Verdict::Several(why),
                     ..
                 }) => eprintln!("warning: {}", why.warning),
                 Ok(judged)
@@ -4111,7 +4128,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                         .as_deref()
                         .is_some_and(sysw::expect::wants_wallet) =>
                 {
-                    warn_unconfirmed(&judged.unconfirmed)
+                    print_notes(&judged.notes)
                 }
                 _ => {}
             }
@@ -5981,14 +5998,10 @@ fn mr_record(i: usize) -> String {
     format!("record {i}, as given (records count from 0)")
 }
 
-/// md's warning, in md's words, for each card that `seating` could not confirm.
-fn warn_unconfirmed(sets: &[String]) {
-    for set in sets {
-        eprintln!(
-            "me: warning: card {set}'s stub matches neither this policy's shape id nor the \
-             composed wallet id — minted under different origin metadata (legitimate), \
-             or a different wallet; verify address 0 before trusting."
-        );
+/// What md says about the cards of a set that it seats.
+fn print_notes(notes: &[String]) {
+    for note in notes {
+        eprintln!("me: {note}");
     }
 }
 

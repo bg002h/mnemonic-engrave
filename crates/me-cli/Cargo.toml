@@ -56,6 +56,8 @@ md-codec = { git = "https://github.com/bg002h/descriptor-mnemonic", rev = "e78bf
 # It adds no crate to the tree: `bitcoin 0.32.101` is already in `Cargo.lock` as
 # md-codec's own dependency, so the lock gains only this package's edge to it.
 bitcoin = "0.32"
+# The one md-codec returns: the workspace's `[patch.crates-io]` pins its rev.
+miniscript = { version = "13.0.0", default-features = false, features = ["std"] }
 mk-codec = { git = "https://github.com/bg002h/mnemonic-key", rev = "d8c38089ee0d1557861a99926d1e7fec7e64c5ab" }
 clap = { version = "4", features = ["derive"], optional = true }
 zeroize = "1.8"

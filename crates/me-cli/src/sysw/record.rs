@@ -370,12 +370,11 @@ fn md_verdict<T>(r: Result<T, md_codec::Error>) -> Option<Unconfirmed> {
 /// **Callers, and the one-walk-call rule.** Because of that side effect, each
 /// surface must call the walk ONCE per invocation — replace a call, never add
 /// one beside it (`tests/sysw_cli.rs` pins that `pack` and `show` do not
-/// double-warn). The callers are `report_unconfirmed` (`me sysw pack`),
-/// `print_records` (`me sysw show`) and `sysw::expect::check` (`--expect`),
-/// plus the projection [`mdmk_unconfirmed`] (the frozen vectors in
-/// `sysw/vectors.rs`). `me sysw pack --expect` reaches the walk twice, once
-/// through `check` and once through `report_unconfirmed`, when every
-/// expectation is met.
+/// double-warn). The callers are `report_unconfirmed` (`me sysw pack`) and
+/// `print_records` (`me sysw show`), plus the projection [`mdmk_unconfirmed`]
+/// (the frozen vectors in `sysw/vectors.rs`). `sysw::expect::check`
+/// (`--expect`) comes before `report_unconfirmed` in one run, so it takes
+/// [`mdmk_unconfirmed_why_quiet`].
 pub fn mdmk_unconfirmed_why(records: &[String]) -> Vec<(usize, Unconfirmed)> {
     mdmk_walk(records, true)
 }
@@ -385,10 +384,15 @@ pub fn mdmk_unconfirmed_why(records: &[String]) -> Vec<(usize, Unconfirmed)> {
 /// whose warning the operator should see once (bug hunt E4: the `pack`
 /// sealing line).
 pub fn mdmk_unconfirmed_quiet(records: &[String]) -> Vec<usize> {
-    mdmk_walk(records, false)
+    mdmk_unconfirmed_why_quiet(records)
         .into_iter()
         .map(|(i, _)| i)
         .collect()
+}
+
+/// [`mdmk_unconfirmed_why`] without the warning, as [`mdmk_unconfirmed_quiet`].
+pub fn mdmk_unconfirmed_why_quiet(records: &[String]) -> Vec<(usize, Unconfirmed)> {
+    mdmk_walk(records, false)
 }
 
 fn mdmk_walk(records: &[String], warn: bool) -> Vec<(usize, Unconfirmed)> {
@@ -415,6 +419,7 @@ fn mdmk_walk(records: &[String], warn: bool) -> Vec<(usize, Unconfirmed)> {
         }
     }
 
+    let mut compared = Vec::new();
     for (hrp, csid, idxs) in groups {
         let set: Vec<&str> = idxs.iter().map(|&i| records[i].as_str()).collect();
         // The real decoders are the arbiter — semantics-bound, per §12.6. A
@@ -430,10 +435,11 @@ fn mdmk_walk(records: &[String], warn: bool) -> Vec<(usize, Unconfirmed)> {
             // `warn_chunk_set_id_mismatch` line in the `Ok` arm.
             ('k', _) => match mk_codec::decode(&set) {
                 Ok(card) => {
-                    if warn {
-                        crate::csid_warn::warn_chunk_set_id_mismatch(
-                            crate::csid_warn::chunk_set_id_comparison(&set, &card),
-                        );
+                    let ids = crate::csid_warn::chunk_set_id_comparison(&set, &card);
+                    // A card given twice is one card.
+                    if warn && !compared.contains(&ids) {
+                        crate::csid_warn::warn_chunk_set_id_mismatch(ids);
+                        compared.push(ids);
                     }
                     None
                 }

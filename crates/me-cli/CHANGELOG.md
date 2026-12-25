@@ -13,8 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Each is described below. Exit 8 unless another code is given.
 
-- `me bundle`: md1 and mk1 cards that conflict; mk1 cards of both networks.
-- `me sysw pack --expect descriptor,cosigner`: conflicting cards, or cards that lack a key.
+- `me bundle`: md1 and mk1 cards that conflict; mk1 cards of both networks; two or more different md1 cards.
+- `me sysw pack --expect descriptor,cosigner`: conflicting cards, cards that lack a key, or two or more different md1 cards.
 - `me bundle` and `me sysw pack`: a path whose coin type does not fit its key (`--accept-coin-type-mismatch` writes it anyway).
 - `me sysw pack`: a `pass:` record that is not 1 to 100 printable ASCII characters; one with a space at an end
   (`--passphrase-exact` packs it as given); a `text:` record with a character the plate fonts cannot draw (exit 2).
@@ -32,14 +32,19 @@ Each is described below. Exit 8 unless another code is given.
   `--accept-coin-type-mismatch` no longer writes such a set.
 - **`me bundle` no longer calls a set that lacks keys a backup.** An md1 with no or some of its keys, and not an mk1 card for each
   key, is still planned (exit 0), but the first line names each key without a card, in place of `backup needs`.
-  A card made for another given md1 fills a key only where the md1 names its fingerprint. An md1 whose keys' order no card can tell
-  is refused (exit 8) also when no mk1 card is given.
-- **`me bundle` and `me sysw pack --expect descriptor,cosigner` print md's warning for a key card whose stub matches no
-  wallet of the run**: neither the shape of a given md1 card nor the wallet its keys make. Once per card, on stderr, for each card
-  that sits in a wallet, with or without a fingerprint; the verdict and the exit code are unchanged. Such a card can be one of
-  another wallet: check address 0 before trusting.
+  An md1 whose keys' order no card can tell is refused (exit 8) also when no mk1 card is given.
+- **`me bundle` and `me sysw pack --expect descriptor,cosigner` take one md1 card at a time.** Two or more different md1 cards are
+  refused (exit 8, nothing written, no flag): the cards often cannot show which wallet a key card is of, so nobody can tell whether
+  each backup is whole. Run `me bundle` once for each md1 card, with that wallet's own mk1 cards. The same md1 card given twice
+  is not two cards (a second copy of a card of several strings is still refused by `me bundle`, exit 2). Plain `me sysw pack` still packs several wallets; it says once on stderr that their key cards were not compared.
+- **`me bundle` and `me sysw pack --expect descriptor,cosigner` print what md says about the cards of a backup**, on stderr, each
+  line once: the ids of the wallet and of its shape; the cards whose stub matches the wallet, and those whose stub matches only the
+  shape (a card of another wallet of that shape looks the same); a warning for each card whose stub matches neither, which can be a
+  card of another wallet; address 0, to compare with the wallet software; a path that the md1 card leaves out; and a spend path that needs no key. The verdict and
+  the exit code are unchanged. They come before `backup needs`, which is no longer the first line.
 - **`me sysw pack --expect descriptor,cosigner` refuses both kinds of set** (exit 8). Without that claim `me sysw pack` prints one
-  warning for cards that conflict; its exit code is unchanged.
+  warning for cards that conflict; its exit code is unchanged. With `--expect`, and for a card given twice, the chunk-set-id
+  warning of an mk1 card comes once, no longer twice.
 - **A `pass:` record of `me sysw pack` holds 1 to 100 printable ASCII characters** (0x20 to 0x7e), as the SeedHammer's passphrase
   screen and the toolkit do. Any other (a line break at the end, a tab, an accented letter, an empty one) is refused with exit 8,
   before a passphrase is made; no flag lifts it. The line names an unseen character and its place and does not show the passphrase.

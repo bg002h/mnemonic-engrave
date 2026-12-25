@@ -98,9 +98,8 @@ for t in \
     partial_keys_missing_fingerprint_renders_bare_slot \
     fully_keyed_policy_has_no_missing_keys \
     keyless_template_lists_every_slot_and_keeps_the_template_note \
-    template_and_partial_policies_are_reported_in_plate_order \
+    two_policies_are_refused \
     partial_keys_note_fires_with_the_mk1_card_present \
-    partial_keys_note_is_local_to_the_card_with_a_fully_keyed_sibling \
     two_unchunked_templates_keep_separate_plate_numbers \
     partial_keys_note_single_plate_form \
     partial_keys_taproot_key_on_second_slot_names_slot_zero \

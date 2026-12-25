@@ -196,24 +196,130 @@ fn me_bundle_conflict_writes_nothing() {
     assert_eq!(std::fs::read_dir(&plates).unwrap().count(), 0);
 }
 
-/// Two wallets in one bundle: each card goes to the md1 its stub names, and each
-/// wallet is judged alone.
+const EXPECT: [&str; 2] = ["--expect", "descriptor,cosigner"];
+
+/// The refusal of `n` md1 cards, as `me bundle` prints it.
+fn several(n: usize) -> String {
+    format!(
+        "me: there are {n} md1 cards, so these are cards of {n} wallets or of one wallet written in several ways, and me can tell only for one wallet at a time whether a backup is whole. Nothing was written. Change no card: run me bundle once for each md1 card, with that wallet's own mk1 cards."
+    )
+}
+
+/// Two or more different md1 cards get no verdict: not with every card there, not
+/// for two wallets of one shape, not for one wallet written twice, not without mk1
+/// cards, and no flag changes it. Nothing is written.
 #[test]
-fn me_bundle_judges_each_wallet_of_two() {
-    let two = |a: &str, b: &str| [set(a), set(b)].concat();
-    let ok = me(&["bundle"], &two("mainnet-single", "mainnet-2of3-own-path"));
-    assert_eq!(ok.code, Some(0), "{}", ok.stderr);
-    let got = me(
-        &["bundle"],
-        &two("mainnet-single", "mainnet-2of3-own-path-one-path-differs"),
-    );
-    assert_eq!(got.code, Some(8), "{}", got.stderr);
-    assert!(
-        got.stderr
-            .contains("me: md1 card 2 of 2 and the mk1 cards do not restore a wallet"),
-        "{}",
-        got.stderr
-    );
+fn me_several_md1_cards_get_no_verdict() {
+    let md1 = |name: &str| set(name)[..1].to_vec();
+    let sets = [
+        (
+            2,
+            [set("mainnet-single"), set("mainnet-2of3-own-path")].concat(),
+        ),
+        (
+            3,
+            [
+                set("mainnet-single"),
+                md1("mainnet-2of3-own-path"),
+                md1("mainnet-single-no-fingerprint"),
+            ]
+            .concat(),
+        ),
+        (2, incomplete("other-wallet-same-path")),
+        (2, incomplete("one-shape-other-wallets-card")),
+        (2, incomplete("two-policies-shared-cards")),
+        (2, incomplete("same-wallet-nameless-and-keys")),
+        (
+            2,
+            [md1("mainnet-single"), md1("mainnet-single-no-fingerprint")].concat(),
+        ),
+    ];
+    let dir = tempfile::tempdir().unwrap();
+    let path = |name: &str| dir.path().join(name).to_str().unwrap().to_string();
+    let (json, plates, blob) = (path("m.json"), path("plates"), path("blob"));
+    std::fs::create_dir(&plates).unwrap();
+    for (n, lines) in sets {
+        for args in [
+            &["bundle"][..],
+            &["bundle", FLAG],
+            &["bundle", "--manifest", &json, "--preview", &plates],
+        ] {
+            let got = me(args, &lines);
+            assert_eq!(got.code, Some(8), "{}", got.stderr);
+            assert_eq!(got.stderr, format!("{}\n", several(n)));
+            assert!(got.stdout.is_empty(), "{}", got.stdout);
+        }
+        if !lines.iter().any(|l| l.starts_with("mk1")) {
+            continue;
+        }
+        let pack = ["sysw", "pack", "--no-now", "--out", &blob];
+        let got = me(&[&pack[..], &EXPECT[..]].concat(), &lines);
+        assert_eq!(got.code, Some(8), "{}", got.stderr);
+        assert_eq!(
+            got.stderr,
+            format!(
+                "{} To pack them in one payload, leave out --expect descriptor,cosigner.\n",
+                several(n)
+            )
+        );
+    }
+    let left: Vec<_> = std::fs::read_dir(dir.path()).unwrap().collect();
+    assert_eq!(left.len(), 1, "{left:?}");
+    assert_eq!(std::fs::read_dir(&plates).unwrap().count(), 0);
+}
+
+/// Without the claim they are packed, and one line says that nothing was compared.
+#[test]
+fn me_pack_several_md1_cards_says_that_nothing_was_compared() {
+    let conflict = [set("mainnet-single"), set("mainnet-single-path-differs")].concat();
+    for lines in [
+        conflict,
+        incomplete("one-shape-other-wallets-card"),
+        incomplete("two-policies-one-lacks"),
+        [
+            &set("mainnet-single")[..1],
+            &set("mainnet-2of3-own-path")[..1],
+        ]
+        .concat(),
+    ] {
+        for extra in [&[][..], &["--expect", "descriptor"]] {
+            let dir = tempfile::tempdir().unwrap();
+            let out = dir.path().join("p");
+            let pack = ["sysw", "pack", "--no-now", "--out", out.to_str().unwrap()];
+            let got = me(&[&pack[..], extra].concat(), &lines);
+            assert_eq!(got.code, Some(0), "{}", got.stderr);
+            assert!(out.exists());
+            let line = "warning: there are 2 md1 cards, so their key cards (mk1) were not compared with them, and nothing here says that a backup is whole. To check that, run me bundle once for each md1 card, with that wallet's own mk1 cards.";
+            assert_eq!(
+                got.stderr.lines().filter(|l| *l == line).count(),
+                1,
+                "{}",
+                got.stderr
+            );
+            assert!(!got.stderr.contains("do not restore"), "{}", got.stderr);
+        }
+    }
+}
+
+/// The same md1 card twice is one card, also in capitals.
+#[test]
+fn me_bundle_the_same_md1_twice_is_one_card() {
+    let one = set("mainnet-single");
+    for again in [one[0].clone(), one[0].to_uppercase()] {
+        let got = me(&["bundle"], &[vec![again], one.clone()].concat());
+        assert_eq!(got.code, Some(0), "{}", got.stderr);
+        assert!(got.stderr.contains("me: backup needs 4 "), "{}", got.stderr);
+    }
+    let pack = ["sysw", "pack", "--no-now", "--out", "/dev/null"];
+    // A card of several strings too, where `me bundle` counts the strings.
+    for one in [one, set("mainnet-3of5-own-path")] {
+        let got = me(
+            &[&pack[..], &EXPECT[..]].concat(),
+            &[one.clone(), one].concat(),
+        );
+        assert_eq!(got.code, Some(0), "{}", got.stderr);
+        assert!(!got.stderr.contains("md1 cards"), "{}", got.stderr);
+    }
 }
 
 /// `me sysw pack` states no completeness of its own, but `--expect
@@ -347,73 +453,6 @@ fn me_bundle_names_the_keys_without_a_card() {
     let twice = me(&["bundle"], &incomplete("same-origin-twice-no-card"));
     assert_eq!(twice.code, Some(8), "{}", twice.stderr);
     assert!(twice.stderr.contains("the same origin"), "{}", twice.stderr);
-}
-
-/// Two policies over the same keys: a card whose stub names one serves both.
-#[test]
-fn me_bundle_one_card_serves_two_policies() {
-    let got = me(&["bundle"], &incomplete("two-policies-shared-cards"));
-    assert_eq!(got.code, Some(0), "{}", got.stderr);
-    assert!(
-        got.stderr.starts_with("me: backup needs 6 "),
-        "{}",
-        got.stderr
-    );
-    let lacks = |n: u8| {
-        format!("no mk1 card is given for key @1 (fingerprint b8688df1 at m/48h/1h/0h/2h) of md1 card {n} of 2, {ALONE} {WHOLE}")
-    };
-    planned(
-        &incomplete("two-policies-one-lacks"),
-        4,
-        &[&lacks(1), &lacks(2)],
-    );
-}
-
-/// A card made for another wallet fills no key by its path alone: the md1 card must
-/// name its fingerprint. Else a set without a key card would be called a backup.
-#[test]
-fn me_bundle_other_wallets_card_fills_no_nameless_key() {
-    let lines = incomplete("other-wallet-same-path");
-    let fact =
-        "no mk1 card is given for key @1 (no fingerprint at m/48h/1h/0h/2h) of md1 card 1 of 2";
-    let other = "the mk1 card with fingerprint b8688df1 at m/48h/1h/0h/2h (set 0x13a79) is of another wallet, at the same path";
-    let shared = "If both wallets have that key, make an mk1 card of it for this md1 card too (mk encode --from-md1).";
-    planned(
-        &lines,
-        6,
-        &[&format!(
-            "{fact}, so the wallet cannot be restored from these plates alone; {other}. {WHOLE} {shared}"
-        )],
-    );
-    refused(
-        &[
-            "sysw",
-            "pack",
-            "--no-now",
-            "--out",
-            "/dev/null",
-            "--expect",
-            "descriptor,cosigner",
-        ],
-        &lines,
-        &format!(
-            "the md1 cards and the mk1 cards do not restore a wallet together: {fact}; {other}"
-        ),
-        &format!("{ADD} {shared}"),
-    );
-    // The two ways to share a key between wallets.
-    for name in [
-        "other-wallet-key-made-for-both",
-        "shared-key-fingerprint-named",
-    ] {
-        let got = me(&["bundle"], &incomplete(name));
-        assert_eq!(got.code, Some(0), "{name}: {}", got.stderr);
-        assert!(
-            got.stderr.starts_with("me: backup needs "),
-            "{name}: {}",
-            got.stderr
-        );
-    }
 }
 
 /// No card tells the network, so the standard path is named for both.

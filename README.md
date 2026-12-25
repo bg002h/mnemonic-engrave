@@ -188,12 +188,20 @@ no mk1 card, but each one given must hold one of those keys at its path.
 - Cards that only lack others, such as the wallet card with one co-signer's own
   key card, are planned (exit 0). The first line then names each key without a
   card and says that these plates alone cannot restore the wallet. An md1 with
-  only some of its keys is such a set too, whatever mk1 cards are with it. Where two
-  md1 cards are given, a card made for one fills a key of the other only if that md1
-  names its fingerprint; else it is named as a card of another wallet.
+  only some of its keys is such a set too, whatever mk1 cards are with it.
+- Two or more different md1 cards are refused (exit 8, no flag): the cards cannot
+  show which key card is of which wallet. Run `me bundle` once for each md1 card,
+  with that wallet's own mk1 cards.
 
-`me sysw pack --expect descriptor,cosigner` refuses both kinds. Without that
-claim, `me sysw pack` prints one warning for cards that conflict, and packs.
+For a backup it prints on stderr what `md address --from-mk1` says about the cards:
+the wallet and shape ids, which cards match the wallet or only its shape (a card of
+another wallet of that shape looks the same), which match neither, address 0 to
+compare with the wallet software, and a spend path that needs no key.
+
+`me sysw pack --expect descriptor,cosigner` has the same rules, and refuses cards
+that lack others too. Without that claim, `me sysw pack` prints one warning for cards
+that conflict, and packs. It packs the cards of several wallets too, and says once
+that their key cards were not compared.
 
 - **`me bundle`** reads a wallet backup's public `md1`/`mk1` strings (stdin or
   `--in`), validates every one, and prints a plate manifest (JSON, stdout or

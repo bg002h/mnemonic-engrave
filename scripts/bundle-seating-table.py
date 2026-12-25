@@ -55,9 +55,9 @@ def key(who, path, net="mainnet"):
     return _keys[k]
 
 
-def md1(template, net="mainnet", fps=(), keys=(), path=None):
+def md1(template, net="mainnet", fps=(), keys=(), path=None, more=()):
     a = [MD, "encode", template, "--network", net, "--group-size", "0",
-         "--accept-coin-type-mismatch"]
+         "--accept-coin-type-mismatch", *more]
     for i, f in fps:
         a += ["--fingerprint", f"@{i}={f}"]
     for i, x in keys:
@@ -92,6 +92,21 @@ def row(name, md, mk, net="mainnet", judged=None):
         (l for l in err.splitlines() if l.startswith("md: ") and "warning" not in l), err.strip())
     ROWS.append({"name": name, "keyed": bool(judged), "md1": md, "mk1": mk, "seats": rc == 0,
                  "md_exit": rc, "md_says": why[:200]})
+
+
+# Lines of `md address` that are not about the cards: the network md was told, and
+# what its stdout holds.
+NOT_OF_CARDS = ("note: network ", "note: stdout is ")
+
+
+def md_notes(md, cards, net):
+    """(exit code, what md says about the cards) for md1 strings and key cards."""
+    a = [MD, "address", *md, "--network", net]
+    for c in cards:
+        a += ["--from-mk1", *c]
+    rc, _, err = run(a)
+    said = [l for l in err.splitlines() if l and not l.startswith(NOT_OF_CARDS)]
+    return rc, said
 
 
 def multi(k, n, fn="sortedmulti", use="/<0;1>/*"):

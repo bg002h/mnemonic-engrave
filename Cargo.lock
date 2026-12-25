@@ -591,6 +591,7 @@ dependencies = [
  "clap",
  "libc",
  "md-codec",
+ "miniscript",
  "mk-codec",
  "mnemonic-io-lib",
  "ms-codec",

@@ -131,25 +131,30 @@ fn keyless_template_lists_every_slot_and_keeps_the_template_note() {
     run_case("k0", &[K0]);
 }
 
+/// Two md1 cards, whatever keys they have: no plan and no notes, one refusal.
 #[test]
-fn template_and_partial_policies_are_reported_in_plate_order() {
-    run_case("mix", &[K1, K0]);
+fn two_policies_are_refused() {
+    for other in [K0, K3] {
+        let out = Command::cargo_bin("me")
+            .unwrap()
+            .arg("bundle")
+            .write_stdin([K1, other].concat().join("\n"))
+            .assert()
+            .code(8);
+        let o = out.get_output();
+        let stderr = String::from_utf8(o.stderr.clone()).unwrap();
+        assert!(
+            stderr.starts_with("me: there are 2 md1 cards, "),
+            "{stderr}"
+        );
+        assert_eq!(stderr.lines().count(), 1, "{stderr}");
+        assert!(o.stdout.is_empty());
+    }
 }
 
 #[test]
 fn partial_keys_note_fires_with_the_mk1_card_present() {
     run_case("k1mk", &[K1, MK1_SLOT1]);
-}
-
-#[test]
-fn partial_keys_note_is_local_to_the_card_with_a_fully_keyed_sibling() {
-    // Both policies are present. The first policy still lacks the same slots,
-    // but the checklist cannot say that they are missing from the bundle.
-    let stderr = run_case("k1", &[K1, K3]);
-    assert_eq!(
-        stderr.lines().next().unwrap(),
-        "me: backup needs 9 public plates, plus one ms1 plate per seed you hold:"
-    );
 }
 
 #[test]
