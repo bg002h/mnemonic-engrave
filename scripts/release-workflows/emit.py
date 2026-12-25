@@ -68,7 +68,7 @@ WHY = {
        "# a published crate, and a git dependency fails `cargo publish` outright. A\n"
        "# binary built HERE has the patch applied. See design/FOLLOWUPS.md,\n"
        "# `md-codec-unpublishable-while-patched-to-miniscript-master`.\n",
- "ms": "# THIS REPO ALREADY SHIPS LINUX. The musl workflow publishes static aarch64 +\n"
+ "ms": "# THIS REPO ALREADY SHIPS LINUX. The man-release.yml musl job publishes static aarch64 +\n"
        "# x86_64 builds, a BETTER Linux artifact than a glibc-linked one, so this\n"
        "# workflow adds macOS and Windows.\n#\n"
        "# THE WINDOWS BINARY DOES NOT LOCK SECRET MEMORY, AND SAYS SO AT RUNTIME.\n"

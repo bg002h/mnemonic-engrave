@@ -1,5 +1,9 @@
 //! **Creating a file that a bearer artifact may be written into.**
 //!
+//! Use a trusted filesystem. Owner and permission checks rely on metadata
+//! supplied by the mount, including its userspace server on FUSE. A hostile
+//! server can report false ownership and read the data.
+//!
 //! Two writing functions, `write_private` (create or replace) and `write_private_new` (create only), the classifier `existing`, and `same_file`,
 //! below. They are here rather than in [`super::channel`] or [`super::fd`]
 //! because both of those declare narrower contracts than an effectful write:
@@ -63,6 +67,7 @@ enum Step {
     Write,
     Sync,
     Rename,
+    RenameToDirectory,
     DirSync,
     Plant,
     Link,
@@ -128,17 +133,65 @@ fn fault(step: Step) -> io::Result<()> {
 /// could have opened (mode NNN): use a new FIFO made with mkfifo -m 600".
 ///
 /// Errors are the `std::io::Error` of the system call that failed, unmodified, except those refusals.
-/// On non-Unix there are no mode calls and no directory sync.
+/// On non-Unix a warning goes to stderr because owner-only mode cannot be enforced. There is no directory sync.
 pub fn write_private(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    write_private_inner(path, bytes, false)
+}
+
+/// Rejected a terminal as a binary output destination before writing.
+#[derive(Debug)]
+pub struct TerminalOutput;
+impl std::fmt::Display for TerminalOutput {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("a terminal is not a binary output destination")
+    }
+}
+impl std::error::Error for TerminalOutput {}
+
+/// Like [`write_private`], but reject a terminal on the opened handle,
+/// including descriptor aliases. The error wraps [`TerminalOutput`].
+pub fn write_private_nonterminal(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    write_private_inner(path, bytes, true)
+}
+
+fn check_terminal(file: &File, reject: bool) -> io::Result<()> {
+    use std::io::IsTerminal;
+    if reject && file.is_terminal() {
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, TerminalOutput));
+    }
+    Ok(())
+}
+
+#[cfg(not(unix))]
+fn warn_no_modes() {
+    let _ = writeln!(
+        io::stderr().lock(),
+        "Warning: owner-only file permissions cannot be enforced here. Use a private destination."
+    );
+}
+
+// Path::file_name strips a final dot. A spelling requiring a directory
+// must fail at open, before creating a sibling for a different name.
+fn directory_spelling(path: &Path) -> bool {
+    let name = path.as_os_str().as_encoded_bytes();
+    name.is_empty() || name.ends_with(b"/") || name.ends_with(b"/.")
+}
+
+fn write_private_inner(path: &Path, bytes: &[u8], reject: bool) -> io::Result<()> {
+    #[cfg(not(unix))]
+    warn_no_modes();
+    if directory_spelling(path) {
+        return write_direct_checked(path, bytes, reject);
+    }
     #[cfg(unix)]
     {
-        if let Some(fd) = stdio_alias_of(path) {
-            return write_alias(fd, bytes);
+        if let Some(fd) = checked_alias(path)? {
+            return write_alias(fd, bytes, reject);
         }
     }
     match classify(path) {
         Some((final_path, replace)) => write_atomic(&final_path, replace, bytes),
-        None => write_direct(path, bytes),
+        None => write_direct_checked(path, bytes, reject),
     }
 }
 
@@ -156,12 +209,12 @@ pub enum Existing {
     Exists,
 }
 
-/// Classify `path` without opening or writing it: the stdio-alias test of [`write_private`], then `symlink_metadata`, then the last component's symlink chain, at most 40 links. `Err` only for a lookup error other than `NotFound` (`EACCES` on a parent directory, `ENOTDIR` from a link through a file), unchanged.
+/// Classify `path` without opening or writing it: the stdio-alias test of [`write_private`], then `symlink_metadata`, then the last component's symlink chain, at most 40 links. Other lookup errors except `NotFound` propagate (`EACCES` on a parent directory, `ENOTDIR` from a link through a file), unchanged. So does the `read_link` error of a symlink that disappears or changes type during the walk.
 ///
 /// On non-Unix there is no stdio alias and no stream or socket class: a directory is [`Existing::NotWritable`] and any other entry [`Existing::Exists`] (std reports a device such as `NUL` as a file).
 pub fn existing(path: &Path) -> io::Result<Existing> {
     #[cfg(unix)]
-    if stdio_alias_of(path).is_some() {
+    if checked_alias(path)?.is_some() {
         return Ok(Existing::Stream);
     }
     let mut p = path.to_path_buf();
@@ -216,16 +269,18 @@ pub fn existing(path: &Path) -> io::Result<Existing> {
 ///
 /// A standard-stream alias is written as [`write_private`] writes it. Otherwise `path` is classified with [`existing`]: [`Existing::Exists`] returns `ErrorKind::AlreadyExists` and touches nothing. [`Existing::Stream`] and [`Existing::NotWritable`] are opened in place without creating or truncating and written (a stream keeps its own mode; a stream another user could read is refused as [`write_private`] refuses it); a directory, socket or link loop fails at that open with its OS error, and anything else found there (a regular file or a block device: the stream was replaced after the check) returns `ErrorKind::AlreadyExists` with nothing written. [`Existing::Absent`]: the bytes go to a sibling temp `<name>.<pid>.<n>.tmp`, created `0o600` and synced, which is then hard-linked to `path`. A link never replaces, so a file that appeared at `path` meanwhile gets `ErrorKind::AlreadyExists` and is untouched. Where the filesystem has no hard links, `path` is created with `create_new` instead and removed again if the write fails. The temp is removed in every case.
 ///
-/// A trailing `/` fails at the open (`Is a directory`) before any temp is written. Errors are the `std::io::Error` of the call that failed, unmodified, except the `AlreadyExists` of an existing name and the refusals of [`write_private`]. On non-Unix there are no mode calls and no directory sync.
+/// A trailing `/` fails at the open (`Is a directory`) before any temp is written. Errors are the `std::io::Error` of the call that failed, unmodified, except the `AlreadyExists` of an existing name and the refusals of [`write_private`]. On non-Unix a warning goes to stderr because owner-only mode cannot be enforced. There is no directory sync.
 pub fn write_private_new(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    #[cfg(not(unix))]
+    warn_no_modes();
+    if directory_spelling(path) {
+        return write_direct(path, bytes);
+    }
     #[cfg(unix)]
     {
-        if let Some(fd) = stdio_alias_of(path) {
-            return write_alias(fd, bytes);
+        if let Some(fd) = checked_alias(path)? {
+            return write_alias(fd, bytes, false);
         }
-    }
-    if path.as_os_str().as_encoded_bytes().last() == Some(&b'/') {
-        return write_direct(path, bytes);
     }
     match existing(path)? {
         Existing::Exists => Err(io::Error::from(io::ErrorKind::AlreadyExists)),
@@ -289,8 +344,6 @@ fn publish_new(path: &Path, bytes: &[u8]) -> io::Result<()> {
         #[cfg(test)]
         fault(Step::Write)?;
         handle.write_all(bytes)?;
-        #[cfg(test)]
-        fault(Step::Sync)?;
         sync_temp(&handle)
     })();
     drop(handle);
@@ -380,6 +433,10 @@ fn fallback_create(path: &Path, bytes: &[u8], temp: &Path, dir: &Path) -> io::Re
 
 /// DIRECT: open in place, `0o600` on the handle, truncate a regular file, write.
 fn write_direct(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    write_direct_checked(path, bytes, false)
+}
+
+fn write_direct_checked(path: &Path, bytes: &[u8], reject: bool) -> io::Result<()> {
     let mut opts = OpenOptions::new();
     opts.write(true).create(true);
     #[cfg(unix)]
@@ -388,6 +445,7 @@ fn write_direct(path: &Path, bytes: &[u8]) -> io::Result<()> {
         opts.mode(0o600);
     }
     let mut f = opts.open(path)?;
+    check_terminal(&f, reject)?;
     #[cfg(test)]
     swap_after_open(path)?;
     #[cfg(test)]
@@ -538,6 +596,36 @@ fn spelled_alias(p: &Path) -> Option<i32> {
     alias_fd(&fs::canonicalize(dir).ok()?.join(p.file_name()?))
 }
 
+/// Return a process descriptor named by this path, including permitted
+/// symlink chains. This is a classification hint, not authority to write.
+pub fn names_stdio_stream(path: &Path) -> Option<i32> {
+    #[cfg(unix)]
+    {
+        checked_alias(path).ok().flatten()
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = path;
+        None
+    }
+}
+
+// read_link does not enforce the kernel's protected-symlink follow policy.
+// Check the original spelling before substituting the process descriptor.
+#[cfg(unix)]
+fn checked_alias(path: &Path) -> io::Result<Option<i32>> {
+    let alias = stdio_alias_of(path);
+    if alias.is_some() && spelled_alias(path).is_none() {
+        if let Err(e) = fs::metadata(path) {
+            // A closed descriptor still needs the ordinary EBADF diagnosis.
+            if e.kind() != io::ErrorKind::NotFound {
+                return Err(e);
+            }
+        }
+    }
+    Ok(alias)
+}
+
 /// The descriptor `path` reaches: itself, or a hop of its last component's
 /// symlink chain (the walk of `resolve_final`, at most 40 hops).
 #[cfg(unix)]
@@ -582,6 +670,7 @@ fn alias_fd(p: &Path) -> Option<i32> {
         None => {
             let (who, n) = s.strip_prefix("/proc/")?.rsplit_once("/fd/")?;
             let who = match who.split_once("/task/") {
+                // Defence in depth for task paths even when procfs normalizes the alias.
                 Some((w, t)) if digits(t) && w != "thread-self" => w,
                 Some(_) => return None,
                 None => who,
@@ -589,6 +678,7 @@ fn alias_fd(p: &Path) -> Option<i32> {
             // This process's pid as THIS /proc numbers it: getpid() differs in a
             // pid namespace that kept its parent's /proc.
             let me = fs::read_link("/proc/self").ok()?;
+            // Keep literal self aliases covered independently of canonical PID paths.
             if who != "self" && who != "thread-self" && Path::new(who) != me {
                 return None;
             }
@@ -623,7 +713,7 @@ fn dup_alias(fd: i32) -> io::Result<std::os::fd::OwnedFd> {
 /// is duplicated, so the write lands at the stream's own offset and keeps its
 /// `O_APPEND`, whatever `fd` is.
 #[cfg(unix)]
-fn write_alias(fd: i32, bytes: &[u8]) -> io::Result<()> {
+fn write_alias(fd: i32, bytes: &[u8], reject: bool) -> io::Result<()> {
     use std::os::unix::fs::PermissionsExt;
     use std::os::unix::io::AsFd;
     // Held across the write: nothing else here prints to stdout in between.
@@ -642,6 +732,7 @@ fn write_alias(fd: i32, bytes: &[u8]) -> io::Result<()> {
         dup_alias(fd)?
     };
     let mut f = File::from(owned);
+    check_terminal(&f, reject)?;
     // A descriptor not open for writing (an input, `/dev/stdin < f`) is
     // refused before its file's mode is touched.
     if !open_for_writing(&f)? {
@@ -701,6 +792,7 @@ fn resolve_final(path: &Path) -> Option<PathBuf> {
                 } else {
                     p.parent()?.join(link)
                 };
+                // Defence in depth: a later hop can name a stream even if the first did not.
                 if is_stdio_alias(&p) {
                     return None;
                 }
@@ -716,13 +808,14 @@ fn resolve_final(path: &Path) -> Option<PathBuf> {
 
 /// Steps 1 to 3. `Some((final name, replace))` is ATOMIC; `None` is DIRECT.
 fn classify(path: &Path) -> Option<(PathBuf, bool)> {
+    // Keep streams out of atomic replacement even for callers bypassing write_private.
     if is_stdio_alias(path) {
         return None;
     }
     // A trailing slash names a directory, never a file: DIRECT, so the open
     // fails `Is a directory` before any secret byte is written or synced
     // (iolib-trailing-slash-secret-fsync).
-    if path.as_os_str().as_encoded_bytes().last() == Some(&b'/') {
+    if directory_spelling(path) {
         return None;
     }
     #[cfg(unix)]
@@ -740,6 +833,9 @@ fn classify(path: &Path) -> Option<(PathBuf, bool)> {
         Err(_) => return None,
     };
     let fin = resolve_final(path)?;
+    if directory_spelling(&fin) {
+        return None;
+    }
     if replace {
         let m = fs::metadata(&fin).ok()?;
         if !m.is_file() {
@@ -803,6 +899,7 @@ fn sweep_dead_temps(dir: &Path, name: &OsStr) {
         let Some(pid) = leftover_pid(f.as_encoded_bytes(), base) else {
             continue;
         };
+        // Exclude ourselves and process-group selectors before converting to signed pid_t.
         if pid == own || pid == 0 || pid > i32::MAX as u32 {
             continue;
         }
@@ -931,12 +1028,14 @@ fn fill_and_rename(
     #[cfg(test)]
     fault(Step::Write)?;
     handle.write_all(bytes)?;
-    #[cfg(test)]
-    fault(Step::Sync)?;
     sync_temp(handle)?;
     // Step 8: rename over the final name; no copy fallback.
     #[cfg(test)]
     fault(Step::Rename)?;
+    #[cfg(test)]
+    if FAULT.with(Cell::get) == Some(Step::RenameToDirectory) {
+        fs::create_dir(fin)?;
+    }
     fs::rename(temp, fin)
 }
 
@@ -945,6 +1044,8 @@ fn fill_and_rename(
 /// (45); there a plain `fsync(2)` runs instead and its result stands, as Go
 /// (go#64215) and SQLite do. Any other error is returned unchanged.
 fn sync_temp(handle: &File) -> io::Result<()> {
+    #[cfg(test)]
+    fault(Step::Sync)?;
     full_sync_or_plain(cfg!(target_vendor = "apple"), handle.sync_all(), || {
         plain_fsync(handle)
     })
@@ -1770,7 +1871,7 @@ mod tests {
     }
 
     /// W30: a descriptor name the kernel lacks (`/dev/fd/01`) is not an alias: the normal path's ENOENT.
-    #[cfg(unix)]
+    #[cfg(target_os = "linux")]
     #[test]
     fn a_descriptor_name_the_kernel_lacks_is_refused() {
         let out = run_child("W30", Path::new(""), Stdio::piped(), None);
@@ -3280,6 +3381,7 @@ mod tests {
             eprintln!("E6 SKIP (no block device)");
             return;
         };
+        assert!(!is_stream_type(&dev.metadata().unwrap()));
         assert_eq!(existing(&dev.path()).unwrap(), Existing::Exists);
     }
 
@@ -3877,5 +3979,82 @@ open(d+'/got','wb').write(data)\n";
             .unwrap();
         assert!(out.status.success());
         assert_eq!(fs::read(d.path().join("bare")).unwrap(), b"created");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    // Path::file_name strips a final dot. A spelling requiring a directory
+    // must fail at open, before creating a sibling for a different name.
+    fn directory_spellings_never_attempt_temp() {
+        let d = tempfile::tempdir().unwrap();
+        for t in [
+            d.path().join("missing/."),
+            d.path().join("missing/"),
+            PathBuf::new(),
+        ] {
+            for writer in [write_private, write_private_new] {
+                set_fault(Some(Step::CreateTemp));
+                let e = writer(&t, b"test").unwrap_err();
+                set_fault(None);
+                assert!(!e.to_string().contains("CreateTemp"), "{t:?}: {e}");
+                assert!(names(d.path()).is_empty());
+            }
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn preflight_protects_the_old_inode_before_later_errors() {
+        for step in [Step::Chmod, Step::Write, Step::Sync, Step::Rename] {
+            let d = tempfile::tempdir().unwrap();
+            let path = d.path().join("old");
+            fs::write(&path, b"old").unwrap();
+            fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
+            set_fault(Some(step));
+            let r = write_private(&path, b"test");
+            set_fault(None);
+            assert!(r.is_err());
+            assert_eq!(mode_of(&path), 0o600);
+            assert_eq!(fs::read(path).unwrap(), b"old");
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn character_device_name_changed_after_open() {
+        for writer in [write_private, write_private_new] {
+            let d = tempfile::tempdir().unwrap();
+            let path = d.path().join("device");
+            std::os::unix::fs::symlink("/dev/null", &path).unwrap();
+            set_fault(Some(Step::NotOwnerSwapped));
+            let r = writer(&path, b"test");
+            set_fault(None);
+            r.unwrap();
+            assert_eq!(fs::read(path).unwrap(), b"PLANTED");
+        }
+    }
+
+    #[test]
+    fn failed_rename_does_not_fall_back_to_a_copy() {
+        let d = tempfile::tempdir().unwrap();
+        let t = d.path().join("result");
+        FAULT.with(|c| c.set(Some(Step::RenameToDirectory)));
+        let e = write_private(&t, b"test").unwrap_err();
+        FAULT.with(|c| c.set(None));
+        assert!(e.raw_os_error().is_some());
+        assert!(t.is_dir());
+        assert!(names(&t).is_empty());
+        assert_eq!(names(d.path()), ["result"]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn stdio_names_include_permitted_links_only() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("link");
+        std::os::unix::fs::symlink("/dev/stdout", &p).unwrap();
+        assert_eq!(names_stdio_stream(&p), Some(1));
+        assert_eq!(names_stdio_stream(Path::new("/dev/null")), None);
+        assert_eq!(names_stdio_stream(Path::new("/dev/stdout/.")), None);
     }
 }

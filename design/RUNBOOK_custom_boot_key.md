@@ -232,11 +232,10 @@ nix develop --command \
   write is visible
 
 > **Never send the NFC `lock-boot` debug command to this unit.** On SeedHammer's retail firmware it is the
-> factory provisioning path (`LockBoot()`). The fork's builds, default and Refugium, carry no such command
-> from the merge of seedhammer `design/FIX_lockboot_default_remove.md` on; older fork builds still carry it
-> and still execute it. On retail firmware it cannot waste
-> a boot-key slot — `AddBootKey` returns the existing slot on an exact match —
-> but it burns white-label OTP rows for no benefit.
+> factory provisioning path (`LockBoot()`). The Refugium build already excluded that command before the
+> default build removed it. Older default builds and retail firmware can execute it. On either,
+> an exact match for the existing key hash reuses its slot, but the operation can still burn
+> white-label OTP rows. Never rely on the slot check to make this safe.
 
 It is the same `read_slot` / `verify_slot_or_die` / `check_page_locks` code the
 Pico rehearsal exercises — deliberately, so the tool used here is the tool the

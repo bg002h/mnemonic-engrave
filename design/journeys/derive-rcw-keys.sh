@@ -32,7 +32,7 @@
 set -euo pipefail
 
 W="$(cd "$(dirname "$0")" && pwd)"
-C=/scratch/code/shibboleth
+C="${JOURNEY_ROOT:-/scratch/code/shibboleth}"
 # Overridable, following derive-pathological-keys.sh: a P2 implementer must be
 # able to point a driver at a BRANCH build without editing it.
 MS="${MS:-$C/mnemonic-secret/target/release/ms}"

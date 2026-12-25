@@ -44,3 +44,10 @@ image_forbidden() {
   fi
   return "$found"
 }
+
+# Empty or partial reports cannot establish that the image is safe.
+image_metadata_ok() {
+  grep -qE '^[[:space:]]*image type:[[:space:]]*[^[:space:]]' <<<"$1" &&
+    grep -qE '^Metadata Block 1([^0-9]|$)' <<<"$1" &&
+    ! grep -qF 'Error reading binary info' <<<"$1"
+}

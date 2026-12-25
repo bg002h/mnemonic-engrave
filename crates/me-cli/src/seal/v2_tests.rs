@@ -17,7 +17,7 @@ const SPEC: &str = concat!(
 );
 const V2_VECTORS_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/testdata/seal_v2_vectors.json");
 const V1_VECTORS_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/testdata/seal_vectors.json");
-const EMIT_CMD: &str = "ME_EMIT_VECTORS=1 cargo test -p mnemonic-engrave --lib \
+const EMIT_CMD: &str = "ME_EMIT_VECTORS=1 cargo test --locked -p mnemonic-engrave --lib \
                         seal::v2_tests::v2_vectors_match_the_independent_generator";
 
 // ── inputs (S1b §14.9) ──────────────────────────────────────────────────────
@@ -926,8 +926,7 @@ fn v2_titles_refusals() {
     assert_eq!(
         e.to_string(),
         "record 0 (records count from 0) in the public section: unrecognised record: \
-         unrecognized HRP (expected md, mk, ms, or mt; the text before the \
-         first '1' is not shown, because it may be secret)"
+         expected a card string, got a text: record"
     );
     // No wall-clock bound (a slow or loaded runner breaks one): the refusal
     // must cost a small fraction of one KDF run of the same size, timed here.
@@ -948,8 +947,7 @@ fn v1_open_treats_text_records_as_records() {
     assert_eq!(
         e.to_string(),
         "record 1 (records count from 0) in the secret section: unrecognised record: \
-         unrecognized HRP (expected md, mk, ms, or mt; the text before the \
-         first '1' is not shown, because it may be secret)"
+         expected a card string, got a text: record"
     );
     // Vector C of the v1 file opens with no titles.
     let raw = std::fs::read_to_string(V1_VECTORS_PATH).unwrap();

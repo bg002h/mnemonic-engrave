@@ -653,3 +653,20 @@ fn descriptor_mismatch_names_supplied_zpub() {
     let expected = s_key("key @0", "m/84h/1h/0h", true, None, From::Typed);
     assert_refused(&r, &expected.replace("(xpub)", "(zpub)"));
 }
+
+#[test]
+fn duplicate_chunk_cannot_hide_mk1_coin_type() {
+    let first = MK_X_C1.lines().next().unwrap();
+    let r = pack(&format!("{first}\n{MK_X_C1}"), &[]);
+    assert_refused(
+        &r,
+        &s_key(
+            "the mk1 card 73c5da0a",
+            "m/84h/1h/0h",
+            true,
+            Some("73c5da0a"),
+            From::Card,
+        ),
+    );
+    assert_eq!(mismatch_lines(&r.stderr), 1);
+}

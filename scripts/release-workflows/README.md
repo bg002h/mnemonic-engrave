@@ -25,10 +25,10 @@ models. It is the ORIGIN of the matrix, not an output of this generator.
 ## Composability
 
 Every workflow uses `gh release view || gh release create` then
-`gh release upload --clobber`, the idiom `man-pages.yml` and `musl-binaries.yml`
-already use. Whichever workflow reaches a tag first creates the release; the
+`gh release upload --clobber`, as in the ms `man-release.yml` musl job and
+the mk `musl-binaries.yml` workflow. Whichever reaches a tag first creates the release. The
 rest attach their own assets. The checksum file is named **`SHA256SUMS.portable`**
-so it cannot race the per-arch `SHA256SUMS.<arch>` the musl workflow uploads to
+so it cannot race the per-arch `SHA256SUMS.<arch>` each musl job uploads to
 the same tag.
 
 ## Signed, and a tag cannot ship unsigned

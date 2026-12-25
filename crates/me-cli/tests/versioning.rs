@@ -1102,3 +1102,25 @@ fn versioning_me_fault_with_no_string_refuses() {
         "a good card's line is blamed: {out}"
     );
 }
+
+#[test]
+fn public_unread_seed_names_only_the_version_or_kind() {
+    let dir = tempfile::tempdir().unwrap();
+    let blob = dir.path().join("old.bin");
+    for id in [
+        "ms1-version-1-length-33",
+        "ms1-version-1-length-40",
+        "ms1-kind-1-length-40",
+    ] {
+        let (strings, sentence) = row(id);
+        std::fs::write(&blob, old_payload(&[strings[0].to_owned()])).unwrap();
+        let (code, out, err) = me(&["sysw", "show", blob.to_str().unwrap()], "");
+        assert_eq!(code, 0);
+        assert!(!out.contains(strings[0]) && !err.contains(strings[0]));
+        assert!(
+            out.lines()
+                .any(|l| l.starts_with("public record 0: ") && l.ends_with(sentence)),
+            "{id}: missing fixed version or kind refusal"
+        );
+    }
+}

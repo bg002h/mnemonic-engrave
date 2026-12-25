@@ -329,7 +329,7 @@ python3 build_pdf_tr_pathological.py                  # this document</pre>
 <h2>What this backup will NOT do</h2>
 <div class="note">
 <p><b>Tiers 1–2 cannot be spent from these plates alone.</b> Both need the
-32-byte preimage of the <code>sha256</code> hashlock. <b>No plate carries
+32-byte preimage of the <code>sha256</code> hashlock, SHA-256 of the secret word. <b>No plate carries
 it</b> — record it separately, with the vault, or those tiers are
 decoration.</p>
 <p><b>The tiers do not open in the order they read.</b> Tier 4 (1-of-3) matures

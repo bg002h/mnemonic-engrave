@@ -78,7 +78,7 @@ RED commit (its rows written, run, seen failing as the row's RED cell says), GRE
 run as `/scratch/code/shibboleth/mnemonic-engrave/scripts/gui-shard-test.sh ./gui 24` from the fork root),
 `CGO_ENABLED=0 go test -tags oraclelive -run '^$' ./oracle/ ./gui/ ./sysw/ ./cmd/emu/`, `./scripts/test-32bit.sh`,
 `GOOS=js GOARCH=wasm go vet ./cmd/emu/` and the same with `-tags refugium`, `./scripts/refugium-tagged-test.sh`,
-the three GOARCH=arm lines (`CGO_ENABLED=0 GOARCH=arm go test -c -o gui-arm.test ./gui/`, `GOARCH=arm go vet ./md/`, `GOARCH=arm go build ./md/ ./gui/`, as written at `test.yml:142-144`),
+the three GOARCH=arm lines (`CGO_ENABLED=0 GOARCH=arm go test -c -o "$RUNNER_TEMP/gui-arm.test" ./gui/`, `GOARCH=arm go vet ./md/`, `GOARCH=arm go build ./md/ ./gui/`, as written at `test.yml:142-144`),
 the two `nix develop --command tinygo build ...` lines as written there, then
 `./scripts/refugium-elf-check.sh default.elf refugium.elf`; and `gofmt -l .` lists nothing (measured empty at
 `abfdaa2`, 2026-12-20; the five-file baseline of draft 1 is gone). No `go vet ./...` (measured 10 findings at
@@ -237,7 +237,7 @@ ROW titles_accepts_exactly_the_59_plate_titles | ME-2b | me | me-cli | - | now=0
   DEVICE` to `SEED P: DEVICE`, `ROOT 1: OFFLINE PC` to `ROOT 9: OFFLINE PC`, `ROOT: OFFLINE PC`, `KEEP; DO NOT LOAD`) and
   refuses each of these as `Line(2)`: `SEED Q`, `SEED a`, `HOT SEED A: DEVICE`, `SEED A:DEVICE`, `SEED A: DEVICE `, `ROOT 0:
   OFFLINE PC`, `ROOT 10: OFFLINE PC`, `ROOT 1: OFFLINE`, `ROOT: OFFLINE PC ` and `KEEP; DO NOT LOAD ` (trailing space); the
-  tool's `check_titles` returns the same set as `is_title`. RED (run 2026-12-20, `scripts/plan-gate-fork-refugium-kit.sh
+  tool's `check_titles` over `[A16, titles(T)]` accepts exactly the T that `is_title` accepts. RED (run 2026-12-20, `scripts/plan-gate-fork-refugium-kit.sh
   probes`): `ROOT 1: OFFLINE PC` is `Err(Line(2))`. Mutant: `is_title` as today (`title_letter(t).is_some()` or KEEP, 33 titles);
   a prefix test on `ROOT`.
 
@@ -327,6 +327,8 @@ ROW TestDefaultBuildNoRefugiumWarning | SH-2 | sh | ./gui/ | - | now=1 | built=1
   profile-gated.
 
 ### SH-3 (work item A; Go parity of S1b §14.10; Go names are the Rust names in CamelCase)
+The §14.10 host-open password refusals apply only on the host. On the device, TestUnlockNWordEntry covers the V2-C checksum refusal before derivation and the V2-B ungated form.
+
 ROW TestV2HeaderRoundTripsEachPasswordForm | SH-3 | sh | ./seal/ | - | now=0 | built=1
 - Rule: V2-A's header parses to `Version 2, PwForm 6, Iterations 600000, PubLen 0, CtLen 242`; 0, 6, 12 encode and
   parse equal. RED (probe run 2026-11-22): `seal: unsupported format version 2`. Mutant: `buf[8] != Version`.
@@ -435,7 +437,7 @@ ROW TestUnlockNWordWrongPasswordBody | SH-4 | sh | ./gui/ | - | now=0 | built=1
   from `pw_form`, dropping the hash block.
 ROW TestUnlockNWordPasswordBufferZeroed | SH-4 | sh | ./gui/ | - | now=0 | built=1
 - Rule: the password bytes handed to the deriver fake have capacity 128 and are all zero after success, wrong
-  password and Back. RED: absent. Mutant: password built with `strings.Join`.
+  password and Back after a wrong attempt. Back before an attempt bypasses the deriver. RED: absent. Mutant: password built with `strings.Join`.
 ROW TestUnlockV2TitlesRefusalT1 | SH-4 | sh | ./gui/ | - | now=0 | built=1
 - Rule: each T-1 vector (N-count, N-magic, N-two, N-not-last, N-title-set, N-no-final-lf, N-empty, N-share,
   N-not-hex, N-mnemonic, N-id) shows "This payload's plate titles do not match its seed records. Nothing was opened."
@@ -470,7 +472,7 @@ ROW TestRefugiumSealedMS1SeedQR | SH-4 | sh | ./gui/ | refugium | now=0 | built=
 - Rule: Refugium build, V2-A plate 1 equals `backup.EngraveSeedStringSeedQR(params, {Title "SEED A", Seed A16,
   MasterFingerprint 0}, the 12 words of A16's entropy)`; plate 2 (P) the 24-word SeedQR titled "KEEP; DO NOT LOAD"; V2-D plate 1 (P) the 24-word SeedQR titled "ROOT 1: OFFLINE PC";
   a v1 payload's ms1 (vector C) gets the SeedQR titled with its id. RED: `TestRefugiumUnlockCodex32PlateIsTextOnly`
-  passes today (probe run 2026-11-22); also the upper-case `A16` (`MS10ENTRSQQQQQQQQQQQQQQQQQQQQQQQQQQQQCJ9SXRAQ34V7F`) gets the SeedQR (it cuts today; the id compare is case-insensitive, §5). Mutant: SeedQR of the ms1 string; an id compare of `== "entr"` (the upper-case `A16` goes text only).
+  passes today (probe run 2026-11-22); in a direct call to the plan function only (AdmitSection pass 1 rejects upper case), the upper-case `A16` (`MS10ENTRSQQQQQQQQQQQQQQQQQQQQQQQQQQQQCJ9SXRAQ34V7F`) gets the SeedQR (it cuts today; the id compare is case-insensitive, §5). Mutant: SeedQR of the ms1 string; an id compare of `== "entr"` (the upper-case `A16` goes text only).
 ROW TestRefugiumSealedMS1TextOnlyFallback | SH-4 | sh | ./gui/ | refugium | now=0 | built=1
 - Rule: a v1 payload holding the N-share string or a plain BIP-93 seed → `EngraveSeedStringTextOnly` titled with
   its id; a titled v2 payload holding A20 = `ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqke34pjrgn5p6k` (`ms encode

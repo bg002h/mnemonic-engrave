@@ -16,22 +16,16 @@ need() { command -v "$1" >/dev/null || { echo "missing: $1 -- see CLI_SPINE.md";
 
 need md; need ms; need mnemonic
 
-# CAPABILITY CHECK, not just presence. `md compose` and `ms split --in` are both
-# NEWER than the crates.io releases: published md-cli 0.13.0 has no `compose`
-# subcommand at all, and published ms-cli 0.14.0 has no `--in` on `split`. A
-# rehearsal run against those fails eight assertions with empty output, which
-# reads like a broken gate rather than the wrong binary. Say it plainly instead.
+# Check the installed binaries for the two capabilities used below.
 if ! md compose --help >/dev/null 2>&1; then
-  echo "This md has no 'compose' subcommand -- it is the crates.io build." >&2
-  echo "  cargo install --git https://github.com/bg002h/descriptor-mnemonic md-cli" >&2
+  echo "This rehearsal needs an md build with the compose subcommand." >&2
   exit 2
 fi
 # F-695: capture, then grep. Under pipefail `grep -q` exits at the first match
 # and the still-writing --help can die of SIGPIPE, failing a good binary.
 if ! { ms_split_help="$(ms split --help 2>&1)" && grep -q -- '--in' <<<"$ms_split_help"; }; then
-  echo "This ms has no '--in' on split -- it is the crates.io build, and it" >&2
-  echo "would make you put a seed on the command line." >&2
-  echo "  cargo install --git https://github.com/bg002h/mnemonic-secret ms-cli" >&2
+  echo "This rehearsal needs ms split --in (available in ms-cli 0.25.0)." >&2
+  echo "Keep seed words off the command line." >&2
   exit 2
 fi
 

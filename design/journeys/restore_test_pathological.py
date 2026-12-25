@@ -29,7 +29,7 @@ import subprocess
 import sys
 
 W = os.path.dirname(os.path.abspath(__file__))
-MS = "/scratch/code/shibboleth/mnemonic-secret/target/release/ms"
+MS = os.environ.get("JOURNEY_ROOT", "/scratch/code/shibboleth") + "/mnemonic-secret/target/release/ms"
 IN = os.path.join(W, "inputs-pathological")
 
 # TWO CARDS ARE MEASURED, because the difference between them is the finding.
