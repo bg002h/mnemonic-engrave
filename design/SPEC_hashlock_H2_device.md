@@ -203,7 +203,7 @@ unchanged), **`Type a hashlock phrase`**, `Type 64 hex`, `No hash lock`. With no
 Title **`Hashlock phrase`**, lead (journey I-2, and the §8i answer folded at R0 round 0): *"This screen does that
 hashing for you. Use a phrase you have never used anywhere else."* The four-page printable-ASCII keyboard built with
 `NewSeedKeyboard` (the `NewPassphraseKeyboard` grid without the reveal key; seedhammer `design/FIX_seed_visible.md`) — not `NewTextKeyboard`
-(:92, settings gear + newline) nor `NewLineKeyboard` (:112). A NEW flow function
+(:114, settings gear + newline) nor `NewLineKeyboard` (:134). A NEW flow function
 `hashlockPhraseFlow(ctx, th, initial []byte) ([]byte, bool)`, not
 `passphraseEntryFlow` (`gui/passphrase_flow.go:74`: it hard-codes the
 "Passphrase" title, the pass-proof trigger and an over-length message about
