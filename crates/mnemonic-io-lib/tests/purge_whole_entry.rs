@@ -1,7 +1,7 @@
 //! `iolib-purge-double-space`, `iolib-purge-linebreak`: the printed recipes remove the WHOLE
 //! history entry, and where one cannot reach a later line of it, the block says so. Each recipe is
-//! run as printed in a real interactive shell on a pty, with a scratch `HOME` and history file, and
-//! the history file is read after the shell has exited.
+//! run as printed in a real interactive shell on a pty, with a scratch `HOME`, XDG folders and
+//! history file, and the history file is read after the shell has exited.
 #![cfg(unix)]
 
 use mnemonic_io_lib::remedy;
@@ -62,6 +62,8 @@ fn zsh_history_after(line: &str, recipe: &str) -> String {
         .arg("/dev/null")
         .env("ZDOTDIR", d)
         .env("HOME", d)
+        .env("XDG_CONFIG_HOME", d)
+        .env("XDG_DATA_HOME", d)
         .env("HISTFILE", &hist)
         .output()
         .expect("`script` (util-linux) is required");
@@ -83,6 +85,8 @@ fn bash_history_after(line: &str, recipe: &str) -> String {
         ))
         .arg("/dev/null")
         .env("HOME", d)
+        .env("XDG_CONFIG_HOME", d)
+        .env("XDG_DATA_HOME", d)
         .env("HISTFILE", &hist)
         .output()
         .expect("`script` (util-linux) is required");
@@ -202,4 +206,49 @@ fn fish_removes_the_whole_entry() {
         let h = fish_history_after(&line, &recipe("fish"));
         assert_gone(&h, what);
     }
+}
+
+/// `iolib-bash-purge-drops-old-lines`: the recipe removes the entry and nothing else, also when the
+/// file is longer than the shell's memory and when another terminal wrote to it meanwhile.
+#[test]
+fn bash_keeps_the_older_lines_and_another_terminals_line() {
+    let dir = tempfile::tempdir().unwrap();
+    let d = dir.path();
+    let hist = d.join("histfile");
+    let old = "echo old-neighbour-end\n".repeat(300);
+    std::fs::write(&hist, old).unwrap();
+    let rc = d.join("bashrc");
+    std::fs::write(&rc, "HISTSIZE=100\nHISTFILESIZE=2000\n").unwrap();
+    let input = d.join("in.bash");
+    // The `''` keeps the typed line from holding the piece that is looked for.
+    std::fs::write(
+        &input,
+        format!(
+            "{COMMAND} {SECRET}\necho echo other-term''inal >> \"$HISTFILE\"\n{}\nexit\n",
+            recipe("bash")
+        ),
+    )
+    .unwrap();
+    Command::new("script")
+        .arg("-qec")
+        .arg(format!(
+            "/usr/bin/bash --noprofile --rcfile '{}' --noediting -i < '{}'",
+            rc.display(),
+            input.display()
+        ))
+        .arg("/dev/null")
+        .env("HOME", d)
+        .env("XDG_CONFIG_HOME", d)
+        .env("XDG_DATA_HOME", d)
+        .env("HISTFILE", &hist)
+        .output()
+        .expect("`script` (util-linux) is required");
+    let h = std::fs::read_to_string(&hist).unwrap();
+    assert!(!h.contains(SECRET), "the entry is still there:\n{h}");
+    let kept = h.matches("echo old-neighbour-end\n").count();
+    assert_eq!(kept, 300, "old lines lost");
+    assert!(
+        h.contains("echo other-terminal\n"),
+        "another terminal's line is gone"
+    );
 }

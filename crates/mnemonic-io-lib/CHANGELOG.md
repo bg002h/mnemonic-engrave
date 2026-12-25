@@ -11,6 +11,12 @@ All notable changes to mnemonic-io-lib are documented here. Earlier versions are
 - The history-purge recipes remove an entry whose command words are typed with more than one blank between them.
 - The zsh recipe removes the whole of an entry that was typed on several lines. The purge block says that the bash
   `sed` removes only the line that names the command, and what to do instead.
+- The zsh and bash recipes clean the real file when the history file is a symbolic link. Before, the entry could stay
+  in the file the link named.
+- The zsh and bash recipes run with the `sed` of macOS. Before, `sed` failed there after the entry had been written
+  to disk. Not yet run on a Mac.
+- The bash recipe keeps the older history lines and the lines another terminal saved. Before, `history -w` replaced
+  the file by what the shell held in memory.
 
 ### Added
 

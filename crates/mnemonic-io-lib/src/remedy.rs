@@ -62,12 +62,13 @@
 /// `command` is matched on rather than the secret: quoting the secret into a
 /// `sed` pattern is how an operator types it into history a second time.
 ///
-/// **The pattern is word-bounded (`\b…\b`), and that is not decoration.** The
+/// **The pattern is word-bounded, and that is not decoration.** The
 /// bare surface's command is just `me`, and `sed '/me/d'` deletes `make`,
 /// `time`, `some`, `name` and `/home/…` — measured on a six-line sample, where
-/// plain `/me/d` left ONE line of six standing. `\bme\b` left four, removing
-/// only the invocation and `cd /home/me`. GNU `sed` is already assumed here:
-/// `-i` without an argument is GNU-only.
+/// plain `/me/d` left ONE line of six standing. The word-bounded pattern left
+/// four, removing only the invocation and `cd /home/me`. The recipe runs with
+/// the `sed` of macOS too: there `-i` takes the NEXT word as its suffix, so
+/// `sed -i '…' FILE` read the pattern as a suffix and the file as the script.
 ///
 /// **fish ignores `command`, and that is the whole of F-273.** Every fish
 /// `history delete` spelling has to be handed the material to match on, at a
@@ -83,11 +84,18 @@
 /// recipe reaches one line, and [`history_purge_block`] says so.
 pub fn history_purge_recipes(command: &str) -> Vec<(&'static str, String)> {
     let words: Vec<&str> = command.split_whitespace().collect();
-    let in_zsh = words.join(r"[[:space:]\\]\+");
-    let in_bash = words.join(r"[[:blank:]]\+");
+    // GNU and BSD (macOS) `sed` alike: the suffix stands in the same word as
+    // `-i`, and the word bounds are written out, because `\b` and `\+` are
+    // GNU's. Not `.old` or `.bak`: a holder's own copy of that name would be
+    // destroyed.
+    let in_zsh = words.join(r"[[:space:]\\]+");
+    let in_bash = words.join("[[:blank:]]+");
     vec![
         (
             "zsh",
+            // HISTFILE=   the real file: `sed -i` and `fc -W` replace a symbolic
+            //             link by a new file, and the entry stays in the old one
+            //             (tests/purge_symlinked_history.rs; bash the same)
             // fc -W       flush memory to the file, so the entry is IN it
             // sed -i      remove it from the file
             // HISTSIZE=0  empty the in-memory list -- `fc -R` alone APPENDS,
@@ -96,14 +104,19 @@ pub fn history_purge_recipes(command: &str) -> Vec<(&'static str, String)> {
             // HISTSIZE=$h restore the operator's own size, not a guess
             // fc -R       rebuild memory from the cleaned file
             format!(
-                "fc -W; sed -i -e ':a' -e '/\\\\$/{{$!{{N;ba;}};}}' -e '/\\b{in_zsh}\\b/d' \"$HISTFILE\"; \
+                "HISTFILE=${{HISTFILE:A}}; fc -W; sed -E -i.purge -e ':a' -e '/\\\\$/{{' -e '$!{{' -e N -e ba -e '}}' -e '}}' \
+                 -e '/(^|[^[:alnum:]_]){in_zsh}([^[:alnum:]_]|$)/d' \"$HISTFILE\"; rm -f \"$HISTFILE.purge\"; \
                  h=$HISTSIZE; HISTSIZE=0; HISTSIZE=$h; fc -R"
             ),
         ),
         (
             "bash",
+            // history -a  ADD this session's lines to the file. `history -w`
+            //             replaced the file by what is in memory, which lost
+            //             the older lines and another terminal's
             format!(
-                "history -w; sed -i '/\\b{in_bash}\\b/d' \"$HISTFILE\"; \
+                "HISTFILE=$(readlink -f \"$HISTFILE\"); history -a; \
+                 sed -E -i.purge '/(^|[^[:alnum:]_]){in_bash}([^[:alnum:]_]|$)/d' \"$HISTFILE\"; rm -f \"$HISTFILE.purge\"; \
                  history -c; history -r"
             ),
         ),

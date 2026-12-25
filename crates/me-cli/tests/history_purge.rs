@@ -66,6 +66,8 @@ fn zsh_history_after(recipe: &str) -> String {
         .arg("/dev/null")
         .env("ZDOTDIR", d)
         .env("HOME", d)
+        .env("XDG_CONFIG_HOME", d)
+        .env("XDG_DATA_HOME", d)
         .output()
         .expect("`script` (util-linux) is required to give zsh a pty");
     assert!(
@@ -211,6 +213,8 @@ fn bash_history_after(recipe: &str) -> String {
         ))
         .arg("/dev/null")
         .env("HOME", d)
+        .env("XDG_CONFIG_HOME", d)
+        .env("XDG_DATA_HOME", d)
         .env_remove("HISTFILE")
         .output()
         .expect("`script` (util-linux) is required to give bash a pty");

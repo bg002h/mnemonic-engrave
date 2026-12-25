@@ -2541,7 +2541,10 @@ fn the_argv_refusal_names_the_command_that_purges_history() {
         .failure();
     let err = String::from_utf8_lossy(&a.get_output().stderr).to_string();
     assert!(err.contains("HISTFILE"), "name the history file: {err}");
-    assert!(err.contains("sed -i"), "give the actual command: {err}");
+    assert!(
+        err.contains("sed -E -i.purge"),
+        "give the actual command: {err}"
+    );
     // NOT `!err.contains("history -d")` -- the message deliberately NAMES that
     // command in order to warn against it, so the naive negative fails on the
     // warning itself. The requirement is that it is never OFFERED, which is
