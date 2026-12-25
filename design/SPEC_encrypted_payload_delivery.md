@@ -1653,14 +1653,14 @@ this scope note exists to answer.
 | Condition | Timer | Rationale |
 | --- | --- | --- |
 | **any** secret record resident, not actively engraving | **3 min**, 30 s warning | The operator has just typed twelve words; they are standing there. Reuses the existing `idleTimeout` value (`gui/gui.go`). |
-| actively engraving, any plate | **paused** | Never wipe mid-plate, needle down. A plate is ~21 min of untouched screen and that is not idleness. |
+| actively engraving, any plate | **paused** | Only the running state pauses the timer. A stop request restarts it immediately. A plate is ~21 min of untouched screen and that is not idleness. |
 | **no** secret record resident **and no passphrase in flight** | **none** | Public data only. Nothing to protect. |
 | **4. a passphrase is being typed** — §10.2 step 5's keyboard, before any unlock | **3 min**, 30 s warning | An in-flight passphrase derives the key that opens everything, so it is **seed-equivalent** (operator ruling 2026-08-09). Twelve words on a touch keyboard is the longest manual step in the flow and the likeliest place to be interrupted — with the sealed blob in flash beside them. |
 | **5. a key derivation is running** — §10.2 step 7 | **paused** | Row 2's rule, same reason: an operation the machine is performing is not idleness, and the operator cannot shorten it. Strictly weaker than row 2 — bounded by §6.2's ceiling (≤ 4:28 at the measured 7,463 it/s wall) and self-terminating, where a cut is ~21 min and needs the operator. |
 
-*(Amended 2026-08-09.)* **"Paused" restarts the window.** When a cut ends —
-completion, stop, or failure — the timer re-arms with a fresh 3:00 measured from
-the cut's end. And **"actively engraving" means the engrave JOB is running**, not
+*(Amended 2026-08-09.)* **"Paused" restarts the window.** Completion or failure starts a
+fresh 3:00. On a stop, measure from the stop request (Running to Stopping).
+Reaching Stopped does not restart the clock a second time. And **"actively engraving" means the engrave JOB is running**, not
 that the engrave screen is visible: the hold-to-start and plate-done screens are
 **armed**, because they are walk-away states with secrets still held.
 
