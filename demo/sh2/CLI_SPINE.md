@@ -12,13 +12,13 @@ one:
 
 ```sh
 # md -- the descriptor tool
-curl -LO https://github.com/bg002h/descriptor-mnemonic/releases/download/descriptor-mnemonic-md-cli-v0.26.0/md-0.26.0-macos-amd64.tar.gz
+curl -LO https://github.com/bg002h/descriptor-mnemonic/releases/download/descriptor-mnemonic-md-cli-v0.27.0/md-0.27.0-macos-amd64.tar.gz
 # ms -- the seed tool
 curl -LO https://github.com/bg002h/mnemonic-secret/releases/download/ms-cli-v0.27.0/ms-0.27.0-macos-amd64.tar.gz
 # mnemonic -- the toolkit (repair and the recoveries)
 curl -LO https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.113.1/mnemonic-0.113.1-macos-amd64.tar.gz
 
-tar -xzf md-0.26.0-macos-amd64.tar.gz
+tar -xzf md-0.27.0-macos-amd64.tar.gz
 tar -xzf ms-0.27.0-macos-amd64.tar.gz
 tar -xzf mnemonic-0.113.1-macos-amd64.tar.gz
 chmod +x md ms mnemonic && ./md --version && ./ms --version && ./mnemonic --version
@@ -33,7 +33,7 @@ Each release carries checksum files; verify before running (`md`, `ms` and
 `mnemonic`). macOS (everything is in `SHA256SUMS.portable`):
 
 ```sh
-curl -L -o md.sums https://github.com/bg002h/descriptor-mnemonic/releases/download/descriptor-mnemonic-md-cli-v0.26.0/SHA256SUMS.portable
+curl -L -o md.sums https://github.com/bg002h/descriptor-mnemonic/releases/download/descriptor-mnemonic-md-cli-v0.27.0/SHA256SUMS.portable
 curl -L -o ms.sums https://github.com/bg002h/mnemonic-secret/releases/download/ms-cli-v0.27.0/SHA256SUMS.portable
 curl -L -o tk.sums https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.113.1/SHA256SUMS.portable
 shasum -a 256 -c md.sums --ignore-missing
@@ -45,7 +45,7 @@ Linux: md stays in portable; ms and mnemonic use SHA256SUMS.x86_64:
 
 ```sh
 # md's linux-amd64 is in SHA256SUMS.portable; ms and mnemonic are in SHA256SUMS.x86_64
-curl -L -o md.sums https://github.com/bg002h/descriptor-mnemonic/releases/download/descriptor-mnemonic-md-cli-v0.26.0/SHA256SUMS.portable
+curl -L -o md.sums https://github.com/bg002h/descriptor-mnemonic/releases/download/descriptor-mnemonic-md-cli-v0.27.0/SHA256SUMS.portable
 curl -L -o ms.sums https://github.com/bg002h/mnemonic-secret/releases/download/ms-cli-v0.27.0/SHA256SUMS.x86_64
 curl -L -o tk.sums https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.113.1/SHA256SUMS.x86_64
 sha256sum -c --ignore-missing md.sums
@@ -84,6 +84,7 @@ note: coordinators for this template (verified versions only; newer: unmeasured)
   Nunchuk 2.1.1: unproven (a template has no keys, so no import can be claimed)
   Bitcoin Core 24.2-31.1: unproven (a template has no keys, so no import can be claimed)
 wsh(sortedmulti(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/2'/<0;1>/*,@2/48'/0'/2'/2'/<0;1>/*))
+warning: md wrote these paths into the template: @0 m/48'/0'/0'/2', @1 m/48'/0'/1'/2', @2 m/48'/0'/2'/2'. They are not read from any key, and their coin type is mainnet's. Before `md encode`, check each against the path your key was derived at, and change it in the template where it differs.
 note: stdout is a keyless descriptor template (no keys)
 ```
 
@@ -116,6 +117,7 @@ note: coordinators for this template (verified versions only; newer: unmeasured)
   Bitcoin Core 24.2-25.2: refuses (miniscript under tr)
   Bitcoin Core 26.0-31.1: unproven (a template has no keys, so no import can be claimed)
 tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,and_v(v:pk(@0/48'/0'/0'/3'/<0;1>/*),older(32768)))
+warning: md wrote these paths into the template: @0 m/48'/0'/0'/3'. They are not read from any key, and their coin type is mainnet's. Before `md encode`, check each against the path your key was derived at, and change it in the template where it differs.
 note: stdout is a keyless descriptor template (no keys)
 ```
 > One key, and it cannot touch a coin younger than 32768 blocks — about 227
