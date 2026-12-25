@@ -2913,6 +2913,7 @@ exactly as permanent, as a machine-engraved one.
    by `mt`'s own usage text, exit 64:
 
        error: argument 2 (85 characters) is not a value mt accepts for '[-]'
+         [possible values: -]
 
          mt does not print the argument back. If it held a transaction or an
          mt1 string, it is now in your shell history: purge it as below, and
