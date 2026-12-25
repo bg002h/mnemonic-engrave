@@ -6895,6 +6895,19 @@ mod tests {
     }
 }
 
+#[cfg(test)]
+mod zero_free_declared_tests {
+    #[test]
+    fn zf_main_declares_the_global_allocator() {
+        let _: &super::zero_free::ZeroFree<std::alloc::System> = &super::ALLOC;
+        let attr = concat!(
+            "#[global_",
+            "allocator]\nstatic ALLOC: zero_free::ZeroFree<std::alloc::System>"
+        );
+        assert!(include_str!("main.rs").contains(attr));
+    }
+}
+
 /// The binary's allocator row (architect T2 for me, architect-secmn-stops-me-gui-1206):
 /// this test binary is built from this file, so a plain `Vec` goes through the
 /// installed global allocator. The freed block is read back through
