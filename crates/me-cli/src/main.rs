@@ -1,6 +1,6 @@
 //! `me` — convert a single md1/mk1 string to an NDEF payload (refuses ms1).
 
-use mnemonic_engrave::seating::Verdict;
+use mnemonic_engrave::seating::{Judged, Verdict};
 use std::fmt::Write as _;
 use std::io::Read;
 use std::path::PathBuf;
@@ -2814,21 +2814,25 @@ fn run_bundle_cli(
     }
     // A set that md does not seat is no backup. No flag lifts this either.
     // One that only lacks key cards goes on; `Manifest::checklist` says so.
-    match mnemonic_engrave::coin_type::seating(&manifest) {
-        Ok(Verdict::Whole | Verdict::Incomplete(_)) => {}
-        Ok(Verdict::Conflict(why)) => {
+    let unconfirmed = match mnemonic_engrave::coin_type::seating(&manifest) {
+        Ok(Judged {
+            verdict: Verdict::Conflict(why),
+            ..
+        }) => {
             eprintln!("me: {}", why.refusal);
             return EXIT_REFUSED;
         }
+        Ok(judged) => judged.unconfirmed,
         Err(e) => {
             eprintln!("me: {e}");
             return EXIT_INVALID;
         }
-    }
+    };
     let found = mnemonic_engrave::coin_type::of_manifest(&manifest);
     if let Some(code) = judge_coin_types(&found, accept_coin_type_mismatch) {
         return code;
     }
+    warn_unconfirmed(&unconfirmed);
 
     // Phase B: optional plate previews via the `me-preview` sidecar. Without
     // --preview this block is skipped entirely → byte-for-byte Phase A output.
@@ -3881,8 +3885,14 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                 // one: the rule and the exit code of `me bundle`.
                 if sysw::expect::wants_wallet(kinds) {
                     match sysw::expect::seating(&recs) {
-                        Ok(Verdict::Whole) => {}
-                        Ok(Verdict::Incomplete(why) | Verdict::Conflict(why)) => {
+                        Ok(Judged {
+                            verdict: Verdict::Whole,
+                            ..
+                        }) => {}
+                        Ok(Judged {
+                            verdict: Verdict::Incomplete(why) | Verdict::Conflict(why),
+                            ..
+                        }) => {
                             eprintln!("me: {}", why.refusal);
                             return EXIT_REFUSED;
                         }
@@ -4089,8 +4099,21 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             }
             // Without `--expect` a payload claims no wallet, so cards that conflict
             // are only named. Cards that are missing are no news here.
-            if let Ok(Verdict::Conflict(why)) = sysw::expect::seating(&recs) {
-                eprintln!("warning: {}", why.warning);
+            // With the claim, a card whose stub names none of the wallets is
+            // named too.
+            match sysw::expect::seating(&recs) {
+                Ok(Judged {
+                    verdict: Verdict::Conflict(why),
+                    ..
+                }) => eprintln!("warning: {}", why.warning),
+                Ok(judged)
+                    if expect_kinds
+                        .as_deref()
+                        .is_some_and(sysw::expect::wants_wallet) =>
+                {
+                    warn_unconfirmed(&judged.unconfirmed)
+                }
+                _ => {}
             }
             // G-P3.6 / SPEC §2.4 — SEALING IS DECIDED BY CONTENT.
             //
@@ -5956,6 +5979,17 @@ fn emit(
 /// the list as given.
 fn mr_record(i: usize) -> String {
     format!("record {i}, as given (records count from 0)")
+}
+
+/// md's warning, in md's words, for each card that `seating` could not confirm.
+fn warn_unconfirmed(sets: &[String]) {
+    for set in sets {
+        eprintln!(
+            "me: warning: card {set}'s stub matches neither this policy's shape id nor the \
+             composed wallet id — minted under different origin metadata (legitimate), \
+             or a different wallet; verify address 0 before trusting."
+        );
+    }
 }
 
 /// The line of a card refusal. `first` is where the second list starts, for a

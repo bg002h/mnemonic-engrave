@@ -34,6 +34,10 @@ Each is described below. Exit 8 unless another code is given.
   key, is still planned (exit 0), but the first line names each key without a card, in place of `backup needs`.
   A card made for another given md1 fills a key only where the md1 names its fingerprint. An md1 whose keys' order no card can tell
   is refused (exit 8) also when no mk1 card is given.
+- **`me bundle` and `me sysw pack --expect descriptor,cosigner` print md's warning for a key card whose stub matches no
+  wallet of the run**: neither the shape of a given md1 card nor the wallet its keys make. Once per card, on stderr, for each card
+  that sits in a wallet, with or without a fingerprint; the verdict and the exit code are unchanged. Such a card can be one of
+  another wallet: check address 0 before trusting.
 - **`me sysw pack --expect descriptor,cosigner` refuses both kinds of set** (exit 8). Without that claim `me sysw pack` prints one
   warning for cards that conflict; its exit code is unchanged.
 - **A `pass:` record of `me sysw pack` holds 1 to 100 printable ASCII characters** (0x20 to 0x7e), as the SeedHammer's passphrase

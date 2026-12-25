@@ -351,7 +351,7 @@ pub fn of_manifest(manifest: &Manifest) -> Vec<Finding> {
 }
 
 /// Do the md1 and mk1 cards of a bundle make a backup? No flag changes it.
-pub fn seating(manifest: &Manifest) -> Result<crate::seating::Verdict, md_codec::Error> {
+pub fn seating(manifest: &Manifest) -> Result<crate::seating::Judged, md_codec::Error> {
     let (md1, mk1): (Vec<_>, Vec<_>) = card_strings(manifest)
         .into_iter()
         .partition(|(kind, ..)| *kind == PlateKind::Md1);

@@ -605,8 +605,10 @@ pub fn run_bundle(input: &str) -> Result<Manifest, BundleError> {
         plates,
         incomplete: None,
     };
-    if let Ok(crate::seating::Verdict::Incomplete(why)) = crate::coin_type::seating(&manifest) {
-        manifest.incomplete = Some(why.warning);
+    if let Ok(judged) = crate::coin_type::seating(&manifest) {
+        if let crate::seating::Verdict::Incomplete(why) = judged.verdict {
+            manifest.incomplete = Some(why.warning);
+        }
     }
     Ok(manifest)
 }

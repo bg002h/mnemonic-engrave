@@ -288,7 +288,7 @@ pub fn wants_wallet(kinds: &[Kind]) -> bool {
 }
 
 /// What the md1 and mk1 cards of the stream are together (`crate::seating`).
-pub fn seating(records: &[String]) -> Result<crate::seating::Verdict, md_codec::Error> {
+pub fn seating(records: &[String]) -> Result<crate::seating::Judged, md_codec::Error> {
     let cards = super::record::mdmk_cards(records);
     let of = |hrp: char| -> Vec<Vec<&str>> {
         let mine = cards.iter().filter(|c| c.hrp == hrp);
