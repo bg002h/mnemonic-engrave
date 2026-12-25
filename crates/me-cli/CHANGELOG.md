@@ -13,8 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Each is described below. Exit 8 unless another code is given.
 
-- `me bundle`: md1 and mk1 cards that conflict; mk1 cards of both networks; two or more different md1 cards.
-- `me sysw pack --expect descriptor,cosigner`: conflicting cards, cards that lack a key, or two or more different md1 cards.
+- `me bundle`: md1 and mk1 cards that conflict; mk1 cards of both networks; two or more different md1 cards; an md1 card that md restores no wallet from.
+- `me sysw pack --expect descriptor,cosigner`: conflicting cards, cards that lack a key, two or more different md1 cards, or an
+  md1 card that md restores no wallet from.
 - `me bundle` and `me sysw pack`: a path whose coin type does not fit its key (`--accept-coin-type-mismatch` writes it anyway).
 - `me sysw pack`: a `pass:` record that is not 1 to 100 printable ASCII characters; one with a space at an end
   (`--passphrase-exact` packs it as given); a `text:` record with a character the plate fonts cannot draw (exit 2).
@@ -30,6 +31,11 @@ Each is described below. Exit 8 unless another code is given.
   differs from its key in the md1, a card too many, one key on two cards, and keys that the cards fit in more than one way. Before,
   such a set was called a backup. The coin-type lines for an md1 slot against its mk1 card are gone with it, so
   `--accept-coin-type-mismatch` no longer writes such a set.
+- **`me bundle` and `me sysw pack --expect descriptor,cosigner` refuse an md1 card that is no backup** (exit 8, nothing
+  written, no flag; the line begins `this md1 card is no backup`): the policy fails a miniscript type, timelock or size rule
+  or has a taproot leaf that can never be satisfied, or the card has all its keys and no address can be derived from them.
+  md restores no wallet from such a card, whatever mk1 cards are given with it. Send no money to that wallet; if it holds
+  some, keep the card and every seed.
 - **`me bundle` no longer calls a set that lacks keys a backup.** An md1 with no or some of its keys, and not an mk1 card for each
   key, is still planned (exit 0), but the first line names each key without a card, in place of `backup needs`.
   An md1 whose keys' order no card can tell is refused (exit 8) also when no mk1 card is given.
