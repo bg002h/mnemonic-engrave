@@ -1,6 +1,6 @@
 {
- "about": "Policies that md 0.27.0 does not mint: height and time locks in one spend path, and older() numbers that are not the wait, and after() at the bound of heights and times. md-codec writes and reads these cards. `me` warns in its own words where md is silent or names a wrong wait. Signer abandon .. about, mainnet.",
- "md": "md 0.27.0",
+ "about": "Policies that md 0.28.0 does not mint but reads: height and time locks in one spend path, and older() numbers that are not the wait, and after() at the bound of heights and times. md-codec writes these cards. `me` and md warn in the same words, each under its own name. Signer abandon .. about, mainnet.",
+ "md": "md 0.28.0-dev",
  "rows": [
   {
    "name": "control-65535",
@@ -8,8 +8,8 @@
     "md1p69m4qqqyq802gggqpsfj2wqqq8llu93q3hyqty6aaj"
    ],
    "mk1": [
-    "mk1qpn8gspqqsqjhh9heaeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8q4jyvqjmcmyc7cw2",
-    "mk1qpn8gspp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nwvazp4rlu56ukc5vg0q7"
+    "mk1pp9f6wpqpcq68yukyfeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8q5j40080zfpcc9pg",
+    "mk1pp9f6wpp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nv48fcpl2z34c899ylau3"
    ],
    "md_exit": 0,
    "md_warns": [
@@ -25,11 +25,13 @@
     "md1p4rywsqqyq802gggqpsfjnxjjv6uqqqqpyrsqyqqyswqqqqqjqq9p2ztjhrswqc8"
    ],
    "mk1": [
-    "mk1qp8yzqpqqsqmxs6st4eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qpajksxujf29gdu5",
-    "mk1qp8yzqpp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nvusgq3lyfpgx224g2dch"
+    "mk1ppvdrtpqpcqmccr5peeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8q9veazqv2tlh9kql",
+    "mk1ppvdrtpp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nd35dv7cr0ah5hhxrcnph"
    ],
    "md_exit": 0,
-   "md_warns": [],
+   "md_warns": [
+    "warning: this card can be spent with NO key when: older(144). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(144) is 144 blocks after each coin confirms. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
+   ],
    "me_warns": [
     "warning: this card can be spent with NO key when: older(144). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(144) is 144 blocks after each coin confirms. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
    ]
@@ -40,11 +42,13 @@
     "md1pnnjeqqqyq802gggqpsfjnxjjv6mqq85ysrdcnlvcqwqqqqqjqqh4w6ge9xzfxg4"
    ],
    "mk1": [
-    "mk1qpcq84pqqsqhynwze9eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8que7mpqvlkewh7hy",
-    "mk1qpcq84pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6n0qq758dm4cq8whl9l3fg"
+    "mk1pp8xmupqpcqc0k4g0feutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qk0mmeep6apfzh8z",
+    "mk1pp8xmupp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nvum0348h47ws5pa706u4"
    ],
    "md_exit": 0,
-   "md_warns": [],
+   "md_warns": [
+    "warning: this card can be spent with NO key when: older(144). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(144) is 144 blocks after each coin confirms. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
+   ],
    "me_warns": [
     "warning: this card can be spent with NO key when: older(144). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(144) is 144 blocks after each coin confirms. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
    ]
@@ -55,13 +59,15 @@
     "md1pjsuwsqq9p802ggrh4yywqqvpy2nxj4xdwqqqqqjpcqzqqzg8qqqqqfqqqjftwnt2v0z4m6"
    ],
    "mk1": [
-    "mk1qp43phpqqsq5ky6s6aeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qvypc5496xe7k4cl",
-    "mk1qp43phpp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nwkyxlwexvupfl0u4jtl4",
-    "mk1qp0dsgpqqsq5ky6s6aeutks2lcpafqyqsqygpqyqsqygrqyqsqyqfz9jrel0x27me4pjk9uasssulhxkl96863j7zkx7cc9nf7m9dwl2nrr2",
-    "mk1qp0dsgppxf3c9895ghkha0gk58rcw6qzw4cdxzxd3en9mnxhqdpwsx2ec6jxdf33axrmjszkn4t8pc6l88xhkcy2cu2vk07t2j6ua76tc"
+    "mk1ppyqt9pqpcqmsgx3l4eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qy9cmqdgy6xl8v8r",
+    "mk1ppyqt9pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nvspv42aefq083024ve4q",
+    "mk1pp7jkmpqpcqmsgx3l4eutks2lcpafqyqsqygpqyqsqygrqyqsqyqfz9jrel0x27me4pjk9uasssulhxkl96863j7zkx7c59dmaww6nr62s9m",
+    "mk1pp7jkmppxf3c9895ghkha0gk58rcw6qzw4cdxzxd3en9mnxhqdpwsx2ec6jxdf33axrmjszkn4t8pc6l88xlftd3wv8z3l04e7sxrwlzy"
    ],
    "md_exit": 0,
-   "md_warns": [],
+   "md_warns": [
+    "warning: this card can be spent with NO key when: older(144). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(144) is 144 blocks after each coin confirms. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
+   ],
    "me_warns": [
     "warning: this card can be spent with NO key when: older(144). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(144) is 144 blocks after each coin confirms. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
    ]
@@ -72,13 +78,15 @@
     "md1p75ywsqq9p802ggrh4yywqqvz2j3xd92v6uqqqqpyrsqyqqyswqqqqqjqq6wk76jh83arnp"
    ],
    "mk1": [
-    "mk1qpn7ddpqqsq46tqxu9eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qtpa9wgxyzrzfu53",
-    "mk1qpn7ddpp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nw0e4k8lfllhchejlyf7l",
-    "mk1qpez6vpqqsq46tqxu9eutks2lcpafqyqsqygpqyqsqygrqyqsqyqfz9jrel0x27me4pjk9uasssulhxkl96863j7zkx7ccz3gmfdsc3k5hql",
-    "mk1qpez6vppxf3c9895ghkha0gk58rcw6qzw4cdxzxd3en9mnxhqdpwsx2ec6jxdf33axrmjszkn4t8pc6l88xu3dxxsyrul5g8gtanyk38u"
+    "mk1ppktlzpqpcqm4q08s4eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qj9kaag2znc4kd6x",
+    "mk1ppktlzpp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nwe0uflhc8zvqpzze29mt",
+    "mk1pp2lhzpqpcqm4q08s4eutks2lcpafqyqsqygpqyqsqygrqyqsqyqfz9jrel0x27me4pjk9uasssulhxkl96863j7zkx7cv55drr85vyjau4w",
+    "mk1pp2lhzppxf3c9895ghkha0gk58rcw6qzw4cdxzxd3en9mnxhqdpwsx2ec6jxdf33axrmjszkn4t8pc6l88x40m38sv4tzugsducgddu5v"
    ],
    "md_exit": 0,
-   "md_warns": [],
+   "md_warns": [
+    "warning: this card can be spent with NO key when: older(144). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(144) is 144 blocks after each coin confirms. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
+   ],
    "me_warns": [
     "warning: this card can be spent with NO key when: older(144). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(144) is 144 blocks after each coin confirms. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
    ]
@@ -92,7 +100,9 @@
    ],
    "mk1": [],
    "md_exit": 0,
-   "md_warns": [],
+   "md_warns": [
+    "warning: this card can be spent with NO key when: older(144). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(144) is 144 blocks after each coin confirms. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
+   ],
    "me_warns": [
     "warning: this card can be spent with NO key when: older(144). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(144) is 144 blocks after each coin confirms. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
    ]
@@ -103,8 +113,8 @@
     "md1p7jd4qqqyq802gggqpsfxd9ye4cqqqqzg8qqgqqfqqf63xew3k03790"
    ],
    "mk1": [
-    "mk1qpwsv3pqqsq75680c3eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qpwyte9qld0l3m60",
-    "mk1qpwsv3pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nd6pj940g0yh7wgdav5xr"
+    "mk1ppxzxkpqpcqewr4usdeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qmcnts80deejejd4",
+    "mk1ppxzxkpp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nvcg6ekt7aqwk8qedygpj"
    ],
    "md_exit": 0,
    "md_warns": [],
@@ -116,11 +126,13 @@
     "md1pjs87qqqyq802gggqpsfj2fntsqqqqyswqqsqqjqzngfp0enmpzad"
    ],
    "mk1": [
-    "mk1qp07repqqsq4pv3ljdeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qy2hwl3pdkcw3fe9",
-    "mk1qp07repp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6ndlc0xtv8ku65fqpc74j2"
+    "mk1ppvtu6pqpcq6vvc3efeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qmp53aktxhdxk3dk",
+    "mk1ppvtu6pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nd30nth4ug997xcvtmp2t"
    ],
    "md_exit": 0,
-   "md_warns": [],
+   "md_warns": [
+    "warning: md could not check whether every way to spend needs a signature. Check each spend path before you fund this wallet."
+   ],
    "me_warns": [
     "warning: me could not check whether every way to spend needs a signature. Check each spend path before you fund this wallet."
    ]
@@ -131,11 +143,14 @@
     "md1pluvgsqqyq802gggqpsfj2v5e4cqqqqzg8qqgqqfquqqqq8uqquup478hugrtpq"
    ],
    "mk1": [
-    "mk1qpe9aepqqsq5lj2seeeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qvy26qnnscqv6mhz",
-    "mk1qpe9aepp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6n0yhh9de7dlephsfq8gdg"
+    "mk1ppnflspqpcq5u69y99eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qzvw09gz7d38yrza",
+    "mk1ppnflspp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nwd87z0prtrp8fgn2p5d2"
    ],
    "md_exit": 0,
-   "md_warns": [],
+   "md_warns": [
+    "warning: this card can be spent with NO key when: older(1008). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(1008) is 1008 blocks after each coin confirms. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself.",
+    "warning: md could not check whether every way to spend needs a signature. Check each spend path before you fund this wallet."
+   ],
    "me_warns": [
     "warning: this card can be spent with NO key when: older(1008). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(1008) is 1008 blocks after each coin confirms. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself.",
     "warning: me could not check whether every way to spend needs a signature. Check each spend path before you fund this wallet."
@@ -147,12 +162,12 @@
     "md1pnxh3qqqyq802gggqpsfj2wqqqgqqqgc4htf3ysjz9u"
    ],
    "mk1": [
-    "mk1qp6twdpqqsq7trt8gpeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8q5h22uvtx8j653v2",
-    "mk1qp6twdpp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6n0fde44jv389ffc3mya86"
+    "mk1ppr6dppqpcqhq0w6zfeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8q5ug3rke4y6044y5",
+    "mk1ppr6dppp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nv0f58md5cfcgk2j84f07"
    ],
    "md_exit": 0,
    "md_warns": [
-    "warning: this card can be spent with NO key when: older(65536). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(65536) is 65536 blocks after each coin confirms. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
+    "warning: this card can be spent with NO key when: older(65536). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(65536) is no wait: this lock is open now. The chain reads only part of that number (BIP 68): 65536 is not the wait. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
    ],
    "me_warns": [
     "warning: this card can be spent with NO key when: older(65536). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(65536) is no wait: this lock is open now. The chain reads only part of that number (BIP 68): 65536 is not the wait. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
@@ -164,12 +179,12 @@
     "md1pnxcjsqqyq802gggqpsfj2wqqqgqjql2rruquqdfjkw"
    ],
    "mk1": [
-    "mk1qp35v8pqqsqjw4lnveeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qvh47m7l94k6zf62",
-    "mk1qp35v8pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nwx3su2820vd5a8at86na"
+    "mk1ppemr5pqpcqc44e7caeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qc9xx95lsz7n9sfy",
+    "mk1ppemr5pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6n08vw37ln05fgahsmh3lt"
    ],
    "md_exit": 0,
    "md_warns": [
-    "warning: this card can be spent with NO key when: older(65680). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(65680) is 65680 blocks after each coin confirms. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
+    "warning: this card can be spent with NO key when: older(65680). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(65680) is 144 blocks after each coin confirms. The chain reads only part of that number (BIP 68): 65680 is not the wait. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
    ],
    "me_warns": [
     "warning: this card can be spent with NO key when: older(65680). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(65680) is 144 blocks after each coin confirms. The chain reads only part of that number (BIP 68): 65680 is not the wait. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
@@ -181,12 +196,12 @@
     "md1pm5nasqqyq802gggqpsfj2wqqsqqqq9kzna405w54nu"
    ],
    "mk1": [
-    "mk1qpn8zqpqqsqsrd7s93eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qdckjagc006a0au5",
-    "mk1qpn8zqpp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nwvugq5cv34eeyzp9f068"
+    "mk1ppxg3rpqpcqcy3pus9eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qlnudze38h86g73l",
+    "mk1ppxg3rpp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nvezywf8jpaemptfva6zl"
    ],
    "md_exit": 0,
    "md_warns": [
-    "warning: this card can be spent with NO key when: older(4194304). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(4194304) is 0 seconds after each coin confirms. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
+    "warning: this card can be spent with NO key when: older(4194304). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(4194304) is no wait: this lock is open now. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
    ],
    "me_warns": [
     "warning: this card can be spent with NO key when: older(4194304). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(4194304) is no wait: this lock is open now. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
@@ -198,12 +213,12 @@
     "md1pnahhsqqyq802gggqpsfj2wqqsgqjqrtll40cyhymfv"
    ],
    "mk1": [
-    "mk1qpszz2pqqsqhp4z3pdeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qzfsesuzp2vrcfx2",
-    "mk1qpszz2pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nwqgfg68rm5ktf3xe384d"
+    "mk1ppreeypqpcquf0w7x3eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qp2f556puthuec4s",
+    "mk1ppreeypp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nv08ysezl0pgs2k9ht3y2"
    ],
    "md_exit": 0,
    "md_warns": [
-    "warning: this card can be spent with NO key when: older(4259984). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(4259984) is 73728 seconds after each coin confirms. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
+    "warning: this card can be spent with NO key when: older(4259984). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(4259984) is 73728 seconds after each coin confirms. The chain reads only part of that number (BIP 68): 4259984 is not the wait. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
    ],
    "me_warns": [
     "warning: this card can be spent with NO key when: older(4259984). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(4259984) is 73728 seconds after each coin confirms. The chain reads only part of that number (BIP 68): 4259984 is not the wait. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
@@ -215,12 +230,12 @@
     "md1p3cnzsqqyq802gggqpsfj2wqpqqqjq6vw5agx90uzx7"
    ],
    "mk1": [
-    "mk1qp4jy7pqqsqnupkd9peutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qd2f4lc57ccsgv4g",
-    "mk1qp4jy7pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nwkgn62kz3ev00dczue8z"
+    "mk1ppwylnpqpcqc80h9upeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8q6lzq5ac8xn433k9",
+    "mk1ppwylnpp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6ndcn7wg48age3gqerufr8"
    ],
    "md_exit": 0,
    "md_warns": [
-    "warning: this card can be spent with NO key when: older(8388752). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(8388752) is 8388752 blocks after each coin confirms. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
+    "warning: this card can be spent with NO key when: older(8388752). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(8388752) is 144 blocks after each coin confirms. The chain reads only part of that number (BIP 68): 8388752 is not the wait. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
    ],
    "me_warns": [
     "warning: this card can be spent with NO key when: older(8388752). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(8388752) is 144 blocks after each coin confirms. The chain reads only part of that number (BIP 68): 8388752 is not the wait. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
@@ -232,8 +247,8 @@
     "md1p4fs5qqqyqfdsssj5qqcye9xcae4j07z6qu79mg9qqxfxztukq9fv0v"
    ],
    "mk1": [
-    "mk1qpqqj8pqqsqjlm0493eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp57n0knl52udxknez",
-    "mk1qpqqj8pp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9yqzglypan6j436qn3rn2"
+    "mk1pp2vazpqpcqmkk2dtpeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5m6nwglkneydgv3w",
+    "mk1pp2vazpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl99fn5t0dhnh8xg2dwp7up"
    ],
    "md_exit": 0,
    "md_warns": [
@@ -249,8 +264,8 @@
     "md1pjccfsqqyqfdsssj5qqcye9xcae4jsqz6qu79mg9qq2q8p5sftvyxkp"
    ],
    "mk1": [
-    "mk1qppfqrpqqsq6l8qqdeeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5rccytz7cwjcrqjz",
-    "mk1qppfqrpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9y9yq0vyjd0rk8rnsu6nf"
+    "mk1pp5tu7pqpcqhan9cqfeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5p28uzmpny5acpq4",
+    "mk1pp5tu7pp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9x30nm98zlwdngtchxn5k"
    ],
    "md_exit": 0,
    "md_warns": [

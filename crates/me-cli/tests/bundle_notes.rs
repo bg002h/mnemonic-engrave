@@ -1,6 +1,6 @@
 //! What md prints about the cards of a set, `me bundle` and `me sysw pack
 //! --expect descriptor,cosigner` print too: the same notes and warnings, each
-//! once. `vectors/bundle_notes.json` holds md 0.27.0's lines for chosen sets
+//! once. `vectors/bundle_notes.json` holds md 0.28.0's lines for chosen sets
 //! (`scripts/bundle-notes-table.py`), `vectors/bundle_random.json` its lines and
 //! verdicts for random ones (`scripts/bundle-random-compare.py`). Published test
 //! words only.
@@ -40,7 +40,7 @@ struct Row {
 
 fn rows(json: &str) -> Vec<Row> {
     let v: serde_json::Value = serde_json::from_str(json).unwrap();
-    assert_eq!(v["md"], "md 0.27.0");
+    assert_eq!(v["md"], "md 0.28.0-dev");
     let strings = |v: &serde_json::Value| -> Vec<String> {
         let all = v.as_array().unwrap().iter();
         all.map(|s| s.as_str().unwrap().to_string()).collect()
@@ -65,9 +65,9 @@ fn chosen() -> Vec<Row> {
 fn random() -> Vec<Row> {
     let rows = rows(include_str!("vectors/bundle_random.json"));
     for (verdict, least) in [
-        ("backup", 40),
-        ("incomplete", 15),
-        ("refused", 25),
+        ("backup", 90),
+        ("incomplete", 30),
+        ("refused", 65),
         ("several", 15),
     ] {
         let n = rows.iter().filter(|r| r.verdict == verdict).count();
@@ -154,7 +154,7 @@ fn me_names_the_cards_of_a_note() {
     let rows = chosen();
     let row = rows
         .iter()
-        .find(|r| r.name == "mainnet-sortedmulti-mixed-stubs");
+        .find(|r| r.name == "mainnet-sortedmulti-mixed-ties");
     let (_, stderr) = me(&["bundle"], &row.unwrap().lines);
     let line = |start: &str| {
         let mut all = stderr.lines().filter(|l| l.starts_with(start));
@@ -162,18 +162,13 @@ fn me_names_the_cards_of_a_note() {
         assert!(all.next().is_none(), "{start}: {stderr}");
         one.to_string()
     };
-    let shaped = line("me: note: 1 card(s) SHAPE-CONFIRMED");
+    let right = line("me: note: the keys make wallet ");
     assert!(
-        shaped.contains(
-            "a card minted for a different wallet of the same shape would look identical here: 0x"
-        ),
-        "{shaped}"
+        right.contains(", and 1 of 3 key cards name it: 0x"),
+        "{right}"
     );
-    assert_eq!(
-        stderr.matches("me: warning: card 0x").count(),
-        2,
-        "{stderr}"
-    );
+    line("me: note: key card 0x");
+    line("me: warning: key card 0x");
 }
 
 /// Without the claim no wallet is judged, and nothing is said.
@@ -192,7 +187,7 @@ fn me_bundle_no_note_for_a_set_that_is_no_backup() {
     let rows = chosen();
     let row = rows
         .iter()
-        .find(|r| r.name == "mainnet-sortedmulti-all-made-up")
+        .find(|r| r.name == "mainnet-sortedmulti-all-tied")
         .unwrap();
     // One key card short: the md1 and two cards of two strings each.
     let (code, stderr) = me(&["bundle"], &row.lines[..row.lines.len() - 2]);
@@ -263,7 +258,7 @@ fn me_calls_no_policy_a_backup_that_md_refuses() {
 
 /// Cards that md does not mint but reads: `me` names each way to spend without a key
 /// that it finds, says when it cannot check one, and gives the wait that the chain
-/// enforces. There it differs from md on purpose.
+/// enforces. md says the same, under its own name.
 #[test]
 fn me_warns_of_a_keyless_path_in_its_own_words() {
     let v: serde_json::Value =
@@ -276,6 +271,11 @@ fn me_warns_of_a_keyless_path_in_its_own_words() {
         };
         let lines = [strings(&r["md1"]), strings(&r["mk1"])].concat();
         let (code, stderr) = me(&["bundle"], &lines);
+        let same: Vec<String> = strings(&r["md_warns"])
+            .iter()
+            .map(|l| l.replace("warning: md ", "warning: me "))
+            .collect();
+        assert_eq!(same, strings(&r["me_warns"]), "{}", r["name"]);
         let got = said(&stderr);
         let warned: Vec<_> = got.iter().filter(|l| l.starts_with("warning: ")).collect();
         let ok = code == Some(0)

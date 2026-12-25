@@ -3,17 +3,19 @@
 cards with md's own verdict on each. `tests/bundle_seating.rs` runs `me bundle`
 on every row and wants the same verdict.
 
-    MD=<md 0.27.0> MD_REPO=<descriptor-mnemonic at that version> \\
-        scripts/bundle-seating-table.py [OUT]
+    MD=<md 0.28.0-dev> MK=<mk 0.24.0-dev> MD_REPO=<descriptor-mnemonic at that
+        version> scripts/bundle-seating-table.py [OUT]
 
-It needs md (env MD), mk and mnemonic (PATH). The keys are of published test
-words only. The last rows are md's own seating fixtures. Not covered: chunk-set
-ids that collide (md's v-ap and v-collide rows), and `--seat`.
+It needs md, mk (env MD and MK) and mnemonic (PATH). The keys are of published
+test words only. The cards made here name no wallet, so only paths, fingerprints
+and keys decide; `bundle-notes-table.py` has the cards that name one. The last
+rows are md's own seating fixtures. Not covered: chunk-set ids that collide (md's
+v-ap and v-collide rows), and `--seat`.
 """
 import json, os, pathlib, subprocess, sys
 
 MD, MK, MN = os.environ.get("MD", "md"), os.environ.get("MK", "mk"), "mnemonic"
-WANT_MD = "md 0.27.0"
+WANT_MD = "md 0.28.0-dev"
 OUT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else (
     pathlib.Path(__file__).resolve().parent.parent
     / "crates/me-cli/tests/vectors/bundle_seating.json")
@@ -67,12 +69,21 @@ def md1(template, net="mainnet", fps=(), keys=(), path=None, more=()):
     return [l for l in must(a).split() if l.startswith("md1")]
 
 
-def mk1(who, path, cards, net="mainnet", fp=True, fingerprint=None):
-    """A key card made for the md1 strings `cards`."""
+_ties = {}
+
+
+def tie_of(md):
+    """The tie of the wallet of an md1 with all its keys."""
+    if tuple(md) not in _ties:
+        _ties[tuple(md)] = json.loads(must([MD, "inspect", *md, "--json"]))["wallet_tie"]
+    return _ties[tuple(md)]
+
+
+def mk1(who, path, ties=(), net="mainnet", fp=True, fingerprint=None):
+    """A key card that names the wallets `ties`, or none."""
     f, x = key(who, path, net)
     a = [MK, "encode", "--xpub", x, "--origin-path", path, "--group-size", "0"]
-    for c in cards:
-        a += ["--from-md1", c]
+    a += [x for t in ties for x in ("--tie", t)] or ["--untied"]
     a += ["--origin-fingerprint", fingerprint or f] if fp else ["--privacy-preserving"]
     return [l for l in must(a).split() if l.startswith("mk1")]
 
@@ -109,6 +120,44 @@ def md_notes(md, cards, net):
     return rc, said
 
 
+def set_id(card):
+    """The chunk-set id on the card, as md writes it: the four letters after `mk1pp`."""
+    n = 0
+    for letter in card[0][5:9]:
+        n = n << 5 | "qpzry9x8gf2tvdw0s3jn54khce6mua7l".index(letter)
+    return f"{n:05x}"
+
+
+_named = {}
+
+
+def ties(card):
+    """The wallets that a card names."""
+    if tuple(card) not in _named:
+        _named[tuple(card)] = json.loads(must([MK, "decode", *card, "--json"]))["wallet_ties"]
+    return _named[tuple(card)]
+
+
+def with_ties(said, tie, cards):
+    """`said`, md's lines for an md1 with all its keys, and rule V7: the md1's keys
+    decide, and each card that does not name its wallet `tie` gets a line, after the one
+    on a path that the md1 does not have."""
+    lines = []
+    for named in (False, True):
+        for card in sorted(cards, key=set_id):
+            its = ties(card)
+            if tie in its or bool(its) != named:
+                continue
+            lines.append(
+                f"warning: key card {set_id(card)} names another wallet ({', '.join(its)}), not "
+                f"the one that these keys make. That is right only if its key is also used in "
+                f"wallet {tie}. Compare the first address with one you know before you trust it."
+                if named else
+                f"note: key card {set_id(card)} names no wallet; its key is one of this wallet's")
+    at = sum(l.startswith("warning: the origin path of ") for l in said)
+    return said[:at] + lines + said[at:]
+
+
 def multi(k, n, fn="sortedmulti", use="/<0;1>/*"):
     return f"wsh({fn}({k}," + ",".join(f"@{i}{use}" for i in range(n)) + "))"
 
@@ -124,30 +173,30 @@ for net, c, other in (("mainnet", 0, 1), ("signet", 1, 0)):
     f, x = key("A", p, net)
     t = md1(W.format(p), net, [(0, f)])
     nofp = md1(W.format(p), net)
-    row(f"{net}-single", t, [mk1("A", p, t, net)], net)
-    row(f"{net}-single-no-fingerprint", nofp, [mk1("A", p, nofp, net)], net)
-    row(f"{net}-single-bare-card", nofp, [mk1("A", p, nofp, net, fp=False)], net)
-    row(f"{net}-single-bare-card-fingerprint-wanted", t, [mk1("A", p, t, net, fp=False)], net)
-    row(f"{net}-single-other-signer", t, [mk1("B", p, t, net)], net)
-    row(f"{net}-single-other-signer-no-fingerprint", nofp, [mk1("B", p, nofp, net)], net)
+    row(f"{net}-single", t, [mk1("A", p, (), net)], net)
+    row(f"{net}-single-no-fingerprint", nofp, [mk1("A", p, (), net)], net)
+    row(f"{net}-single-bare-card", nofp, [mk1("A", p, (), net, fp=False)], net)
+    row(f"{net}-single-bare-card-fingerprint-wanted", t, [mk1("A", p, (), net, fp=False)], net)
+    row(f"{net}-single-other-signer", t, [mk1("B", p, (), net)], net)
+    row(f"{net}-single-other-signer-no-fingerprint", nofp, [mk1("B", p, (), net)], net)
     # The two findings.
     five = md1(W.format(f"84'/{c}'/5'"), net, [(0, f)])
-    row(f"{net}-single-path-differs", five, [mk1("A", p, five, net)], net)
+    row(f"{net}-single-path-differs", five, [mk1("A", p, (), net)], net)
     coin = md1(W.format(f"84'/{other}'/0'"), net)
-    row(f"{net}-single-coin-type-differs-no-fingerprint", coin, [mk1("A", p, coin, net)], net)
+    row(f"{net}-single-coin-type-differs-no-fingerprint", coin, [mk1("A", p, (), net)], net)
     coin = md1(W.format(f"84'/{other}'/0'"), net, [(0, f)])
-    row(f"{net}-single-coin-type-differs", coin, [mk1("A", p, coin, net)], net)
-    row(f"{net}-single-purpose-differs", t, [mk1("A", f"49'/{c}'/0'", t, net)], net)
+    row(f"{net}-single-coin-type-differs", coin, [mk1("A", p, (), net)], net)
+    row(f"{net}-single-purpose-differs", t, [mk1("A", f"49'/{c}'/0'", (), net)], net)
     # The standard path left out.
     std = md1("wpkh(@0/<0;1>/*)", net)
-    row(f"{net}-single-standard-path", std, [mk1("A", p, std, net)], net)
+    row(f"{net}-single-standard-path", std, [mk1("A", p, (), net)], net)
     row(f"{net}-single-standard-path-other-account", std,
-        [mk1("A", f"84'/{c}'/1'", std, net)], net)
+        [mk1("A", f"84'/{c}'/1'", (), net)], net)
     tr = md1(f"tr(@0/86'/{c}'/0'/<0;1>/*)", net, [(0, f)])
-    row(f"{net}-taproot", tr, [mk1("A", f"86'/{c}'/0'", tr, net)], net)
+    row(f"{net}-taproot", tr, [mk1("A", f"86'/{c}'/0'", (), net)], net)
     # Too many, too few.
     row(f"{net}-single-two-cards", t,
-        [mk1("A", p, t, net), mk1("A", f"84'/{c}'/1'", t, net)], net)
+        [mk1("A", p, (), net), mk1("A", f"84'/{c}'/1'", (), net)], net)
 
     for k, n in ((2, 3), (3, 5)):
         who = "ABCDE"[:n]
@@ -161,48 +210,48 @@ for net, c, other in (("mainnet", 0, 1), ("signet", 1, 0)):
             for named in (True, False):
                 m = md1(tmpl, net, fps if named else [])
                 tag = f"{net}-{k}of{n}-{form}-path" + ("" if named else "-no-fingerprint")
-                good = [mk1(w, paths[i], m, net) for i, w in enumerate(who)]
+                good = [mk1(w, paths[i], (), net) for i, w in enumerate(who)]
                 row(tag, m, good, net)
                 row(tag + "-reversed", m, good[::-1], net)
-                bare = [mk1(w, paths[i], m, net, fp=False) for i, w in enumerate(who)]
+                bare = [mk1(w, paths[i], (), net, fp=False) for i, w in enumerate(who)]
                 row(tag + "-bare-cards", m, bare, net)
                 row(tag + "-one-missing", m, good[:-1], net)
-                wrong = mk1(who[1], f"48'/{c}'/7'/2'", m, net)
+                wrong = mk1(who[1], f"48'/{c}'/7'/2'", (), net)
                 row(tag + "-one-path-differs", m, [good[0], wrong] + good[2:], net)
                 row(tag + "-two-paths-differ", m,
-                    [mk1(w, f"48'/{c}'/7'/2'", m, net) for w in who[:2]] + good[2:], net)
+                    [mk1(w, f"48'/{c}'/7'/2'", (), net) for w in who[:2]] + good[2:], net)
             u = md1(own_paths(k, paths, "multi"), net, fps)
             row(f"{net}-{k}of{n}-{form}-path-multi", u,
-                [mk1(w, paths[i], u, net) for i, w in enumerate(who)], net)
+                [mk1(w, paths[i], (), net) for i, w in enumerate(who)], net)
             u = md1(own_paths(k, paths, "multi"), net)
             row(f"{net}-{k}of{n}-{form}-path-multi-no-fingerprint", u,
-                [mk1(w, paths[i], u, net) for i, w in enumerate(who)], net)
+                [mk1(w, paths[i], (), net) for i, w in enumerate(who)], net)
 
     # Two seats of one signer.
     q = [f"48'/{c}'/{i}'/2'" for i in range(3)]
     fa, fb = key("A", q[0], net)[0], key("B", q[0], net)[0]
     m = md1(own_paths(2, [q[0], q[1], q[0]]), net, [(0, fa), (1, fa), (2, fb)])
-    a0, a1, b0 = (mk1("A", q[0], m, net), mk1("A", q[1], m, net), mk1("B", q[0], m, net))
+    a0, a1, b0 = (mk1("A", q[0], (), net), mk1("A", q[1], (), net), mk1("B", q[0], (), net))
     row(f"{net}-two-seats", m, [a0, a1, b0], net)
-    row(f"{net}-two-seats-one-path-differs", m, [a0, mk1("A", q[2], m, net), b0], net)
+    row(f"{net}-two-seats-one-path-differs", m, [a0, mk1("A", q[2], (), net), b0], net)
     row(f"{net}-two-seats-one-card", m, [a0, b0], net)
     m = md1(own_paths(2, [q[0], q[1], q[0]]), net)
     row(f"{net}-two-seats-no-fingerprint", m,
-        [mk1("A", q[0], m, net), mk1("A", q[1], m, net), mk1("B", q[0], m, net)], net)
+        [mk1("A", q[0], (), net), mk1("A", q[1], (), net), mk1("B", q[0], (), net)], net)
     m = md1(own_paths(2, [q[0], q[0], q[1]]), net, [(0, fa), (1, fa), (2, fb)])
     row(f"{net}-two-seats-same-origin", m,
-        [mk1("A", q[0], m, net), mk1("B", q[1], m, net)], net)
+        [mk1("A", q[0], (), net), mk1("B", q[1], (), net)], net)
 
     # Cards that cannot stand together.
     m = md1(own_paths(1, [q[0], q[0]]), net)
     row(f"{net}-same-key-twice", m,
-        [mk1("A", q[0], m, net), mk1("A", q[0], m, net, fp=False)], net)
+        [mk1("A", q[0], (), net), mk1("A", q[0], (), net, fp=False)], net)
     row(f"{net}-same-origin-two-keys", m,
-        [mk1("A", q[0], m, net), mk1("B", q[0], m, net, fingerprint=fa)], net)
+        [mk1("A", q[0], (), net), mk1("B", q[0], (), net, fingerprint=fa)], net)
     zero = "00000000"
     m = md1(W.format(p), net, [(0, zero)])
-    row(f"{net}-zero-fingerprint", m, [mk1("A", p, m, net, fingerprint=zero)], net)
-    row(f"{net}-zero-fingerprint-named-card", m, [mk1("A", p, m, net)], net)
+    row(f"{net}-zero-fingerprint", m, [mk1("A", p, (), net, fingerprint=zero)], net)
+    row(f"{net}-zero-fingerprint-named-card", m, [mk1("A", p, (), net)], net)
 
     # Keyed md1 cards: md judges the key-less card of the same policy, and the wallet
     # it seats must be the keyed one.
@@ -211,19 +260,19 @@ for net, c, other in (("mainnet", 0, 1), ("signet", 1, 0)):
     ks = [(i, *key(w, path, net)) for i, w in enumerate(who)]
     bare = md1(tmpl, net, [(i, f) for i, f, _ in ks])
     full = md1(tmpl, net, [(i, f) for i, f, _ in ks], [(i, x) for i, _, x in ks])
-    good = [mk1(w, path, full, net) for w in who]
+    good = [mk1(w, path, (), net) for w in who]
     row(f"{net}-keyed", full, good, net, bare)
     # `mnemonic bundle --privacy-preserving`: the md1 names fingerprints, the cards
     # do not. md seats them into the policy without fingerprints: the same wallet.
     anon = md1(tmpl, net)
-    row(f"{net}-keyed-bare-cards", full, [mk1(w, path, full, net, fp=False) for w in who],
+    row(f"{net}-keyed-bare-cards", full, [mk1(w, path, (), net, fp=False) for w in who],
         net, anon)
     row(f"{net}-keyed-bare-cards-path-differs", full,
-        [mk1("A", f"48'/{c}'/1'/2'", bare, net, fp=False)], net, anon)
+        [mk1("A", f"48'/{c}'/1'/2'", (), net, fp=False)], net, anon)
     row(f"{net}-keyed-path-differs", full,
-        good[:2] + [mk1("C", f"48'/{c}'/1'/2'", bare, net)], net, bare)
+        good[:2] + [mk1("C", f"48'/{c}'/1'/2'", (), net)], net, bare)
     row(f"{net}-keyed-other-key", full,
-        good[:2] + [mk1("D", path, bare, net, fingerprint=ks[2][1])], net, bare)
+        good[:2] + [mk1("D", path, (), net, fingerprint=ks[2][1])], net, bare)
 
 # md's own fixtures that hold both kinds of card.
 FIX = pathlib.Path(os.environ["MD_REPO"]) / "crates/md-cli/tests/fixtures"

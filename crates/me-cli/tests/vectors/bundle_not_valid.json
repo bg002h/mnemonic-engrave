@@ -1,10 +1,9 @@
 {
- "about": "md1 cards that md 0.27.0 does not mint, written with md-codec, from which md gives no address, with their mk1 cards or with keys of their own. me refuses each, exit 8, and names `why`. `other_mk1`: the card of a key that is in none of them. Published test words, mainnet.",
- "md": "md 0.27.0",
+ "about": "md1 cards that md 0.28.0 does not mint, written with md-codec, from which md gives no address, with their mk1 cards or with keys of their own. me refuses each, exit 8, and names `why`. `other_mk1`: the card of a key that is in none of them. Published test words, mainnet.",
+ "md": "md 0.28.0-dev",
  "other_mk1": [
-  "mk1qp9kqkzqqsqeyz84jr6h72tdlcztpqyqsqygpqyqsqygnqyqsqyg9qyqsqyqfz9jrmxvnad964utex7wlmk0uwhmp0m7xl2lrxnlpwztf6st",
-  "mk1qp9kqkzp4r56dzjxeqvw8zxdhfma5x5d3542crsz95tr98sg3ckwkyjqex4u9dcskywpnfqyuwpy5enj0hc73nccwczz6r30zkmk09avlt64",
-  "mk1qp9kqkzzs95k7mv0x2s60w8wj4"
+  "mk1ppn283pqpn6h72tdlcztpqyqsqygpqyqsqygnqyqsqyg9qyqsqyqfz9jrmxvnad964utex7wlmk0uwhmp0m7828f569yvjqfe5yklmhcn8td",
+  "mk1ppn283ppeqvw8zxdhfma5x5d3542crsz95tr98sg3ckwkyjqex4u9dcskywpnfqyuwpy5enj0hc73nccwczf4rcneqe2svc4gpg3vx8ue"
  ],
  "rows": [
   {
@@ -25,8 +24,8 @@
     "md1pk9fesqqyq802gggqpsfj2wqqqqqqqv8wqvxehqrsfm"
    ],
    "mk1": [
-    "mk1qpuuenpqqsqk56dnz3eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qht05ugag6scmcyl",
-    "mk1qpuuenpp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6n0nnx07pc9y0d6e2z2kh2"
+    "mk1pp5duzpqp3eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8q7nzlkkvyrxqhaav3c8ckvw3",
+    "mk1pp5duzppd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nw3hsg5uw46qyr4qnykx2"
    ],
    "md_exit": 2
   },
@@ -37,8 +36,8 @@
     "md1pm4deqqqyq802gggqpsfj2wgqqqqjq92778h6uzkte5"
    ],
    "mk1": [
-    "mk1qpey0epqqsq6gjnsn9eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qpp3m63xuz33n8ll",
-    "mk1qpey0epp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6n0y3l8ssa8ug7wst4q78k"
+    "mk1pp5duzpqp3eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8q7nzlkkvyrxqhaav3c8ckvw3",
+    "mk1pp5duzppd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nw3hsg5uw46qyr4qnykx2"
    ],
    "md_exit": 2
   },
@@ -60,8 +59,8 @@
     "md1pj06dsqqyqfdsssj5qqcynxjnvqqqqqqpdqw0za5zsq2d3g03nuyhey5"
    ],
    "mk1": [
-    "mk1qpjy5ppqqsqczzmtq9eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp58xu4lfw8t3y0c0a",
-    "mk1qpjy5ppp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9xgjs9x790l4t0ygt6nlf"
+    "mk1ppayzlpqp3eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5wl4l0mnw7umpyhs7pe52zxj",
+    "mk1ppayzlpp6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl985stuz9nvqtknus5jzxy"
    ],
    "md_exit": 2
   },
@@ -84,10 +83,10 @@
     "md1phvemqqqypfdsssj5qqcz2v62cstcgu79mg9dcdzxlz48xtrqx9p0u7l"
    ],
    "mk1": [
-    "mk1qp0vy2pqqsqs3jfzw3eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5452vgcq09gtc9tq",
-    "mk1qp0vy2pp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl99as3tndmrkhsffadgayp",
-    "mk1qphv6wpqqsqs3jfzwjux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnj47c3rnr87m24dmc",
-    "mk1qphv6wppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7r7anfmpe5j77emjpk3hvy"
+    "mk1ppayzlpqp3eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5wl4l0mnw7umpyhs7pe52zxj",
+    "mk1ppayzlpp6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl985stuz9nvqtknus5jzxy",
+    "mk1ppq5fwpqpjux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjugr26jfvp5dkukm2uh8meyh",
+    "mk1ppq5fwppwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7ruz39mqsx93mnwpdgk6u0"
    ],
    "md_exit": 8
   },
@@ -118,8 +117,8 @@
     "md1p5trzqqqyqfdsssj5qqczcstgrnchdq5qq3hajp4m388h6n"
    ],
    "mk1": [
-    "mk1qp3umzpqqsqc42r3u3eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5qex82qp6vkfsl8u",
-    "mk1qp3umzpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9x8nvfqemzyv7ss36tyg2"
+    "mk1ppayzlpqp3eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5wl4l0mnw7umpyhs7pe52zxj",
+    "mk1ppayzlpp6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl985stuz9nvqtknus5jzxy"
    ],
    "md_exit": 8
   },
@@ -141,8 +140,8 @@
     "md1pkg0ssqqyqfdsssj5qqcynxj5g95peutks2qqe9ft5gndczak0"
    ],
    "mk1": [
-    "mk1qpm723pqqsqur4073feutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5c86gxcxnpzf85gg",
-    "mk1qpm723pp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl980e2yaevqeh7q50cqjkh"
+    "mk1ppayzlpqp3eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5wl4l0mnw7umpyhs7pe52zxj",
+    "mk1ppayzlpp6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl985stuz9nvqtknus5jzxy"
    ],
    "md_exit": 8
   },
@@ -206,49 +205,38 @@
     "md1pnvk3qcdqp5r7c66vw040u5kmfeutks2hwrg3hcu9pj9qpkn7c66v0h40u5kmaeutks2qktvyu9a2fsysu"
    ],
    "mk1": [
-    "mk1qpjwt5pqqsq3apwavfeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5s08t64d8sf0frfe",
-    "mk1qpjwt5pp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9xfewjqu6u0k2pakedj9r",
-    "mk1qp0v7spqqsq3apwav2ux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnj2due7e296d263rr",
-    "mk1qp0v7sppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7raan6pwcuzxcrkc0f6ecx",
-    "mk1qpjq2kpqqsq3apwavg5xg5qxq5zg3vs7yxvkgrq39p0l68ewgkud5t4n95k8j84204m9xvr7cunrjqfurja893lkxup4ztapy32du3fue3a2",
-    "mk1qpjq2kpp09hdq9zxg25mzsetnyhhc2j7yvnr37vchl8xc05vf2pnnz46f2gp26hkw7w66smgmps6q",
-    "mk1qpvhz6pqqsq3apwavglkxknrq5zg3vs7aecl33fc6wcqy5dyvwc0l6d4jhfpw5nxf3dzx8yflshmfa544wgvmnthm5psuh95qgrgk6d89z78",
-    "mk1qpvhz6ppgdd2ud5psf2sj7f9cmfvakhfseukrfwaeshgp0t2p5qxsu5xcdjutfr33ee4p9lucwdpx",
-    "mk1qpka8zpqqsq3apwavt6h72tdq5zg3vs776trr9wdrl4qjul2m8yrnnqmv9tmgynrm87ch33wvfw3z9lhzxrd8f258yppy8qe05fdjdmesn7c",
-    "mk1qpka8zpp29v09rshkgt0gvj37v06cjl45s849njzqfmwewakdsvnan5v9jm5uf59spzeg48x07hpu",
-    "mk1qpxgtxzqqsq3apwavfeutks2lcztpqyqsqygpqyqsqygrqyqsqyg9qyqsqyqfz9jrcld706hn9svfgll7zvw5qnkxgea70cwar0qxjm28cze",
-    "mk1qpxgtxzp68w6hzragnj3g5qrl85zeape8wq0vdczfyy55tqsd5576trsa3p40nfpd7hsyjyf7vlx6hk2j6ckr4wf0m3nydpc43c2a8pxmmky",
-    "mk1qpxgtxzzzes9u8p3nztjclh2xw",
-    "mk1qp6hxkzqqsq3apwav2ux3r03lcztpqyqsqygpqyqsqygrqyqsqyg9qyqsqyqfz9jre2hecfftal3ejgrtc20z98khcfck8fc9420el60arkt",
-    "mk1qp6hxkzpa0kav5cewq405s2gtjexshv8pd6dpvcr2p3wpgqzc7rjy286xe7dz4s054ug5dte8esaem8ax3a6whx8nu9d2tzwxqjumn3dg253",
-    "mk1qp6hxkzze4jeqdjfspw6979372",
-    "mk1qp9mpnzqqsq3apwavg5xg5qxlcztpqyqsqygpqyqsqygrqyqsqyg9qyqsqyqfz9jrm20f24atyn66yyfvq9rapjn8s78w0r67z8ps98gl664",
-    "mk1qp9mpnzpk5zchwu9cfljgk8tg3nlnyr6nv2e72gzkdrmf769r6up6e7c8qrkptlpy7zlx9vrpgf98lzx3czaak4y8f3juwqe0xezejq77jd6",
-    "mk1qp9mpnzzcvu3ca9s0kk48325av",
-    "mk1qpzgdszqqsq3apwavglkxknrlcztpqyqsqygpqyqsqygrqyqsqyg9qyqsqyqfz9jrehvkns99anc6n93hyclnenxp85vztwukj7epkux76lk",
-    "mk1qpzgdszpa6j8y0rr6gt5zr8e7gj5hepa7f0m2wcrglv7g5zty3qu2q5ct3jwg8562tywf5pldlzxpcwdx3tcxt4r5pv3ykke5cwsr2s39wt4",
-    "mk1qpzgdszzrvq2vpyg6tc8c82f4m",
-    "mk1qp9z7tzqqsq3apwavt6h72tdlcztpqyqsqygpqyqsqygrqyqsqyg9qyqsqyqfz9jreccyhqf27qp4gpg53xhge4phyue5vldu3p5aa0sdd8w",
-    "mk1qp9z7tzpey3gq7kdl0a7yrlqn8nxrxpltl7fsysrh9y52n7fd32tx9w3x8ph55zeqpmynp29m5vq4uu3cvl2rfeh86ezsml27luj86ggpv04",
-    "mk1qp9z7tzzhjlcgmv5zhy87m0m63",
-    "mk1qpvtm5zqqsq3apwavfeutks2lcztpqyqsqygpqyqsqyg9qyqsqyg9qyqsqyqfz9jrej0n5eghh0620cpg9jly68gp3qxjml68wkwskvjpygk",
-    "mk1qpvtm5zp3pkqq5tm9u0epplfranqnlgrly8y3fgzgreezpvh7f2n69wex2r0yjwrn79gan0x8xdw38rk6zm8cu7dxlrxy73z9ncj2apprmrk",
-    "mk1qpvtm5zz7apnk2j5x2aknxjyk3",
-    "mk1qprlspzqqsq3apwav2ux3r03lcztpqyqsqygpqyqsqyg9qyqsqyg9qyqsqyqfz9jrejrqpep8kt9h29aqwz52ntdk9xjxm6r3gzlwj696eu8",
-    "mk1qprlspzpsm4hr0u3893t0w74vthrmzvtmt0arrsz3gtvm0azl48mt8wpz4smguts4c9lwvxgxkymc5qntfgvcrfeslv37kf8dwfnx5z2tnka",
-    "mk1qprlspzzuqv7w6sgqgrql5de8e",
-    "mk1qp79ppzqqsq3apwavg5xg5qxlcztpqyqsqygpqyqsqyg9qyqsqyg9qyqsqyqfz9jrc2ha3f8aucvk2eu885u9zz67zam2589z2hl6u6r0t05",
-    "mk1qp79ppzpxqjj8e7htel64394h6gme2g4flvkpvqrj3us7k4x9dcp2a2urh4yc3adpp0q03zhkh663frhy0yqhv0gqc2lzkr73vzjd08hc2uh",
-    "mk1qp79ppzzgggxxyucywrrrava0w",
-    "mk1qpdqjyzqqsq3apwavglkxknrlcztpqyqsqygpqyqsqyg9qyqsqyg9qyqsqyqfz9jrer7njkq2z07em0u6rsxprkc258hwzsfjzj49zrwl0p5",
-    "mk1qpdqjyzpeex8v433f9qrduqh4fteg6n82xh9wlcztq066khz5ku3snj8tfjmzn9mv8cperqvwdu5q5zeqt6vpdujfk2kscewcw5l307jc3hy",
-    "mk1qpdqjyzzy3zmcvztxtf03wmqv9",
-    "mk1qpy2mrzqqsq3apwavt6h72tdlcztpqyqsqygpqyqsqyg9qyqsqyg9qyqsqyqfz9jrejalpwr3epn5u2hsqggwmaepd6sk93t8hpvagsg2fvc",
-    "mk1qpy2mrzp8asavq7g4lra2xa89af7a0xaeu3hyvsrjvkc6u9pmdeflx7kqqw5d49reydw0979umuprx3pkrcuss7hukpjyr2hvkvz63rpjcge",
-    "mk1qpy2mrzzkcmjxdwlf08syhj0cv",
-    "mk1qpjaxfzqqsq3apwavfeutks2lcztpqyqsqygpqyqsqyg8qyqsqyg9qyqsqyqfz9jrexftdke6vt4ujvv5x3k8ymk06fnszkvd6pf2nneev27",
-    "mk1qpjaxfzprrvv0a25p5m455qyuudzq358kug5xlcrjjmrdtrjmymw39w3d0we0nmjzza0fvlgtggj3rhm0lqwpdwnwxqewyp79z2w2uc5uk77",
-    "mk1qpjaxfzzfjf9szczc7hjtcnssw"
+    "mk1ppayzlpqp3eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5wl4l0mnw7umpyhs7pe52zxj",
+    "mk1ppayzlpp6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl985stuz9nvqtknus5jzxy",
+    "mk1ppq5fwpqpjux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjugr26jfvp5dkukm2uh8meyh",
+    "mk1ppq5fwppwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7ruz39mqsx93mnwpdgk6u0",
+    "mk1ppx57lpqps5xg5qxq5zg3vs7yxvkgrq39p0l68ewgkud5t4n95k8j84204m9xvr7cunrjqfurja893lkxup4z7tw6q2yvu88v4vnrfgcpkm2",
+    "mk1ppx57lppg25mzsetnyhhc2j7yvnr37vchl8xc05vf2pnnz46fg6nma2alxj09ds573x6n",
+    "mk1pplm65pqpslkxknrq5zg3vs7aecl33fc6wcqy5dyvwc0l6d4jhfpw5nxf3dzx8yflshmfa544wgvmnthm5psus664cmgzpmvuw8vx6ypdrcz",
+    "mk1pplm65ppsf2sj7f9cmfvakhfseukrfwaeshgp0t2p5qxsu5xc0l02ned7935mpqhldx53",
+    "mk1ppcmtkpqpn6h72tdq5zg3vs776trr9wdrl4qjul2m8yrnnqmv9tmgynrm87ch33wvfw3z9lhzxrd8f258yppy52c728pwzgzfwnt03h7g5y3",
+    "mk1ppcmtkppkgt0gvj37v06cjl45s849njzqfmwewakdsvnan5v9nrdw6zft4gl7hz7ufc24",
+    "mk1ppqzyppqp3eutks2lcztpqyqsqygpqyqsqygrqyqsqyg9qyqsqyqfz9jrcld706hn9svfgll7zvw5qnkxgeal5wa4wy86vryusepphhf865w",
+    "mk1ppqzypppgnj3g5qrl85zeape8wq0vdczfyy55tqsd5576trsa3p40nfpd7hsyjyf7vlx6hk2j6ckr4wf0m3spzq6ys753mxek7wzurxm6",
+    "mk1ppxcwmpqpjux3r03lcztpqyqsqygpqyqsqygrqyqsqyg9qyqsqyqfz9jre2hecfftal3ejgrtc20z98khcfch6ld6ef3jru4qcsdusn3uhwc",
+    "mk1ppxcwmppwq405s2gtjexshv8pd6dpvcr2p3wpgqzc7rjy286xe7dz4s054ug5dte8esaem8ax3a6whx8nu9rv8dltgkl67nqjwpk0fda4",
+    "mk1ppwudmpqps5xg5qxlcztpqyqsqygpqyqsqygrqyqsqyg9qyqsqyqfz9jrm20f24atyn66yyfvq9rapjn8s780dg93wac24cx4hwcrhmez5mc",
+    "mk1ppwudmppcfljgk8tg3nlnyr6nv2e72gzkdrmf769r6up6e7c8qrkptlpy7zlx9vrpgf98lzx3czaak4y8f3hwxassqvtjx05h348j6qfg",
+    "mk1ppr5jnpqpslkxknrlcztpqyqsqygpqyqsqygrqyqsqyg9qyqsqyqfz9jrehvkns99anc6n93hyclnenxp85vrm4ywg7xx7m46xf40fx26dth",
+    "mk1ppr5jnpp6gt5zr8e7gj5hepa7f0m2wcrglv7g5zty3qu2q5ct3jwg8562tywf5pldlzxpcwdx3tcxt4r5pv36ffcugnqdvlxyd7ydckeu",
+    "mk1pp9jlqpqpn6h72tdlcztpqyqsqygpqyqsqygrqyqsqyg9qyqsqyqfz9jreccyhqf27qp4gpg53xhge4phyue4jfzspav6fvmuzenx2fj5d60",
+    "mk1pp9jlqppl0a7yrlqn8nxrxpltl7fsysrh9y52n7fd32tx9w3x8ph55zeqpmynp29m5vq4uu3cvl2rfeh86eze0st3s4xy358j2ef53yte",
+    "mk1ppj0xzpqp3eutks2lcztpqyqsqygpqyqsqyg9qyqsqyg9qyqsqyqfz9jrej0n5eghh0620cpg9jly68gp3qxnzrvqpghkz7hnwjcawn24lx6",
+    "mk1ppj0xzpp9u0epplfranqnlgrly8y3fgzgreezpvh7f2n69wex2r0yjwrn79gan0x8xdw38rk6zm8cu7dxlrf8nprmvgh72xjgaskq3rqw",
+    "mk1ppy0mspqpjux3r03lcztpqyqsqygpqyqsqyg9qyqsqyg9qyqsqyqfz9jrejrqpep8kt9h29aqwz52ntdk9xj8phtwxlezgp30mltlvjnkgn7",
+    "mk1ppy0mspp893t0w74vthrmzvtmt0arrsz3gtvm0azl48mt8wpz4smguts4c9lwvxgxkymc5qntfgvcrfeslvj8ac0hu4hpesr0hy43a7v2",
+    "mk1ppy24epqps5xg5qxlcztpqyqsqygpqyqsqyg9qyqsqyg9qyqsqyqfz9jrc2ha3f8aucvk2eu885u9zz67zam2vp9y0nawy4u0rrsy8wxzmev",
+    "mk1ppy24epptel64394h6gme2g4flvkpvqrj3us7k4x9dcp2a2urh4yc3adpp0q03zhkh663frhy0yqhv0gqc2j92u3p5k4h2rkpzpgl59y5",
+    "mk1ppfmrjpqpslkxknrlcztpqyqsqygpqyqsqyg9qyqsqyg9qyqsqyqfz9jrer7njkq2z07em0u6rsxprkc258h0njvwetrzzp6vyrpmsqjjqak",
+    "mk1ppfmrjppf9qrduqh4fteg6n82xh9wlcztq066khz5ku3snj8tfjmzn9mv8cperqvwdu5q5zeqt6vpdujfk25a3eggq3h3436f68e59whn",
+    "mk1ppk8nfpqpn6h72tdlcztpqyqsqygpqyqsqyg9qyqsqyg9qyqsqyqfz9jrejalpwr3epn5u2hsqggwmaepd6sk0mp6cpusz6qx3j8lhznc6yr",
+    "mk1ppk8nfpp4lra2xa89af7a0xaeu3hyvsrjvkc6u9pmdeflx7kqqw5d49reydw0979umuprx3pkrcuss7hukpmre5azgfvh03r2f3t500z7",
+    "mk1pp396gpqp3eutks2lcztpqyqsqygpqyqsqyg8qyqsqyg9qyqsqyqfz9jrexftdke6vt4ujvv5x3k8ymk06fnsxxccl64gzr0wj33uq6xx9h5",
+    "mk1pp396gppp5m455qyuudzq358kug5xlcrjjmrdtrjmymw39w3d0we0nmjzza0fvlgtggj3rhm0lqwpdwnwxqcjaygh5rm5fafau3lzz2w4"
    ],
    "md_exit": 2
   },

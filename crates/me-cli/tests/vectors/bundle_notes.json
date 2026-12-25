@@ -1,291 +1,349 @@
 {
  "made_by": "scripts/bundle-notes-table.py",
- "md": "md 0.27.0",
+ "md": "md 0.28.0-dev",
  "rows": [
   {
-   "name": "mainnet-fingerprint-right-stub",
+   "name": "mainnet-fingerprint-right-tie",
    "md1": [
     "md1pqpm6jzzqqvqpdqw0za5zsjujs7ztduaaur"
    ],
    "mk1": [
-    "mk1qpqns3pqqsq52a6af4eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qkeqmdaqv4gxj2wu",
-    "mk1qpqns3pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nvzwz8qpqu9p8uylelrd5"
+    "mk1pppv6epqpcqjfn5hrpeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qfq9m5rv830gej4l",
+    "mk1pppv6epp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nv9ntxxnk03cwradr3dwn"
    ],
    "md_says": [
-    "note: composed wallet id 1c0170fe \u00b7 policy shape id 45775d4d",
-    "note: 1 card(s) SHAPE-CONFIRMED \u2014 stub matches this policy's shape, not this composed wallet; a card minted for a different wallet of the same shape would look identical here: 04e11",
+    "note: the key makes wallet 24ce9718, and the key card names it: 0b359",
     "note: address 0 (chain 0, index 0) is bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu \u2014 compare against your wallet software before trusting."
    ]
   },
   {
-   "name": "mainnet-fingerprint-made-up-stub",
+   "name": "mainnet-fingerprint-untied",
    "md1": [
     "md1pqpm6jzzqqvqpdqw0za5zsjujs7ztduaaur"
    ],
    "mk1": [
-    "mk1qpu9e2pqqsqaatd7aaeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qyle5zxl62t28hpv",
-    "mk1qpu9e2pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6n0sh92dm9ygtac94unyvx"
+    "mk1pp5duzpqp3eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8q7nzlkkvyrxqhaav3c8ckvw3",
+    "mk1pp5duzppd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nw3hsg5uw46qyr4qnykx2"
    ],
    "md_says": [
-    "note: composed wallet id 1c0170fe \u00b7 policy shape id 45775d4d",
-    "warning: card e172a's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
-    "note: address 0 (chain 0, index 0) is bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu \u2014 compare against your wallet software before trusting."
+    "warning: the key card names no wallet, so nothing shows that it belongs to this policy. Compare the first two addresses with ones you know before you trust it.",
+    "note: address 0 (chain 0, index 0) is bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu \u2014 compare against your wallet software before trusting.",
+    "note: address 1 (chain 0, index 1) is bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g \u2014 compare against your wallet software before trusting."
    ]
   },
   {
-   "name": "mainnet-fingerprint-one-good-stub-of-two",
+   "name": "mainnet-fingerprint-one-right-tie-of-two",
    "md1": [
     "md1pqpm6jzzqqvqpdqw0za5zsjujs7ztduaaur"
    ],
    "mk1": [
-    "mk1qp0tkrpqqspy2a6afkfq3avsw0za5zsrqjyty8n77v4akjjn5z4jrwwujkrfcn5j59s3jnsrcrhnlagpftrf9apnc3m9gjaxhtjcvu0pppp6",
-    "mk1qp0tkrppjr7qyur6vt76esnw4xmrk8qe0yr02mhqrqxshncevms69k357he6px5m0tkr7nsa4k0lzl8p7yps"
+    "mk1ppjllxpqpcpzfn5hrr02m0h0w0za5zsrqjyty8n77v4akjjn5z4jrwwujkrfcn5j59s3jnsrcrhnlagpftrf9apnc3m9ggk334np3klxyyl0",
+    "mk1ppjllxppjr7qyur6vt76esnw4xmrk8qe0yr02mhqrqxshncevms69k357he6px5mjllxfscugendqqfp2c3m"
    ],
    "md_says": [
-    "note: composed wallet id 1c0170fe \u00b7 policy shape id 45775d4d",
-    "note: 1 card(s) SHAPE-CONFIRMED \u2014 stub matches this policy's shape, not this composed wallet; a card minted for a different wallet of the same shape would look identical here: 7aec3",
+    "note: the key makes wallet 24ce9718, and the key card names it: 97fe6",
     "note: address 0 (chain 0, index 0) is bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu \u2014 compare against your wallet software before trusting."
    ]
   },
   {
-   "name": "mainnet-fingerprint-other-wallet-stub",
-   "md1": [
-    "md1pqpm6jzzqqvqpdqw0za5zsjujs7ztduaaur"
-   ],
-   "mk1": [
-    "mk1qpmzr0pqqsqeyz84jpeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8q6227fpr2edhfezv",
-    "mk1qpmzr0pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6n0vgda076tfez9s945mqp"
-   ],
-   "md_says": [
-    "note: composed wallet id 1c0170fe \u00b7 policy shape id 45775d4d",
-    "warning: card d886f's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
-    "note: address 0 (chain 0, index 0) is bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu \u2014 compare against your wallet software before trusting."
-   ]
-  },
-  {
-   "name": "mainnet-nameless-right-stub",
+   "name": "mainnet-nameless-right-tie",
    "md1": [
     "md1pqpm6jzzqqvqlqvrt6fr6t3wd"
    ],
    "mk1": [
-    "mk1qpqns3pqqsq52a6af4eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qkeqmdaqv4gxj2wu",
-    "mk1qpqns3pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nvzwz8qpqu9p8uylelrd5"
+    "mk1pppv6epqpcqjfn5hrpeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qfq9m5rv830gej4l",
+    "mk1pppv6epp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nv9ntxxnk03cwradr3dwn"
    ],
    "md_says": [
-    "note: composed wallet id 1c0170fe \u00b7 policy shape id 45775d4d",
-    "note: 1 card(s) SHAPE-CONFIRMED \u2014 stub matches this policy's shape, not this composed wallet; a card minted for a different wallet of the same shape would look identical here: 04e11",
+    "note: the key makes wallet 24ce9718, and the key card names it: 0b359",
     "note: address 0 (chain 0, index 0) is bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu \u2014 compare against your wallet software before trusting."
    ]
   },
   {
-   "name": "mainnet-nameless-made-up-stub",
+   "name": "mainnet-nameless-untied",
    "md1": [
     "md1pqpm6jzzqqvqlqvrt6fr6t3wd"
    ],
    "mk1": [
-    "mk1qpu9e2pqqsqaatd7aaeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qyle5zxl62t28hpv",
-    "mk1qpu9e2pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6n0sh92dm9ygtac94unyvx"
+    "mk1pp5duzpqp3eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8q7nzlkkvyrxqhaav3c8ckvw3",
+    "mk1pp5duzppd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nw3hsg5uw46qyr4qnykx2"
    ],
    "md_says": [
-    "note: composed wallet id 1c0170fe \u00b7 policy shape id 45775d4d",
-    "warning: card e172a's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
-    "note: address 0 (chain 0, index 0) is bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu \u2014 compare against your wallet software before trusting."
+    "warning: the key card names no wallet, so nothing shows that it belongs to this policy. Compare the first two addresses with ones you know before you trust it.",
+    "note: address 0 (chain 0, index 0) is bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu \u2014 compare against your wallet software before trusting.",
+    "note: address 1 (chain 0, index 1) is bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g \u2014 compare against your wallet software before trusting."
    ]
   },
   {
-   "name": "mainnet-nameless-one-good-stub-of-two",
+   "name": "mainnet-nameless-one-right-tie-of-two",
    "md1": [
     "md1pqpm6jzzqqvqlqvrt6fr6t3wd"
    ],
    "mk1": [
-    "mk1qp0tkrpqqspy2a6afkfq3avsw0za5zsrqjyty8n77v4akjjn5z4jrwwujkrfcn5j59s3jnsrcrhnlagpftrf9apnc3m9gjaxhtjcvu0pppp6",
-    "mk1qp0tkrppjr7qyur6vt76esnw4xmrk8qe0yr02mhqrqxshncevms69k357he6px5m0tkr7nsa4k0lzl8p7yps"
+    "mk1ppjllxpqpcpzfn5hrr02m0h0w0za5zsrqjyty8n77v4akjjn5z4jrwwujkrfcn5j59s3jnsrcrhnlagpftrf9apnc3m9ggk334np3klxyyl0",
+    "mk1ppjllxppjr7qyur6vt76esnw4xmrk8qe0yr02mhqrqxshncevms69k357he6px5mjllxfscugendqqfp2c3m"
    ],
    "md_says": [
-    "note: composed wallet id 1c0170fe \u00b7 policy shape id 45775d4d",
-    "note: 1 card(s) SHAPE-CONFIRMED \u2014 stub matches this policy's shape, not this composed wallet; a card minted for a different wallet of the same shape would look identical here: 7aec3",
+    "note: the key makes wallet 24ce9718, and the key card names it: 97fe6",
     "note: address 0 (chain 0, index 0) is bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu \u2014 compare against your wallet software before trusting."
    ]
   },
   {
-   "name": "mainnet-nameless-other-wallet-stub",
-   "md1": [
-    "md1pqpm6jzzqqvqlqvrt6fr6t3wd"
-   ],
-   "mk1": [
-    "mk1qpmzr0pqqsqeyz84jpeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8q6227fpr2edhfezv",
-    "mk1qpmzr0pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6n0vgda076tfez9s945mqp"
-   ],
-   "md_says": [
-    "note: composed wallet id 1c0170fe \u00b7 policy shape id 45775d4d",
-    "warning: card d886f's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
-    "note: address 0 (chain 0, index 0) is bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu \u2014 compare against your wallet software before trusting."
-   ]
-  },
-  {
-   "name": "mainnet-wallet-id-stub",
-   "md1": [
-    "md1pqpm6jzzqqvqpdqw0za5zsjujs7ztduaaur"
-   ],
-   "mk1": [
-    "mk1qph25epqqsq3cqtsleeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qasghpexqvjkydy7",
-    "mk1qph25epp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nwa2n97735qp69khmdydd"
-   ],
-   "md_says": [
-    "note: composed wallet id 1c0170fe \u00b7 policy shape id 45775d4d",
-    "note: 1 card(s) WALLET-CONFIRMED \u2014 stub matches this exact composed wallet: baa99",
-    "note: address 0 (chain 0, index 0) is bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu \u2014 compare against your wallet software before trusting."
-   ]
-  },
-  {
-   "name": "mainnet-path-left-out-wallet-id-stub",
+   "name": "mainnet-path-left-out-right-tie",
    "md1": [
     "md1pqqgqpsqw3qj3kpgceney"
    ],
    "mk1": [
-    "mk1qph25epqqsq3cqtsleeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qasghpexqvjkydy7",
-    "mk1qph25epp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nwa2n97735qp69khmdydd"
+    "mk1pppv6epqpcqjfn5hrpeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qfq9m5rv830gej4l",
+    "mk1pppv6epp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nv9ntxxnk03cwradr3dwn"
    ],
    "md_says": [
-    "note: composed wallet id 1c0170fe \u00b7 policy shape id 45775d4d",
-    "note: 1 card(s) WALLET-CONFIRMED \u2014 stub matches this exact composed wallet: baa99",
+    "note: the key makes wallet 24ce9718, and the key card names it: 0b359",
     "note: address 0 (chain 0, index 0) is bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu \u2014 compare against your wallet software before trusting.",
     "note: the policy card states no path for @0, so md wrote m/84'/0'/0' for @0, the standard one for this script type. Each seated key card states that path; if a key was derived elsewhere, make its key card again with the right path, and make the policy card again with each key's path written after its placeholder (@N/PATH/<0;1>/*): this policy card seats a key card at m/84'/0'/0' only."
    ]
   },
   {
-   "name": "mainnet-path-left-out-made-up-stub",
+   "name": "mainnet-path-left-out-untied",
    "md1": [
     "md1pqqgqpsqw3qj3kpgceney"
    ],
    "mk1": [
-    "mk1qpu9e2pqqsqaatd7aaeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qyle5zxl62t28hpv",
-    "mk1qpu9e2pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6n0sh92dm9ygtac94unyvx"
+    "mk1pp5duzpqp3eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8q7nzlkkvyrxqhaav3c8ckvw3",
+    "mk1pp5duzppd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nw3hsg5uw46qyr4qnykx2"
    ],
    "md_says": [
-    "note: composed wallet id 1c0170fe \u00b7 policy shape id 45775d4d",
-    "warning: card e172a's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
+    "warning: the key card names no wallet, so nothing shows that it belongs to this policy. Compare the first two addresses with ones you know before you trust it.",
     "note: address 0 (chain 0, index 0) is bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu \u2014 compare against your wallet software before trusting.",
+    "note: address 1 (chain 0, index 1) is bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g \u2014 compare against your wallet software before trusting.",
     "note: the policy card states no path for @0, so md wrote m/84'/0'/0' for @0, the standard one for this script type. Each seated key card states that path; if a key was derived elsewhere, make its key card again with the right path, and make the policy card again with each key's path written after its placeholder (@N/PATH/<0;1>/*): this policy card seats a key card at m/84'/0'/0' only."
    ]
   },
   {
-   "name": "mainnet-sortedmulti-mixed-stubs",
+   "name": "mainnet-sortedmulti-mixed-ties",
    "md1": [
     "md1pqjtvyyy4qqxppcgsc97v883w6pfhp5gmuv2ry2qrqgled00nnurmms"
    ],
    "mk1": [
-    "mk1qpqv4jpqqsqmq26yqdeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5vqqsdp25fj9xlme",
-    "mk1qpqv4jpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9ypjktgjsuw7s6l99kxgm",
-    "mk1qputg3pqqsqaatd7a7ux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjpfc2mz9hlxzvd7f",
-    "mk1qputg3ppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7rl3dzyge57qjw6n6wy8um",
-    "mk1qpywvgpqqsqeyz84jq5xg5qxq5zg3vs7yxvkgrq39p0l68ewgkud5t4n95k8j84204m9xvr7cunrjqfurja893lkxup4z0vtgu4w0fcp4rw8",
-    "mk1qpywvgpp09hdq9zxg25mzsetnyhhc2j7yvnr37vchl8xc05vf2pnnz46fg3e3z63prqhskhu842g8"
+    "mk1ppvevhpqpcqmhrguxpeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp56z7g94mzvngyf53",
+    "mk1ppvevhpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl99n9jawddcvvwlyaw8evj",
+    "mk1ppvlscpqpcqaatd7a7ux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnj5a0mr46jsvhc322",
+    "mk1ppvlscppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7ran7rp3utun7834zmgz55",
+    "mk1ppx57lpqps5xg5qxq5zg3vs7yxvkgrq39p0l68ewgkud5t4n95k8j84204m9xvr7cunrjqfurja893lkxup4z7tw6q2yvu88v4vnrfgcpkm2",
+    "mk1ppx57lppg25mzsetnyhhc2j7yvnr37vchl8xc05vf2pnnz46fg6nma2alxj09ds573x6n"
    ],
    "md_says": [
-    "note: composed wallet id 75158642 \u00b7 policy shape id b02b4403",
-    "note: 1 card(s) SHAPE-CONFIRMED \u2014 stub matches this policy's shape, not this composed wallet; a card minted for a different wallet of the same shape would look identical here: 032b2",
-    "warning: card 23988's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
-    "warning: card e2d11's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
+    "note: the keys make wallet bb8d1c30, and 1 of 3 key cards name it: 66597",
+    "note: key card 353df names no wallet; its key is one of this wallet's",
+    "warning: key card 67e18 names another wallet (deadbeef), not the one that these keys make. That is right only if its key is also used in wallet bb8d1c30. Compare the first address with one you know before you trust it.",
     "note: address 0 (chain 0, index 0) is bc1qm43n7nnev58aj3nrznz2xscgv98t7gxycq5pmp20a5vzfp5t0q2s7r6twa \u2014 compare against your wallet software before trusting."
    ]
   },
   {
-   "name": "mainnet-sortedmulti-all-made-up",
+   "name": "mainnet-sortedmulti-mixed-ties-with-keys",
+   "md1": [
+    "md1plykl3gqyzfdsssj5qqcy8pzrqhesu79mg9xux3r033gv3gqv90puthgx8egtq4pcwl6caevlx4087sahr",
+    "md1plykl3gx2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5wl4l0mn058ndxfl63kufygv3z40yjj8u08j",
+    "md1plykl3ggcf8044xtt9flsdlkvt6f6cthyl995uegwmm4s4r09ca2gzst5yk9agjwux8eqcvf2kmtz755wa",
+    "md1plykl3gvsm59fetnh6s7yxw3wtcr89csx44yjeexeprfycsm9dhrv3waxk7qqfk9slckg9em2p66jknskm",
+    "md1plykl3gszxyhny9pu8uyfgtl737tj9hrdzaved93u3a2nawefnqlk8ycusz0quhfev0as9wqqlmu7yftd4",
+    "md1plykl3g5msx5tedmgpg3jz4xc5x2ue9a7z5h3rycu0nx9leekrarz2svuc4wj2a3n2327ptvaqp"
+   ],
+   "mk1": [
+    "mk1ppvevhpqpcqmhrguxpeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp56z7g94mzvngyf53",
+    "mk1ppvevhpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl99n9jawddcvvwlyaw8evj",
+    "mk1ppvlscpqpcqaatd7a7ux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnj5a0mr46jsvhc322",
+    "mk1ppvlscppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7ran7rp3utun7834zmgz55",
+    "mk1ppx57lpqps5xg5qxq5zg3vs7yxvkgrq39p0l68ewgkud5t4n95k8j84204m9xvr7cunrjqfurja893lkxup4z7tw6q2yvu88v4vnrfgcpkm2",
+    "mk1ppx57lppg25mzsetnyhhc2j7yvnr37vchl8xc05vf2pnnz46fg6nma2alxj09ds573x6n"
+   ],
+   "md_says": [
+    "note: key card 353df names no wallet; its key is one of this wallet's",
+    "warning: key card 67e18 names another wallet (deadbeef), not the one that these keys make. That is right only if its key is also used in wallet bb8d1c30. Compare the first address with one you know before you trust it."
+   ]
+  },
+  {
+   "name": "mainnet-sortedmulti-none-tied",
    "md1": [
     "md1pqjtvyyy4qqxppcgsc97v883w6pfhp5gmuv2ry2qrqgled00nnurmms"
    ],
    "mk1": [
-    "mk1qp2q4vpqqsqaatd7aaeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5m9xksd0lcdrypzm",
-    "mk1qp2q4vpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl99gz4nka875kmxtum25eg",
-    "mk1qputg3pqqsqaatd7a7ux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjpfc2mz9hlxzvd7f",
-    "mk1qputg3ppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7rl3dzyge57qjw6n6wy8um",
-    "mk1qppw6ppqqsqaatd7au5xg5qxq5zg3vs7yxvkgrq39p0l68ewgkud5t4n95k8j84204m9xvr7cunrjqfurja893lkxup4zpaz86ytgkypcwxu",
-    "mk1qppw6ppp09hdq9zxg25mzsetnyhhc2j7yvnr37vchl8xc05vf2pnnz46fg9mg8x5sqsc6zp9g2gam"
+    "mk1ppayzlpqp3eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5wl4l0mnw7umpyhs7pe52zxj",
+    "mk1ppayzlpp6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl985stuz9nvqtknus5jzxy",
+    "mk1ppq5fwpqpjux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjugr26jfvp5dkukm2uh8meyh",
+    "mk1ppq5fwppwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7ruz39mqsx93mnwpdgk6u0",
+    "mk1ppx57lpqps5xg5qxq5zg3vs7yxvkgrq39p0l68ewgkud5t4n95k8j84204m9xvr7cunrjqfurja893lkxup4z7tw6q2yvu88v4vnrfgcpkm2",
+    "mk1ppx57lppg25mzsetnyhhc2j7yvnr37vchl8xc05vf2pnnz46fg6nma2alxj09ds573x6n"
    ],
    "md_says": [
-    "note: composed wallet id 75158642 \u00b7 policy shape id b02b4403",
-    "warning: card 0bb41's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
-    "warning: card 502ac's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
-    "warning: card e2d11's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
+    "warning: no key card names its wallet, so nothing shows that these keys belong together. Compare the first two addresses with ones you know before you trust it.",
+    "note: address 0 (chain 0, index 0) is bc1qm43n7nnev58aj3nrznz2xscgv98t7gxycq5pmp20a5vzfp5t0q2s7r6twa \u2014 compare against your wallet software before trusting.",
+    "note: address 1 (chain 0, index 1) is bc1qh0jxweder0zfwz363juas8vhav6p4d4hmk6yx7kphd3gvf769fzq2dp3an \u2014 compare against your wallet software before trusting."
+   ]
+  },
+  {
+   "name": "mainnet-sortedmulti-all-tied",
+   "md1": [
+    "md1pqjtvyyy4qqxppcgsc97v883w6pfhp5gmuv2ry2qrqgled00nnurmms"
+   ],
+   "mk1": [
+    "mk1ppvevhpqpcqmhrguxpeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp56z7g94mzvngyf53",
+    "mk1ppvevhpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl99n9jawddcvvwlyaw8evj",
+    "mk1pplc32pqpcqmhrguxzux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjhq23g50fd4w3p48",
+    "mk1pplc32ppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7rllz92tu7vca69qv4s8xa",
+    "mk1ppfuhtpqpcqmhrguxq5xg5qxq5zg3vs7yxvkgrq39p0l68ewgkud5t4n95k8j84204m9xvr7cunrjqfurja893lkxup4zmaj6cys3samkz6p",
+    "mk1ppfuhtpp09hdq9zxg25mzsetnyhhc2j7yvnr37vchl8xc05vf2pnnz46ff8jad22z2gv3d664uddr"
+   ],
+   "md_says": [
+    "note: the keys make wallet bb8d1c30, and 3 of 3 key cards name it: 4f2eb, 66597, fe22a",
     "note: address 0 (chain 0, index 0) is bc1qm43n7nnev58aj3nrznz2xscgv98t7gxycq5pmp20a5vzfp5t0q2s7r6twa \u2014 compare against your wallet software before trusting."
    ]
   },
   {
-   "name": "mainnet-multi-mixed-stubs",
+   "name": "mainnet-multi-mixed-ties",
    "md1": [
     "md1pqjtvyyy4qqxppsgsc97v883w6pfhp5gmuv2ry2qrqzcc7g4vlxukg8"
    ],
    "mk1": [
-    "mk1qpq4gfpqqsqey2t90feutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5tpqy7zvryvkj4pv",
-    "mk1qpq4gfpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9yz4p8mekhrlzegqvp7j0",
-    "mk1qputg3pqqsqaatd7a7ux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjpfc2mz9hlxzvd7f",
-    "mk1qputg3ppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7rl3dzyge57qjw6n6wy8um",
-    "mk1qpywvgpqqsqeyz84jq5xg5qxq5zg3vs7yxvkgrq39p0l68ewgkud5t4n95k8j84204m9xvr7cunrjqfurja893lkxup4z0vtgu4w0fcp4rw8",
-    "mk1qpywvgpp09hdq9zxg25mzsetnyhhc2j7yvnr37vchl8xc05vf2pnnz46fg3e3z63prqhskhu842g8"
+    "mk1pp6l5upqpcq4rh2nm9eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5p6nmld28wmakg05",
+    "mk1pp6l5upp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl98t7ns0rfxxceecmq3den",
+    "mk1ppvlscpqpcqaatd7a7ux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnj5a0mr46jsvhc322",
+    "mk1ppvlscppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7ran7rp3utun7834zmgz55",
+    "mk1ppx57lpqps5xg5qxq5zg3vs7yxvkgrq39p0l68ewgkud5t4n95k8j84204m9xvr7cunrjqfurja893lkxup4z7tw6q2yvu88v4vnrfgcpkm2",
+    "mk1ppx57lppg25mzsetnyhhc2j7yvnr37vchl8xc05vf2pnnz46fg6nma2alxj09ds573x6n"
    ],
    "md_says": [
-    "note: composed wallet id ca4eca82 \u00b7 policy shape id 9229657a",
-    "note: 1 card(s) SHAPE-CONFIRMED \u2014 stub matches this policy's shape, not this composed wallet; a card minted for a different wallet of the same shape would look identical here: 05509",
-    "warning: card 23988's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
-    "warning: card e2d11's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
+    "note: the keys make wallet 51dd53d9, and 1 of 3 key cards name it: d7e9c",
+    "note: key card 353df names no wallet; its key is one of this wallet's",
+    "warning: key card 67e18 names another wallet (deadbeef), not the one that these keys make. That is right only if its key is also used in wallet 51dd53d9. Compare the first address with one you know before you trust it.",
     "note: address 0 (chain 0, index 0) is bc1qp38kn2cpud9u5z8px3ga9vtuwdp3n0cc6xly6td45u5g6nsgcl9sagut92 \u2014 compare against your wallet software before trusting."
    ]
   },
   {
-   "name": "mainnet-multi-all-made-up",
+   "name": "mainnet-multi-mixed-ties-with-keys",
+   "md1": [
+    "md1pstjl3gqyzfdsssj5qqcyxpzrqhesu79mg9xux3r033gv3gqv90puthgx8egtq4pcwl6csvsv3hjtez20w",
+    "md1pstjl3gx2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5wl4l0mn058ndxfl63kufygftxqs0t6g2v7m",
+    "md1pstjl3ggcf8044xtt9flsdlkvt6f6cthyl995uegwmm4s4r09ca2gzst5yk9agjwux8eqakdlfsj23zhh5",
+    "md1pstjl3gvsm59fetnh6s7yxw3wtcr89csx44yjeexeprfycsm9dhrv3waxk7qqfk9slckgqrll73r6e9n0j",
+    "md1pstjl3gszxyhny9pu8uyfgtl737tj9hrdzaved93u3a2nawefnqlk8ycusz0quhfev0asq5y4qs9ktlg5u",
+    "md1pstjl3g5msx5tedmgpg3jz4xc5x2ue9a7z5h3rycu0nx9leekrarz2svuc4wj2k6uz4588tdn33"
+   ],
+   "mk1": [
+    "mk1pp6l5upqpcq4rh2nm9eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5p6nmld28wmakg05",
+    "mk1pp6l5upp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl98t7ns0rfxxceecmq3den",
+    "mk1ppvlscpqpcqaatd7a7ux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnj5a0mr46jsvhc322",
+    "mk1ppvlscppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7ran7rp3utun7834zmgz55",
+    "mk1ppx57lpqps5xg5qxq5zg3vs7yxvkgrq39p0l68ewgkud5t4n95k8j84204m9xvr7cunrjqfurja893lkxup4z7tw6q2yvu88v4vnrfgcpkm2",
+    "mk1ppx57lppg25mzsetnyhhc2j7yvnr37vchl8xc05vf2pnnz46fg6nma2alxj09ds573x6n"
+   ],
+   "md_says": [
+    "note: key card 353df names no wallet; its key is one of this wallet's",
+    "warning: key card 67e18 names another wallet (deadbeef), not the one that these keys make. That is right only if its key is also used in wallet 51dd53d9. Compare the first address with one you know before you trust it."
+   ]
+  },
+  {
+   "name": "mainnet-multi-none-tied",
    "md1": [
     "md1pqjtvyyy4qqxppsgsc97v883w6pfhp5gmuv2ry2qrqzcc7g4vlxukg8"
    ],
    "mk1": [
-    "mk1qp2q4vpqqsqaatd7aaeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5m9xksd0lcdrypzm",
-    "mk1qp2q4vpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl99gz4nka875kmxtum25eg",
-    "mk1qputg3pqqsqaatd7a7ux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjpfc2mz9hlxzvd7f",
-    "mk1qputg3ppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7rl3dzyge57qjw6n6wy8um",
-    "mk1qppw6ppqqsqaatd7au5xg5qxq5zg3vs7yxvkgrq39p0l68ewgkud5t4n95k8j84204m9xvr7cunrjqfurja893lkxup4zpaz86ytgkypcwxu",
-    "mk1qppw6ppp09hdq9zxg25mzsetnyhhc2j7yvnr37vchl8xc05vf2pnnz46fg9mg8x5sqsc6zp9g2gam"
+    "mk1ppayzlpqp3eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5wl4l0mnw7umpyhs7pe52zxj",
+    "mk1ppayzlpp6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl985stuz9nvqtknus5jzxy",
+    "mk1ppq5fwpqpjux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjugr26jfvp5dkukm2uh8meyh",
+    "mk1ppq5fwppwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7ruz39mqsx93mnwpdgk6u0",
+    "mk1ppx57lpqps5xg5qxq5zg3vs7yxvkgrq39p0l68ewgkud5t4n95k8j84204m9xvr7cunrjqfurja893lkxup4z7tw6q2yvu88v4vnrfgcpkm2",
+    "mk1ppx57lppg25mzsetnyhhc2j7yvnr37vchl8xc05vf2pnnz46fg6nma2alxj09ds573x6n"
    ],
    "md_says": [
-    "note: composed wallet id ca4eca82 \u00b7 policy shape id 9229657a",
-    "warning: card 0bb41's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
-    "warning: card 502ac's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
-    "warning: card e2d11's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
+    "warning: no key card names its wallet, so nothing shows that these keys belong together. Compare the first two addresses with ones you know before you trust it.",
+    "note: address 0 (chain 0, index 0) is bc1qp38kn2cpud9u5z8px3ga9vtuwdp3n0cc6xly6td45u5g6nsgcl9sagut92 \u2014 compare against your wallet software before trusting.",
+    "note: address 1 (chain 0, index 1) is bc1qh0jxweder0zfwz363juas8vhav6p4d4hmk6yx7kphd3gvf769fzq2dp3an \u2014 compare against your wallet software before trusting."
+   ]
+  },
+  {
+   "name": "mainnet-multi-all-tied",
+   "md1": [
+    "md1pqjtvyyy4qqxppsgsc97v883w6pfhp5gmuv2ry2qrqzcc7g4vlxukg8"
+   ],
+   "mk1": [
+    "mk1pp6l5upqpcq4rh2nm9eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5p6nmld28wmakg05",
+    "mk1pp6l5upp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl98t7ns0rfxxceecmq3den",
+    "mk1ppwddzpqpcq4rh2nmxux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnj9lvhujxkcd3qyr5",
+    "mk1ppwddzppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7rae45gkq28yuyuxggzy5x",
+    "mk1ppfyuqpqpcq4rh2nmy5xg5qxq5zg3vs7yxvkgrq39p0l68ewgkud5t4n95k8j84204m9xvr7cunrjqfurja893lkxup4zpk2673uz5sxcuwk",
+    "mk1ppfyuqpp09hdq9zxg25mzsetnyhhc2j7yvnr37vchl8xc05vf2pnnz46ffynsry6y0f5y4furpejq"
+   ],
+   "md_says": [
+    "note: the keys make wallet 51dd53d9, and 3 of 3 key cards name it: 49380, 735a2, d7e9c",
     "note: address 0 (chain 0, index 0) is bc1qp38kn2cpud9u5z8px3ga9vtuwdp3n0cc6xly6td45u5g6nsgcl9sagut92 \u2014 compare against your wallet software before trusting."
    ]
   },
   {
-   "name": "mainnet-nameless-pair-wallet-id-01",
+   "name": "mainnet-nameless-pair-sortedmulti-01",
    "md1": [
     "md1pq2tvyyy4qqxppcg23qkds9yj5sykm"
    ],
    "mk1": [
-    "mk1qpnpezpqqsqlpep76feutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5g9kc748d6trv43c",
-    "mk1qpnpezpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9xv8yfxesp0ltk3avntxu",
-    "mk1qputg3pqqsqaatd7a7ux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjpfc2mz9hlxzvd7f",
-    "mk1qputg3ppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7rl3dzyge57qjw6n6wy8um"
+    "mk1pp7n6tpqpcqkxc9wn3eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5uncngrpyf6xagf5",
+    "mk1pp7n6tpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9860f0ugghtf2wryjxvzr",
+    "mk1ppq5fwpqpjux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjugr26jfvp5dkukm2uh8meyh",
+    "mk1ppq5fwppwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7ruz39mqsx93mnwpdgk6u0"
    ],
    "md_says": [
-    "note: composed wallet id f0e43ed2 \u00b7 policy shape id aad0e0e0",
-    "note: 1 card(s) WALLET-CONFIRMED \u2014 stub matches this exact composed wallet: 98722",
-    "warning: card e2d11's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
+    "note: the keys make wallet 6360ae9c, and 1 of 2 key cards name it: f4f4b",
+    "note: key card 0512e names no wallet; its key is one of this wallet's",
     "note: address 0 (chain 0, index 0) is bc1qsks3qr92vdnr80q6y9vv6h4qwlzza9w8ts2pjp74wjj6ahvud5dsc3vhxe \u2014 compare against your wallet software before trusting."
    ]
   },
   {
-   "name": "mainnet-nameless-pair-wallet-id-10",
+   "name": "mainnet-nameless-pair-sortedmulti-10",
    "md1": [
     "md1pq2tvyyy4qqxppcg23qkds9yj5sykm"
    ],
    "mk1": [
-    "mk1qp397gpqqsq35c6s3feutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5yq6et4k2x5g06gd",
-    "mk1qp397gpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9xyherxajmns9dqd30u08",
-    "mk1qputg3pqqsqaatd7a7ux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjpfc2mz9hlxzvd7f",
-    "mk1qputg3ppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7rl3dzyge57qjw6n6wy8um"
+    "mk1pp7n6tpqpcqkxc9wn3eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5uncngrpyf6xagf5",
+    "mk1pp7n6tpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9860f0ugghtf2wryjxvzr",
+    "mk1ppq5fwpqpjux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjugr26jfvp5dkukm2uh8meyh",
+    "mk1ppq5fwppwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7ruz39mqsx93mnwpdgk6u0"
    ],
    "md_says": [
-    "note: composed wallet id f0e43ed2 \u00b7 policy shape id aad0e0e0",
-    "warning: card 897c8's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
-    "warning: card e2d11's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
+    "note: the keys make wallet 6360ae9c, and 1 of 2 key cards name it: f4f4b",
+    "note: key card 0512e names no wallet; its key is one of this wallet's",
+    "note: address 0 (chain 0, index 0) is bc1qsks3qr92vdnr80q6y9vv6h4qwlzza9w8ts2pjp74wjj6ahvud5dsc3vhxe \u2014 compare against your wallet software before trusting."
+   ]
+  },
+  {
+   "name": "mainnet-nameless-pair-multi-01",
+   "md1": [
+    "md1pq2tvyyy4qqxppsg2l3zya7xsu4njw"
+   ],
+   "mk1": [
+    "mk1ppau95pqpcqjdqvtqeeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5zwcyad69m0pwzxm",
+    "mk1ppau95pp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl98hskj3plklsk08desj8l",
+    "mk1ppq5fwpqpjux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjugr26jfvp5dkukm2uh8meyh",
+    "mk1ppq5fwppwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7ruz39mqsx93mnwpdgk6u0"
+   ],
+   "md_says": [
+    "note: the keys make wallet 26818b06, and 1 of 2 key cards name it: ef0b4",
+    "note: key card 0512e names no wallet; its key is one of this wallet's",
+    "note: address 0 (chain 0, index 0) is bc1qfh8mp50mzvchjc5yuc06sexj3f2rxx32dfrshsys9ryvdqxxvyhqhzu5vj \u2014 compare against your wallet software before trusting."
+   ]
+  },
+  {
+   "name": "mainnet-nameless-pair-multi-10",
+   "md1": [
+    "md1pq2tvyyy4qqxppsg2l3zya7xsu4njw"
+   ],
+   "mk1": [
+    "mk1ppxej2pqpcqje5srx4eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp50n06x79cw2gaklx",
+    "mk1ppxej2pp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9ymxfgd600awdgs330r64",
+    "mk1ppq5fwpqpjux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjugr26jfvp5dkukm2uh8meyh",
+    "mk1ppq5fwppwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7ruz39mqsx93mnwpdgk6u0"
+   ],
+   "md_says": [
+    "note: the keys make wallet 2cd20335, and 1 of 2 key cards name it: 3664a",
+    "note: key card 0512e names no wallet; its key is one of this wallet's",
     "note: address 0 (chain 0, index 0) is bc1qsks3qr92vdnr80q6y9vv6h4qwlzza9w8ts2pjp74wjj6ahvud5dsc3vhxe \u2014 compare against your wallet software before trusting."
    ]
   },
@@ -295,31 +353,31 @@
     "md1pqggqpsgwzzsgjdamx9rutn2h"
    ],
    "mk1": [
-    "mk1qpsk2epqqsq6458qupeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5zskfqvk9fjw0vwu",
-    "mk1qpsk2epp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9xzetxzkvt380mmq78x34",
-    "mk1qpqnmrpqqsq6458quzux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjfhpszgq9wayndjm",
-    "mk1qpqnmrppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7ruz0vwdnsecvn7csr9yqt"
+    "mk1ppayzlpqp3eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5wl4l0mnw7umpyhs7pe52zxj",
+    "mk1ppayzlpp6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl985stuz9nvqtknus5jzxy",
+    "mk1ppq5fwpqpjux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjugr26jfvp5dkukm2uh8meyh",
+    "mk1ppq5fwppwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7ruz39mqsx93mnwpdgk6u0"
    ],
    "md_says": [
-    "note: composed wallet id 1a63508a \u00b7 policy shape id aad0e0e0",
-    "note: 2 card(s) SHAPE-CONFIRMED \u2014 stub matches this policy's shape, not this composed wallet; a card minted for a different wallet of the same shape would look identical here: 04f63, 85959",
+    "warning: no key card names its wallet, so nothing shows that these keys belong together. Compare the first two addresses with ones you know before you trust it.",
     "note: address 0 (chain 0, index 0) is bc1qsks3qr92vdnr80q6y9vv6h4qwlzza9w8ts2pjp74wjj6ahvud5dsc3vhxe \u2014 compare against your wallet software before trusting.",
+    "note: address 1 (chain 0, index 1) is bc1qpy5z3lscprjr2me2hr3f8whyckwhtk6v32wd25aqmg8faf5ckhys8m47cg \u2014 compare against your wallet software before trusting.",
     "note: the policy card states no path for @0, @1, so md wrote m/48'/0'/0'/2' for @0, @1, the standard one for this script type. Each seated key card states that path; if a key was derived elsewhere, make its key card again with the right path, and make the policy card again with each key's path written after its placeholder (@N/PATH/<0;1>/*): this policy card seats a key card at m/48'/0'/0'/2' only."
    ]
   },
   {
    "name": "mainnet-md1-with-keys",
    "md1": [
-    "md1pmnluscqypfdsssj5qqcy8ppgtcfwrg3hcmnchdq59wpy5uegwmm4s4r09ca2gzst5yk9a3nreenmepl22g",
-    "md1pmnlusc9zfmsclyyxap2w2ua7583pn5tj7qeewyp4dfykwfkgg6fxyxetdcmythf4hsqzd9pg6xzhmmnch2",
-    "md1pmnlusc29slckgyvf0xg2rc0am5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphnzvaaftzjg8xv",
-    "md1pmnlusc03d2a3syx3m7halwd7s7d5e8l2xm3y3xzfmadfj6e20ur0anz7jwkzae8efqzcah8el27p92f"
+    "md1pm4pgscqypfdsssj5qqcyxppgtcfwrg3hcmnchdq59wpy5uegwmm4s4r09ca2gzst5yk9a5l3ghzemfs87f",
+    "md1pm4pgsc9zfmsclyyxap2w2ua7583pn5tj7qeewyp4dfykwfkgg6fxyxetdcmythf4hsqzdcje3pqxxe0t2x",
+    "md1pm4pgsc29slckgyvf0xg2rc0am5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphw3ak6t6ls55mq",
+    "md1pm4pgsc03d2a3syx3m7halwd7s7d5e8l2xm3y3xzfmadfj6e20ur0anz7jwkzae8efqkhqlhx2029xm3"
    ],
    "mk1": [
-    "mk1qp397gpqqsq35c6s3feutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5yq6et4k2x5g06gd",
-    "mk1qp397gpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9xyherxajmns9dqd30u08",
-    "mk1qp8vpfpqqsq35c6s32ux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjfduchzm9gg8cum4",
-    "mk1qp8vpfppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7ruas983r9sdmw24cfq9rp"
+    "mk1ppxej2pqpcqje5srx4eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp50n06x79cw2gaklx",
+    "mk1ppxej2pp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9ymxfgd600awdgs330r64",
+    "mk1pp8s2fpqpcqje5srxkux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjpdp0nhevglvj0m8",
+    "mk1pp8s2fppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7ru7pf8esulpv69360xgpm"
    ],
    "md_says": []
   },
@@ -329,12 +387,11 @@
     "md1pqztvyyy4qqxpxf2xz6qu79mg9q2cdj6as9ffnph"
    ],
    "mk1": [
-    "mk1qpkjt9pqqsq57g5z0aeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5whc2ygekgx7lftt",
-    "mk1qpkjt9pp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9x6fvhxrm5m2d0mxay08u"
+    "mk1pp4cqgpqpcq757ths3eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5uvu9f5raa3wykjw",
+    "mk1pp4cqgpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9xhqpq4zpgy7ur2p40k6z"
    ],
    "md_says": [
-    "note: composed wallet id c585c99f \u00b7 policy shape id 4f22827f",
-    "note: 1 card(s) SHAPE-CONFIRMED \u2014 stub matches this policy's shape, not this composed wallet; a card minted for a different wallet of the same shape would look identical here: b4965",
+    "note: the key makes wallet ea797784, and the key card names it: ae008",
     "note: address 0 (chain 0, index 0) is bc1q7qzzunl7fhkx9zgph6fclerzuzpzqw9ym68p744fsnwxpwfvq7ksjde57u \u2014 compare against your wallet software before trusting.",
     "warning: this card can be spent with NO key, NO secret and NO timelock: anyone who has this policy and its public keys can spend it now. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
    ]
@@ -347,8 +404,8 @@
     "md1pshw8sstwd7s7d5e8l2xm3y3xzfmadfj6e20ur0anz7jwkzae8efq5phzygv6qmxeg"
    ],
    "mk1": [
-    "mk1qpkjt9pqqsq57g5z0aeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5whc2ygekgx7lftt",
-    "mk1qpkjt9pp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9x6fvhxrm5m2d0mxay08u"
+    "mk1pp4cqgpqpcq757ths3eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5uvu9f5raa3wykjw",
+    "mk1pp4cqgpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9xhqpq4zpgy7ur2p40k6z"
    ],
    "md_says": [
     "warning: this card can be spent with NO key, NO secret and NO timelock: anyone who has this policy and its public keys can spend it now. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
@@ -360,12 +417,11 @@
     "md1pqztvyyy4qqxpxffcqqqqzgqks883w6pg8dg2lej67g0wt"
    ],
    "mk1": [
-    "mk1qp2ygmpqqsq3xgrzj3eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5akzghcj4xep9cwx",
-    "mk1qp2ygmpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl99g3rw3l8k52h2wepg5ar"
+    "mk1ppfxl8pqpcq53804waeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5asfgsalylr5cl8y",
+    "mk1ppfxl8pp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl99ymu7djt3emk4hwlrl87"
    ],
    "md_says": [
-    "note: composed wallet id b585a177 \u00b7 policy shape id 13206294",
-    "note: 1 card(s) SHAPE-CONFIRMED \u2014 stub matches this policy's shape, not this composed wallet; a card minted for a different wallet of the same shape would look identical here: 5111b",
+    "note: the key makes wallet 489df577, and the key card names it: 49be7",
     "note: address 0 (chain 0, index 0) is bc1qfr8p5l9p60a70tk2v4h6qh62u8cztdyqtpawdcqmudasuutmqzaqw6vjj2 \u2014 compare against your wallet software before trusting.",
     "warning: this card can be spent with NO key when: older(144). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(144) is 144 blocks after each coin confirms. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
    ]
@@ -378,8 +434,8 @@
     "md1p4ekaqstwd7s7d5e8l2xm3y3xzfmadfj6e20ur0anz7jwkzae8efqgj0efs6e0vstu"
    ],
    "mk1": [
-    "mk1qp2ygmpqqsq3xgrzj3eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5akzghcj4xep9cwx",
-    "mk1qp2ygmpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl99g3rw3l8k52h2wepg5ar"
+    "mk1ppfxl8pqpcq53804waeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5asfgsalylr5cl8y",
+    "mk1ppfxl8pp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl99ymu7djt3emk4hwlrl87"
    ],
    "md_says": [
     "warning: this card can be spent with NO key when: older(144). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(144) is 144 blocks after each coin confirms. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
@@ -391,12 +447,11 @@
     "md1pqztvyyy4qqxpxffcqzqqzgqks883w6pgsn73qxmgfnpwj"
    ],
    "mk1": [
-    "mk1qpert2pqqsq565sr64eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5cnj6jy48rv7yhs2",
-    "mk1qpert2pp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl98yddfg3pzm2lz3jmhlhs"
+    "mk1ppemjgpqpcqer8ydpeeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5zkyz6nekczvkr3c",
+    "mk1ppemjgpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl988wfpc70qu369xllagfr"
    ],
    "md_says": [
-    "note: composed wallet id 4915b363 \u00b7 policy shape id 4d5203d5",
-    "note: 1 card(s) SHAPE-CONFIRMED \u2014 stub matches this policy's shape, not this composed wallet; a card minted for a different wallet of the same shape would look identical here: c8d6a",
+    "note: the key makes wallet 919c8d0e, and the key card names it: cee48",
     "note: address 0 (chain 0, index 0) is bc1qayraur4a7zs2pm35ph9eq5ykmyy9mx7d2kgqx78n0lpkej0y6krskdpll6 \u2014 compare against your wallet software before trusting.",
     "warning: this card can be spent with NO key when: older(4194448). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(4194448) is 73728 seconds after each coin confirms. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
    ]
@@ -409,8 +464,8 @@
     "md1pm4n2qstwd7s7d5e8l2xm3y3xzfmadfj6e20ur0anz7jwkzae8efq3cnzya8hxqqhp"
    ],
    "mk1": [
-    "mk1qpert2pqqsq565sr64eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5cnj6jy48rv7yhs2",
-    "mk1qpert2pp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl98yddfg3pzm2lz3jmhlhs"
+    "mk1ppemjgpqpcqer8ydpeeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5zkyz6nekczvkr3c",
+    "mk1ppemjgpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl988wfpc70qu369xllagfr"
    ],
    "md_says": [
     "warning: this card can be spent with NO key when: older(4194448). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(4194448) is 73728 seconds after each coin confirms. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
@@ -422,14 +477,13 @@
     "md1pq2tvyyy4qqxpxgcy9dsqr6zgq9uyw0za5zkux3r0376v27ze25xvup"
    ],
    "mk1": [
-    "mk1qp6aevpqqsq3pn9a64eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5l5g772pmvft9ygs",
-    "mk1qp6aevpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl98th93wdznllhcfskj307",
-    "mk1qpaecepqqsq3pn9a6kux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnj5q5q42stdnxk344",
-    "mk1qpaeceppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7rlh8rxnxf8g3x47zf00nl"
+    "mk1ppapptpqpcq5s9za5peutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5fa8gxspsn74mzs6",
+    "mk1ppapptpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl985y9vfjcn7tezrk5zcgy",
+    "mk1pptw92pqpcq5s9za5zux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjj2rrspcr9hm6853",
+    "mk1pptw92ppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7radc4f24hmcxhvrd0pyzd"
    ],
    "md_says": [
-    "note: composed wallet id 4447ee99 \u00b7 policy shape id 10ccbdd5",
-    "note: 2 card(s) SHAPE-CONFIRMED \u2014 stub matches this policy's shape, not this composed wallet; a card minted for a different wallet of the same shape would look identical here: d772c, ee719",
+    "note: the keys make wallet 48145da0, and 2 of 2 key cards name it: 5b8aa, e842b",
     "note: address 0 (chain 0, index 0) is bc1qfghzxzuqw6cxkjc0kj24hane0fjym65gf89kvwm0mw7n2cpwd59qu9xdgx \u2014 compare against your wallet software before trusting.",
     "warning: this card can be spent with NO key when: after(1000000). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. after(1000000) is block height 1000000, not 1000000 blocks from now; md cannot see the chain, so if the chain is already past height 1000000, that path is open today. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
    ]
@@ -443,10 +497,10 @@
     "md1pjj4lqc04pugvazuhsxwt3qdt2f9njdjzxjf3pk2mwxeza6dduqqnvtpl3vsgcj7vs58slk2a88dcj7w7hy"
    ],
    "mk1": [
-    "mk1qp6aevpqqsq3pn9a64eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5l5g772pmvft9ygs",
-    "mk1qp6aevpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl98th93wdznllhcfskj307",
-    "mk1qpaecepqqsq3pn9a6kux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnj5q5q42stdnxk344",
-    "mk1qpaeceppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7rlh8rxnxf8g3x47zf00nl"
+    "mk1ppapptpqpcq5s9za5peutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5fa8gxspsn74mzs6",
+    "mk1ppapptpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl985y9vfjcn7tezrk5zcgy",
+    "mk1pptw92pqpcq5s9za5zux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjj2rrspcr9hm6853",
+    "mk1pptw92ppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7radc4f24hmcxhvrd0pyzd"
    ],
    "md_says": [
     "warning: this card can be spent with NO key when: after(1000000). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. after(1000000) is block height 1000000, not 1000000 blocks from now; md cannot see the chain, so if the chain is already past height 1000000, that path is open today. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
@@ -458,12 +512,11 @@
     "md1pqztvyyy4qqxpxffkuflkvqqks883w6pgg0un02xvmzesy"
    ],
    "mk1": [
-    "mk1qpynmnpqqsq3ygutyfeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5j0wj86l7y50733x",
-    "mk1qpynmnpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9yj0w06znl4ez3zpvrze8"
+    "mk1pprd6hpqpcqss2w90aeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5gc5tycssdvzfq7a",
+    "mk1pprd6hpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9ydh27rtz07nkj9ycwn2e"
    ],
    "md_says": [
-    "note: composed wallet id 1b62f79e \u00b7 policy shape id 12238b22",
-    "note: 1 card(s) SHAPE-CONFIRMED \u2014 stub matches this policy's shape, not this composed wallet; a card minted for a different wallet of the same shape would look identical here: 24f73",
+    "note: the key makes wallet 0829c57f, and the key card names it: 1b757",
     "note: address 0 (chain 0, index 0) is bc1q420tx46puugrvcz9x66gze5y879pl80q5cz69hpkrwx7tkgyr0pszu74k0 \u2014 compare against your wallet software before trusting.",
     "warning: this card can be spent with NO key when: after(1900000000). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. after(1900000000) is Unix time 1900000000; once the chain's median time passes it, that path is open. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
    ]
@@ -476,8 +529,8 @@
     "md1puj3msstwd7s7d5e8l2xm3y3xzfmadfj6e20ur0anz7jwkzae8efq2pe6qxg6w6msy"
    ],
    "mk1": [
-    "mk1qpynmnpqqsq3ygutyfeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5j0wj86l7y50733x",
-    "mk1qpynmnpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9yj0w06znl4ez3zpvrze8"
+    "mk1pprd6hpqpcqss2w90aeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5gc5tycssdvzfq7a",
+    "mk1pprd6hpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9ydh27rtz07nkj9ycwn2e"
    ],
    "md_says": [
     "warning: this card can be spent with NO key when: after(1900000000). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. after(1900000000) is Unix time 1900000000; once the chain's median time passes it, that path is open. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
@@ -489,12 +542,11 @@
     "md1pqztvyyy4qqxpxffm2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2atpdqw0za5zszf3cm5ywgpy7c"
    ],
    "mk1": [
-    "mk1qp9mwnpqqsqm6aftupeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5x5e6xrxl40lkh74",
-    "mk1qp9mwnpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9yhd6dewqmpynpt5p7uq9"
+    "mk1ppzg06pqpcq3p3jhlaeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5cdncf348md6qc58",
+    "mk1ppzg06pp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9yfpl2wsrle9jj64529q9"
    ],
    "md_says": [
-    "note: composed wallet id 1bcbba2b \u00b7 policy shape id bd752be0",
-    "note: 1 card(s) SHAPE-CONFIRMED \u2014 stub matches this policy's shape, not this composed wallet; a card minted for a different wallet of the same shape would look identical here: 2edd3",
+    "note: the key makes wallet 10c657ff, and the key card names it: 121fa",
     "note: address 0 (chain 0, index 0) is bc1qmp8nqf2y2e9wqjc84mj6nwk4fkls5e7teg9xdhntveff0jj8ls4sgy3ujf \u2014 compare against your wallet software before trusting.",
     "warning: this card can be spent with NO key when: sha256(abababababababababababababababababababababababababababababababab). Whoever learns a preimage named there can spend that path without a key once any timelock beside it is met. If such a preimage is engraved, THE PLATE IS BEARER ACCESS. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
    ]
@@ -507,8 +559,8 @@
     "md1ph583ssgxl3d2a3syx3m7halwd7s7d5e8l2xm3y3xzfmadfj6e20ur0anz7jwkzae8efqqvvgjdjku2c0z"
    ],
    "mk1": [
-    "mk1qp9mwnpqqsqm6aftupeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5x5e6xrxl40lkh74",
-    "mk1qp9mwnpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9yhd6dewqmpynpt5p7uq9"
+    "mk1ppzg06pqpcq3p3jhlaeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5cdncf348md6qc58",
+    "mk1ppzg06pp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9yfpl2wsrle9jj64529q9"
    ],
    "md_says": [
     "warning: this card can be spent with NO key when: sha256(abababababababababababababababababababababababababababababababab). Whoever learns a preimage named there can spend that path without a key once any timelock beside it is met. If such a preimage is engraved, THE PLATE IS BEARER ACCESS. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
@@ -521,12 +573,11 @@
     "md1pmvj8sgx46h2at4w46h2at4w46h2at4w4hqqqqplqz6qu79mg9q2pewxqdn4q0lc"
    ],
    "mk1": [
-    "mk1qp7ew4pqqsqe72ycl4eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp57vr2myg4aazm6ur",
-    "mk1qp7ew4pp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl98m965ygw45x7ktd6xwxr"
+    "mk1pprt0cpqpcqmwrfh94eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp547yrrx5cpxtqukw",
+    "mk1pprt0cpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9yddlqdur9vr88j9d0k8v"
    ],
    "md_says": [
-    "note: composed wallet id ca8e43ed \u00b7 policy shape id 9f2898fd",
-    "note: 1 card(s) SHAPE-CONFIRMED \u2014 stub matches this policy's shape, not this composed wallet; a card minted for a different wallet of the same shape would look identical here: f65d5",
+    "note: the key makes wallet b70d372d, and the key card names it: 1adf8",
     "note: address 0 (chain 0, index 0) is bc1qf36kejt3d7tap0gnrw2umn3wfl4vkrja0fupn2mppqlzhwzxs5ls4dkad4 \u2014 compare against your wallet software before trusting.",
     "warning: this card can be spent with NO key when: and(sha256(abababababababababababababababababababababababababababababababab),older(1008)). Whoever learns a preimage named there can spend that path without a key once any timelock beside it is met. If such a preimage is engraved, THE PLATE IS BEARER ACCESS. older(1008) is 1008 blocks after each coin confirms. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
    ]
@@ -540,8 +591,8 @@
     "md1pewmfqc0alwd7s7d5e8l2xm3y3xzfmadfj6e20ur0anz7jwkzae8efml8rdgc0kwr89"
    ],
    "mk1": [
-    "mk1qp7ew4pqqsqe72ycl4eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp57vr2myg4aazm6ur",
-    "mk1qp7ew4pp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl98m965ygw45x7ktd6xwxr"
+    "mk1pprt0cpqpcqmwrfh94eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp547yrrx5cpxtqukw",
+    "mk1pprt0cpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9yddlqdur9vr88j9d0k8v"
    ],
    "md_says": [
     "warning: this card can be spent with NO key when: and(sha256(abababababababababababababababababababababababababababababababab),older(1008)). Whoever learns a preimage named there can spend that path without a key once any timelock beside it is met. If such a preimage is engraved, THE PLATE IS BEARER ACCESS. older(1008) is 1008 blocks after each coin confirms. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
@@ -553,12 +604,11 @@
     "md1pqztvyyy4qqxq52uqqqqpyrvqq7sjqpdqw0za5zssfhttdyrhcgph"
    ],
    "mk1": [
-    "mk1qpduujpqqsqjcg7e3deutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp50yz0h289kwd0v63",
-    "mk1qpduujpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl99hnjtf4ms2fz7pkv77fy"
+    "mk1ppcdfrpqpcqarmhrxaeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5hs0pjlv3l5lqspr",
+    "mk1ppcdfrpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl98p4y086x0rhcpned59dj"
    ],
    "md_says": [
-    "note: composed wallet id aecb8436 \u00b7 policy shape id 2c23d98b",
-    "note: 1 card(s) SHAPE-CONFIRMED \u2014 stub matches this policy's shape, not this composed wallet; a card minted for a different wallet of the same shape would look identical here: 6f392",
+    "note: the key makes wallet d1eee337, and the key card names it: c3523",
     "note: address 0 (chain 0, index 0) is bc1p2aj2qjrggkct6xar03mjfjxkgd5554n7fsn86gfvsss7wvfdqxrsz0pju5 \u2014 compare against your wallet software before trusting.",
     "warning: this card can be spent with NO key when: or(older(144),after(1000000)). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(144) is 144 blocks after each coin confirms. after(1000000) is block height 1000000, not 1000000 blocks from now; md cannot see the chain, so if the chain is already past height 1000000, that path is open today. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
    ]
@@ -571,8 +621,8 @@
     "md1phw9asst6lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9ysafyg5tqhxhhs"
    ],
    "mk1": [
-    "mk1qpduujpqqsqjcg7e3deutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp50yz0h289kwd0v63",
-    "mk1qpduujpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl99hnjtf4ms2fz7pkv77fy"
+    "mk1ppcdfrpqpcqarmhrxaeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5hs0pjlv3l5lqspr",
+    "mk1ppcdfrpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl98p4y086x0rhcpned59dj"
    ],
    "md_says": [
     "warning: this card can be spent with NO key when: or(older(144),after(1000000)). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(144) is 144 blocks after each coin confirms. after(1000000) is block height 1000000, not 1000000 blocks from now; md cannot see the chain, so if the chain is already past height 1000000, that path is open today. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
@@ -584,14 +634,13 @@
     "md1pq2tvyyy4qqxqj99tsqqqqysp0prnchdq4hp5gmug8gsmrhz2wuc6e"
    ],
    "mk1": [
-    "mk1qpmfecpqqsql33gnpdeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5tjxqcsfud77jad5",
-    "mk1qpmfecpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl98d88rp9e0h5lr8elg9t4",
-    "mk1qpx5fxpqqsql33gnpwux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjz8ydnwg8dgueq8x",
-    "mk1qpx5fxppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7ru63ymp5x2cpj6fspmrgg"
+    "mk1pp6e0jpqpcq57f9czfeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5chfzmhtkkhklvef",
+    "mk1pp6e0jpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl98t9729p3mh3twdty5v95",
+    "mk1ppjk6xpqpcq57f9cz2ux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjtzvlmd5thtekeat",
+    "mk1ppjk6xppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7r72mgegwj6qzu3mklysje"
    ],
    "md_says": [
-    "note: composed wallet id 278a9d08 \u00b7 policy shape id f8c5130b",
-    "note: 2 card(s) SHAPE-CONFIRMED \u2014 stub matches this policy's shape, not this composed wallet; a card minted for a different wallet of the same shape would look identical here: 35126, da738",
+    "note: the keys make wallet 4f24b812, and 2 of 2 key cards name it: 95b46, d65f2",
     "note: address 0 (chain 0, index 0) is bc1pf8k2jfp5dw99mrk68aflxv0d6sk0kllzje990yysqwpfafcv7tvqcsx52x \u2014 compare against your wallet software before trusting.",
     "warning: this card can be spent with NO key when: older(144). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(144) is 144 blocks after each coin confirms. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
    ]
@@ -605,300 +654,358 @@
     "md1pay7rqcv0zr8gh9upnjugr26jfvunvs35jvgdjkm3kghwnt0qqymzc0utyzxyhny9pu8c6nzwu06p4mtax"
    ],
    "mk1": [
-    "mk1qpmfecpqqsql33gnpdeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5tjxqcsfud77jad5",
-    "mk1qpmfecpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl98d88rp9e0h5lr8elg9t4",
-    "mk1qpx5fxpqqsql33gnpwux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjz8ydnwg8dgueq8x",
-    "mk1qpx5fxppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7ru63ymp5x2cpj6fspmrgg"
+    "mk1pp6e0jpqpcq57f9czfeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5chfzmhtkkhklvef",
+    "mk1pp6e0jpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl98t9729p3mh3twdty5v95",
+    "mk1ppjk6xpqpcq57f9cz2ux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjtzvlmd5thtekeat",
+    "mk1ppjk6xppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7r72mgegwj6qzu3mklysje"
    ],
    "md_says": [
     "warning: this card can be spent with NO key when: older(144). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(144) is 144 blocks after each coin confirms. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
    ]
   },
   {
-   "name": "signet-fingerprint-right-stub",
+   "name": "signet-fingerprint-right-tie",
    "md1": [
     "md1pqpm6j8pqqxqqks883w6pg08d298mmf2xqg"
    ],
    "mk1": [
-    "mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad",
-    "mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u"
+    "mk1pp5nhspqpcqum5dru3eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpms3re96gd0lngh4st",
+    "mk1pp5nhspp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02yskjjw7rhm3g2wavsl90q7d"
    ],
    "md_says": [
-    "note: composed wallet id 444be2c9 \u00b7 policy shape id 45775d4d",
-    "note: 1 card(s) SHAPE-CONFIRMED \u2014 stub matches this policy's shape, not this composed wallet; a card minted for a different wallet of the same shape would look identical here: 67c33",
+    "note: the key makes wallet cdd1a3e4, and the key card names it: a4ef0",
     "note: address 0 (chain 0, index 0) is tb1q6rz28mcfaxtmd6v789l9rrlrusdprr9pqcpvkl \u2014 compare against your wallet software before trusting."
    ]
   },
   {
-   "name": "signet-fingerprint-made-up-stub",
+   "name": "signet-fingerprint-untied",
    "md1": [
     "md1pqpm6j8pqqxqqks883w6pg08d298mmf2xqg"
    ],
    "mk1": [
-    "mk1qpm9jgpqqsqaatd7aaeutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpms9skm4y3xu44f8hu",
-    "mk1qpm9jgpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysknvkfp3quru56h0cny560"
+    "mk1ppync0pqp3eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpm3rs0hclkgf9ms44m7hdspckw",
+    "mk1ppync0ppvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysksj0p7rseahka905ygx0n"
    ],
    "md_says": [
-    "note: composed wallet id 444be2c9 \u00b7 policy shape id 45775d4d",
-    "warning: card d9648's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
-    "note: address 0 (chain 0, index 0) is tb1q6rz28mcfaxtmd6v789l9rrlrusdprr9pqcpvkl \u2014 compare against your wallet software before trusting."
+    "warning: the key card names no wallet, so nothing shows that it belongs to this policy. Compare the first two addresses with ones you know before you trust it.",
+    "note: address 0 (chain 0, index 0) is tb1q6rz28mcfaxtmd6v789l9rrlrusdprr9pqcpvkl \u2014 compare against your wallet software before trusting.",
+    "note: address 1 (chain 0, index 1) is tb1qd7spv5q28348xl4myc8zmh983w5jx32cjhkn97 \u2014 compare against your wallet software before trusting."
    ]
   },
   {
-   "name": "signet-fingerprint-one-good-stub-of-two",
+   "name": "signet-fingerprint-one-right-tie-of-two",
    "md1": [
     "md1pqpm6j8pqqxqqks883w6pg08d298mmf2xqg"
    ],
    "mk1": [
-    "mk1qp9v05pqqspy2a6afkfq3avsw0za5zsnqs6c0ncw7jc670yvyqm7unqky8dq6dydk5gkxuy6vgks62pcmhndssvu28mrqxzmfjlkx2nalhe7",
-    "mk1qp9v05ppr33q8wywp7lr7errxlke80qvpuacg07005jcne0v3pr4fejqyqn63y959v05cnq2lxc0gcuk0ln6"
+    "mk1ppm8rxpqpcpvm5drun02m0h0w0za5zsnqs6c0ncw7jc670yvyqm7unqky8dq6dydk5gkxuy6vgks62pcmhndssvu28mrqry000yts49van7p",
+    "mk1ppm8rxppr33q8wywp7lr7errxlke80qvpuacg07005jcne0v3pr4fejqyqn63y95m8rxh6qlf432jmgdyaey"
    ],
    "md_says": [
-    "note: composed wallet id 444be2c9 \u00b7 policy shape id 45775d4d",
-    "note: 1 card(s) SHAPE-CONFIRMED \u2014 stub matches this policy's shape, not this composed wallet; a card minted for a different wallet of the same shape would look identical here: 2b1f4",
+    "note: the key makes wallet cdd1a3e4, and the key card names it: d9c66",
     "note: address 0 (chain 0, index 0) is tb1q6rz28mcfaxtmd6v789l9rrlrusdprr9pqcpvkl \u2014 compare against your wallet software before trusting."
    ]
   },
   {
-   "name": "signet-fingerprint-other-wallet-stub",
-   "md1": [
-    "md1pqpm6j8pqqxqqks883w6pg08d298mmf2xqg"
-   ],
-   "mk1": [
-    "mk1qphdf2pqqsqeyz84jpeutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsmu357rtcxmalwnj",
-    "mk1qphdf2pp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02yskja492ylaa50sqpm45rqu"
-   ],
-   "md_says": [
-    "note: composed wallet id 444be2c9 \u00b7 policy shape id 45775d4d",
-    "warning: card bb52a's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
-    "note: address 0 (chain 0, index 0) is tb1q6rz28mcfaxtmd6v789l9rrlrusdprr9pqcpvkl \u2014 compare against your wallet software before trusting."
-   ]
-  },
-  {
-   "name": "signet-nameless-right-stub",
+   "name": "signet-nameless-right-tie",
    "md1": [
     "md1pqpm6j8pqqxqqn59f2l6ztspjm"
    ],
    "mk1": [
-    "mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad",
-    "mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u"
+    "mk1pp5nhspqpcqum5dru3eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpms3re96gd0lngh4st",
+    "mk1pp5nhspp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02yskjjw7rhm3g2wavsl90q7d"
    ],
    "md_says": [
-    "note: composed wallet id 444be2c9 \u00b7 policy shape id 45775d4d",
-    "note: 1 card(s) SHAPE-CONFIRMED \u2014 stub matches this policy's shape, not this composed wallet; a card minted for a different wallet of the same shape would look identical here: 67c33",
+    "note: the key makes wallet cdd1a3e4, and the key card names it: a4ef0",
     "note: address 0 (chain 0, index 0) is tb1q6rz28mcfaxtmd6v789l9rrlrusdprr9pqcpvkl \u2014 compare against your wallet software before trusting."
    ]
   },
   {
-   "name": "signet-nameless-made-up-stub",
+   "name": "signet-nameless-untied",
    "md1": [
     "md1pqpm6j8pqqxqqn59f2l6ztspjm"
    ],
    "mk1": [
-    "mk1qpm9jgpqqsqaatd7aaeutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpms9skm4y3xu44f8hu",
-    "mk1qpm9jgpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysknvkfp3quru56h0cny560"
+    "mk1ppync0pqp3eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpm3rs0hclkgf9ms44m7hdspckw",
+    "mk1ppync0ppvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysksj0p7rseahka905ygx0n"
    ],
    "md_says": [
-    "note: composed wallet id 444be2c9 \u00b7 policy shape id 45775d4d",
-    "warning: card d9648's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
-    "note: address 0 (chain 0, index 0) is tb1q6rz28mcfaxtmd6v789l9rrlrusdprr9pqcpvkl \u2014 compare against your wallet software before trusting."
+    "warning: the key card names no wallet, so nothing shows that it belongs to this policy. Compare the first two addresses with ones you know before you trust it.",
+    "note: address 0 (chain 0, index 0) is tb1q6rz28mcfaxtmd6v789l9rrlrusdprr9pqcpvkl \u2014 compare against your wallet software before trusting.",
+    "note: address 1 (chain 0, index 1) is tb1qd7spv5q28348xl4myc8zmh983w5jx32cjhkn97 \u2014 compare against your wallet software before trusting."
    ]
   },
   {
-   "name": "signet-nameless-one-good-stub-of-two",
+   "name": "signet-nameless-one-right-tie-of-two",
    "md1": [
     "md1pqpm6j8pqqxqqn59f2l6ztspjm"
    ],
    "mk1": [
-    "mk1qp9v05pqqspy2a6afkfq3avsw0za5zsnqs6c0ncw7jc670yvyqm7unqky8dq6dydk5gkxuy6vgks62pcmhndssvu28mrqxzmfjlkx2nalhe7",
-    "mk1qp9v05ppr33q8wywp7lr7errxlke80qvpuacg07005jcne0v3pr4fejqyqn63y959v05cnq2lxc0gcuk0ln6"
+    "mk1ppm8rxpqpcpvm5drun02m0h0w0za5zsnqs6c0ncw7jc670yvyqm7unqky8dq6dydk5gkxuy6vgks62pcmhndssvu28mrqry000yts49van7p",
+    "mk1ppm8rxppr33q8wywp7lr7errxlke80qvpuacg07005jcne0v3pr4fejqyqn63y95m8rxh6qlf432jmgdyaey"
    ],
    "md_says": [
-    "note: composed wallet id 444be2c9 \u00b7 policy shape id 45775d4d",
-    "note: 1 card(s) SHAPE-CONFIRMED \u2014 stub matches this policy's shape, not this composed wallet; a card minted for a different wallet of the same shape would look identical here: 2b1f4",
+    "note: the key makes wallet cdd1a3e4, and the key card names it: d9c66",
     "note: address 0 (chain 0, index 0) is tb1q6rz28mcfaxtmd6v789l9rrlrusdprr9pqcpvkl \u2014 compare against your wallet software before trusting."
    ]
   },
   {
-   "name": "signet-nameless-other-wallet-stub",
-   "md1": [
-    "md1pqpm6j8pqqxqqn59f2l6ztspjm"
-   ],
-   "mk1": [
-    "mk1qphdf2pqqsqeyz84jpeutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsmu357rtcxmalwnj",
-    "mk1qphdf2pp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02yskja492ylaa50sqpm45rqu"
-   ],
-   "md_says": [
-    "note: composed wallet id 444be2c9 \u00b7 policy shape id 45775d4d",
-    "warning: card bb52a's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
-    "note: address 0 (chain 0, index 0) is tb1q6rz28mcfaxtmd6v789l9rrlrusdprr9pqcpvkl \u2014 compare against your wallet software before trusting."
-   ]
-  },
-  {
-   "name": "signet-wallet-id-stub",
-   "md1": [
-    "md1pqpm6j8pqqxqqks883w6pg08d298mmf2xqg"
-   ],
-   "mk1": [
-    "mk1qp07jfpqqsq5gjlze9eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsyvjry0j4sfv0zz3",
-    "mk1qp07jfpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3l6fyxge8q3vy4hp85t0"
-   ],
-   "md_says": [
-    "note: composed wallet id 444be2c9 \u00b7 policy shape id 45775d4d",
-    "note: 1 card(s) WALLET-CONFIRMED \u2014 stub matches this exact composed wallet: 7fa49",
-    "note: address 0 (chain 0, index 0) is tb1q6rz28mcfaxtmd6v789l9rrlrusdprr9pqcpvkl \u2014 compare against your wallet software before trusting."
-   ]
-  },
-  {
-   "name": "signet-path-left-out-wallet-id-stub",
+   "name": "signet-path-left-out-right-tie",
    "md1": [
     "md1pqqgqpsqw3qj3kpgceney"
    ],
    "mk1": [
-    "mk1qp07jfpqqsq5gjlze9eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsyvjry0j4sfv0zz3",
-    "mk1qp07jfpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3l6fyxge8q3vy4hp85t0"
+    "mk1pp5nhspqpcqum5dru3eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpms3re96gd0lngh4st",
+    "mk1pp5nhspp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02yskjjw7rhm3g2wavsl90q7d"
    ],
    "md_says": [
-    "note: composed wallet id 444be2c9 \u00b7 policy shape id 45775d4d",
-    "note: 1 card(s) WALLET-CONFIRMED \u2014 stub matches this exact composed wallet: 7fa49",
+    "note: the key makes wallet cdd1a3e4, and the key card names it: a4ef0",
     "note: address 0 (chain 0, index 0) is tb1q6rz28mcfaxtmd6v789l9rrlrusdprr9pqcpvkl \u2014 compare against your wallet software before trusting.",
     "note: the policy card states no path for @0, so md wrote m/84'/1'/0' for @0, the standard one for this script type. Each seated key card states that path; if a key was derived elsewhere, make its key card again with the right path, and make the policy card again with each key's path written after its placeholder (@N/PATH/<0;1>/*): this policy card seats a key card at m/84'/1'/0' only."
    ]
   },
   {
-   "name": "signet-path-left-out-made-up-stub",
+   "name": "signet-path-left-out-untied",
    "md1": [
     "md1pqqgqpsqw3qj3kpgceney"
    ],
    "mk1": [
-    "mk1qpm9jgpqqsqaatd7aaeutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpms9skm4y3xu44f8hu",
-    "mk1qpm9jgpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysknvkfp3quru56h0cny560"
+    "mk1ppync0pqp3eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpm3rs0hclkgf9ms44m7hdspckw",
+    "mk1ppync0ppvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysksj0p7rseahka905ygx0n"
    ],
    "md_says": [
-    "note: composed wallet id 444be2c9 \u00b7 policy shape id 45775d4d",
-    "warning: card d9648's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
+    "warning: the key card names no wallet, so nothing shows that it belongs to this policy. Compare the first two addresses with ones you know before you trust it.",
     "note: address 0 (chain 0, index 0) is tb1q6rz28mcfaxtmd6v789l9rrlrusdprr9pqcpvkl \u2014 compare against your wallet software before trusting.",
+    "note: address 1 (chain 0, index 1) is tb1qd7spv5q28348xl4myc8zmh983w5jx32cjhkn97 \u2014 compare against your wallet software before trusting.",
     "note: the policy card states no path for @0, so md wrote m/84'/1'/0' for @0, the standard one for this script type. Each seated key card states that path; if a key was derived elsewhere, make its key card again with the right path, and make the policy card again with each key's path written after its placeholder (@N/PATH/<0;1>/*): this policy card seats a key card at m/84'/1'/0' only."
    ]
   },
   {
-   "name": "signet-sortedmulti-mixed-stubs",
+   "name": "signet-sortedmulti-mixed-ties",
    "md1": [
     "md1pqjtvywz2sqrqsuygvzlxrnchdq5ms6yd7x9pj9qpsj359csyx243n6"
    ],
    "mk1": [
-    "mk1qp8p3wpqqsqmq26yqdeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4v4qa5yjyqu6dh7jk",
-    "mk1qp8p3wpp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4gux96senwcxvfntf2uam",
-    "mk1qpkdjkpqqsqaatd7a7ux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pez8m5yvxqes8dj2v3",
-    "mk1qpkdjkppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6jek2cvevm6ygperaf4tw",
-    "mk1qpn02cpqqsqeyz84jq5xg5qxz5zrtp7034c0j37ew36cgra3ahjmh5y92aa4x58vtlw20u02juallz9xkqh8nghmlqpcyzwwsnw35t0fr5m6",
-    "mk1qpn02cpp25rjwulmdh6quacvup8hs6dwyz797z40msdd6hhywn3h830zh7datpt9l0kyhck2z5kz0"
+    "mk1ppwh20pqpcqhevn7haeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4v3raepqeznq5p8ty",
+    "mk1ppwh20pp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4f6af738rhal2ncejetd2",
+    "mk1ppvwgspqpcqaatd7a7ux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pezd8dt8ljxe6smjr5",
+    "mk1ppvwgsppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d633ezqudhhenr5c2tjgdl",
+    "mk1pp4u3jpqps5xg5qxz5zrtp7034c0j37ew36cgra3ahjmh5y92aa4x58vtlw20u02juallz9xkqh8nghmlqpcy4g8yaelkljpeuswyf88ge9h",
+    "mk1pp4u3jppdh6quacvup8hs6dwyz797z40msdd6hhywn3h830zh7hjxflhz908st7nxjz4d"
    ],
    "md_says": [
-    "note: composed wallet id 02b9dd8f \u00b7 policy shape id b02b4403",
-    "note: 1 card(s) SHAPE-CONFIRMED \u2014 stub matches this policy's shape, not this composed wallet; a card minted for a different wallet of the same shape would look identical here: 3862e",
-    "warning: card 9bd58's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
-    "warning: card b3656's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
+    "note: the keys make wallet 7cb27ebf, and 1 of 3 key cards name it: 75d4f",
+    "note: key card af232 names no wallet; its key is one of this wallet's",
+    "warning: key card 63910 names another wallet (deadbeef), not the one that these keys make. That is right only if its key is also used in wallet 7cb27ebf. Compare the first address with one you know before you trust it.",
     "note: address 0 (chain 0, index 0) is tb1qr3az57pxl8z7q6d9q7v0fmeaphuwe3z0ghvkjr457ch4vqwmtkasmn0gme \u2014 compare against your wallet software before trusting."
    ]
   },
   {
-   "name": "signet-sortedmulti-all-made-up",
+   "name": "signet-sortedmulti-mixed-ties-with-keys",
+   "md1": [
+    "md1pnmjw3gqyzfds3cf2qqvzrs3pstucw0za5znwrg3hcc5xg5qxzhs7qaf7ltmkt8uxhhzs3m3urfqrd9e3p",
+    "md1pnmjw3g9sye05u0eanskh8f6vquq3qthnpmdgswkaepcq6k36slxcz3j9hdrd5scw0p9gvw3l5t9v8tg2c",
+    "md1pnmjw3gfrnsvqajsz7npnjl9q0jjx992d36560s5z2248um7s8n4hh7jdf6u86jz35nag7jhdad8ctl0e5",
+    "md1pnmjw3gvftm44a84khu7xnjjsj5pezm879rj88n344aftlmumu660qstyg3lc4kdrws5g46fyyuxrzz2jl",
+    "md1pnmjw3gsruvktrj0d6jm968tpq0k8k7tw7ss4thk56sa30aefl3a2tnhlug56czu7dzlgchhrm0t7lhej6",
+    "md1pnmjw3gh7qrsf2swfmnldklgrnhpnsy77rf4cstchc24lwp4h27u36wxu79u2lsqwxjcdd7ez2tgh"
+   ],
+   "mk1": [
+    "mk1ppwh20pqpcqhevn7haeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4v3raepqeznq5p8ty",
+    "mk1ppwh20pp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4f6af738rhal2ncejetd2",
+    "mk1ppvwgspqpcqaatd7a7ux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pezd8dt8ljxe6smjr5",
+    "mk1ppvwgsppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d633ezqudhhenr5c2tjgdl",
+    "mk1pp4u3jpqps5xg5qxz5zrtp7034c0j37ew36cgra3ahjmh5y92aa4x58vtlw20u02juallz9xkqh8nghmlqpcy4g8yaelkljpeuswyf88ge9h",
+    "mk1pp4u3jppdh6quacvup8hs6dwyz797z40msdd6hhywn3h830zh7hjxflhz908st7nxjz4d"
+   ],
+   "md_says": [
+    "note: key card af232 names no wallet; its key is one of this wallet's",
+    "warning: key card 63910 names another wallet (deadbeef), not the one that these keys make. That is right only if its key is also used in wallet 7cb27ebf. Compare the first address with one you know before you trust it."
+   ]
+  },
+  {
+   "name": "signet-sortedmulti-none-tied",
    "md1": [
     "md1pqjtvywz2sqrqsuygvzlxrnchdq5ms6yd7x9pj9qpsj359csyx243n6"
    ],
    "mk1": [
-    "mk1qp90hdpqqsqaatd7aaeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vwp3pmxdh98y77fv",
-    "mk1qp90hdpp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4g47ak6lfs98fd8kd0a4z",
-    "mk1qpkdjkpqqsqaatd7a7ux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pez8m5yvxqes8dj2v3",
-    "mk1qpkdjkppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6jek2cvevm6ygperaf4tw",
-    "mk1qph7chpqqsqaatd7au5xg5qxz5zrtp7034c0j37ew36cgra3ahjmh5y92aa4x58vtlw20u02juallz9xkqh8nghmlqpcyc277g6qvv5dvq6s",
-    "mk1qph7chpp25rjwulmdh6quacvup8hs6dwyz797z40msdd6hhywn3h830zh7lmzat2ltkgs055wmvyw"
+    "mk1ppuvmvpqp3eutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4dr4p7ds9zahurplhexyuxhvp",
+    "mk1ppuvmvppj9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4t3ndjh7fw7g5uljvvc08",
+    "mk1ppx5utpqpjux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pezm879rj8x2wgu2485wuxuq88",
+    "mk1ppx5utppec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6s6n3vj360g452h2jj5f7",
+    "mk1pp4u3jpqps5xg5qxz5zrtp7034c0j37ew36cgra3ahjmh5y92aa4x58vtlw20u02juallz9xkqh8nghmlqpcy4g8yaelkljpeuswyf88ge9h",
+    "mk1pp4u3jppdh6quacvup8hs6dwyz797z40msdd6hhywn3h830zh7hjxflhz908st7nxjz4d"
    ],
    "md_says": [
-    "note: composed wallet id 02b9dd8f \u00b7 policy shape id b02b4403",
-    "warning: card 2beed's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
-    "warning: card b3656's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
-    "warning: card bfb17's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
+    "warning: no key card names its wallet, so nothing shows that these keys belong together. Compare the first two addresses with ones you know before you trust it.",
+    "note: address 0 (chain 0, index 0) is tb1qr3az57pxl8z7q6d9q7v0fmeaphuwe3z0ghvkjr457ch4vqwmtkasmn0gme \u2014 compare against your wallet software before trusting.",
+    "note: address 1 (chain 0, index 1) is tb1qfd7fatk9l5q75yqft27jsn4uehtkl4eyhalgusnccwtcha362ywskv2che \u2014 compare against your wallet software before trusting."
+   ]
+  },
+  {
+   "name": "signet-sortedmulti-all-tied",
+   "md1": [
+    "md1pqjtvywz2sqrqsuygvzlxrnchdq5ms6yd7x9pj9qpsj359csyx243n6"
+   ],
+   "mk1": [
+    "mk1ppwh20pqpcqhevn7haeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4v3raepqeznq5p8ty",
+    "mk1ppwh20pp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4f6af738rhal2ncejetd2",
+    "mk1pp320qpqpcqhevn7h7ux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pezvjt7su40yx2fmfs",
+    "mk1pp320qppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6j9fuqhmukzac5c5fd7a8",
+    "mk1pphhwspqpcqhevn7hu5xg5qxz5zrtp7034c0j37ew36cgra3ahjmh5y92aa4x58vtlw20u02juallz9xkqh8nghmlqpcywc5ae5t847vv4h9",
+    "mk1pphhwspp25rjwulmdh6quacvup8hs6dwyz797z40msdd6hhywn3h830zh77a6r8zlkfgp3850ah3a"
+   ],
+   "md_says": [
+    "note: the keys make wallet 7cb27ebf, and 3 of 3 key cards name it: 75d4f, 8a9e0, bddd0",
     "note: address 0 (chain 0, index 0) is tb1qr3az57pxl8z7q6d9q7v0fmeaphuwe3z0ghvkjr457ch4vqwmtkasmn0gme \u2014 compare against your wallet software before trusting."
    ]
   },
   {
-   "name": "signet-multi-mixed-stubs",
+   "name": "signet-multi-mixed-ties",
    "md1": [
     "md1pqjtvywz2sqrqscygvzlxrnchdq5ms6yd7x9pj9qpshxqc0alq8wrw9"
    ],
    "mk1": [
-    "mk1qp35pxpqqsqey2t90feutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vy998y5t8cw6w5g0",
-    "mk1qp35pxpp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr42xsy6mtn386yewu96vv8",
-    "mk1qpkdjkpqqsqaatd7a7ux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pez8m5yvxqes8dj2v3",
-    "mk1qpkdjkppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6jek2cvevm6ygperaf4tw",
-    "mk1qpn02cpqqsqeyz84jq5xg5qxz5zrtp7034c0j37ew36cgra3ahjmh5y92aa4x58vtlw20u02juallz9xkqh8nghmlqpcyzwwsnw35t0fr5m6",
-    "mk1qpn02cpp25rjwulmdh6quacvup8hs6dwyz797z40msdd6hhywn3h830zh7datpt9l0kyhck2z5kz0"
+    "mk1pps4tppqpcq4quawmdeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vhdhuvftu85tq55r",
+    "mk1pps4tppp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr42z4v8en00lcnz675twyv",
+    "mk1ppvwgspqpcqaatd7a7ux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pezd8dt8ljxe6smjr5",
+    "mk1ppvwgsppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d633ezqudhhenr5c2tjgdl",
+    "mk1pp4u3jpqps5xg5qxz5zrtp7034c0j37ew36cgra3ahjmh5y92aa4x58vtlw20u02juallz9xkqh8nghmlqpcy4g8yaelkljpeuswyf88ge9h",
+    "mk1pp4u3jppdh6quacvup8hs6dwyz797z40msdd6hhywn3h830zh7hjxflhz908st7nxjz4d"
    ],
    "md_says": [
-    "note: composed wallet id cc73c1cb \u00b7 policy shape id 9229657a",
-    "note: 1 card(s) SHAPE-CONFIRMED \u2014 stub matches this policy's shape, not this composed wallet; a card minted for a different wallet of the same shape would look identical here: 8d026",
-    "warning: card 9bd58's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
-    "warning: card b3656's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
+    "note: the keys make wallet 5073aedb, and 1 of 3 key cards name it: 85561",
+    "note: key card af232 names no wallet; its key is one of this wallet's",
+    "warning: key card 63910 names another wallet (deadbeef), not the one that these keys make. That is right only if its key is also used in wallet 5073aedb. Compare the first address with one you know before you trust it.",
     "note: address 0 (chain 0, index 0) is tb1qalrwdku89g9efq8kr8tdkuccpqhhshr0dsmsy32tc4sxl953t95qgjlspj \u2014 compare against your wallet software before trusting."
    ]
   },
   {
-   "name": "signet-multi-all-made-up",
+   "name": "signet-multi-mixed-ties-with-keys",
+   "md1": [
+    "md1p6ta33gqyzfds3cf2qqvzrq3pstucw0za5znwrg3hcc5xg5qxzhs7qaf7ltmkt8uxhhzsjx245hz46gyv9",
+    "md1p6ta33g9sye05u0eanskh8f6vquq3qthnpmdgswkaepcq6k36slxcz3j9hdrd5scw0p9gtpmh3c9havsy7",
+    "md1p6ta33gfrnsvqajsz7npnjl9q0jjx992d36560s5z2248um7s8n4hh7jdf6u86jz35nageaa9c78r3chhj",
+    "md1p6ta33gvftm44a84khu7xnjjsj5pezm879rj88n344aftlmumu660qstyg3lc4kdrws5gj4rvp0xcc9jue",
+    "md1p6ta33gsruvktrj0d6jm968tpq0k8k7tw7ss4thk56sa30aefl3a2tnhlug56czu7dzlglcat7ut99spuu",
+    "md1p6ta33gh7qrsf2swfmnldklgrnhpnsy77rf4cstchc24lwp4h27u36wxu79u2lsqajml35z9yt4n5"
+   ],
+   "mk1": [
+    "mk1pps4tppqpcq4quawmdeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vhdhuvftu85tq55r",
+    "mk1pps4tppp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr42z4v8en00lcnz675twyv",
+    "mk1ppvwgspqpcqaatd7a7ux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pezd8dt8ljxe6smjr5",
+    "mk1ppvwgsppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d633ezqudhhenr5c2tjgdl",
+    "mk1pp4u3jpqps5xg5qxz5zrtp7034c0j37ew36cgra3ahjmh5y92aa4x58vtlw20u02juallz9xkqh8nghmlqpcy4g8yaelkljpeuswyf88ge9h",
+    "mk1pp4u3jppdh6quacvup8hs6dwyz797z40msdd6hhywn3h830zh7hjxflhz908st7nxjz4d"
+   ],
+   "md_says": [
+    "note: key card af232 names no wallet; its key is one of this wallet's",
+    "warning: key card 63910 names another wallet (deadbeef), not the one that these keys make. That is right only if its key is also used in wallet 5073aedb. Compare the first address with one you know before you trust it."
+   ]
+  },
+  {
+   "name": "signet-multi-none-tied",
    "md1": [
     "md1pqjtvywz2sqrqscygvzlxrnchdq5ms6yd7x9pj9qpshxqc0alq8wrw9"
    ],
    "mk1": [
-    "mk1qp90hdpqqsqaatd7aaeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vwp3pmxdh98y77fv",
-    "mk1qp90hdpp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4g47ak6lfs98fd8kd0a4z",
-    "mk1qpkdjkpqqsqaatd7a7ux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pez8m5yvxqes8dj2v3",
-    "mk1qpkdjkppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6jek2cvevm6ygperaf4tw",
-    "mk1qph7chpqqsqaatd7au5xg5qxz5zrtp7034c0j37ew36cgra3ahjmh5y92aa4x58vtlw20u02juallz9xkqh8nghmlqpcyc277g6qvv5dvq6s",
-    "mk1qph7chpp25rjwulmdh6quacvup8hs6dwyz797z40msdd6hhywn3h830zh7lmzat2ltkgs055wmvyw"
+    "mk1ppuvmvpqp3eutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4dr4p7ds9zahurplhexyuxhvp",
+    "mk1ppuvmvppj9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4t3ndjh7fw7g5uljvvc08",
+    "mk1ppx5utpqpjux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pezm879rj8x2wgu2485wuxuq88",
+    "mk1ppx5utppec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6s6n3vj360g452h2jj5f7",
+    "mk1pp4u3jpqps5xg5qxz5zrtp7034c0j37ew36cgra3ahjmh5y92aa4x58vtlw20u02juallz9xkqh8nghmlqpcy4g8yaelkljpeuswyf88ge9h",
+    "mk1pp4u3jppdh6quacvup8hs6dwyz797z40msdd6hhywn3h830zh7hjxflhz908st7nxjz4d"
    ],
    "md_says": [
-    "note: composed wallet id cc73c1cb \u00b7 policy shape id 9229657a",
-    "warning: card 2beed's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
-    "warning: card b3656's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
-    "warning: card bfb17's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
+    "warning: no key card names its wallet, so nothing shows that these keys belong together. Compare the first two addresses with ones you know before you trust it.",
+    "note: address 0 (chain 0, index 0) is tb1qalrwdku89g9efq8kr8tdkuccpqhhshr0dsmsy32tc4sxl953t95qgjlspj \u2014 compare against your wallet software before trusting.",
+    "note: address 1 (chain 0, index 1) is tb1qr4g9asvhfftl88d3en5j5dt9cpc2lmkyj6gjfadxpxhz98yxl86qzgzkd7 \u2014 compare against your wallet software before trusting."
+   ]
+  },
+  {
+   "name": "signet-multi-all-tied",
+   "md1": [
+    "md1pqjtvywz2sqrqscygvzlxrnchdq5ms6yd7x9pj9qpshxqc0alq8wrw9"
+   ],
+   "mk1": [
+    "mk1pps4tppqpcq4quawmdeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vhdhuvftu85tq55r",
+    "mk1pps4tppp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr42z4v8en00lcnz675twyv",
+    "mk1ppjg05pqpcq4quawmwux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pezvu276t9re00qucv",
+    "mk1ppjg05ppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6jfp7ntfnu3xgkjs765t4",
+    "mk1ppun3gpqpcq4quawmv5xg5qxz5zrtp7034c0j37ew36cgra3ahjmh5y92aa4x58vtlw20u02juallz9xkqh8nghmlqpcy66ludnrlqa47u7x",
+    "mk1ppun3gpp25rjwulmdh6quacvup8hs6dwyz797z40msdd6hhywn3h830zhljw9r2hcvstxmazdm7k6"
+   ],
+   "md_says": [
+    "note: the keys make wallet 5073aedb, and 3 of 3 key cards name it: 85561, 921f4, e4e28",
     "note: address 0 (chain 0, index 0) is tb1qalrwdku89g9efq8kr8tdkuccpqhhshr0dsmsy32tc4sxl953t95qgjlspj \u2014 compare against your wallet software before trusting."
    ]
   },
   {
-   "name": "signet-nameless-pair-wallet-id-01",
+   "name": "signet-nameless-pair-sortedmulti-01",
    "md1": [
     "md1pq2tvywz2sqrqsuy9nlrgx9y223ugn"
    ],
    "mk1": [
-    "mk1qp7lfrpqqsqeqejvvfeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vmvvfrg3pdkjpt2r",
-    "mk1qp7lfrpp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4tmay087vgvezp3ff6ysl",
-    "mk1qpkdjkpqqsqaatd7a7ux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pez8m5yvxqes8dj2v3",
-    "mk1qpkdjkppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6jek2cvevm6ygperaf4tw"
+    "mk1pplmc9pqpcqsxgtyuaeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vslpntqrtsqkttm3",
+    "mk1pplmc9pp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4tl0qkkfcedr68qazvzys",
+    "mk1ppx5utpqpjux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pezm879rj8x2wgu2485wuxuq88",
+    "mk1ppx5utppec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6s6n3vj360g452h2jj5f7"
    ],
    "md_says": [
-    "note: composed wallet id ca8d7ddb \u00b7 policy shape id aad0e0e0",
-    "warning: card b3656's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
-    "warning: card f7d23's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
+    "note: the keys make wallet 032164e7, and 1 of 2 key cards name it: fef05",
+    "note: key card 3538b names no wallet; its key is one of this wallet's",
     "note: address 0 (chain 0, index 0) is tb1q8ehr5wd4f8v24vhrcvhsrmc9wrgm05ts2ux5l26ec4vg9lrhnc2sevm3ye \u2014 compare against your wallet software before trusting."
    ]
   },
   {
-   "name": "signet-nameless-pair-wallet-id-10",
+   "name": "signet-nameless-pair-sortedmulti-10",
    "md1": [
     "md1pq2tvywz2sqrqsuy9nlrgx9y223ugn"
    ],
    "mk1": [
-    "mk1qpv2mupqqsqu4rtamdeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4v02cjt29w23zdwd2",
-    "mk1qpv2mupp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4f3t0jajynzqcng82dvfx",
-    "mk1qpkdjkpqqsqaatd7a7ux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pez8m5yvxqes8dj2v3",
-    "mk1qpkdjkppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6jek2cvevm6ygperaf4tw"
+    "mk1pplmc9pqpcqsxgtyuaeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vslpntqrtsqkttm3",
+    "mk1pplmc9pp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4tl0qkkfcedr68qazvzys",
+    "mk1ppx5utpqpjux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pezm879rj8x2wgu2485wuxuq88",
+    "mk1ppx5utppec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6s6n3vj360g452h2jj5f7"
    ],
    "md_says": [
-    "note: composed wallet id 90664c62 \u00b7 policy shape id aad0e0e0",
-    "warning: card 62b7c's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
-    "warning: card b3656's stub matches neither this policy's shape id nor the composed wallet id \u2014 minted under different origin metadata (legitimate), or a different wallet; verify address 0 before trusting.",
+    "note: the keys make wallet 032164e7, and 1 of 2 key cards name it: fef05",
+    "note: key card 3538b names no wallet; its key is one of this wallet's",
     "note: address 0 (chain 0, index 0) is tb1q8ehr5wd4f8v24vhrcvhsrmc9wrgm05ts2ux5l26ec4vg9lrhnc2sevm3ye \u2014 compare against your wallet software before trusting."
+   ]
+  },
+  {
+   "name": "signet-nameless-pair-multi-01",
+   "md1": [
+    "md1pq2tvywz2sqrqscy95rfc5u9tw8r2d"
+   ],
+   "mk1": [
+    "mk1pppwv8pqpcqch8glfaeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vqjq8f972wxfwfgh",
+    "mk1pppwv8pp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4g9es7xk7reuykd86j69e",
+    "mk1ppx5utpqpjux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pezm879rj8x2wgu2485wuxuq88",
+    "mk1ppx5utppec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6s6n3vj360g452h2jj5f7"
+   ],
+   "md_says": [
+    "note: the keys make wallet 8b9d1f4f, and 1 of 2 key cards name it: 0b987",
+    "note: key card 3538b names no wallet; its key is one of this wallet's",
+    "note: address 0 (chain 0, index 0) is tb1q8ehr5wd4f8v24vhrcvhsrmc9wrgm05ts2ux5l26ec4vg9lrhnc2sevm3ye \u2014 compare against your wallet software before trusting."
+   ]
+  },
+  {
+   "name": "signet-nameless-pair-multi-10",
+   "md1": [
+    "md1pq2tvywz2sqrqscy95rfc5u9tw8r2d"
+   ],
+   "mk1": [
+    "mk1ppnxqjpqpcqmpxd0gaeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4v2f0jluppcm5heqn",
+    "mk1ppnxqjpp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr42vcztnymf9393kkf59ny",
+    "mk1ppx5utpqpjux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pezm879rj8x2wgu2485wuxuq88",
+    "mk1ppx5utppec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6s6n3vj360g452h2jj5f7"
+   ],
+   "md_says": [
+    "note: the keys make wallet b099af47, and 1 of 2 key cards name it: 99812",
+    "note: key card 3538b names no wallet; its key is one of this wallet's",
+    "note: address 0 (chain 0, index 0) is tb1qgmxkq8yqc5es5welxtr45d3ceaja0l0kzvfj2xufwhjjq3uu0rjsyeyxz6 \u2014 compare against your wallet software before trusting."
    ]
   },
   {
@@ -907,31 +1014,31 @@
     "md1pqggqpsgwzzsgjdamx9rutn2h"
    ],
    "mk1": [
-    "mk1qptcxppqqsq6458qupeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vmvencp5u6f5e9cf",
-    "mk1qptcxppp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4f0qcxsg06dqnjwarus9h",
-    "mk1qpp28xpqqsq6458quzux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pezxja6q4uhwydymhw",
-    "mk1qpp28xppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6s9gueqw74vflw02a7486"
+    "mk1ppuvmvpqp3eutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4dr4p7ds9zahurplhexyuxhvp",
+    "mk1ppuvmvppj9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4t3ndjh7fw7g5uljvvc08",
+    "mk1ppx5utpqpjux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pezm879rj8x2wgu2485wuxuq88",
+    "mk1ppx5utppec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6s6n3vj360g452h2jj5f7"
    ],
    "md_says": [
-    "note: composed wallet id ca8d7ddb \u00b7 policy shape id aad0e0e0",
-    "note: 2 card(s) SHAPE-CONFIRMED \u2014 stub matches this policy's shape, not this composed wallet; a card minted for a different wallet of the same shape would look identical here: 0a8e6, 5e0c1",
+    "warning: no key card names its wallet, so nothing shows that these keys belong together. Compare the first two addresses with ones you know before you trust it.",
     "note: address 0 (chain 0, index 0) is tb1q8ehr5wd4f8v24vhrcvhsrmc9wrgm05ts2ux5l26ec4vg9lrhnc2sevm3ye \u2014 compare against your wallet software before trusting.",
+    "note: address 1 (chain 0, index 1) is tb1qycjhvulvp6ae6ndatgsev9j9tfku4kf37vu7mcahunmamz67ts4srw03vw \u2014 compare against your wallet software before trusting.",
     "note: the policy card states no path for @0, @1, so md wrote m/48'/1'/0'/2' for @0, @1, the standard one for this script type. Each seated key card states that path; if a key was derived elsewhere, make its key card again with the right path, and make the policy card again with each key's path written after its placeholder (@N/PATH/<0;1>/*): this policy card seats a key card at m/48'/1'/0'/2' only."
    ]
   },
   {
    "name": "signet-md1-with-keys",
    "md1": [
-    "md1pagy0qcqypfds3cf2qqvzrss59uyhp5gmudeutks2zhqj20s5z2248um7s8n4hh7jdf6u806m4zkvd5yx23",
-    "md1pagy0qc82g2xj04z27ad0fad4l835u55y4qwgkel3gu3euudd022l7lxlxkncyzezy079d058a8x5vwsdgg",
-    "md1pagy0qc2drws5g8cevk8y7m4yw5l04am9n7rtm3fsye05u0eanskh8f6vquq3qthnpmdgs96ehsnmgag2ct",
-    "md1pagy0qcd6mhy8qr2682rumq2xgka5dkjrpeuy4guurq8v5qh5cvuhegru533f2nvw4q7pvu4qyu68vte"
+    "md1p35nhscqypfds3cf2qqvzrqs59uyhp5gmudeutks2zhqj20s5z2248um7s8n4hh7jdf6u85zdk7yxl8c2vd",
+    "md1p35nhsc82g2xj04z27ad0fad4l835u55y4qwgkel3gu3euudd022l7lxlxkncyzezy079de2x9kfvvs7f7x",
+    "md1p35nhsc2drws5g8cevk8y7m4yw5l04am9n7rtm3fsye05u0eanskh8f6vquq3qthnpmdgsnyc0purgrxww9",
+    "md1p35nhscd6mhy8qr2682rumq2xgka5dkjrpeuy4guurq8v5qh5cvuhegru533f2nvw4qrznj4cd6sxlxm"
    ],
    "mk1": [
-    "mk1qpv2mupqqsqu4rtamdeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4v02cjt29w23zdwd2",
-    "mk1qpv2mupp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4f3t0jajynzqcng82dvfx",
-    "mk1qprmlkpqqsqu4rtamwux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pezp3q6et8c8gvcwp0",
-    "mk1qprmlkppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6s007ck2l8c5npjy3dqxu"
+    "mk1ppnxqjpqpcqmpxd0gaeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4v2f0jluppcm5heqn",
+    "mk1ppnxqjpp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr42vcztnymf9393kkf59ny",
+    "mk1pp26zepqpcqmpxd0g7ux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pezqdlmrzzkgstttpp",
+    "mk1pp26zeppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d63tgtxspm4s2qk49f36q9"
    ],
    "md_says": []
   },
@@ -941,12 +1048,11 @@
     "md1pqztvywz2sqrqny4rpdqw0za5zs8xck2f0a7ze80"
    ],
    "mk1": [
-    "mk1qp05cppqqsq57g5z0aeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vnkx9t2v3kh7fykf",
-    "mk1qp05cppp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4f7nq8l4xtx3mzg5uwvmg"
+    "mk1ppc6qapqpcqasp6024eutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vrnpp3fytepn0q8x",
+    "mk1ppc6qapp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4trgr4l7fdcz9ulhfmvhk"
    ],
    "md_says": [
-    "note: composed wallet id da57784b \u00b7 policy shape id 4f22827f",
-    "note: 1 card(s) SHAPE-CONFIRMED \u2014 stub matches this policy's shape, not this composed wallet; a card minted for a different wallet of the same shape would look identical here: 7d301",
+    "note: the key makes wallet d8074f55, and the key card names it: c681d",
     "note: address 0 (chain 0, index 0) is tb1qdrhk9fyuwwvnxwmj4daaqzwpgjgq3eyqwpc9yfkxpjeuqnrlhmkqwezpvg \u2014 compare against your wallet software before trusting.",
     "warning: this card can be spent with NO key, NO secret and NO timelock: anyone who has this policy and its public keys can spend it now. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
    ]
@@ -959,8 +1065,8 @@
     "md1p4t4rqstq2xgka5dkjrpeuy4guurq8v5qh5cvuhegru533f2nvw4qvtjh8fjw90gl0"
    ],
    "mk1": [
-    "mk1qp05cppqqsq57g5z0aeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vnkx9t2v3kh7fykf",
-    "mk1qp05cppp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4f7nq8l4xtx3mzg5uwvmg"
+    "mk1ppc6qapqpcqasp6024eutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vrnpp3fytepn0q8x",
+    "mk1ppc6qapp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4trgr4l7fdcz9ulhfmvhk"
    ],
    "md_says": [
     "warning: this card can be spent with NO key, NO secret and NO timelock: anyone who has this policy and its public keys can spend it now. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
@@ -972,12 +1078,11 @@
     "md1pqztvywz2sqrqny5uqqqqpyqtgrnchdq5gr0qq72dglu8j"
    ],
    "mk1": [
-    "mk1qpsg33pqqsq3xgrzj3eutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vuc94vlljrjz7j4k",
-    "mk1qpsg33pp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr42pzxyzl952ypghd53ytu"
+    "mk1ppnj8npqpcqjvw5du3eutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vu8kaanz3l53944c",
+    "mk1ppnj8npp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr42wg7d3d5drycs8j9p6gx"
    ],
    "md_says": [
-    "note: composed wallet id 57a2c603 \u00b7 policy shape id 13206294",
-    "note: 1 card(s) SHAPE-CONFIRMED \u2014 stub matches this policy's shape, not this composed wallet; a card minted for a different wallet of the same shape would look identical here: 82231",
+    "note: the key makes wallet 263a8de4, and the key card names it: 9c8f3",
     "note: address 0 (chain 0, index 0) is tb1qlcpsy0cr3404lwd6qyn8654d9h4jw53am5we523xn5n656vwgxmsdnh6zp \u2014 compare against your wallet software before trusting.",
     "warning: this card can be spent with NO key when: older(144). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(144) is 144 blocks after each coin confirms. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
    ]
@@ -990,8 +1095,8 @@
     "md1pksrxqstq2xgka5dkjrpeuy4guurq8v5qh5cvuhegru533f2nvw4qp3rm6zpkgsr50"
    ],
    "mk1": [
-    "mk1qpsg33pqqsq3xgrzj3eutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vuc94vlljrjz7j4k",
-    "mk1qpsg33pp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr42pzxyzl952ypghd53ytu"
+    "mk1ppnj8npqpcqjvw5du3eutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vu8kaanz3l53944c",
+    "mk1ppnj8npp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr42wg7d3d5drycs8j9p6gx"
    ],
    "md_says": [
     "warning: this card can be spent with NO key when: older(144). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(144) is 144 blocks after each coin confirms. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
@@ -1003,12 +1108,11 @@
     "md1pqztvywz2sqrqny5uqpqqpyqtgrnchdq5hvyem96yhxm82"
    ],
    "mk1": [
-    "mk1qpqtpcpqqsq565sr64eutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vlttm8j3w4xynqqd",
-    "mk1qpqtpcpp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4gpv8q6vnsmud76qzjv8k"
+    "mk1ppgzdmpqpcq6d44y03eutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4v5jsydxw9clwmxhm",
+    "mk1ppgzdmpp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4fqfhd89yt5mm7d336w7l"
    ],
    "md_says": [
-    "note: composed wallet id 84d83dde \u00b7 policy shape id 4d5203d5",
-    "note: 1 card(s) SHAPE-CONFIRMED \u2014 stub matches this policy's shape, not this composed wallet; a card minted for a different wallet of the same shape would look identical here: 02c38",
+    "note: the key makes wallet a6d6a47c, and the key card names it: 409bb",
     "note: address 0 (chain 0, index 0) is tb1q3hpt4p5am5zq6qfj6wha34pcgf9chd03xcv57knqe6k7l2h8lv2sw67u2w \u2014 compare against your wallet software before trusting.",
     "warning: this card can be spent with NO key when: older(4194448). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(4194448) is 73728 seconds after each coin confirms. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
    ]
@@ -1021,8 +1125,8 @@
     "md1pmstqqstq2xgka5dkjrpeuy4guurq8v5qh5cvuhegru533f2nvw4qd42kqyhp2tlr5"
    ],
    "mk1": [
-    "mk1qpqtpcpqqsq565sr64eutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vlttm8j3w4xynqqd",
-    "mk1qpqtpcpp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4gpv8q6vnsmud76qzjv8k"
+    "mk1ppgzdmpqpcq6d44y03eutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4v5jsydxw9clwmxhm",
+    "mk1ppgzdmpp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4fqfhd89yt5mm7d336w7l"
    ],
    "md_says": [
     "warning: this card can be spent with NO key when: older(4194448). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(4194448) is 73728 seconds after each coin confirms. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
@@ -1034,14 +1138,13 @@
     "md1pq2tvywz2sqrqnyvzzkcqpapyqz7z883w6ptwrg3hcsl53gcavh5qpmr"
    ],
    "mk1": [
-    "mk1qp7a9rpqqsq3pn9a64eutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4v8wngtepvw6e099d",
-    "mk1qp7a9rpp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4tm55wzaltl298mta8hnp",
-    "mk1qprq2ypqqsq3pn9a6kux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pezwzp8davtxc3xe7d",
-    "mk1qprq2yppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6svpgsap58kw4afufm862"
+    "mk1ppmuunpqpcq6tuhlr9eutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4ve85xqpkx9a9wv48",
+    "mk1ppmuunpp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4t0njv7gxtf463jatkl44",
+    "mk1pp7vs4pqpcq6tuhlrxux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pez34ptkldegwehf8w",
+    "mk1pp7vs4ppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6nejzk7xk86g9mw93mzxz"
    ],
    "md_says": [
-    "note: composed wallet id b37e0310 \u00b7 policy shape id 10ccbdd5",
-    "note: 2 card(s) SHAPE-CONFIRMED \u2014 stub matches this policy's shape, not this composed wallet; a card minted for a different wallet of the same shape would look identical here: 18144, f74a3",
+    "note: the keys make wallet a5f2ff19, and 2 of 2 key cards name it: df393, f3215",
     "note: address 0 (chain 0, index 0) is tb1qatplchttvmrmuw2h0lh3t3m5huehlg85wkdsny94xsqw3m9h3smq3a26jq \u2014 compare against your wallet software before trusting.",
     "warning: this card can be spent with NO key when: after(1000000). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. after(1000000) is block height 1000000, not 1000000 blocks from now; md cannot see the chain, so if the chain is already past height 1000000, that path is open today. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
    ]
@@ -1055,10 +1158,10 @@
     "md1pjvx6scd0eud899p9grj9k0u28yw08rtt6jhlhehe457pqkg3rl3tv6xapgs03jevwfah2qq8wpp5lc66wu44"
    ],
    "mk1": [
-    "mk1qp7a9rpqqsq3pn9a64eutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4v8wngtepvw6e099d",
-    "mk1qp7a9rpp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4tm55wzaltl298mta8hnp",
-    "mk1qprq2ypqqsq3pn9a6kux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pezwzp8davtxc3xe7d",
-    "mk1qprq2yppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6svpgsap58kw4afufm862"
+    "mk1ppmuunpqpcq6tuhlr9eutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4ve85xqpkx9a9wv48",
+    "mk1ppmuunpp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4t0njv7gxtf463jatkl44",
+    "mk1pp7vs4pqpcq6tuhlrxux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pez34ptkldegwehf8w",
+    "mk1pp7vs4ppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6nejzk7xk86g9mw93mzxz"
    ],
    "md_says": [
     "warning: this card can be spent with NO key when: after(1000000). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. after(1000000) is block height 1000000, not 1000000 blocks from now; md cannot see the chain, so if the chain is already past height 1000000, that path is open today. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
@@ -1070,12 +1173,11 @@
     "md1pqztvywz2sqrqny5mwylmxqqtgrnchdq576vcn49wk2ssz"
    ],
    "mk1": [
-    "mk1qpar2xpqqsq3ygutyfeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vduqp7ed2p5jdn73",
-    "mk1qpar2xpp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4t5dgek7vxakjh8v95p8y"
+    "mk1pptjggpqpcqmkn2zteeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vqqjy22kdyjde70c",
+    "mk1pptjggpp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4fwfprd43d6qlftznee4f"
    ],
    "md_says": [
-    "note: composed wallet id f997d053 \u00b7 policy shape id 12238b22",
-    "note: 1 card(s) SHAPE-CONFIRMED \u2014 stub matches this policy's shape, not this composed wallet; a card minted for a different wallet of the same shape would look identical here: e8d46",
+    "note: the key makes wallet bb4d425e, and the key card names it: 5c908",
     "note: address 0 (chain 0, index 0) is tb1qxgx2nvu065sq90qdzlve67enzf2rgnk4rzd4qt3436qm7qc33xmqj97gj3 \u2014 compare against your wallet software before trusting.",
     "warning: this card can be spent with NO key when: after(1900000000). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. after(1900000000) is Unix time 1900000000; once the chain's median time passes it, that path is open. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
    ]
@@ -1088,8 +1190,8 @@
     "md1pu42wsstq2xgka5dkjrpeuy4guurq8v5qh5cvuhegru533f2nvw4q4df30y5qakjem"
    ],
    "mk1": [
-    "mk1qpar2xpqqsq3ygutyfeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vduqp7ed2p5jdn73",
-    "mk1qpar2xpp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4t5dgek7vxakjh8v95p8y"
+    "mk1pptjggpqpcqmkn2zteeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vqqjy22kdyjde70c",
+    "mk1pptjggpp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4fwfprd43d6qlftznee4f"
    ],
    "md_says": [
     "warning: this card can be spent with NO key when: after(1900000000). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. after(1900000000) is Unix time 1900000000; once the chain's median time passes it, that path is open. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
@@ -1101,12 +1203,11 @@
     "md1pqztvywz2sqrqny5a4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w4sks883w6pgyuz65uk3v69kd"
    ],
    "mk1": [
-    "mk1qphcgtpqqsqm6aftupeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4v6slc2wq0npj8fys",
-    "mk1qphcgtpp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr42lppvv627g5dfs8g8cyl"
+    "mk1ppwh9ypqpcql3aa8weeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vd2men7e8a96tanv",
+    "mk1ppwh9ypp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4f6u53972ntjhcrcsx87a"
    ],
    "md_says": [
-    "note: composed wallet id efc618d4 \u00b7 policy shape id bd752be0",
-    "note: 1 card(s) SHAPE-CONFIRMED \u2014 stub matches this policy's shape, not this composed wallet; a card minted for a different wallet of the same shape would look identical here: be10b",
+    "note: the key makes wallet f8f7a776, and the key card names it: 75ca4",
     "note: address 0 (chain 0, index 0) is tb1qj7t5f9eglfzaczytnyj27e670qrmcsr6l6vaqyth5cgre36fcahs60r37j \u2014 compare against your wallet software before trusting.",
     "warning: this card can be spent with NO key when: sha256(abababababababababababababababababababababababababababababababab). Whoever learns a preimage named there can spend that path without a key once any timelock beside it is met. If such a preimage is engraved, THE PLATE IS BEARER ACCESS. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
    ]
@@ -1119,8 +1220,8 @@
     "md1ph22hssfzp6mhy8qr2682rumq2xgka5dkjrpeuy4guurq8v5qh5cvuhegru533f2nvw4qlqpfxf5qy87nc"
    ],
    "mk1": [
-    "mk1qphcgtpqqsqm6aftupeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4v6slc2wq0npj8fys",
-    "mk1qphcgtpp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr42lppvv627g5dfs8g8cyl"
+    "mk1ppwh9ypqpcql3aa8weeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vd2men7e8a96tanv",
+    "mk1ppwh9ypp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4f6u53972ntjhcrcsx87a"
    ],
    "md_says": [
     "warning: this card can be spent with NO key when: sha256(abababababababababababababababababababababababababababababababab). Whoever learns a preimage named there can spend that path without a key once any timelock beside it is met. If such a preimage is engraved, THE PLATE IS BEARER ACCESS. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
@@ -1133,12 +1234,11 @@
     "md1plm6cqg82at4w46h2at4w46h2at4w46h2msqqqqlspdqw0za5zs3j2fhmurt746t"
    ],
    "mk1": [
-    "mk1qpxn5upqqsqe72ycl4eutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vhyju2u2sz9j74zc",
-    "mk1qpxn5upp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4g6wn3c2c7ckrp7v3f077"
+    "mk1ppx57dpqpcq3gh89jaeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4v7j6hxscnhputg4e",
+    "mk1ppx57dpp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4g6nekpjqxlg0ppsjmzuj"
    ],
    "md_says": [
-    "note: composed wallet id c06ae18f \u00b7 policy shape id 9f2898fd",
-    "note: 1 card(s) SHAPE-CONFIRMED \u2014 stub matches this policy's shape, not this composed wallet; a card minted for a different wallet of the same shape would look identical here: 34e9c",
+    "note: the key makes wallet 145ce597, and the key card names it: 353cd",
     "note: address 0 (chain 0, index 0) is tb1qkyrce7dfwvacxn4lluvg4xv0pl0ud6npaa60n3yfyav8flxkjwvsk7zm0u \u2014 compare against your wallet software before trusting.",
     "warning: this card can be spent with NO key when: and(sha256(abababababababababababababababababababababababababababababababab),older(1008)). Whoever learns a preimage named there can spend that path without a key once any timelock beside it is met. If such a preimage is engraved, THE PLATE IS BEARER ACCESS. older(1008) is 1008 blocks after each coin confirms. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
    ]
@@ -1152,8 +1252,8 @@
     "md1pktdnsc0umq2xgka5dkjrpeuy4guurq8v5qh5cvuhegru533f2nvw4qqcc8ktp2xjhglp"
    ],
    "mk1": [
-    "mk1qpxn5upqqsqe72ycl4eutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vhyju2u2sz9j74zc",
-    "mk1qpxn5upp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4g6wn3c2c7ckrp7v3f077"
+    "mk1ppx57dpqpcq3gh89jaeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4v7j6hxscnhputg4e",
+    "mk1ppx57dpp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4g6nekpjqxlg0ppsjmzuj"
    ],
    "md_says": [
     "warning: this card can be spent with NO key when: and(sha256(abababababababababababababababababababababababababababababababab),older(1008)). Whoever learns a preimage named there can spend that path without a key once any timelock beside it is met. If such a preimage is engraved, THE PLATE IS BEARER ACCESS. older(1008) is 1008 blocks after each coin confirms. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
@@ -1165,12 +1265,11 @@
     "md1pqztvywz2sqrq29wqqqqqjpkqq0gfqqks883w6pg6l9jmz7lpcl3m"
    ],
    "mk1": [
-    "mk1qpql0fpqqsqjcg7e3deutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vx6hw48s39kq0x96",
-    "mk1qpql0fpp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4graa8cpra0ysl2xa4yzg"
+    "mk1pp6c72pqpcq40d7q0feutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vzthcxdrxsjr9fa6",
+    "mk1pp6c72pp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4ttreta20nvak9wrq5y6e"
    ],
    "md_says": [
-    "note: composed wallet id cdb223e9 \u00b7 policy shape id 2c23d98b",
-    "note: 1 card(s) SHAPE-CONFIRMED \u2014 stub matches this policy's shape, not this composed wallet; a card minted for a different wallet of the same shape would look identical here: 07de9",
+    "note: the key makes wallet 57b7c07a, and the key card names it: d63ca",
     "note: address 0 (chain 0, index 0) is tb1ps4w0kx5aux82hfdl2nnlkzzdy2jxzk998djmnqdxdvdu6jk3mueq4t3u62 \u2014 compare against your wallet software before trusting.",
     "warning: this card can be spent with NO key when: or(older(144),after(1000000)). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(144) is 144 blocks after each coin confirms. after(1000000) is block height 1000000, not 1000000 blocks from now; md cannot see the chain, so if the chain is already past height 1000000, that path is open today. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
    ]
@@ -1183,8 +1282,8 @@
     "md1p4zvlssfg0nvpgezmk3k6gv88sj4rnsvqajsz7npnjl9q0jjx992d365qq27l2vxavm2yhw"
    ],
    "mk1": [
-    "mk1qpql0fpqqsqjcg7e3deutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vx6hw48s39kq0x96",
-    "mk1qpql0fpp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4graa8cpra0ysl2xa4yzg"
+    "mk1pp6c72pqpcq40d7q0feutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vzthcxdrxsjr9fa6",
+    "mk1pp6c72pp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4ttreta20nvak9wrq5y6e"
    ],
    "md_says": [
     "warning: this card can be spent with NO key when: or(older(144),after(1000000)). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(144) is 144 blocks after each coin confirms. after(1000000) is block height 1000000, not 1000000 blocks from now; md cannot see the chain, so if the chain is already past height 1000000, that path is open today. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
@@ -1196,14 +1295,13 @@
     "md1pq2tvywz2sqrqfzj4cqqqqzgqhs3eutks2ms6yd7yz3kjgz85d7jk5"
    ],
    "mk1": [
-    "mk1qpdv57pqqsql33gnpdeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vane3t9k4r76ergw",
-    "mk1qpdv57pp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4f4jnecp9su3070g6d30y",
-    "mk1qpusjjpqqsql33gnpwux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pez8thlct2qkjx6we3",
-    "mk1qpusjjppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6njz2fsy84fdfhefmpehy"
+    "mk1pp36nwpqpcqn7g3j54eutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4v6uvx8vgl0kqjxqh",
+    "mk1pp36nwpp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4282de53xltzs65suuutx",
+    "mk1pp3ug7pqpcqn7g3j5kux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5peze8r7ft3dyvffscw",
+    "mk1pp3ug7ppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6j83reve9mmttuqen7h25"
    ],
    "md_says": [
-    "note: composed wallet id cb50a91e \u00b7 policy shape id f8c5130b",
-    "note: 2 card(s) SHAPE-CONFIRMED \u2014 stub matches this policy's shape, not this composed wallet; a card minted for a different wallet of the same shape would look identical here: 6b29e, e4252",
+    "note: the keys make wallet 3f2232a5, and 2 of 2 key cards name it: 8ea6e, 8f11e",
     "note: address 0 (chain 0, index 0) is tb1penv9nlsczzqv9j4art7c85lw3957cnk6g6nmfx97xer4jcl3n0yqq6jp8s \u2014 compare against your wallet software before trusting.",
     "warning: this card can be spent with NO key when: older(144). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(144) is 144 blocks after each coin confirms. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
    ]
@@ -1217,10 +1315,10 @@
     "md1p435uscw0rfefgf2qu3dnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6sqhe57wstz2rys0"
    ],
    "mk1": [
-    "mk1qpdv57pqqsql33gnpdeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vane3t9k4r76ergw",
-    "mk1qpdv57pp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4f4jnecp9su3070g6d30y",
-    "mk1qpusjjpqqsql33gnpwux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pez8thlct2qkjx6we3",
-    "mk1qpusjjppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6njz2fsy84fdfhefmpehy"
+    "mk1pp36nwpqpcqn7g3j54eutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4v6uvx8vgl0kqjxqh",
+    "mk1pp36nwpp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4282de53xltzs65suuutx",
+    "mk1pp3ug7pqpcqn7g3j5kux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5peze8r7ft3dyvffscw",
+    "mk1pp3ug7ppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6j83reve9mmttuqen7h25"
    ],
    "md_says": [
     "warning: this card can be spent with NO key when: older(144). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(144) is 144 blocks after each coin confirms. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."

@@ -1,5 +1,5 @@
 //! `me bundle` says "backup needs ..." only of a set of md1 and mk1 cards that md
-//! seats. `vectors/bundle_seating.json` holds sets with the verdict of md 0.27.0
+//! seats. `vectors/bundle_seating.json` holds sets with the verdict of md 0.28.0
 //! on each (`md address MD1 --from-mk1 MK1`); `scripts/bundle-seating-table.py`
 //! makes it. Published test words only.
 
@@ -30,7 +30,7 @@ fn me(args: &[&str], lines: &[String]) -> Run {
 fn rows() -> Vec<serde_json::Value> {
     let v: serde_json::Value =
         serde_json::from_str(include_str!("vectors/bundle_seating.json")).unwrap();
-    assert_eq!(v["md"], "md 0.27.0");
+    assert_eq!(v["md"], "md 0.28.0-dev");
     v["rows"].as_array().unwrap().clone()
 }
 

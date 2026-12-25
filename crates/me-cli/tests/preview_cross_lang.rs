@@ -218,7 +218,7 @@ fn versioning_me_bundle_preview() {
 
     for (id, cards) in [
         ("md1-version-2-single", [None, Some(&mk)]),
-        ("mk1-version-1-set", [Some(&md), None]),
+        ("mk1-version-0-set", [Some(&md), None]),
     ] {
         let (strings, sentence) = row(id);
         let [md_side, mk_side] = cards;
