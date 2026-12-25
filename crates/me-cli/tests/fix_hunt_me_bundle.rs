@@ -10,6 +10,8 @@ const MK1: [&str; 2] = [
     "mk1qpswajpqqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3k25gsrttm4zzk4z4",
     "mk1qpswajppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dh520sknslwyt0",
 ];
+/// The policy card of MK1.
+const MD1_OF_MK1: &str = "md1pqztvyyy4qqxppcqqwrxyqrgshanw3";
 const MISSING: &str = "the policy card (md1) is missing";
 
 /// `me bundle`'s stderr; the run must succeed.
@@ -38,10 +40,10 @@ fn hunt_f3_key_cards_alone_name_the_missing_policy_card() {
     assert!(!err.contains("backup needs"), "{err}");
 }
 
-/// With an md1, whole or single, the checklist is as it was.
+/// With an md1, with its key card or alone, the checklist is as it was.
 #[test]
 fn hunt_f3_with_a_policy_card_nothing_is_added() {
-    let mut lines = MD1.to_vec();
+    let mut lines = vec![MD1_OF_MK1];
     lines.extend(MK1);
     for lines in [lines, MD1.to_vec()] {
         let err = bundle(&lines);

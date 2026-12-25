@@ -52,7 +52,7 @@
 //! Presence is not enough: a half-transmitted set is present and useless.
 //!
 //! 1. the HRP walk above, for presence and for which card kind;
-//! 2. [`super::record::mdmk_unconfirmed_why`], for `md1`/`mk1` set
+//! 2. [`super::record::mdmk_unconfirmed_why_quiet`], for `md1`/`mk1` set
 //!    completeness — but it **discards the HRP**, so its indices are mapped
 //!    back through [`super::record::card_hrp`] to learn which kind is broken.
 //!    It keeps the REASON (F-449 stage 4a): an md1 at a wire version this
@@ -68,7 +68,7 @@
 //! transaction as complete: §6g's own failure mode surviving inside §6g's own
 //! remedy.
 
-use super::record::{card_hrp, mdmk_unconfirmed_why, Class, Unconfirmed};
+use super::record::{card_hrp, mdmk_unconfirmed_why_quiet, Class, Unconfirmed};
 use super::Admission;
 
 /// A kind a container may be required to hold.
@@ -222,7 +222,7 @@ pub fn parse_kinds(spec: &str) -> Result<Vec<Kind>, String> {
 /// expectation was met.
 pub fn check(records: &[String], kinds: &[Kind], adm: Admission) -> Vec<Unmet> {
     // Walk 2 and walk 3, computed once each rather than per kind.
-    let mdmk_bad = mdmk_unconfirmed_why(records);
+    let mdmk_bad = mdmk_unconfirmed_why_quiet(records);
     let mt_bad = super::mt::mt_unconfirmed(records);
 
     let mut out = Vec::new();
@@ -280,6 +280,26 @@ pub fn check(records: &[String], kinds: &[Kind], adm: Admission) -> Vec<Unmet> {
         }
     }
     out
+}
+
+/// Whether `--expect` says that the stream holds a wallet with its key cards.
+pub fn wants_wallet(kinds: &[Kind]) -> bool {
+    kinds.contains(&Kind::Descriptor) && kinds.contains(&Kind::Cosigner)
+}
+
+/// What the md1 and mk1 cards of the stream are together (`crate::seating`).
+pub fn seating(records: &[String]) -> Result<crate::seating::Judged, md_codec::Error> {
+    let cards = super::record::mdmk_cards(records);
+    let of = |hrp: char| -> Vec<Vec<&str>> {
+        let mine = cards.iter().filter(|c| c.hrp == hrp);
+        mine.map(|c| {
+            let mut strings = c.members.clone();
+            strings.sort_by_key(|(_, index)| *index);
+            strings.iter().map(|(i, _)| records[*i].trim()).collect()
+        })
+        .collect()
+    };
+    crate::seating::judge_set(&of('d'), &of('k'))
 }
 
 /// The refusal an [`Unmet`] deserves, wording included.

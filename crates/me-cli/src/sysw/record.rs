@@ -213,6 +213,44 @@ pub fn decode_text(record: &str) -> Result<Zeroizing<String>, RecordError> {
     Ok(Zeroizing::new(s.to_owned()))
 }
 
+/// The most characters a `pass:` record holds: the SeedHammer's passphrase
+/// screen (`passphrase.MaxLen` in the fork) and the toolkit take no more.
+pub const PASS_MOST: usize = 100;
+
+/// What takes `pass` out of the 1 to [`PASS_MOST`] printable ASCII characters
+/// (U+0020 to U+007E) that the device and the toolkit both take; `None` for a
+/// passphrase inside the limit. The words follow "the passphrase ...". They name
+/// an unseen character and its place, never one that a reader can see.
+pub fn pass_over_limit(pass: &str) -> Option<String> {
+    let bad = (1..)
+        .zip(pass.chars())
+        .find(|(_, c)| !matches!(c, ' '..='~'));
+    let Some((n, c)) = bad else {
+        return if pass.is_empty() {
+            Some("is empty".into())
+        } else {
+            (pass.len() > PASS_MOST).then(|| format!("is longer than {PASS_MOST} characters"))
+        };
+    };
+    let name = match c {
+        '\n' | '\r' | '\u{85}' | '\u{2028}' | '\u{2029}' => "a line break",
+        '\t' => "a tab",
+        c if c.is_control() => "a control character",
+        '\u{a0}' => "a no-break space",
+        '\u{200b}' => "a zero-width space",
+        '\u{feff}' => "a byte-order mark",
+        _ => {
+            return Some(format!(
+                "holds a character that is not printable ASCII at character {n}"
+            ))
+        }
+    };
+    Some(format!(
+        "holds {name} (U+{:04X}) at character {n}",
+        u32::from(c)
+    ))
+}
+
 /// What a passphrase has at its ends that a reader cannot see (constellation
 /// uniformity spec §6j J4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -332,12 +370,11 @@ fn md_verdict<T>(r: Result<T, md_codec::Error>) -> Option<Unconfirmed> {
 /// **Callers, and the one-walk-call rule.** Because of that side effect, each
 /// surface must call the walk ONCE per invocation — replace a call, never add
 /// one beside it (`tests/sysw_cli.rs` pins that `pack` and `show` do not
-/// double-warn). The callers are `report_unconfirmed` (`me sysw pack`),
-/// `print_records` (`me sysw show`) and `sysw::expect::check` (`--expect`),
-/// plus the projection [`mdmk_unconfirmed`] (the frozen vectors in
-/// `sysw/vectors.rs`). `me sysw pack --expect` reaches the walk twice, once
-/// through `check` and once through `report_unconfirmed`, when every
-/// expectation is met.
+/// double-warn). The callers are `report_unconfirmed` (`me sysw pack`) and
+/// `print_records` (`me sysw show`), plus the projection [`mdmk_unconfirmed`]
+/// (the frozen vectors in `sysw/vectors.rs`). `sysw::expect::check`
+/// (`--expect`) comes before `report_unconfirmed` in one run, so it takes
+/// [`mdmk_unconfirmed_why_quiet`].
 pub fn mdmk_unconfirmed_why(records: &[String]) -> Vec<(usize, Unconfirmed)> {
     mdmk_walk(records, true)
 }
@@ -347,10 +384,15 @@ pub fn mdmk_unconfirmed_why(records: &[String]) -> Vec<(usize, Unconfirmed)> {
 /// whose warning the operator should see once (bug hunt E4: the `pack`
 /// sealing line).
 pub fn mdmk_unconfirmed_quiet(records: &[String]) -> Vec<usize> {
-    mdmk_walk(records, false)
+    mdmk_unconfirmed_why_quiet(records)
         .into_iter()
         .map(|(i, _)| i)
         .collect()
+}
+
+/// [`mdmk_unconfirmed_why`] without the warning, as [`mdmk_unconfirmed_quiet`].
+pub fn mdmk_unconfirmed_why_quiet(records: &[String]) -> Vec<(usize, Unconfirmed)> {
+    mdmk_walk(records, false)
 }
 
 fn mdmk_walk(records: &[String], warn: bool) -> Vec<(usize, Unconfirmed)> {
@@ -377,6 +419,7 @@ fn mdmk_walk(records: &[String], warn: bool) -> Vec<(usize, Unconfirmed)> {
         }
     }
 
+    let mut compared = Vec::new();
     for (hrp, csid, idxs) in groups {
         let set: Vec<&str> = idxs.iter().map(|&i| records[i].as_str()).collect();
         // The real decoders are the arbiter — semantics-bound, per §12.6. A
@@ -392,10 +435,11 @@ fn mdmk_walk(records: &[String], warn: bool) -> Vec<(usize, Unconfirmed)> {
             // `warn_chunk_set_id_mismatch` line in the `Ok` arm.
             ('k', _) => match mk_codec::decode(&set) {
                 Ok(card) => {
-                    if warn {
-                        crate::csid_warn::warn_chunk_set_id_mismatch(
-                            crate::csid_warn::chunk_set_id_comparison(&set, &card),
-                        );
+                    let ids = crate::csid_warn::chunk_set_id_comparison(&set, &card);
+                    // A card given twice is one card.
+                    if warn && !compared.contains(&ids) {
+                        crate::csid_warn::warn_chunk_set_id_mismatch(ids);
+                        compared.push(ids);
                     }
                     None
                 }

@@ -7,13 +7,59 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-24
+
+### Refused now that passed before
+
+Each is described below. Exit 8 unless another code is given.
+
+- `me bundle`: md1 and mk1 cards that conflict; mk1 cards of both networks; two or more different md1 cards; an md1 card that md restores no wallet from.
+- `me sysw pack --expect descriptor,cosigner`: conflicting cards, cards that lack a key, two or more different md1 cards, or an
+  md1 card that md restores no wallet from.
+- `me bundle` and `me sysw pack`: a path whose coin type does not fit its key (`--accept-coin-type-mismatch` writes it anyway).
+- `me sysw pack`: a `pass:` record that is not 1 to 100 printable ASCII characters; one with a space at an end
+  (`--passphrase-exact` packs it as given); a `text:` record with a character the plate fonts cannot draw (exit 2).
+- `me sysw pack --as md1`: a test-network key that would be given a mainnet path (exit 2).
+- `me sysw pack --passphrase-ask`: two different answers, or more than 24 words (exit 2).
+- `me seal`: an md1 or mk1 card that lacks a string (exit 2).
+- `me seal` and `me sysw pack`: a passphrase `me` made that cannot be shown (exit 32).
+- `me-preview render --out FILE`: a file or link already at `FILE` (exit 1).
+
 ### Changed
 
+- **`me bundle` refuses md1 and mk1 cards that conflict** (exit 8, nothing written, no flag): a card whose path or fingerprint
+  differs from its key in the md1, a card too many, one key on two cards, and keys that the cards fit in more than one way. Before,
+  such a set was called a backup. The coin-type lines for an md1 slot against its mk1 card are gone with it, so
+  `--accept-coin-type-mismatch` no longer writes such a set.
+- **`me bundle` and `me sysw pack --expect descriptor,cosigner` refuse an md1 card that is no backup** (exit 8, nothing
+  written, no flag; the line begins `this md1 card is no backup`): the policy fails a miniscript type, timelock or size rule
+  or has a taproot leaf that can never be satisfied, or the card has all its keys and no address can be derived from them.
+  md restores no wallet from such a card, whatever mk1 cards are given with it. Send no money to that wallet; if it holds
+  some, keep the card and every seed.
+- **`me bundle` no longer calls a set that lacks keys a backup.** An md1 with no or some of its keys, and not an mk1 card for each
+  key, is still planned (exit 0), but the first line names each key without a card, in place of `backup needs`.
+  An md1 whose keys' order no card can tell is refused (exit 8) also when no mk1 card is given.
+- **`me bundle` and `me sysw pack --expect descriptor,cosigner` take one md1 card at a time.** Two or more different md1 cards are
+  refused (exit 8, nothing written, no flag): the cards often cannot show which wallet a key card is of, so nobody can tell whether
+  each backup is whole. Run `me bundle` once for each md1 card, with that wallet's own mk1 cards. The same md1 card given twice
+  is not two cards (a second copy of a card of several strings is still refused by `me bundle`, exit 2). Plain `me sysw pack` still packs several wallets; it says once on stderr that their key cards were not compared.
+- **`me bundle` and `me sysw pack --expect descriptor,cosigner` print what md says about the cards of a backup**, on stderr, each
+  line once: the ids of the wallet and of its shape; the cards whose stub matches the wallet, and those whose stub matches only the
+  shape (a card of another wallet of that shape looks the same); a warning for each card whose stub matches neither, which can be a
+  card of another wallet; address 0, to compare with the wallet software; a path that the md1 card leaves out; and a spend path that needs no key. Where md is silent or names a
+  wrong wait, `me` says that it could not check a path, and gives the wait that the chain enforces for `older()`. The verdict and
+  the exit code are unchanged. They come before `backup needs`, which is no longer the first line.
+- **`me sysw pack --expect descriptor,cosigner` refuses both kinds of set** (exit 8). Without that claim `me sysw pack` prints one
+  warning for cards that conflict; its exit code is unchanged. With `--expect`, and for a card given twice, the chunk-set-id
+  warning of an mk1 card comes once, no longer twice.
+- **A `pass:` record of `me sysw pack` holds 1 to 100 printable ASCII characters** (0x20 to 0x7e), as the SeedHammer's passphrase
+  screen and the toolkit do. Any other (a line break at the end, a tab, an accented letter, an empty one) is refused with exit 8,
+  before a passphrase is made; no flag lifts it. The line names an unseen character and its place and does not show the passphrase.
 - **`me sysw pack` refuses a `pass:` record with a space at an end** (exit 8, nothing written): a passphrase that begins or ends with a
-  space, a tab or a byte-order mark, or holds nothing else. The space does not show on paper or on a screen, and the passphrase
+  space, or holds nothing else. The space does not show on paper or on a screen, and the passphrase
   without it opens another wallet. New flag `--passphrase-exact` packs the record exactly as given, as before.
 - **A path's coin type is checked against its key.** `me sysw pack` (descriptor keys, `key:` records, mk1 cards) and `me bundle`
-  (each mk1 card's own path, and each md1 slot against the mk1 card of its fingerprint) refuse a coin type `0h` path with a test
+  (each mk1 card's own path) refuse a coin type `0h` path with a test
   key, or a `1h` path with a mainnet key: exit 8, nothing written. `--accept-coin-type-mismatch` keeps the key and path as written
   and prints a warning for each.
 - **`me bundle` refuses mk1 cards of both networks** (exit 8, no flag).
@@ -53,6 +99,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   printable ASCII only. A record with any other character (an accented letter, a no-break space, a tab, a carriage return)
   was packed, and the device then crashed at the engrave step. It is now refused, with the record's number and the
   character's place in the text: exit 2, nothing written. A line feed still breaks the line.
+- **`me sysw show` says when a descriptor record names no path** after a bare key: the text it shows has `/<0;1>/*`, the record
+  does not. The warning names the keys and the `me sysw pack --as descriptor` command that writes the path.
+- Where no plate fits a record and md1 cannot carry the wallet, the line now says to run `--as md1` to see why.
+- A closed or broken stderr no longer changes a command's exit status. The one exception is a passphrase `me` made (above).
+- Diagnostics: a `zpub` or other key spelling is named as it was given, not as `xpub`; one origin fault shared by several keys is
+  one line that names each key; the advice for cards that do not match depends on which cards are present; `me bundle` reads a
+  `00000000` fingerprint as unknown; a fault in card strings that names no record says to give one card at a time.
 
 ## [0.16.0] - 2026-12-23
 

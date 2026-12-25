@@ -177,6 +177,33 @@ when that shows the same key at the same path, because another path is another
 wallet. `me bundle` also refuses mk1 cards of both networks in one set, and no
 flag lifts that.
 
+`me bundle` calls only a set that `md` seats a backup: every key of a key-less md1
+has its mk1 card with the same path and, where the md1 names a fingerprint, the
+same fingerprint, and no card stays over. An md1 that carries all its keys needs
+no mk1 card, but each one given must hold one of those keys at its path.
+
+- Cards that conflict (a wrong path or fingerprint, a card of another wallet, two
+  for one key) are refused (exit 8): it names the card and both paths, and writes
+  nothing; no flag lifts that. So is an md1 whose keys' order no card can tell, also with no mk1 card.
+- Cards that only lack others, such as the wallet card with one co-signer's own
+  key card, are planned (exit 0). The first line then names each key without a
+  card and says that these plates alone cannot restore the wallet. An md1 with
+  only some of its keys is such a set too, whatever mk1 cards are with it.
+- Two or more different md1 cards are refused (exit 8, no flag): the cards cannot
+  show which key card is of which wallet. Run `me bundle` once for each md1 card,
+  with that wallet's own mk1 cards.
+
+For a backup it prints on stderr what `md address --from-mk1` says about the cards:
+the wallet and shape ids, which cards match the wallet or only its shape (a card of
+another wallet of that shape looks the same), which match neither, address 0 to
+compare with the wallet software, and a spend path that needs no key or could not be
+checked.
+
+`me sysw pack --expect descriptor,cosigner` has the same rules, and refuses cards
+that lack others too. Without that claim, `me sysw pack` prints one warning for cards
+that conflict, and packs. It packs the cards of several wallets too, and says once
+that their key cards were not compared.
+
 - **`me bundle`** reads a wallet backup's public `md1`/`mk1` strings (stdin or
   `--in`), validates every one, and prints a plate manifest (JSON, stdout or
   `--manifest <FILE>`) and a checklist. `--preview <DIR>` renders the plates
@@ -196,9 +223,9 @@ flag lifts that.
   (`--passphrase-words N`, `--passphrase-ask`) unless `--no-passphrase`; one
   with none is written in cleartext. The generated passphrase is printed once, on stderr, for you to write down; anything that records `me`'s stderr records it too. A hashlock preimage (`ms1` kind 0x03 or a
   `phrase:` record) needs `--pack-preimage`, and a phrase that looks like a hex
-  digest stops unless `--phrase-looks-like-digest-ok`. A `pass:` record whose
-  passphrase begins or ends with a space, a tab or a byte-order mark is refused
-  unless `--passphrase-exact`. `--expect <KINDS>`
+  digest stops unless `--phrase-looks-like-digest-ok`. A `pass:` record holds
+  1 to 100 printable ASCII characters; one that begins or ends with a space is
+  refused unless `--passphrase-exact`. `--expect <KINDS>`
   refuses a container missing a kind; `--region` pads it to the full
   65,536-byte region written at `0x10D00000`. Output goes to stdout or
   `--out <FILE>`.

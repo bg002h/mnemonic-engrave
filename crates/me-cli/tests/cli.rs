@@ -1,6 +1,9 @@
 use assert_cmd::Command;
 
 const MD1_VALID: &str = "md1pqqgqpsqw3qj3kpgceney";
+/// The policy card of MK1_A/MK1_B and of the other cards below: key @0 at
+/// m/48h/0h/0h/2h, no fingerprint. `me bundle` takes only cards that md seats.
+const MD1_48: &str = "md1pqztvyyy4qqxppcqqwrxyqrgshanw3";
 const MS1: &str = "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f";
 const MK1_A: &str = "mk1qpzg69pqqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3kx98j76m4mjlwphf";
 const MK1_B: &str =
@@ -92,7 +95,7 @@ fn bundle_emits_manifest_json_on_stdout() {
     let assert = Command::cargo_bin("me")
         .unwrap()
         .arg("bundle")
-        .write_stdin(format!("{MD1_VALID}\n{MK1_A}\n{MK1_B}\n"))
+        .write_stdin(format!("{MD1_48}\n{MK1_A}\n{MK1_B}\n"))
         .assert()
         .success();
     let stdout = String::from_utf8(assert.get_output().stdout.clone()).unwrap();
@@ -108,7 +111,7 @@ fn bundle_checklist_on_stderr() {
     let assert = Command::cargo_bin("me")
         .unwrap()
         .arg("bundle")
-        .write_stdin(format!("{MD1_VALID}\n{MK1_A}\n{MK1_B}\n"))
+        .write_stdin(format!("{MD1_48}\n{MK1_A}\n{MK1_B}\n"))
         .assert()
         .success();
     let stderr = String::from_utf8(assert.get_output().stderr.clone()).unwrap();
@@ -126,7 +129,7 @@ fn bundle_pinned_mk1_warns_chunk_set_id_mismatch_on_stderr() {
     let assert = Command::cargo_bin("me")
         .unwrap()
         .arg("bundle")
-        .write_stdin(format!("{MD1_VALID}\n{MK1_A}\n{MK1_B}\n"))
+        .write_stdin(format!("{MD1_48}\n{MK1_A}\n{MK1_B}\n"))
         .assert()
         .success();
     let stdout = String::from_utf8(assert.get_output().stdout.clone()).unwrap();
@@ -157,7 +160,7 @@ fn bundle_clean_mk1_card_is_silent_on_chunk_set_id() {
     let assert = Command::cargo_bin("me")
         .unwrap()
         .arg("bundle")
-        .write_stdin(format!("{MD1_VALID}\n{MK1_CLEAN_A}\n{MK1_CLEAN_B}\n"))
+        .write_stdin(format!("{MD1_48}\n{MK1_CLEAN_A}\n{MK1_CLEAN_B}\n"))
         .assert()
         .success();
     let stderr = String::from_utf8(assert.get_output().stderr.clone()).unwrap();
@@ -365,7 +368,7 @@ fn bundle_manifest_golden() {
     let assert = Command::cargo_bin("me")
         .unwrap()
         .arg("bundle")
-        .write_stdin(format!("{MD1_VALID}\n{MK1_A}\n{MK1_B}\n"))
+        .write_stdin(format!("{MD1_48}\n{MK1_A}\n{MK1_B}\n"))
         .assert()
         .success();
     let stdout = String::from_utf8(assert.get_output().stdout.clone()).unwrap();
@@ -384,9 +387,8 @@ fn bundle_manifest_golden() {
 // in front of them. The two forms below are the ones that are NOT the happy
 // path, so they are the ones a regression would silently take away.
 //
-// All four cards here carry the same policy stub as MD1_VALID (generated with
-// `mk encode --from-md1 md1pqqgqpsqw3qj3kpgceney`), which is what lets them
-// join that md1 in one bundle.
+// The card without a fingerprint joins MD1_48. The two cards of one origin with
+// two keys are of no one wallet, so they stand without an md1.
 // ---------------------------------------------------------------------------
 
 /// A `--privacy-preserving` card has NO master fingerprint by design. The label
@@ -400,7 +402,7 @@ fn checklist_names_privacy_preserving_card_by_path() {
     let assert = Command::cargo_bin("me")
         .unwrap()
         .arg("bundle")
-        .write_stdin(format!("{MD1_VALID}\n{P1}\n{P2}\n"))
+        .write_stdin(format!("{MD1_48}\n{P1}\n{P2}\n"))
         .assert()
         .success();
     let stderr = String::from_utf8(assert.get_output().stderr.clone()).unwrap();
@@ -434,7 +436,7 @@ fn checklist_disambiguates_two_cards_sharing_an_origin() {
     let assert = Command::cargo_bin("me")
         .unwrap()
         .arg("bundle")
-        .write_stdin(format!("{MD1_VALID}\n{A1}\n{A2}\n{B1}\n{B2}\n"))
+        .write_stdin(format!("{A1}\n{A2}\n{B1}\n{B2}\n"))
         .assert()
         .success();
     let stderr = String::from_utf8(assert.get_output().stderr.clone()).unwrap();
@@ -570,7 +572,7 @@ mod preview {
     }
 
     fn input() -> String {
-        format!("{MD1_VALID}\n{MK1_A}\n{MK1_B}\n")
+        format!("{MD1_48}\n{MK1_A}\n{MK1_B}\n")
     }
 
     // Spec §A2/F9: a sidecar that exits 0 but writes a 0-byte --out file must NOT
@@ -1055,7 +1057,7 @@ mod perms {
             .arg("bundle")
             .arg("--manifest")
             .arg(&out)
-            .write_stdin(format!("{MD1_VALID}\n{MK1_A}\n{MK1_B}\n"))
+            .write_stdin(format!("{MD1_48}\n{MK1_A}\n{MK1_B}\n"))
             .assert()
             .success();
         let mode = fs::metadata(&out).unwrap().permissions().mode();
@@ -1077,7 +1079,7 @@ mod perms {
             .arg("bundle")
             .arg("--manifest")
             .arg(&path)
-            .write_stdin(format!("{MD1_VALID}\n{MK1_A}\n{MK1_B}\n"))
+            .write_stdin(format!("{MD1_48}\n{MK1_A}\n{MK1_B}\n"))
             .assert()
             .success();
         let large_len = fs::metadata(&path).unwrap().len();
@@ -1397,12 +1399,8 @@ fn bundle_emits_sets_in_input_order_not_set_id_order() {
             .collect()
     };
 
-    let legacy_first = order_of(format!(
-        "{MD1_VALID}\n{MK1_A}\n{MK1_B}\n{MK1_CLEAN_A}\n{MK1_CLEAN_B}\n"
-    ));
-    let clean_first = order_of(format!(
-        "{MD1_VALID}\n{MK1_CLEAN_A}\n{MK1_CLEAN_B}\n{MK1_A}\n{MK1_B}\n"
-    ));
+    let legacy_first = order_of(format!("{MK1_A}\n{MK1_B}\n{MK1_CLEAN_A}\n{MK1_CLEAN_B}\n"));
+    let clean_first = order_of(format!("{MK1_CLEAN_A}\n{MK1_CLEAN_B}\n{MK1_A}\n{MK1_B}\n"));
 
     // Both sets present both times, so the difference is ordering alone.
     assert_eq!(legacy_first.len(), 2, "got {legacy_first:?}");

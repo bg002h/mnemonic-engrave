@@ -14,9 +14,10 @@ use assert_cmd::Command;
 use std::path::{Path, PathBuf};
 use std::process::Command as StdCommand;
 
-// Phase A vectors (identical to `cli.rs`): md1 + a 2-chunk mk1 set. The bundle
-// also synthesizes a trailing ms1 reminder plate, which must stay un-rendered.
-const MD1_VALID: &str = "md1pqqgqpsqw3qj3kpgceney";
+// Phase A vectors (identical to `cli.rs`): the policy card (key @0 at
+// m/48h/0h/0h/2h) of the 2-chunk mk1 set, as `me bundle` takes only cards that md
+// seats. The bundle also synthesizes a trailing ms1 reminder plate, which must stay un-rendered.
+const MD1_48: &str = "md1pqztvyyy4qqxppcqqwrxyqrgshanw3";
 const MK1_A: &str = "mk1qpzg69pqqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3kx98j76m4mjlwphf";
 const MK1_B: &str =
     "mk1qpzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dpug2mmjtfel6x";
@@ -112,7 +113,7 @@ fn real_sidecar_renders_public_plates_only() {
         .arg("bundle")
         .arg("--preview")
         .arg(&outdir)
-        .write_stdin(format!("{MD1_VALID}\n{MK1_A}\n{MK1_B}\n"))
+        .write_stdin(format!("{MD1_48}\n{MK1_A}\n{MK1_B}\n"))
         .assert()
         .success();
 
@@ -184,7 +185,7 @@ fn versioning_me_bundle_preview() {
 
     let bindir = unique_dir("bin");
     build_real_sidecar(&bindir);
-    let md = row("md1-ok-pkh").0;
+    let md = vec![MD1_48];
     let mk = row("mk1-ok-set").0;
     // `me bundle --preview` over `cards`: (exit, stdout, stderr, SVGs written).
     let bundle = |cards: &[&[&str]]| -> (i32, String, String, usize) {

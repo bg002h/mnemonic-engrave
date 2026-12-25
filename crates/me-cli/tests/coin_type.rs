@@ -22,7 +22,8 @@ mk1qphcqmpp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nwlqrw3uq6pjkkt34stcn
 /// `key:` record: a mainnet key at m/48'/1'/0'/2'.
 const KEY_X_C1: &str = "key:5b37336335646130612f3438272f31272f30272f32275d787075623645755837544245776846676966515932347646654d52716557484779474375707a7444786b374732454341714751323246696b3845383131703847724d324c66616a517a4c6964587934714543786864637843686b6a694b686e71326669564d566a6466536f5a517767";
 
-/// A signet card set: its mk1 card (tpub at coin type 1h) and its md1.
+/// A signet mk1 card (tpub at m/84'/1'/0'), and the md1 of CARDS_BOTH's kind of
+/// wallet at m/48'/1'/0'/2'.
 const MK_SIG: &str = "mk1qpg397pqqsq5gjlze9eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpms6mzamgctgratycf
 mk1qpg397pp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3l6fyxg6m66tmvhzh70a
 ";
@@ -35,15 +36,16 @@ mk1qpsk2epp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9xzetxzkvt380mmq78x34
 mk1qpp28xpqqsq6458quzux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pezxja6q4uhwydymhw
 mk1qpp28xppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6s9gueqw74vflw02a7486
 ";
-/// The same wallet on mainnet: its mk1 card (xpub at 0h) and its md1.
+/// The same key on mainnet: its mk1 card (xpub at 0h).
 const MK_MAIN: &str = "mk1qprsqhpqqsq3cqtsleeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qp3yxg3dpe854wq4
 mk1qprsqhpp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nwa2n977sw6zh34rma0nh
-";
-const MD_MAIN: &str = "md1pua7ssqqypfdsssj5qqcy8ppgtcgu79mg9dcdzxlzqpk47lvacm2yu7
 ";
 
 /// A template-only `wpkh` md1 at m/84'/1'/0', fingerprint 73c5da0a.
 const MD_84_1: &str = "md1pqpm6j8pqqxqqks883w6pg08d298mmf2xqg
+";
+/// The same at m/84'/0'/0'.
+const MD_84_0: &str = "md1pqpm6jzzqqvqpdqw0za5zsjujs7ztduaaur
 ";
 /// An xpub card for it at m/84'/1'/0'.
 const MK_X_84_1: &str = "mk1qp0jqjpqqsq52a6af4eutks2zvzg3vs7pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpms8phz7ncempupv6p
@@ -174,26 +176,20 @@ fn s_key(who: &str, path: &str, path_test: bool, fp: Option<&str>, from: From) -
     )
 }
 
-/// SPEC Amendment 1, A1: no mk1 card of the fingerprint has the slot's path.
-fn s_bundle_two_paths(path: &str, path_test: bool, card_path: &str) -> String {
-    let (path_class, c) = class(path_test);
-    let (key_class, _) = class(!path_test);
-    let pfx = if path_test { "xpub" } else { "tpub" };
-    format!(
-        "me: network mismatch (coin type): the md1 card's path {path} for key @0 is a {path_class} \
-         path (coin type {c}h), but the mk1 card 73c5da0a for it is a {key_class} key ({pfx}) at \
-         {card_path}. Nothing was written. The two cards name different paths, so they do not \
-         restore a wallet together. Check the key and path in the wallet software or, for a new wallet, on the signer. If the md1 card is wrong, make it again, and then every mk1 card for the new md1. If the mk1 card is wrong, make it again with that key and path. {FLAG} writes the output all the same, but the cards still do not restore a wallet together.\n"
-    )
-}
-
-/// SPEC Amendment 1, A1, with the flag.
-fn s_ok_two_paths(path: &str, path_test: bool, card_path: &str) -> String {
-    format!(
-        "warning: network mismatch (coin type) accepted with {FLAG}: the md1 card's path {path} \
-         for key @0 is a {} path, but the mk1 card 73c5da0a is at {card_path}. These two cards name different paths and do not restore a wallet together: check both before you engrave them.\n",
-        class(path_test).0
-    )
+/// The md1 and mk1 cards do not restore a wallet together: refused with exit 8,
+/// with the coin-type flag too, and no coin-type line beside it.
+fn assert_not_seated(set: &str, fact: &str) {
+    for extra in [&[][..], &[FLAG][..]] {
+        let r = bundle(set, extra);
+        assert_eq!(r.code, Some(8), "{}", r.stderr);
+        assert!(r.out.is_none() && r.stdout.is_empty(), "written");
+        let want =
+            format!("me: the md1 card and the mk1 cards do not restore a wallet together: {fact}");
+        let n = r.stderr.lines().filter(|l| l.starts_with(&want)).count();
+        assert_eq!(n, 1, "want:\n{want}\ngot:\n{}", r.stderr);
+        assert_eq!(mismatch_lines(&r.stderr), 0, "{}", r.stderr);
+        assert!(!r.stderr.contains("backup needs"), "{}", r.stderr);
+    }
 }
 
 /// S-OK, as SPEC §2 writes it. The key is of the other class than the path.
@@ -305,33 +301,22 @@ fn r6_2_descriptor_xpub_at_coin_type_1() {
 
 #[test]
 fn r6_4_bundle_signet_md1_mainnet_mk1() {
-    let set = format!("{MK_MAIN}{MD_SIG}");
-    let r = bundle(&set, &[]);
-    let (slot, card) = ("m/48h/1h/0h/2h", "m/84h/0h/0h");
-    assert_refused(&r, &s_bundle_two_paths(slot, true, card));
-    assert_eq!(mismatch_lines(&r.stderr), 1, "{}", r.stderr);
-    assert!(
-        !r.stderr.contains("backup needs"),
-        "a checklist: {}",
-        r.stderr
+    assert_not_seated(
+        &format!("{MK_MAIN}{MD_SIG}"),
+        "the md1 card has key @0 with fingerprint 73c5da0a at m/48h/1h/0h/2h, but the mk1 card for it (set 0x1c017) has fingerprint 73c5da0a at m/84h/0h/0h; no mk1 card fits key @1 (fingerprint b8688df1 at m/48h/1h/0h/2h). Nothing was written.",
     );
-    let ok = bundle(&set, &[FLAG]);
-    assert_accepted(&ok, &s_ok_two_paths(slot, true, card));
-    assert!(ok.stderr.contains("backup needs"), "{}", ok.stderr);
 }
 
 #[test]
 fn r6_5_bundle_mainnet_md1_signet_mk1() {
-    let set = format!("{MK_SIG}{MD_MAIN}");
-    let r = bundle(&set, &[]);
-    let (slot, card) = ("m/48h/0h/0h/2h", "m/84h/1h/0h");
-    assert_refused(&r, &s_bundle_two_paths(slot, false, card));
-    assert_accepted(&bundle(&set, &[FLAG]), &s_ok_two_paths(slot, false, card));
+    assert_not_seated(
+        &format!("{MK_SIG}{MD_84_0}"),
+        "the md1 card has key @0 with fingerprint 73c5da0a at m/84h/0h/0h, but the mk1 card for it (set 0x444be) has fingerprint 73c5da0a at m/84h/1h/0h. Nothing was written.",
+    );
 }
 
-/// Where a card of the fingerprint has the slot's path, the card's S-KEY is the
-/// only line (Amendment 5, D1), also when another card of that fingerprint,
-/// read first, has another path.
+/// Where the cards seat, the card's S-KEY is the only line. A second card, for
+/// which the md1 has no key, is refused before it.
 #[test]
 fn bundle_slot_path_of_a_card_gives_s_key_alone() {
     let card = s_key(
@@ -341,23 +326,23 @@ fn bundle_slot_path_of_a_card_gives_s_key_alone() {
         Some("73c5da0a"),
         From::BundleCard,
     );
-    for set in [
-        format!("{MD_84_1}{MK_X_84_1}"),
-        format!("{MD_84_1}{MK_X_84_0}{MK_X_84_1}"),
-    ] {
-        let r = bundle(&set, &[]);
-        assert_refused(&r, &card);
-        assert_eq!(mismatch_lines(&r.stderr), 1, "{}", r.stderr);
-        let ok = bundle(&set, &[FLAG]);
-        assert_accepted(&ok, &s_ok("the mk1 card 73c5da0a", "m/84h/1h/0h", true));
-        assert_eq!(mismatch_lines(&ok.stderr), 1, "{}", ok.stderr);
-    }
+    let set = format!("{MD_84_1}{MK_X_84_1}");
+    let r = bundle(&set, &[]);
+    assert_refused(&r, &card);
+    assert_eq!(mismatch_lines(&r.stderr), 1, "{}", r.stderr);
+    let ok = bundle(&set, &[FLAG]);
+    assert_accepted(&ok, &s_ok("the mk1 card 73c5da0a", "m/84h/1h/0h", true));
+    assert_eq!(mismatch_lines(&ok.stderr), 1, "{}", ok.stderr);
+    assert_not_seated(
+        &format!("{MD_84_1}{MK_X_84_0}{MK_X_84_1}"),
+        "the md1 card has no free key for the mk1 card with fingerprint 73c5da0a at m/84h/0h/0h",
+    );
 }
 
 #[test]
 fn r6_6_bundle_matching_cards_control() {
-    assert_silent(&bundle(&format!("{MK_SIG}{MD_SIG}"), &[]));
-    assert_silent(&bundle(&format!("{MK_MAIN}{MD_MAIN}"), &[]));
+    assert_silent(&bundle(&format!("{MK_SIG}{MD_84_1}"), &[]));
+    assert_silent(&bundle(&format!("{MK_MAIN}{MD_84_0}"), &[]));
 }
 
 /// mk1 cards of both networks in one bundle: refused, and no flag lifts it
@@ -392,7 +377,7 @@ fn r6_11_bundle_cards_of_both_networks() {
     );
     assert_eq!(mismatch_lines(&r.stderr), 0, "{}", r.stderr);
     // Two wallets, one of each network: refused together, each passes alone.
-    let (main, sig) = (format!("{MD_MAIN}{MK_MAIN}"), format!("{MD_SIG}{MK_SIG}"));
+    let (main, sig) = (format!("{MD_84_0}{MK_MAIN}"), format!("{MD_84_1}{MK_SIG}"));
     assert_refused(&bundle(&format!("{main}{sig}"), &[]), &one);
     assert_silent(&bundle(&main, &[]));
     assert_silent(&bundle(&sig, &[]));
@@ -450,17 +435,10 @@ fn card_without_a_fingerprint_is_named_the_mk1_card() {
          each wallet. If they are of one wallet, export the key of the wrong one again at the same \
          path with its signer set to the wallet's network, make that mk1 card again, then rerun.\n",
     );
-    // The md1 slot's path against the card's (A1).
-    let set = format!("{MD_Z_84_1}{MK_Z_84_0}");
-    let (slot, card) = ("m/84h/1h/0h", "m/84h/0h/0h");
-    let no_fp = |line: String| line.replace("the mk1 card 73c5da0a", "the mk1 card");
-    assert_refused(
-        &bundle(&set, &[]),
-        &no_fp(s_bundle_two_paths(slot, true, card)),
-    );
-    assert_accepted(
-        &bundle(&set, &[FLAG]),
-        &no_fp(s_ok_two_paths(slot, true, card)),
+    // The md1 slot's path against the card's.
+    assert_not_seated(
+        &format!("{MD_Z_84_1}{MK_Z_84_0}"),
+        "the md1 card has key @0 with fingerprint 00000000 at m/84h/1h/0h, but the mk1 card for it (set 0xc3556) has fingerprint 00000000 at m/84h/0h/0h. Nothing was written.",
     );
 }
 
@@ -605,7 +583,17 @@ fn no_coin_type_control() {
 
 #[test]
 fn help_names_the_flag_and_the_refusal() {
-    for args in [&["sysw", "pack", "--help"][..], &["bundle", "--help"][..]] {
+    let pack = "Go on when an origin path's coin type (0h or 1h) disagrees with its key or the \
+                network; the output is for the run's network, every path is kept as written, and \
+                a warning is printed each time";
+    let bundle = "Go on when the coin type (0h or 1h) of an mk1 card's path disagrees with its \
+                  key; every path is kept as written, and a warning is printed each time. It does \
+                  not lift the refusal of cards that do not restore a wallet together, such as an \
+                  md1 card and an mk1 card with different coin types";
+    for (args, says) in [
+        (&["sysw", "pack", "--help"][..], pack),
+        (&["bundle", "--help"][..], bundle),
+    ] {
         let o = Command::cargo_bin("me")
             .unwrap()
             .args(args)
@@ -616,14 +604,7 @@ fn help_names_the_flag_and_the_refusal() {
             .split_whitespace()
             .collect::<Vec<_>>()
             .join(" ");
-        assert!(
-            text.contains(
-                "Go on when an origin path's coin type (0h or 1h) disagrees with its key or the \
-                 network; the output is for the run's network, every path is kept as written, and \
-                 a warning is printed each time"
-            ),
-            "{text}"
-        );
+        assert!(text.contains(says), "{text}");
         assert!(text.contains("a network mismatch,"), "{text}");
     }
 }
@@ -643,32 +624,26 @@ fn differing_slot_paths_do_not_recommend_the_override_as_a_fix() {
     assert_eq!(r.code, Some(8));
     assert!(!r.stderr.contains("change neither"), "{}", r.stderr);
     assert!(
-        r.stderr.contains("still do not restore a wallet together"),
+        r.stderr.contains(&format!("{FLAG} does not lift this.")),
         "{}",
         r.stderr
     );
 }
 
-/// Slot @0's card has another path than its slot; slot @1's card agrees with its
-/// slot and keeps its own remedy.
+/// Slot @0's card has another path than its slot, and the key of slot @1's card:
+/// md names the key first. That is the only line, though slot @1's card has a
+/// coin-type mismatch of its own.
 #[test]
-fn a_conflict_in_one_slot_leaves_the_other_cosigners_line_alone() {
+fn a_conflict_in_one_slot_is_the_only_line() {
     let cards = "md1pq2tvywz2sqrqsuy9p0prnchdq4hp5gmug688td5aruz0sr
 mk1qpw334pqqsq6458qupeutks2q5zg3vs7htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4v5nxkpttpy90q746
 mk1qpw334pp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4f6xxh6w8s4u52mf8ry0a
 mk1qp453wpqqsq6458quzux3r03z5zg3vs7htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vmhg02x27ljguzmt
 mk1qp453wpp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr42kj9cyvr8vsdxgdhrlts\n";
-    let r = bundle(cards, &[]);
-    let other = s_key(
-        "the mk1 card b8688df1",
-        "m/48h/1h/0h/2h",
-        true,
-        Some("b8688df1"),
-        From::BundleCard,
+    assert_not_seated(
+        cards,
+        "the mk1 card with fingerprint 73c5da0a at m/48h/0h/0h/2h (set 0x74635) and the mk1 card with fingerprint b8688df1 at m/48h/1h/0h/2h (set 0xad22e) hold the same key. Nothing was written.",
     );
-    let slot = s_bundle_two_paths("m/48h/1h/0h/2h", true, "m/48h/0h/0h/2h");
-    assert_eq!(r.code, Some(8), "{}", r.stderr);
-    assert_eq!(r.stderr, format!("{other}{slot}"));
 }
 
 #[test]

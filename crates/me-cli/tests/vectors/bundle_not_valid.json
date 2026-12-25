@@ -1,0 +1,278 @@
+{
+ "about": "md1 cards that md 0.27.0 does not mint, written with md-codec, from which md gives no address, with their mk1 cards or with keys of their own. me refuses each, exit 8, and names `why`. `other_mk1`: the card of a key that is in none of them. Published test words, mainnet.",
+ "md": "md 0.27.0",
+ "other_mk1": [
+  "mk1qp9kqkzqqsqeyz84jr6h72tdlcztpqyqsqygpqyqsqygnqyqsqyg9qyqsqyqfz9jrmxvnad964utex7wlmk0uwhmp0m7xl2lrxnlpwztf6st",
+  "mk1qp9kqkzp4r56dzjxeqvw8zxdhfma5x5d3542crsz95tr98sg3ckwkyjqex4u9dcskywpnfqyuwpy5enj0hc73nccwczz6r30zkmk09avlt64",
+  "mk1qp9kqkzzs95k7mv0x2s60w8wj4"
+ ],
+ "rows": [
+  {
+   "name": "keyed-older-0",
+   "why": "it fails a miniscript type, timelock or size rule, or has a taproot leaf that can never be satisfied",
+   "md1": [
+    "md1p492gssqyq802gggqpsfj2wqqqqqqq25zz22ws2kgdemj2cd8zwjgzrvhjt44gru6m",
+    "md1p492gss9gtpr98q8s808l6szjkxjt6r83rk2jg0cqns0f30mtxzdc0th2qplqrzw5g",
+    "md1p492gssf2dk8vwpj7gx74hwqxqdp083jehp5tdrfa0n5zdfkqqsueja4lllyv5e"
+   ],
+   "mk1": [],
+   "md_exit": 8
+  },
+  {
+   "name": "seated-older-0",
+   "why": "it fails a miniscript type, timelock or size rule, or has a taproot leaf that can never be satisfied",
+   "md1": [
+    "md1pk9fesqqyq802gggqpsfj2wqqqqqqqv8wqvxehqrsfm"
+   ],
+   "mk1": [
+    "mk1qpuuenpqqsqk56dnz3eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qht05ugag6scmcyl",
+    "mk1qpuuenpp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6n0nnx07pc9y0d6e2z2kh2"
+   ],
+   "md_exit": 2
+  },
+  {
+   "name": "seated-older-bit31",
+   "why": "it fails a miniscript type, timelock or size rule, or has a taproot leaf that can never be satisfied",
+   "md1": [
+    "md1pm4deqqqyq802gggqpsfj2wgqqqqjq92778h6uzkte5"
+   ],
+   "mk1": [
+    "mk1qpey0epqqsq6gjnsn9eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qpp3m63xuz33n8ll",
+    "mk1qpey0epp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6n0y3l8ssa8ug7wst4q78k"
+   ],
+   "md_exit": 2
+  },
+  {
+   "name": "keyed-after-0",
+   "why": "it fails a miniscript type, timelock or size rule, or has a taproot leaf that can never be satisfied",
+   "md1": [
+    "md1pnag8ssqyqfdsssj5qqcynxjnvqqqqqqpdqw0za5zs4gythgx8egtq4qcqlqkj978fdlq",
+    "md1pnag8ss9cwl6u5p2us6r6zsnl2rd0q6gghvalgy07r0ck4wcczrgaltuta2ucltcm9786",
+    "md1pnag8ss2lhxlg0x6vnl4rdcjgnpya7k5edv487ph7e30f8tpwunu5s5t6m9qdcfg0jw"
+   ],
+   "mk1": [],
+   "md_exit": 8
+  },
+  {
+   "name": "seated-after-0",
+   "why": "it fails a miniscript type, timelock or size rule, or has a taproot leaf that can never be satisfied",
+   "md1": [
+    "md1pj06dsqqyqfdsssj5qqcynxjnvqqqqqqpdqw0za5zsq2d3g03nuyhey5"
+   ],
+   "mk1": [
+    "mk1qpjy5ppqqsqczzmtq9eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp58xu4lfw8t3y0c0a",
+    "mk1qpjy5ppp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9xgjs9x790l4t0ygt6nlf"
+   ],
+   "md_exit": 2
+  },
+  {
+   "name": "keyed-tr-never",
+   "why": "it fails a miniscript type, timelock or size rule, or has a taproot leaf that can never be satisfied",
+   "md1": [
+    "md1p35z5scqypfdsssj5qqcz2v62cstcgu79mg9dcdzxlz9wpyhwsv0jskp2rsal4egz4ep58h84c5p5n7tuqu",
+    "md1p35z5scxs5yl6smtcxjz9m806prlsm794tkxqs6806lhaeh6reknylagmwyjycf8044xttm3pjhxsjh5343",
+    "md1p35z5scg487ph7e30f8tpwunu5a8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emagp2sceyhy40fkf",
+    "md1p35z5scdugvazuhsxwt3qdt2f9njdjzxjf3pk2mwxeza6dduqqnvtpl3vsgcj7vs58slqffukg2e6qxfsl"
+   ],
+   "mk1": [],
+   "md_exit": 8
+  },
+  {
+   "name": "seated-tr-never",
+   "why": "it fails a miniscript type, timelock or size rule, or has a taproot leaf that can never be satisfied",
+   "md1": [
+    "md1phvemqqqypfdsssj5qqcz2v62cstcgu79mg9dcdzxlz48xtrqx9p0u7l"
+   ],
+   "mk1": [
+    "mk1qp0vy2pqqsqs3jfzw3eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5452vgcq09gtc9tq",
+    "mk1qp0vy2pp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl99as3tndmrkhsffadgayp",
+    "mk1qphv6wpqqsqs3jfzwjux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnj47c3rnr87m24dmc",
+    "mk1qphv6wppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7r7anfmpe5j77emjpk3hvy"
+   ],
+   "md_exit": 8
+  },
+  {
+   "name": "alone-tr-never",
+   "why": "it fails a miniscript type, timelock or size rule, or has a taproot leaf that can never be satisfied",
+   "md1": [
+    "md1phvemqqqypfdsssj5qqcz2v62cstcgu79mg9dcdzxlz48xtrqx9p0u7l"
+   ],
+   "mk1": [],
+   "md_exit": 2
+  },
+  {
+   "name": "keyed-tr-0",
+   "why": "it fails a miniscript type, timelock or size rule, or has a taproot leaf that can never be satisfied",
+   "md1": [
+    "md1plrw9qsqyqfdsssj5qqczcstgrnchdq592pza6p372zc9gwrh7h9qlqtp4xa7rkmya",
+    "md1plrw9qsy9tjrg0g2z0agd4urfpzanhaq3lcdlz64mrqgdrha0m7ucswjqtax9zzkzg",
+    "md1plrw9qsf7s7d5e8l2xm3y3xzfmadfj6e20ur0anz7jwkzae8efqlc3epptnftukp"
+   ],
+   "mk1": [],
+   "md_exit": 8
+  },
+  {
+   "name": "seated-tr-0",
+   "why": "it fails a miniscript type, timelock or size rule, or has a taproot leaf that can never be satisfied",
+   "md1": [
+    "md1p5trzqqqyqfdsssj5qqczcstgrnchdq5qq3hajp4m388h6n"
+   ],
+   "mk1": [
+    "mk1qp3umzpqqsqc42r3u3eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5qex82qp6vkfsl8u",
+    "mk1qp3umzpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9x8nvfqemzyv7ss36tyg2"
+   ],
+   "md_exit": 8
+  },
+  {
+   "name": "keyed-wsh-never",
+   "why": "it fails a miniscript type, timelock or size rule, or has a taproot leaf that can never be satisfied",
+   "md1": [
+    "md1pk4q3ssqyqfdsssj5qqcynxj5g95peutks2z4q3waqcl9pvz58pmlt06drrzr3tc8x9",
+    "md1pk4q3ssx2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5wl4l0mncujzgmwzee8m5",
+    "md1pk4q3ssf7s7d5e8l2xm3y3xzfmadfj6e20ur0anz7jwkzae8efqd58mvmem42qq5"
+   ],
+   "mk1": [],
+   "md_exit": 8
+  },
+  {
+   "name": "seated-wsh-never",
+   "why": "it fails a miniscript type, timelock or size rule, or has a taproot leaf that can never be satisfied",
+   "md1": [
+    "md1pkg0ssqqyqfdsssj5qqcynxj5g95peutks2qqe9ft5gndczak0"
+   ],
+   "mk1": [
+    "mk1qpm723pqqsqur4073feutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5c86gxcxnpzf85gg",
+    "mk1qpm723pp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl980e2yaevqeh7q50cqjkh"
+   ],
+   "md_exit": 8
+  },
+  {
+   "name": "keyed-type-v",
+   "why": "it fails a miniscript type, timelock or size rule, or has a taproot leaf that can never be satisfied",
+   "md1": [
+    "md1psznjqsqyqfdsssj5qqcyd9qks883w6pg25z9m5rru59s2su80awgjdezjnypzflqw",
+    "md1psznjqs9q2hyxs7s5yl6smtcxjz9m806prlsm794tkxqs6806lhac6l503mjwy343u",
+    "md1psznjqsgmapumfj075dhzfzvynh66n94j5lcxlmx9ayav9mj0jj4hzf34jvkyjtf"
+   ],
+   "mk1": [],
+   "md_exit": 8
+  },
+  {
+   "name": "keyed-sh-sortedmulti-16",
+   "why": "it fails a miniscript type, timelock or size rule, or has a taproot leaf that can never be satisfied",
+   "md1": [
+    "md1pa9sghsq90fdsssjjtvyyy5jmppp9ykcggff9kzzz2fdss3ef9kzz89ykcggu5jmpprjjt2dmhpu7ctz7nu",
+    "md1pa9sghs9ss3ef9kzz2jjtvyy49ykcgf22fdssj55jmpp9ff9kzztj5qqcx8q0qy352euf435t6kpuh9znc9",
+    "md1pa9sghsfummcdfqqw0za5zsms6yd7y3gv3gqvvlkxknrfatl99k4w0za5znts6yd79egv3wkd3x5p8wrrpr",
+    "md1pa9sghsdqp5r7c66vw040u5kmfeutks2hwrg3hcu9pj9qpkn7c66v0h40u5kmaeutks2za4r7nm90sx3n57",
+    "md1pa9sghssrqqhwsv0jskp2rsal4egz4ep5859p875x67p5s3wem7sgluxl3d2a3syx3m7haw0z587guprpst",
+    "md1pa9sghshaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9yd8x2rk7av9gmew82jksyefw7qtsall",
+    "md1pa9sghsczst5yk9agjwux8epphg2njh804pugvazuhsxwt3qdt2f9njdjzxjf3pk2mwxezk832jjyc6cu5y",
+    "md1pa9sghslhf4hsqzd3v879jprztejzs7rus39p0l68ewgkud5t4n95k8j84204m9xvr7cun60v2rnstdl20l",
+    "md1pa9sgh3qwgp8swt5uk87cmsx5tedmgpg3jz4xc5x2ue9a7z5h3rycu0nx9leekrarz2svutrg5mg5n3qstm",
+    "md1pa9sgh38z46fgec6wcqy5dyvwc0l6d4jhfpw5nxf3dzx8yflshmfa544wgvmnthm5psus6usuhxuvkguqz7",
+    "md1pa9sgh3t2hrdqvz25yhjfwx6t8d46vx09s6thwv96qt66sdqp589pkrfnglagyh86keequ5rpf0ufvwnvm8",
+    "md1pa9sgh30nqmv9tmgynrm87ch33wvfw3z9lhzxrd8f258yppy52c728p0vsk7se9rucl439rsqsyhnjmvhr6",
+    "md1pa9sgh3nadypafvusszwmkthdnvrylvarpvtxtqcj3lluycagp8vv3nmlgam2ug04zw29zhmqmqam5yzuet",
+    "md1pa9sgh3kqpln6pv7sunhq8kxupyjz229sgx620d93cwcs6he5skltczfzylx0ndtm9fdvtpwqggngl5hytp",
+    "md1pa9sgh3c82ujlhrvhmlrnysxhs57y20d0sn3047m4jnr9cz47jpfpwty6zasu9hf59nqdgt6emyh9qmuvsx",
+    "md1pa9sgh3uchq5qpv0pez9rarvlx32c8627y2x4unucwuan7ng7a8tnre7zn4jfadzzykqz3pd9sum9srcfqg",
+    "md1pa9sghjr6r9x0puw76stzamshp87fzcadzx07vs02d3t8efq2e50d8mg50ts8t8mquqwc9sy9tav9z7ayke",
+    "md1pa9sghj9lsj0p0nzkps5yjnl3rgupw7m2jr5cuz7eudfjcmjv0euenqn6xpa6j8y0rr6gtxplqam7r8vzlq",
+    "md1pa9sghj2sgvl8ez2jly8he9ldfmqdranezsfvjyr3gznpwxfeq7nffv3exs8ahugc8pe56uem00c0723lxw",
+    "md1pa9sghjv4ur9636qkv40qq65q52gnt5v6smjwv6ey3gq7kdl0a7yrlqn8nxrxpltl7fsys2fku2p3h59zqt",
+    "md1pa9sghjswu5j320e9k9fvc46ycux7jstyq8vjv9ghw3szhnj8pnagd8xult927alfflq9qmnjqpwmlef9yd",
+    "md1pa9sghjke0jdr5qcsrf3pkqq5tm9u0epplfranqnlgrly8y3fgzgreezpvh7f2n69wex2rqt54x89ekvvz8",
+    "md1pa9sghjeujfcw0c4rkducue46yuwmgtvlrne5mudv7evkagh5pc232ddkc56guxadcmlyfavtvgjltqwmjq",
+    "md1pa9sghjl93t0w74vthrmzvtmt0arrsz3gtvm0azl48mt8wpz4smguts4c9lwvxgxkymc5qfnn9tk7t79vrv",
+    "md1pa9sghnzdd9pnqd8xrannhnpjet8su7ns5gttcthdfsy5370467074vfdd7jx72j920m9s7g9kmy7lxcv6h",
+    "md1pa9sghn9vqrj3us7k4x9dcp2a2urh4yc3adpp0q03zhkh663frhy0yqhv0gqc2a2z07em0vg0julpgvuu5f",
+    "md1pa9sghntngwqcywmp2s7a7wf3m9vv2fgqm0q9a2272x5e634eth7qjcr7k44c49hyvyu36vppj0fx5zgmth",
+    "md1pa9sghn0fjmzn9mv8cperqvwdu5q5zeqt6vpdujfk273epn5u2hsqggwmaepd6sk0mp6cp88uqrsflges5j",
+    "md1pa9sghnnj90cl23hfe020htehw0yderyqun9kxhpgwmw20eh4sqr4rdfg7frtne030xlqgng33d28nrjcwm",
+    "md1pa9sghnhx3pkrcuss7hukpl6vt4ujvv5x3k8ymk06fnsxxccl64grfhtfgqfec6yprg0dc0g0eenhenjtsc",
+    "md1pa9sghn69ph7qu5kcm2cukexm5ft5ttmktu7ussht6t86z6zy5ga7mlcrstt5m3syqmtjd0wjxxw3s5"
+   ],
+   "mk1": [],
+   "md_exit": 2
+  },
+  {
+   "name": "seated-sh-sortedmulti-16",
+   "why": "it fails a miniscript type, timelock or size rule, or has a taproot leaf that can never be satisfied",
+   "md1": [
+    "md1pnvk3qcq90fdsssjjtvyyy5jmppp9ykcggff9kzzz2fdss3ef9kzz89ykcggu5jmpprjjt34fqdsuc5y04j",
+    "md1pnvk3qc9ss3ef9kzz2jjtvyy49ykcgf22fdssj55jmpp9ff9kzztj5qqcx8q0qy352euf42ved6d7h6yz7t",
+    "md1pnvk3qcfummcdfqqw0za5zsms6yd7y3gv3gqvvlkxknrfatl99k4w0za5znts6yd79egv34wlx2cr839j8d",
+    "md1pnvk3qcdqp5r7c66vw040u5kmfeutks2hwrg3hcu9pj9qpkn7c66v0h40u5kmaeutks2qktvyu9a2fsysu"
+   ],
+   "mk1": [
+    "mk1qpjwt5pqqsq3apwavfeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5s08t64d8sf0frfe",
+    "mk1qpjwt5pp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9xfewjqu6u0k2pakedj9r",
+    "mk1qp0v7spqqsq3apwav2ux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnj2due7e296d263rr",
+    "mk1qp0v7sppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7raan6pwcuzxcrkc0f6ecx",
+    "mk1qpjq2kpqqsq3apwavg5xg5qxq5zg3vs7yxvkgrq39p0l68ewgkud5t4n95k8j84204m9xvr7cunrjqfurja893lkxup4ztapy32du3fue3a2",
+    "mk1qpjq2kpp09hdq9zxg25mzsetnyhhc2j7yvnr37vchl8xc05vf2pnnz46f2gp26hkw7w66smgmps6q",
+    "mk1qpvhz6pqqsq3apwavglkxknrq5zg3vs7aecl33fc6wcqy5dyvwc0l6d4jhfpw5nxf3dzx8yflshmfa544wgvmnthm5psuh95qgrgk6d89z78",
+    "mk1qpvhz6ppgdd2ud5psf2sj7f9cmfvakhfseukrfwaeshgp0t2p5qxsu5xcdjutfr33ee4p9lucwdpx",
+    "mk1qpka8zpqqsq3apwavt6h72tdq5zg3vs776trr9wdrl4qjul2m8yrnnqmv9tmgynrm87ch33wvfw3z9lhzxrd8f258yppy8qe05fdjdmesn7c",
+    "mk1qpka8zpp29v09rshkgt0gvj37v06cjl45s849njzqfmwewakdsvnan5v9jm5uf59spzeg48x07hpu",
+    "mk1qpxgtxzqqsq3apwavfeutks2lcztpqyqsqygpqyqsqygrqyqsqyg9qyqsqyqfz9jrcld706hn9svfgll7zvw5qnkxgea70cwar0qxjm28cze",
+    "mk1qpxgtxzp68w6hzragnj3g5qrl85zeape8wq0vdczfyy55tqsd5576trsa3p40nfpd7hsyjyf7vlx6hk2j6ckr4wf0m3nydpc43c2a8pxmmky",
+    "mk1qpxgtxzzzes9u8p3nztjclh2xw",
+    "mk1qp6hxkzqqsq3apwav2ux3r03lcztpqyqsqygpqyqsqygrqyqsqyg9qyqsqyqfz9jre2hecfftal3ejgrtc20z98khcfck8fc9420el60arkt",
+    "mk1qp6hxkzpa0kav5cewq405s2gtjexshv8pd6dpvcr2p3wpgqzc7rjy286xe7dz4s054ug5dte8esaem8ax3a6whx8nu9d2tzwxqjumn3dg253",
+    "mk1qp6hxkzze4jeqdjfspw6979372",
+    "mk1qp9mpnzqqsq3apwavg5xg5qxlcztpqyqsqygpqyqsqygrqyqsqyg9qyqsqyqfz9jrm20f24atyn66yyfvq9rapjn8s78w0r67z8ps98gl664",
+    "mk1qp9mpnzpk5zchwu9cfljgk8tg3nlnyr6nv2e72gzkdrmf769r6up6e7c8qrkptlpy7zlx9vrpgf98lzx3czaak4y8f3juwqe0xezejq77jd6",
+    "mk1qp9mpnzzcvu3ca9s0kk48325av",
+    "mk1qpzgdszqqsq3apwavglkxknrlcztpqyqsqygpqyqsqygrqyqsqyg9qyqsqyqfz9jrehvkns99anc6n93hyclnenxp85vztwukj7epkux76lk",
+    "mk1qpzgdszpa6j8y0rr6gt5zr8e7gj5hepa7f0m2wcrglv7g5zty3qu2q5ct3jwg8562tywf5pldlzxpcwdx3tcxt4r5pv3ykke5cwsr2s39wt4",
+    "mk1qpzgdszzrvq2vpyg6tc8c82f4m",
+    "mk1qp9z7tzqqsq3apwavt6h72tdlcztpqyqsqygpqyqsqygrqyqsqyg9qyqsqyqfz9jreccyhqf27qp4gpg53xhge4phyue5vldu3p5aa0sdd8w",
+    "mk1qp9z7tzpey3gq7kdl0a7yrlqn8nxrxpltl7fsysrh9y52n7fd32tx9w3x8ph55zeqpmynp29m5vq4uu3cvl2rfeh86ezsml27luj86ggpv04",
+    "mk1qp9z7tzzhjlcgmv5zhy87m0m63",
+    "mk1qpvtm5zqqsq3apwavfeutks2lcztpqyqsqygpqyqsqyg9qyqsqyg9qyqsqyqfz9jrej0n5eghh0620cpg9jly68gp3qxjml68wkwskvjpygk",
+    "mk1qpvtm5zp3pkqq5tm9u0epplfranqnlgrly8y3fgzgreezpvh7f2n69wex2r0yjwrn79gan0x8xdw38rk6zm8cu7dxlrxy73z9ncj2apprmrk",
+    "mk1qpvtm5zz7apnk2j5x2aknxjyk3",
+    "mk1qprlspzqqsq3apwav2ux3r03lcztpqyqsqygpqyqsqyg9qyqsqyg9qyqsqyqfz9jrejrqpep8kt9h29aqwz52ntdk9xjxm6r3gzlwj696eu8",
+    "mk1qprlspzpsm4hr0u3893t0w74vthrmzvtmt0arrsz3gtvm0azl48mt8wpz4smguts4c9lwvxgxkymc5qntfgvcrfeslv37kf8dwfnx5z2tnka",
+    "mk1qprlspzzuqv7w6sgqgrql5de8e",
+    "mk1qp79ppzqqsq3apwavg5xg5qxlcztpqyqsqygpqyqsqyg9qyqsqyg9qyqsqyqfz9jrc2ha3f8aucvk2eu885u9zz67zam2589z2hl6u6r0t05",
+    "mk1qp79ppzpxqjj8e7htel64394h6gme2g4flvkpvqrj3us7k4x9dcp2a2urh4yc3adpp0q03zhkh663frhy0yqhv0gqc2lzkr73vzjd08hc2uh",
+    "mk1qp79ppzzgggxxyucywrrrava0w",
+    "mk1qpdqjyzqqsq3apwavglkxknrlcztpqyqsqygpqyqsqyg9qyqsqyg9qyqsqyqfz9jrer7njkq2z07em0u6rsxprkc258hwzsfjzj49zrwl0p5",
+    "mk1qpdqjyzpeex8v433f9qrduqh4fteg6n82xh9wlcztq066khz5ku3snj8tfjmzn9mv8cperqvwdu5q5zeqt6vpdujfk2kscewcw5l307jc3hy",
+    "mk1qpdqjyzzy3zmcvztxtf03wmqv9",
+    "mk1qpy2mrzqqsq3apwavt6h72tdlcztpqyqsqygpqyqsqyg9qyqsqyg9qyqsqyqfz9jrejalpwr3epn5u2hsqggwmaepd6sk93t8hpvagsg2fvc",
+    "mk1qpy2mrzp8asavq7g4lra2xa89af7a0xaeu3hyvsrjvkc6u9pmdeflx7kqqw5d49reydw0979umuprx3pkrcuss7hukpjyr2hvkvz63rpjcge",
+    "mk1qpy2mrzzkcmjxdwlf08syhj0cv",
+    "mk1qpjaxfzqqsq3apwavfeutks2lcztpqyqsqygpqyqsqyg8qyqsqyg9qyqsqyqfz9jrexftdke6vt4ujvv5x3k8ymk06fnszkvd6pf2nneev27",
+    "mk1qpjaxfzprrvv0a25p5m455qyuudzq358kug5xlcrjjmrdtrjmymw39w3d0we0nmjzza0fvlgtggj3rhm0lqwpdwnwxqewyp79z2w2uc5uk77",
+    "mk1qpjaxfzzfjf9szczc7hjtcnssw"
+   ],
+   "md_exit": 2
+  },
+  {
+   "name": "keyed-hardened-wildcard",
+   "why": "no address can be derived from its keys (hardened public-key derivation: use-site path requires hardened component, which BIP 32 forbids on xpub-only restore)",
+   "md1": [
+    "md1pnw7assqyqfdsssj5qquy2pdqw0za5zs4gythgx8egtq4pcwl6u5qgnzmvg7sar7qq",
+    "md1pnw7assy4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5wl4l0mnglhlf6t794up9s",
+    "md1pnw7asst6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9yqlj9p6an7uf6aa"
+   ],
+   "mk1": [],
+   "md_exit": 2
+  },
+  {
+   "name": "keyed-hardened-multipath",
+   "why": "no address can be derived from its keys (hardened public-key derivation: use-site path requires hardened component, which BIP 32 forbids on xpub-only restore)",
+   "md1": [
+    "md1pcynussqyqfdsssj5ggcy2pdqw0za5zs4gythgx8egtq4pcwl6u5q4d7sge3f9thww",
+    "md1pcynussy4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5wl4l0mng4dwzms88er5hd",
+    "md1pcynusst6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9yqj229vvr66nvzq"
+   ],
+   "mk1": [],
+   "md_exit": 2
+  }
+ ]
+}

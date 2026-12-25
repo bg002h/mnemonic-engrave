@@ -1,5 +1,6 @@
 //! `me` — convert a single md1/mk1 string to an NDEF payload (refuses ms1).
 
+use mnemonic_engrave::seating::{Judged, Verdict};
 use std::fmt::Write as _;
 use std::io::Read;
 use std::path::PathBuf;
@@ -95,9 +96,13 @@ struct Cli {
 const HELP_ACCEPT_COIN_TYPE: &str = "Go on when an origin path's coin type (0h or 1h) disagrees \
 with its key or the network; the output is for the run's network, every path is kept as written, \
 and a warning is printed each time";
+const HELP_ACCEPT_COIN_TYPE_BUNDLE: &str = "Go on when the coin type (0h or 1h) of an mk1 card's \
+path disagrees with its key; every path is kept as written, and a warning is printed each time. It \
+does not lift the refusal of cards that do not restore a wallet together, such as an md1 card and \
+an mk1 card with different coin types";
 const EXIT_BUNDLE: &str = "Exit status: 0 = done. 64 = bad command line. 101 = internal error. \
-Otherwise the sum of: 2 an input is invalid; 8 refused (a network mismatch, unsafe output, \
-manifest over a plate preview, a preview directory already holding plates); 32 a file, stdout or \
+Otherwise the sum of: 2 an input is invalid; 8 refused (a network mismatch, md1 and \
+mk1 cards that conflict, more than one md1 card, an md1 card that md restores no wallet from, unsafe output, manifest over a plate preview, a preview directory already holding plates); 32 a file, stdout or \
 the preview sidecar failed. Full legend: me --help.";
 const EXIT_SEAL: &str = "Exit status: 0 = done. 64 = bad command line. 101 = internal error. \
 Otherwise the sum of: 2 an input is invalid; 8 refused (a secret on the command line, seed \
@@ -106,8 +111,11 @@ const EXIT_HASH: &str = "Exit status: 0 = done. 64 = bad command line. Otherwise
 input is invalid; 32 stdout failed. Full legend: me --help.";
 const EXIT_PACK: &str = "Exit status: 0 = done. 64 = bad command line. 101 = internal error. \
 Otherwise the sum of: 1 --expect said no; 2 an input is invalid; 8 refused (a secret or bearer \
-record on the command line, unsafe output, --as not given, a network mismatch, an unsigned \
-transaction, a preimage, a digest-shaped phrase, a pass: record with a space at an end); 32 a file, stdout or the prompt failed. Full \
+record on the command line, unsafe output, --as not given, a network mismatch, \
+--expect descriptor,cosigner with cards that do not restore a wallet together or with more than \
+one md1 card or with one that md restores no wallet from, an unsigned \
+transaction, a preimage, a digest-shaped phrase, a pass: record with a space at an end or outside \
+1 to 100 printable ASCII characters); 32 a file, stdout or the prompt failed. Full \
 legend: me --help.";
 const EXIT_WIPE: &str = "Exit status: 0 = done. 64 = bad command line. Otherwise the sum of: 8 \
 refused (unsafe output); 32 a file or stdout failed. Full legend: me --help.";
@@ -158,6 +166,9 @@ enum Command {
     GuiSchema,
 
     /// Validate a wallet backup's public strings and emit a plate manifest + checklist.
+    ///
+    /// One wallet at a time: two or more different md1 cards are refused (exit 8), because the
+    /// cards cannot show which key card is of which wallet. Run it once for each md1 card.
     #[command(after_help = EXIT_BUNDLE)]
     Bundle {
         /// Read newline-separated public strings from this file instead of stdin. `-` reads stdin; a file named `-` is `./-`.
@@ -177,7 +188,7 @@ enum Command {
         /// With --preview, render PNG instead of SVG.
         #[arg(long, requires = "preview")]
         png: bool,
-        #[arg(long, help = HELP_ACCEPT_COIN_TYPE)]
+        #[arg(long, help = HELP_ACCEPT_COIN_TYPE_BUNDLE)]
         accept_coin_type_mismatch: bool,
     },
 
@@ -435,12 +446,13 @@ enum SyswCmd {
         #[arg(long)]
         phrase_looks_like_digest_ok: bool,
         /// Take the passphrase of a `pass:` record exactly as given, also when
-        /// it begins or ends with a space, a tab or a byte-order mark.
+        /// it begins or ends with a space.
         ///
         /// Without it such a record is refused (exit 8): nobody can see that
         /// space on paper or on a screen, and the passphrase without it opens
-        /// another wallet. It says nothing about the passphrase that seals this
-        /// payload.
+        /// another wallet. A passphrase outside 1 to 100 printable ASCII
+        /// characters is refused with or without this flag. It says nothing about
+        /// the passphrase that seals this payload.
         #[arg(long)]
         passphrase_exact: bool,
         /// Append the pack time as a trailing `now:` record to THIS payload even
@@ -469,6 +481,9 @@ enum SyswCmd {
         ///
         /// It checks COMPLETENESS as well as presence: a half-transmitted
         /// `md1` or `mt1` set is present and still cannot be restored from.
+        /// With both descriptor and cosigner, md1 and mk1 cards that do not
+        /// restore a wallet together are refused too (exit 8), and so are two or
+        /// more different md1 cards: `me` compares the cards of one wallet only.
         ///
         /// `address` and `passphrase` are deliberately not in the vocabulary —
         /// neither can ever be satisfied here, and a kind that cannot be
@@ -2802,17 +2817,28 @@ fn run_bundle_cli(
         eprintln!("me: {refusal}");
         return EXIT_REFUSED;
     }
-    match mnemonic_engrave::coin_type::of_manifest(&manifest) {
-        Ok(found) => {
-            if let Some(code) = judge_coin_types(&found, accept_coin_type_mismatch) {
-                return code;
-            }
+    // A set that md does not seat is no backup. No flag lifts this either.
+    // One that only lacks key cards goes on; `Manifest::checklist` says so.
+    // Nor is there a verdict on several md1 cards.
+    let notes = match mnemonic_engrave::coin_type::seating(&manifest) {
+        Ok(Judged {
+            verdict: Verdict::Conflict(why) | Verdict::Several(why),
+            ..
+        }) => {
+            eprintln!("me: {}", why.refusal);
+            return EXIT_REFUSED;
         }
+        Ok(judged) => judged.notes,
         Err(e) => {
             eprintln!("me: {e}");
             return EXIT_INVALID;
         }
+    };
+    let found = mnemonic_engrave::coin_type::of_manifest(&manifest);
+    if let Some(code) = judge_coin_types(&found, accept_coin_type_mismatch) {
+        return code;
     }
+    print_notes(&notes);
 
     // Phase B: optional plate previews via the `me-preview` sidecar. Without
     // --preview this block is skipped entirely → byte-for-byte Phase A output.
@@ -3861,6 +3887,38 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                     }
                     return bits_code(bits);
                 }
+                // A wallet with its key cards was claimed, so the cards must be
+                // one: the rule and the exit code of `me bundle`.
+                if sysw::expect::wants_wallet(kinds) {
+                    match sysw::expect::seating(&recs) {
+                        Ok(Judged {
+                            verdict: Verdict::Whole,
+                            ..
+                        }) => {}
+                        Ok(Judged {
+                            verdict: Verdict::Incomplete(why) | Verdict::Conflict(why),
+                            ..
+                        }) => {
+                            eprintln!("me: {}", why.refusal);
+                            return EXIT_REFUSED;
+                        }
+                        Ok(Judged {
+                            verdict: Verdict::Several(why),
+                            ..
+                        }) => {
+                            eprintln!(
+                                "me: {} To pack them in one payload, leave out --expect \
+                                 descriptor,cosigner.",
+                                why.refusal
+                            );
+                            return EXIT_REFUSED;
+                        }
+                        Err(e) => {
+                            eprintln!("me: {e}");
+                            return EXIT_INVALID;
+                        }
+                    }
+                }
             }
 
             // SPEC_descriptor_input.md §5.1 — THE DISCRIMINATOR, keyed on
@@ -3941,17 +3999,29 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             }
 
             // Uniformity spec §6j J4: a `pass:` record is a passphrase being
-            // made, so one with a space nobody can see at an end is refused
-            // here, before the passphrase ceremony. Admission has already read
-            // the body as hex and as UTF-8.
-            if !*passphrase_exact {
-                for r in recs
-                    .iter()
-                    .filter(|r| r.starts_with(sysw::record::PASS_PREFIX))
-                {
-                    let Ok(pass) = sysw::record::decode_text(r) else {
-                        continue;
-                    };
+            // made, so it is judged here, before the passphrase ceremony. No
+            // flag lifts the limit; one with a space nobody can see at an end
+            // needs `--passphrase-exact`. Admission has already read the body as
+            // hex and as UTF-8.
+            for r in recs
+                .iter()
+                .filter(|r| r.starts_with(sysw::record::PASS_PREFIX))
+            {
+                let Ok(pass) = sysw::record::decode_text(r) else {
+                    continue;
+                };
+                if let Some(fault) = sysw::record::pass_over_limit(&pass) {
+                    eprintln!(
+                        "me: the passphrase from the pass: record {fault}, so it was not used. A \
+                         pass: record takes a passphrase of 1 to {} printable ASCII characters: \
+                         letters, digits, punctuation and spaces. If this is a mistake, make the \
+                         record again. If an existing wallet has this passphrase, do not change \
+                         it, because another passphrase opens another wallet: keep it another way.",
+                        sysw::record::PASS_MOST
+                    );
+                    return EXIT_REFUSED;
+                }
+                if !*passphrase_exact {
                     match sysw::record::pass_edge(&pass) {
                         None => continue,
                         Some(sysw::record::PassEdge::Spaces) => eprintln!(
@@ -4043,6 +4113,24 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             coin_types.extend(mnemonic_engrave::coin_type::of_records(&recs));
             if let Some(code) = judge_coin_types(&coin_types, *accept_coin_type_mismatch) {
                 return code;
+            }
+            // Without `--expect` a payload claims no wallet, so cards that conflict
+            // are only named, and of several md1 cards only that nothing was
+            // compared. Cards that are missing are no news here.
+            // With the claim, what md says of the cards is said too.
+            match sysw::expect::seating(&recs) {
+                Ok(Judged {
+                    verdict: Verdict::Conflict(why) | Verdict::Several(why),
+                    ..
+                }) => eprintln!("warning: {}", why.warning),
+                Ok(judged)
+                    if expect_kinds
+                        .as_deref()
+                        .is_some_and(sysw::expect::wants_wallet) =>
+                {
+                    print_notes(&judged.notes)
+                }
+                _ => {}
             }
             // G-P3.6 / SPEC §2.4 — SEALING IS DECIDED BY CONTENT.
             //
@@ -5908,6 +5996,13 @@ fn emit(
 /// the list as given.
 fn mr_record(i: usize) -> String {
     format!("record {i}, as given (records count from 0)")
+}
+
+/// What md says about the cards of a set that it seats.
+fn print_notes(notes: &[String]) {
+    for note in notes {
+        eprintln!("me: {note}");
+    }
 }
 
 /// The line of a card refusal. `first` is where the second list starts, for a

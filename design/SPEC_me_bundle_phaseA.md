@@ -149,7 +149,7 @@ in entry order, the checklist prints one line. These lines come after the F-602 
 before the key-slots note. An entry whose `present_slots` is empty (a key-less template) prints no such line;
 the TEMPLATE note covers it. The line is:
 
-    me: NOTE — the md1 policy on <PLATES> carries the <XPUB> of key <SLOT> <PRESENT> only. It does NOT carry <MISSING-CLAUSE> `me bundle` does not check whether other md1 or mk1 cards supply those keys.
+    me: NOTE — the md1 policy on <PLATES> carries the <XPUB> of key <SLOT> <PRESENT> only. It does NOT carry <MISSING-CLAUSE>
 
 - `<PLATES>`: `plate <a>` when the policy has one md1 plate, else `plates <a>-<b>` (first and last of
   `md1_plates`, joined by a hyphen-minus).
