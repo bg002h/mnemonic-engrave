@@ -192,7 +192,7 @@ Rows, in order: the payload's `hash:` records (`hash <i>  <first8>..<last8>`,
 unchanged), **`Type a hashlock phrase`**, `Type 64 hex`, `No hash lock`. With no
 `hash:` record loaded, the screen's lead reads (journey M-1):
 
-> No hash record in the payload. Type a phrase below, or make one with
+> No readable hash record in the payload. Type a phrase below, or make one with
 > ms hashlock on the host.
 
 (this lead REPLACES the screen's default lead when `len(digests) == 0`, so the literal
