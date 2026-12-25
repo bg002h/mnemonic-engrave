@@ -265,7 +265,7 @@ fn me_ndef_on_argv_secret_is_refused_before_the_parser() {
     assert_eq!(o.status.code(), Some(8));
     let err = String::from_utf8_lossy(&o.stderr).into_owned();
     assert!(!err.contains(MS1), "{err}");
-    assert!(err.contains("me ndef"), "{err}");
+    assert!(err.contains(r"\bme[[:space:]\\]\+ndef\b"), "{err}");
 }
 
 #[test]

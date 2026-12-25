@@ -4,6 +4,14 @@ All notable changes to mnemonic-io-lib are documented here. Earlier versions are
 
 ## [Unreleased]
 
+0.1.9, not released.
+
+### Security
+
+- The history-purge recipes remove an entry whose command words are typed with more than one blank between them.
+- The zsh recipe removes the whole of an entry that was typed on several lines. The purge block says that the bash
+  `sed` removes only the line that names the command, and what to do instead.
+
 ### Added
 
 - `write::write_private_nonterminal` and `write::TerminalOutput`: `write_private` that refuses a terminal, asked of the

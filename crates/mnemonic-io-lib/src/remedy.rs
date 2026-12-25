@@ -76,7 +76,15 @@
 /// purges unattended without being told what to look for — see
 /// [`history_purge_block`] for what that costs and `tests/fish_history_purge.rs`
 /// for the five spellings that were run before settling on it.
+///
+/// **The words of `command` may be typed with any run of blanks between them**, and
+/// zsh keeps an entry typed on several lines as lines that end in `\`: its `sed`
+/// first joins them, so the whole entry goes. bash keeps no such mark, so its
+/// recipe reaches one line, and [`history_purge_block`] says so.
 pub fn history_purge_recipes(command: &str) -> Vec<(&'static str, String)> {
+    let words: Vec<&str> = command.split_whitespace().collect();
+    let in_zsh = words.join(r"[[:space:]\\]\+");
+    let in_bash = words.join(r"[[:blank:]]\+");
     vec![
         (
             "zsh",
@@ -88,14 +96,14 @@ pub fn history_purge_recipes(command: &str) -> Vec<(&'static str, String)> {
             // HISTSIZE=$h restore the operator's own size, not a guess
             // fc -R       rebuild memory from the cleaned file
             format!(
-                "fc -W; sed -i '/\\b{command}\\b/d' \"$HISTFILE\"; \
+                "fc -W; sed -i -e ':a' -e '/\\\\$/{{$!{{N;ba;}};}}' -e '/\\b{in_zsh}\\b/d' \"$HISTFILE\"; \
                  h=$HISTSIZE; HISTSIZE=0; HISTSIZE=$h; fc -R"
             ),
         ),
         (
             "bash",
             format!(
-                "history -w; sed -i '/\\b{command}\\b/d' \"$HISTFILE\"; \
+                "history -w; sed -i '/\\b{in_bash}\\b/d' \"$HISTFILE\"; \
                  history -c; history -r"
             ),
         ),
@@ -156,6 +164,13 @@ pub fn history_purge_block(command: &str) -> String {
             format!("{shell}:")
         ));
     }
+    s.push_str(
+        "      \x20   (If a line break was typed inside an argument of that command, \
+         bash keeps the entry on more than one history line and the bash `sed` \
+         removes only the line that names the command: in place of that `sed`, \
+         open the file \"$HISTFILE\" in an editor, delete every line of that \
+         entry, and save.)\n",
+    );
     s.push_str(
         "      \x20   (fish's recipe clears the whole session's history, not \
          just the leaked line -- unrelated commands from this shell go with it, \
