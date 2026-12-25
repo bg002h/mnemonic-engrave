@@ -350,8 +350,8 @@ enum SyswCmd {
     /// that derives its preimage — `hardened` or `sha256` — cut on the FIRST
     /// comma, so a space after the comma is part of the phrase and derives a
     /// different preimage. It is SECRET and BEARER: it is admitted only with
-    /// `--pack-preimage`, and only through `--in` or stdin, because the argv
-    /// guard refuses it on the command line. No verb emits one, so this help is
+    /// `--pack-preimage`. Use `--in` or stdin. The argv guard refuses this
+    /// record on the command line unless you pass `--allow-argv-secret`. No verb emits one, so this help is
     /// the producer.
     ///
     /// mt1 strings (from `mt encode`) feed its transaction TEXT plates; pack

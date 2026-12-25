@@ -40,8 +40,8 @@ precedent, in THIS repo), the coordinator's
 9. **Out of scope:** crates.io publish, flashing, any change to any
    workflow file, documentation tags (`manual-v`, `manual-gui-v`,
    `tech-manual-v`, `quickstart-v`, `ultraquickstart-v`, `examples-v`),
-   `mnemonic-refugium` (no release workflow), secondary lockfiles
-   (`fuzz/Cargo.lock` and the like are left alone).
+   `mnemonic-refugium` (no release workflow). Detached workspace lockfiles
+   such as `fuzz/Cargo.lock` are updated for path dependencies (rows 86–87).
 
 **Dry-run reading (decided here).** "Dry run does everything short of
 pushing a tag" is read as "everything short of the first remote write". The

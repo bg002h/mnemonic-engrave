@@ -397,7 +397,7 @@ counterpart: proof the bytes mean the wallet that was intended.</p>
 <h2 style="margin-top:14px">What this backup will NOT do</h2>
 <div class="note">
 <p><b>Tiers 1–2 cannot be spent from these plates alone.</b> Both need the
-32-byte preimage of the <code>sha256</code> hashlock — the "secret word". <b>No
+32-byte preimage of the <code>sha256</code> hashlock — SHA-256 of the secret word. <b>No
 plate carries it.</b> Record it separately, with the vault, or those two tiers
 are decoration.</p>
 

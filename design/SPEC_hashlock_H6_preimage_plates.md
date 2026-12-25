@@ -1039,7 +1039,7 @@ Normative:
    affordance the operator already met on the phrase keyboard ... revealed only
    while the toggle is held", and both halves are wrong** (round-0 journey I-1):
    the shipped affordance is `{label: "show", action: ppReveal}`
-   (`gui/passphrase_keyboard.go:141`), a KEY ON A KEYBOARD GRID, and it LATCHES
+   (`gui/passphrase_keyboard.go`, `ppReveal`), a KEY ON A KEYBOARD GRID, and it LATCHES
    (`k.revealed = !k.revealed`, `:221`) rather than being held. Neither a pick
    screen nor a paged confirm screen has a key grid to put it on. Item 7 itself
    argues the right answer: *the plate preview is the one screen that must show
@@ -2740,7 +2740,7 @@ against.
 | `Which hash?` rows, the label-keyed switch, the `taking` predicate, the row form | `gui/composer_hash.go:157-175`, `:184-224`, `:194`, `:38-41`, `:161` |
 | the phrase route: method pick and reconcile, the two things a payload phrase must skip | `gui/composer_hashlock.go:43-86`, `:53`, `:83` |
 | the pick screen with row touch targets, its row cap, the text band | `gui/composer_paged.go:278`, `:243`, `:49-54` |
-| the `show` key: a keyboard-grid key, and it LATCHES | `gui/passphrase_keyboard.go:141`, `:221` |
+| the `show` key: a keyboard-grid key, and it LATCHES | `gui/passphrase_keyboard.go`, `PassphraseKeyboard.commit` (`ppReveal`) |
 | `syswOfferAlt` returns without drawing | `gui/sysw_session.go:270-278` |
 | the minted mk1 key cards the marking reaches | `gui/composer_cards.go:69-74` |
 | `composerEveryPathHashed` and the §8h guard already on the record | `gui/composer_state.go:257-259`; `gui/composer_shape.go:442-443`; `gui/composer_hashlock.go:70-79` |
@@ -2856,7 +2856,7 @@ or replaces is its own measurement**, taken at fork `fb0dd04` in
 | fidelity C-1 = tests I-3 -- the raise omits `constantTimeQRModules` | §7.2 item 4: a normative arm per version, the fuzzing protocol named, the fold's 216,000-payload floor tabulated, v7 flagged as the under-converged entry; §11.3 splits the budget row from the regression row | reproduced the failure (all four dims return 0, every raised version errors); fuzzed 216,000 §8.6 payloads per dim: max **813 / 945 / 1161 / 1369** at v6/v7/v8/v9, ratios 0.4836 / 0.4667 / 0.4835 / 0.4874, **0** `findPath` errors in 864,000 |
 | fidelity C-2 -- scale 2 panics `engraveModule` | **Scale 2 is kept and the engraver gains the arm** (new §7.3, §7.4); §6.5 consequence 1 states the dependency and why re-fitting is unavailable | implemented `case 2` and ran it: **5 commands per module** (the scale-3 constant), ink exactly `[p*2sw, p*2sw+2sw]` = **0.6 mm** at every probed position; scale 3 at 53 modules is 47.70 mm and over budget at every rung |
 | fidelity C-3 -- `--pack-preimage` has no stated place | §3.2: **admission, never classification**. `Admission.pack_preimage`, a second `admit_check` rule, `decide_sealing` UNCHANGED, one corpus truth | read `decide_sealing` (`main.rs:2353-2410`), its call at `:1696` without admission, the admission value at `:1478`, `classify`/`classify_with` (`sysw/mod.rs:246`, `:252`), `admit_check` (`:463-470`), the lockstep test (`sysw/composer_records_test.go:64-75`) |
-| fidelity C-4 = journey I-1 -- the review has no input budget | §5.3 splits it: a `composerPickScreen` step (A) then the read-only census (B); Back contract stated; the `show` toggle DROPPED with its true mechanism | `confirmReviewScreen`'s three bound buttons and label-not-`Clickable` rows (`gui/multisig_build.go:1895`); `composerPickScreen`'s row targets (`gui/composer_paged.go:278`); pick rows measured 128/138/180/196 px, all one line in the 411 px band; `ppReveal` is a keyboard key and LATCHES (`gui/passphrase_keyboard.go:141`, `:221`) |
+| fidelity C-4 = journey I-1 -- the review has no input budget | §5.3 splits it: a `composerPickScreen` step (A) then the read-only census (B); Back contract stated; the `show` toggle DROPPED with its true mechanism | `confirmReviewScreen`'s three bound buttons and label-not-`Clickable` rows (`gui/multisig_build.go:1895`); `composerPickScreen`'s row targets (`gui/composer_paged.go:278`); pick rows measured 128/138/180/196 px, all one line in the 411 px band; `ppReveal` is a keyboard key and LATCHES (`gui/passphrase_keyboard.go`, `PassphraseKeyboard.commit` (`ppReveal`)) |
 | journey C-1 -- no ms1 preimage encoder | New §3.5, per the operator's ruling **as corrected by the controller**: the Rust encoder already exists and is what `ms hashlock` prints the plate with, so §3 gains NO Rust-first deliverable; the **Go** wrapper `codex32.EncodeMS1Preimage` is the gap, with the corpus row as its vectors | the wrapper reproduces the corpus `kind` row **byte for byte** (75 chars, id `hash`), round-trips through `DecodeMS1Preimage`; and `NewSeed` will mint a kind-0x03 payload under id `entr` **unrefused** -- the copy-paste hazard, reproduced, which is why the id is fixed and §11.1 asserts it on the output |
 
 ### Importants

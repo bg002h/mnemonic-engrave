@@ -327,6 +327,8 @@ ROW TestDefaultBuildNoRefugiumWarning | SH-2 | sh | ./gui/ | - | now=1 | built=1
   profile-gated.
 
 ### SH-3 (work item A; Go parity of S1b §14.10; Go names are the Rust names in CamelCase)
+The §14.10 host-open password refusals apply only on the host. On the device, TestUnlockNWordEntry covers the V2-C checksum refusal before derivation and the V2-B ungated form.
+
 ROW TestV2HeaderRoundTripsEachPasswordForm | SH-3 | sh | ./seal/ | - | now=0 | built=1
 - Rule: V2-A's header parses to `Version 2, PwForm 6, Iterations 600000, PubLen 0, CtLen 242`; 0, 6, 12 encode and
   parse equal. RED (probe run 2026-11-22): `seal: unsupported format version 2`. Mutant: `buf[8] != Version`.
