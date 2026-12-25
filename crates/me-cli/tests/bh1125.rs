@@ -47,7 +47,10 @@ fn bh1125_e1_unknown_hrp_never_echoes_the_input() {
             format!("{MANGLED_MS1} plate 1\n{MD1}\n"),
         ),
         ("mnemonic", format!("{MNEMONIC}\n{MD1}\n")),
-        ("mnemonic-with-separator", format!("{MNEMONIC} plate 1\n{MD1}\n")),
+        (
+            "mnemonic-with-separator",
+            format!("{MNEMONIC} plate 1\n{MD1}\n"),
+        ),
         ("seed-note", format!("seed: {MNEMONIC} (12 words)\n{MD1}\n")),
     ];
     for (label, text) in &cases {
@@ -114,7 +117,14 @@ fn bh1125_x7_md1_strings_never_returns_a_card_the_decoder_refuses() {
         md_codec::use_site_path::UseSitePath::standard_multipath(),
     )]);
     assert!(
-        md1::strings(&bad).is_err(),
+        matches!(
+            md1::strings(&bad),
+            Err(md1::BuildError::Authoring(
+                md_codec::authoring::AuthoringError::Codec(
+                    md_codec::Error::BaselineUseSiteOverride { idx: 0 }
+                )
+            ))
+        ),
         "md-codec minted a card its own decoder refuses"
     );
 }
@@ -162,6 +172,10 @@ fn bh1125_e5_a_set_that_is_not_the_balanced_split_is_not_confirmed() {
             encode_5bit_to_string(&syms).unwrap()
         })
         .collect();
+    assert!(matches!(
+        mt_codec::decode(&recut),
+        Err(mt_codec::Error::ChunkLengthMismatch { .. })
+    ));
     assert!(
         decode_confirmed(&recut).is_none(),
         "me confirmed an mt1 set that is not §3b's balanced split"
