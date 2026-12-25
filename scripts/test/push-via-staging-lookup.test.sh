@@ -15,7 +15,7 @@ set -uo pipefail
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 S=${1:-$HERE/../push-via-staging.sh}
 S=$(cd "$(dirname "$S")" && pwd)/$(basename "$S")
-T=$(mktemp -d /scratch/cache/pvs-lookup.XXXXXX) || exit 2
+T=$(mktemp -d "${TMPDIR:-/tmp}/pvs-lookup.XXXXXX") || exit 2
 trap 'rm -rf "$T"' EXIT
 p=0; f=0
 ok()  { echo "ok $1"; p=$((p+1)); }
