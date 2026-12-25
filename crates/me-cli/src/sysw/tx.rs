@@ -697,6 +697,42 @@ mod signature_predicate_tests {
         assert_eq!(names.len(), 46);
     }
 
+    /// The random comparison, kept: transactions of mixed input kinds with
+    /// inputs left short or damaged. A regtest node judged every input, and
+    /// `mt encode` every transaction when the file was made
+    /// (`scripts/gen-tx-signed-mix.py`); the device's test reads the same file.
+    #[test]
+    fn random_transactions_agree_with_bitcoin_core_and_mt() {
+        let doc: serde_json::Value =
+            serde_json::from_str(include_str!("../../tests/vectors/signed_random_v1.json"))
+                .unwrap();
+        let rows = doc["vectors"].as_array().unwrap();
+        assert_eq!(rows.len(), 160);
+        let (mut signed, mut wrong) = (0, vec![]);
+        for v in rows {
+            let name = v["name"].as_str().unwrap();
+            let t = parse(&unhex(v["hex"].as_str().unwrap())).expect(name);
+            assert_eq!(t.txid_display, v["txid"].as_str().unwrap(), "{name}");
+            let want: Vec<usize> = serde_json::from_value(v["unsigned_inputs"].clone()).unwrap();
+            if t.unsigned_inputs != want {
+                let inputs = &v["inputs"];
+                wrong.push(format!(
+                    "{name} {inputs}: {:?}, want {want:?}",
+                    t.unsigned_inputs
+                ));
+            }
+            // What `mt encode` said: it refuses exactly the unsigned ones, and
+            // names one of their unsigned inputs.
+            match v["mt_refused_input"].as_u64() {
+                Some(i) => assert!(want.contains(&(i as usize)), "{name}: mt names {i}"),
+                None => assert!(want.is_empty(), "{name}: mt took it"),
+            }
+            signed += usize::from(want.is_empty());
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
+        assert_eq!(signed, 77);
+    }
+
     /// One input, one output, the given scriptSig (with its length byte) and,
     /// for a segwit transaction, the given witness stack (with its count).
     fn one_input(script_sig: &str, witness: Option<&str>) -> Vec<u8> {

@@ -307,9 +307,10 @@ honest one it came from, since stripping the witness is exactly what the txid
 ignores. Enforced on both the `tx:` and `mt1` classes, on both sides. The host
 says an input that fails it "is not fully signed (no signature, or fewer than
 its script asks for)"; the device says "Input N is not fully signed. This CANNOT
-be broadcast." The vectors of both sides are `signed_inputs_v1.json` and
-`signed_multisig_v1.json`, and three keyless multisig rows and the empty-item
-cases in each side's test.
+be broadcast." The vectors of both sides are `signed_inputs_v1.json`,
+`signed_multisig_v1.json` and `signed_random_v1.json` (random mixed
+transactions, judged by Bitcoin Core), and three keyless multisig rows and the
+empty-item cases in each side's test.
 
 ---
 

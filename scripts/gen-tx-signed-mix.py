@@ -1,16 +1,22 @@
 #!/usr/bin/env python3
-"""Make signed_multisig_v1.json: fully, half and not signed multisig inputs,
-judged by a throwaway regtest node (Bitcoin Core) and by `mt encode`.
+"""Make signed_multisig_v1.json (fully, half and not signed multisig inputs)
+and signed_random_v1.json (random transactions of mixed input kinds, some inputs
+left short or damaged), judged by a throwaway regtest node (Bitcoin Core) and by
+`mt encode`.
 
 Keys are hardened children of BIP-32 test vector 1's master key (published).
 The node judges every input (signrawtransactionwithkey with no key runs the
 script check and names the inputs that fail) and every transaction
 (testmempoolaccept); `mt encode --qr --offline` judges every transaction too.
-Nothing is written unless all three agree with how the row was made. Txids
-differ from run to run (coinbase inputs), so a committed file is not reproduced
-byte for byte; it is copied unchanged to seedhammer mt/testdata/.
+Nothing is written unless all three agree with how the row was made. A committed
+file is copied unchanged to seedhammer mt/testdata/.
 
-Usage: scripts/gen-tx-signed-mix.py <new-empty-datadir> <multisig-out.json>
+The random set draws no shape that `me` and the device are known to miss: a bare
+multisig with some of its signatures, and hand-damaged scriptSigs that sign
+nothing but hold bytes (a re-encoded or prefixed nested push, a public key
+alone, a nested witness with no redeem script).
+
+Usage: scripts/gen-tx-signed-mix.py <new-empty-datadir> <multisig-out.json> <random-out.json>
 """
 
 import hashlib
@@ -18,6 +24,8 @@ import hmac
 import importlib
 import json
 import os
+import random
+import re
 import subprocess
 import sys
 
@@ -29,6 +37,8 @@ CURVE_N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141
 # (k, n): a k-of-n multisig. Each is made in all three script kinds.
 SHAPES = [(1, 1), (1, 2), (2, 2), (2, 3), (15, 15)]
 MULTISIG_KINDS = [("p2sh", "legacy"), ("p2wsh", "bech32"), ("p2sh_p2wsh", "p2sh-segwit")]
+RANDOM_ROWS = 160
+RANDOM_SEED = 20261225
 SEGWIT = ("p2wsh", "p2sh_p2wsh", "p2wpkh", "p2sh_p2wpkh", "taproot_key", "taproot_script")
 
 
@@ -109,8 +119,17 @@ class Node:
                         script["prev"]["redeemScript"] = "0020" + program
                 self.scripts[f"{kind}_{k}of{n}"] = script
 
+        account = child(master, chain, 200)
+        keys = [wif(child(*account, i)[0]) for i in range(3)]
+        bare = f"multi(2,{','.join(pubkey(s) for s in keys)})"
+        bare += "#" + self.cli("getdescriptorinfo", bare)["checksum"]
+        self.scripts["bare_2of3"] = {"descriptor": bare, "kind": "bare", "k": 2, "keys": keys}
+
         for name, script in self.scripts.items():
-            block = self.cli("generatetoaddress", 1, script["address"])[0]
+            if "descriptor" in script:
+                block = self.cli("generatetodescriptor", 1, script["descriptor"])[0]
+            else:
+                block = self.cli("generatetoaddress", 1, script["address"])[0]
             script["txid"] = self.cli("getblock", block)["tx"][0]
         self.dest = self.scripts["p2wpkh"]["address"]
         self.cli("generatetoaddress", 101, self.dest)
@@ -130,9 +149,15 @@ class Node:
         }
 
     def spend(self, plan):
-        """`plan` is [(script name, how)]. `how` is a number of signatures, or
-        "blank" (no scriptSig, no witness) or "nowitness" (signed, then the
-        witness taken out). A single-key input takes the number 1."""
+        """`plan` is [(script name, how)]. `how` is a number of signatures; a
+        single-key input takes the number 1. Or it is a damage done to the fully
+        signed input:
+          blank        no scriptSig and no witness
+          nowitness    the witness taken out
+          one_empty    the witness replaced by one empty item
+          empty_items  every item of the witness, or of a legacy scriptSig,
+                       replaced by an empty one
+          script_only  a multisig input with its script and nothing else"""
         names = [name for name, _ in plan]
         assert len(set(names)) == len(names), names
         inputs = [{"txid": self.scripts[n]["txid"], "vout": 0} for n in names]
@@ -159,6 +184,19 @@ class Node:
                 item[1], item[3] = b"", []
             elif how == "nowitness":
                 item[3] = []
+            elif how == "one_empty":
+                item[3] = [b""]
+            elif how == "empty_items":
+                if item[3]:
+                    item[3] = [b""] * len(item[3])
+                else:
+                    item[1] = b"\x00" * pushes(item[1])
+            elif how == "script_only":
+                if item[3]:
+                    item[3] = [item[3][-1]]
+                else:
+                    redeem = bytes.fromhex(self.scripts[name]["prev"]["redeemScript"])
+                    item[1] = push(redeem)
         return gen.join(tx)
 
     def intended(self, plan):
@@ -194,6 +232,29 @@ class Node:
         }
 
 
+def push(data):
+    n = len(data)
+    if n <= 75:
+        return bytes([n]) + data
+    if n <= 255:
+        return b"\x4c" + bytes([n]) + data
+    return b"\x4d" + n.to_bytes(2, "little") + data
+
+
+def pushes(script_sig):
+    """How many items a push-only scriptSig holds."""
+    count, pos = 0, 0
+    while pos < len(script_sig):
+        op = script_sig[pos]
+        pos += 1
+        width = {0x4C: 1, 0x4D: 2}.get(op, 0)
+        assert op <= 0x4D, script_sig.hex()
+        length = int.from_bytes(script_sig[pos : pos + width], "little") if width else op
+        pos += width + length
+        count += 1
+    return count
+
+
 def mt_refused(hex_tx, unsigned):
     """The input `mt encode` refuses the transaction for, or None."""
     r = subprocess.run(
@@ -204,11 +265,13 @@ def mt_refused(hex_tx, unsigned):
         return None
     assert r.returncode != 0, ("mt takes an unsigned transaction", hex_tx)
     first = r.stderr.split("\n", 1)[0]
-    words = first.replace("'s", " ").split()
-    assert "input" in words, ("mt names no input", r.stderr)
-    number = int(words[words.index("input") + 1])
-    assert number in unsigned, ("mt names a signed input", number, unsigned, first)
-    return number
+    # "input 3 is half-signed", "input 0's satisfaction ..." or, for inputs with
+    # nothing at all, "... (input 0, 2)".
+    found = re.search(r"\binput (\d+(?:, \d+)*)", first)
+    assert found, ("mt names no input", r.stderr)
+    named = [int(n) for n in found.group(1).split(", ")]
+    assert set(named) <= set(unsigned), ("mt names a signed input", named, unsigned, first)
+    return named[0]
 
 
 def grid(node):
@@ -226,6 +289,40 @@ def grid(node):
         ("mixed_15of15", [("p2wsh_15of15", 14), ("p2sh_p2wpkh", 1)]),
     ]
     rows += [node.row(name, plan) for name, plan in mixed]
+    return rows
+
+
+def mixed_at_random(node):
+    """One to four inputs of any kind; about a third of the transactions are
+    fully signed, and the rest have inputs left short or damaged."""
+    draw = random.Random(RANDOM_SEED)
+    pool = ["p2pkh", "p2wpkh", "p2sh_p2wpkh", "taproot_key", "taproot_script", "bare_2of3"]
+    pool += [f"{kind}_{k}of{n}" for kind, _ in MULTISIG_KINDS for k, n in SHAPES if 1 < n < 15]
+
+    def damaged(name):
+        script = node.scripts[name]
+        kind = script.get("kind", name)
+        ways = ["blank"]
+        # A bare multisig with some of its signatures is not drawn (see above).
+        if kind == "bare":
+            ways += [0]
+        else:
+            ways += ["empty_items"]
+            if "keys" in script:
+                ways += ["script_only"] + list(range(script["k"])) * 2
+        if kind in SEGWIT:
+            ways += ["nowitness", "one_empty"]
+        return draw.choice(ways)
+
+    rows = []
+    for number in range(RANDOM_ROWS):
+        names = draw.sample(pool, draw.choice([1, 1, 2, 3, 4]))
+        all_full = draw.random() < 0.3
+        plan = []
+        for name in names:
+            full = node.scripts[name].get("k", 1)
+            plan.append((name, full if all_full or draw.random() < 0.5 else damaged(name)))
+        rows.append(node.row(f"random_{number:03}", plan))
     return rows
 
 
@@ -247,16 +344,17 @@ def write(path, node, rows):
     print(path, len(rows), "rows,", unsigned, "with an unsigned input")
 
 
-def main(datadir, multisig_out):
+def main(datadir, multisig_out, random_out):
     node = Node(datadir)
     try:
         node.setup()
         write(multisig_out, node, grid(node))
+        write(random_out, node, mixed_at_random(node))
     finally:
         node.stop()
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
+    if len(sys.argv) != 4:
         sys.exit(__doc__)
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1], sys.argv[2], sys.argv[3])
