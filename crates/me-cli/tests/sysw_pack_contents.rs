@@ -291,3 +291,57 @@ fn the_contents_list_prints_only_after_a_successful_write() {
     assert_ne!(o.status.code(), Some(0), "{err}");
     assert!(!err.contains("packed:"), "{err}");
 }
+
+#[test]
+fn pack_lists_public_hash_kinds() {
+    let dir = tempfile::tempdir().unwrap();
+    let hash256 = format!("hash:hash256:{}", "12".repeat(32));
+    let ripemd = format!("hash:ripemd160:{}", "34".repeat(20));
+    let (r, _) = pack(
+        dir.path(),
+        &["--no-now"],
+        &[&hash256, &ripemd, MK1_A, MK1_B, MD1],
+        true,
+    );
+    assert_eq!(r.code, 0, "{}", r.stderr);
+    for (i, label) in [
+        "hash256 hashlock (hash:)",
+        "ripemd160 hashlock (hash:)",
+        "mk1 string",
+        "mk1 string",
+        "md1 string",
+    ]
+    .iter()
+    .enumerate()
+    {
+        assert!(
+            r.stderr
+                .contains(&format!("record {i}: {label} — in the clear")),
+            "{}",
+            r.stderr
+        );
+    }
+}
+
+#[test]
+fn pack_lists_explicitly_allowed_unsigned_transaction() {
+    // Same public fixture as sysw_cli::an_unsigned_tx_record_gets_exactly_one_line.
+    const TX_STRIPPED: &str = "02000000017c8da925af70e49a12b0cea7b639df5037c87b7fa61f262b86ac32c47aa3ba1a0000000000fdffffff02404b4c0000000000160014c1de0dd435d1d4ad97ed1f51d63f91c800cc4eab3ea1b92901000000160014751097c299d6354fbb2c5a84512dd708f2902f5e60000000";
+    let dir = tempfile::tempdir().unwrap();
+    let tx = format!("tx:{TX_STRIPPED}");
+    let (r, _) = pack(
+        dir.path(),
+        &["--no-now", "--allow-unsigned-inputs"],
+        &[&tx],
+        true,
+    );
+    assert_eq!(r.code, 0, "{}", r.stderr);
+    assert!(
+        r.stderr.contains(&format!(
+            "record 0: raw transaction (tx:), {} bytes",
+            TX_STRIPPED.len() / 2
+        )),
+        "{}",
+        r.stderr
+    );
+}

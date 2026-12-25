@@ -471,19 +471,13 @@ mod preview {
     use super::*;
     use std::fs;
     use std::os::unix::fs::PermissionsExt;
-    use std::path::{Path, PathBuf};
+    use std::path::Path;
 
-    fn unique_dir(tag: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!(
-            "me-bundle-preview-{tag}-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
-        fs::create_dir_all(&d).unwrap();
-        d
+    fn unique_dir(tag: &str) -> tempfile::TempDir {
+        tempfile::Builder::new()
+            .prefix(&format!("me-bundle-preview-{tag}-"))
+            .tempdir()
+            .unwrap()
     }
 
     /// Write an executable fake `me-preview` into `dir`.
@@ -586,19 +580,19 @@ mod preview {
     #[test]
     fn empty_sidecar_output_exit_32() {
         let bindir = unique_dir("empty-bin");
-        write_fake_empty_output(&bindir, CRATE_VERSION);
+        let bindir = bindir.path();
+        write_fake_empty_output(bindir, CRATE_VERSION);
         let outdir = unique_dir("empty-out");
+        let outdir = outdir.path();
         Command::cargo_bin("me")
             .unwrap()
             .env("ME_PREVIEW_BIN", bindir.join("me-preview"))
             .arg("bundle")
             .arg("--preview")
-            .arg(&outdir)
+            .arg(outdir)
             .write_stdin(input())
             .assert()
             .code(32);
-        fs::remove_dir_all(&bindir).ok();
-        fs::remove_dir_all(&outdir).ok();
     }
 
     // A sidecar RENDER failure is a helper that was found and failed: exit 32
@@ -606,14 +600,16 @@ mod preview {
     #[test]
     fn render_failure_exit_32() {
         let bindir = unique_dir("renderfail-bin");
-        write_fake_render_fail(&bindir, CRATE_VERSION);
+        let bindir = bindir.path();
+        write_fake_render_fail(bindir, CRATE_VERSION);
         let outdir = unique_dir("renderfail-out");
+        let outdir = outdir.path();
         Command::cargo_bin("me")
             .unwrap()
             .env("ME_PREVIEW_BIN", bindir.join("me-preview"))
             .arg("bundle")
             .arg("--preview")
-            .arg(&outdir)
+            .arg(outdir)
             .write_stdin(input())
             .assert()
             .code(32);
@@ -622,15 +618,17 @@ mod preview {
     #[test]
     fn matched_version_renders_and_sets_preview_exit_0() {
         let bindir = unique_dir("match-bin");
-        write_fake(&bindir, CRATE_VERSION);
+        let bindir = bindir.path();
+        write_fake(bindir, CRATE_VERSION);
         let outdir = unique_dir("match-out");
+        let outdir = outdir.path();
 
         let assert = Command::cargo_bin("me")
             .unwrap()
             .env("ME_PREVIEW_BIN", bindir.join("me-preview")) // only the vouched fake is discoverable
             .arg("bundle")
             .arg("--preview")
-            .arg(&outdir)
+            .arg(outdir)
             .write_stdin(input())
             .assert()
             .success();
@@ -654,29 +652,28 @@ mod preview {
             }
         }
         // Exactly 3 svg files (md1 + 2 mk1; not ms1).
-        let svgs = fs::read_dir(&outdir)
+        let svgs = fs::read_dir(outdir)
             .unwrap()
             .filter_map(|e| e.ok())
             .filter(|e| e.path().extension().map(|x| x == "svg").unwrap_or(false))
             .count();
         assert_eq!(svgs, 3, "one svg per public plate, none for ms1");
-
-        fs::remove_dir_all(&bindir).ok();
-        fs::remove_dir_all(&outdir).ok();
     }
 
     #[test]
     fn png_flag_renders_png() {
         let bindir = unique_dir("png-bin");
-        write_fake(&bindir, CRATE_VERSION);
+        let bindir = bindir.path();
+        write_fake(bindir, CRATE_VERSION);
         let outdir = unique_dir("png-out");
+        let outdir = outdir.path();
 
         let assert = Command::cargo_bin("me")
             .unwrap()
             .env("ME_PREVIEW_BIN", bindir.join("me-preview"))
             .arg("bundle")
             .arg("--preview")
-            .arg(&outdir)
+            .arg(outdir)
             .arg("--png")
             .write_stdin(input())
             .assert()
@@ -685,9 +682,6 @@ mod preview {
         let v: serde_json::Value = serde_json::from_str(&stdout).unwrap();
         let first = v["plates"][0]["preview"].as_str().unwrap();
         assert!(first.ends_with(".png"), "png path expected: {first}");
-
-        fs::remove_dir_all(&bindir).ok();
-        fs::remove_dir_all(&outdir).ok();
     }
 
     /// A bundle file named exactly like the first planned preview must survive.
@@ -723,8 +717,10 @@ mod preview {
     #[test]
     fn dirty_preview_dir_refused_exit_8() {
         let bindir = unique_dir("dirty-bin");
-        write_fake(&bindir, CRATE_VERSION);
+        let bindir = bindir.path();
+        write_fake(bindir, CRATE_VERSION);
         let outdir = unique_dir("dirty-out");
+        let outdir = outdir.path();
         // A stale plate from a "prior run" with more plates than this one.
         fs::write(outdir.join("plate-9.svg"), "stale").unwrap();
 
@@ -733,7 +729,7 @@ mod preview {
             .env("ME_PREVIEW_BIN", bindir.join("me-preview"))
             .arg("bundle")
             .arg("--preview")
-            .arg(&outdir)
+            .arg(outdir)
             .write_stdin(input())
             .assert()
             .code(8);
@@ -760,30 +756,26 @@ mod preview {
             outdir.join("plate-9.svg").is_file(),
             "must not delete the pre-existing foreign file"
         );
-
-        fs::remove_dir_all(&bindir).ok();
-        fs::remove_dir_all(&outdir).ok();
     }
 
     #[test]
     fn mismatched_version_exit_32() {
         let bindir = unique_dir("mismatch-bin");
-        write_fake(&bindir, "0.0.0-not-the-crate-version");
+        let bindir = bindir.path();
+        write_fake(bindir, "0.0.0-not-the-crate-version");
         let outdir = unique_dir("mismatch-out");
+        let outdir = outdir.path();
 
         Command::cargo_bin("me")
             .unwrap()
             .env("ME_PREVIEW_BIN", bindir.join("me-preview"))
             .arg("bundle")
             .arg("--preview")
-            .arg(&outdir)
+            .arg(outdir)
             .write_stdin(input())
             .assert()
             .code(32)
             .stderr(predicates::str::contains("version"));
-
-        fs::remove_dir_all(&bindir).ok();
-        fs::remove_dir_all(&outdir).ok();
     }
 
     /// F-588: the mismatch refusal was accurate, loud and exit-2 -- and the
@@ -803,15 +795,17 @@ mod preview {
     #[test]
     fn mismatched_version_names_the_recovery_not_just_the_problem() {
         let bindir = unique_dir("mismatch-remedy-bin");
-        write_fake(&bindir, "0.0.0-not-the-crate-version");
+        let bindir = bindir.path();
+        write_fake(bindir, "0.0.0-not-the-crate-version");
         let outdir = unique_dir("mismatch-remedy-out");
+        let outdir = outdir.path();
 
         let out = Command::cargo_bin("me")
             .unwrap()
             .env("ME_PREVIEW_BIN", bindir.join("me-preview"))
             .arg("bundle")
             .arg("--preview")
-            .arg(&outdir)
+            .arg(outdir)
             .write_stdin(input())
             .output()
             .unwrap();
@@ -836,9 +830,6 @@ mod preview {
             err.contains("not on $PATH"),
             "the refusal does not say why a `cargo install` of `me` did not fix it:\n{err}"
         );
-
-        fs::remove_dir_all(&bindir).ok();
-        fs::remove_dir_all(&outdir).ok();
     }
 
     #[test]
@@ -846,17 +837,19 @@ mod preview {
         // The copy has no co-located sidecar, even after building the real preview.
         // env_remove guards against an ambient ME_PREVIEW_BIN in the runner's env.
         let bindir = unique_dir("absent-bin");
+        let bindir = bindir.path();
         let outdir = unique_dir("absent-out");
+        let outdir = outdir.path();
 
         let install = tempfile::tempdir().unwrap();
         let binary = install.path().join("me");
         fs::copy(env!("CARGO_BIN_EXE_me"), &binary).unwrap();
         let assert = Command::new(binary)
-            .env("PATH", &bindir)
+            .env("PATH", bindir)
             .env_remove("ME_PREVIEW_BIN")
             .arg("bundle")
             .arg("--preview")
-            .arg(&outdir)
+            .arg(outdir)
             .write_stdin(input())
             .assert()
             .success(); // graceful degrade -> exit 0
@@ -874,9 +867,6 @@ mod preview {
                 "no previews when sidecar absent: {p}"
             );
         }
-
-        fs::remove_dir_all(&bindir).ok();
-        fs::remove_dir_all(&outdir).ok();
     }
 
     // F11 (behavioral closure lock): a version-MATCHED `me-preview` planted ONLY on
@@ -888,18 +878,20 @@ mod preview {
     #[test]
     fn planted_path_sidecar_ignored() {
         let bindir = unique_dir("planted-bin");
-        write_fake(&bindir, CRATE_VERSION); // a valid fake, reachable ONLY via $PATH
+        let bindir = bindir.path();
+        write_fake(bindir, CRATE_VERSION); // a valid fake, reachable ONLY via $PATH
         let outdir = unique_dir("planted-out");
+        let outdir = outdir.path();
 
         let install = tempfile::tempdir().unwrap();
         let binary = install.path().join("me");
         fs::copy(env!("CARGO_BIN_EXE_me"), &binary).unwrap();
         let assert = Command::new(binary)
-            .env("PATH", &bindir) // the fake is discoverable only on $PATH
+            .env("PATH", bindir) // the fake is discoverable only on $PATH
             .env_remove("ME_PREVIEW_BIN") // and there is no explicit opt-in
             .arg("bundle")
             .arg("--preview")
-            .arg(&outdir)
+            .arg(outdir)
             .write_stdin(input())
             .assert()
             .success(); // co-located-only + no opt-in -> graceful degrade, exit 0
@@ -922,9 +914,6 @@ mod preview {
             !outdir.join("plate-1.svg").is_file(),
             "a $PATH-only sidecar must write nothing"
         );
-
-        fs::remove_dir_all(&bindir).ok();
-        fs::remove_dir_all(&outdir).ok();
     }
 
     // F11/D2: an explicit ME_PREVIEW_BIN that names a path which does not exist is a
@@ -934,14 +923,16 @@ mod preview {
     #[test]
     fn set_but_missing_me_preview_bin_exit_32() {
         let outdir = unique_dir("missing-bin-out");
-        let missing = unique_dir("missing-bin-parent").join("no-such-me-preview");
+        let outdir = outdir.path();
+        let parent = unique_dir("missing-bin-parent");
+        let missing = parent.path().join("no-such-me-preview");
 
         let assert = Command::cargo_bin("me")
             .unwrap()
             .env("ME_PREVIEW_BIN", &missing)
             .arg("bundle")
             .arg("--preview")
-            .arg(&outdir)
+            .arg(outdir)
             .write_stdin(input())
             .assert()
             .code(32);
@@ -959,8 +950,6 @@ mod preview {
             !stderr.contains("preview skipped"),
             "set-but-missing must fail loud, not degrade: {stderr}"
         );
-
-        fs::remove_dir_all(&outdir).ok();
     }
 
     #[test]
@@ -968,11 +957,12 @@ mod preview {
         // With a fake present on PATH but WITHOUT --preview, output must match
         // Phase A exactly (no preview keys, no sidecar invocation).
         let bindir = unique_dir("noflag-bin");
-        write_fake(&bindir, CRATE_VERSION);
+        let bindir = bindir.path();
+        write_fake(bindir, CRATE_VERSION);
 
         let assert = Command::cargo_bin("me")
             .unwrap()
-            .env("PATH", &bindir)
+            .env("PATH", bindir)
             .arg("bundle")
             .write_stdin(input())
             .assert()
@@ -983,8 +973,6 @@ mod preview {
         let golden = include_str!("vectors/bundle-md1-mk1.json");
         let expected: serde_json::Value = serde_json::from_str(golden).unwrap();
         assert_eq!(v, expected, "no --preview must be byte-for-byte Phase A");
-
-        fs::remove_dir_all(&bindir).ok();
     }
 
     #[test]
@@ -993,8 +981,10 @@ mod preview {
         // gate refuses it with exit 32 (a directory that cannot be written) before
         // any render is attempted.
         let bindir = unique_dir("unwritable-bin");
-        write_fake(&bindir, CRATE_VERSION);
-        let missing = unique_dir("unwritable-parent").join("does-not-exist");
+        let bindir = bindir.path();
+        write_fake(bindir, CRATE_VERSION);
+        let parent = unique_dir("unwritable-parent");
+        let missing = parent.path().join("does-not-exist");
 
         Command::cargo_bin("me")
             .unwrap()
@@ -1005,8 +995,6 @@ mod preview {
             .write_stdin(input())
             .assert()
             .code(32);
-
-        fs::remove_dir_all(&bindir).ok();
     }
 }
 

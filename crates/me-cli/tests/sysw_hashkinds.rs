@@ -203,6 +203,9 @@ fn the_producer_rule_reaches_the_wire_not_just_the_helper() {
     // ACCEPTED and produces the SAME BYTES as the bare form.
     let explicit = pack_one("explicit", &format!("hash:sha256:{D_SHA256}"));
     let bare = pack_one("bare", &format!("hash:{D_SHA256}"));
+    let wire = String::from_utf8_lossy(&bare);
+    assert!(wire.contains(&format!("hash:{D_SHA256}")));
+    assert!(!wire.contains("hash:sha256:"));
     assert_eq!(
         explicit, bare,
         "an explicit sha256 record must normalise to the bare form on the \

@@ -225,15 +225,6 @@ fw_consent = img("f04-consent-p1.png",
                  cap="Arm 3: the addresses, seated from the key cards rather than read "
                      "off a keyed card.")
 
-NEG_CONTROL = """$ python3 capture_hashvault.py --prove-it-can-fail --no-build
-NEGATIVE CONTROL: feeding the KEYED card while demanding the seating refusal.
-  15 chunks, no key cards, so 'declares no fingerprints' must NOT appear.
-
-NEGATIVE CONTROL PASSED: the walk refused to report a refusal that never happened.
-$ echo $?
-0"""
-neg_control = code(NEG_CONTROL, must_show="NEGATIVE CONTROL PASSED")
-
 P = []
 
 P.append(f"""
@@ -522,8 +513,10 @@ screen, and the walk asserts that too.</b></p>
 <p>An assertion that a string <em>appears</em> passes for a walk that quietly
 stopped driving the device. So <code>--prove-it-can-fail</code> feeds the keyed
 card — which derives, per arm 1 — while still demanding the refusal, and the run
-counts as passing only if the walk <em>fails</em>:</p>
-{neg_control}
+counts as passing only if the walk <em>fails</em>.</p>
+<p>Run <code>python3 capture_hashvault.py --prove-it-can-fail --no-build</code>
+from the journey directory after building the emulator. Check for
+<code>NEGATIVE CONTROL PASSED</code> and a successful command exit.</p>
 
 <div class="note">The firmware anticipated this exact case before this wallet
 existed: the comment above that refusal reads “It happens when the template

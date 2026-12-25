@@ -411,3 +411,34 @@ fn does_not_refuse_dev_null() {
         String::from_utf8_lossy(&res.stderr)
     );
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn shared_fifo_refusal_is_an_io_error() {
+    let dir = tempfile::tempdir().unwrap();
+    let fifo = dir.path().join("out");
+    assert!(Command::new("mkfifo")
+        .args(["-m", "604"])
+        .arg(&fifo)
+        .status()
+        .unwrap()
+        .success());
+    // Keep the write from blocking, even if a regression writes to the pipe.
+    let _reader = fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(&fifo)
+        .unwrap();
+    let result = Command::new(me_bin())
+        .args(["sysw", "pack", "--no-passphrase", "--out"])
+        .arg(&fifo)
+        .arg(TEXT)
+        .output()
+        .unwrap();
+    assert_eq!(result.status.code(), Some(32));
+    assert!(result.stdout.is_empty());
+    assert_eq!(
+        String::from_utf8_lossy(&result.stderr).lines().last(),
+        Some("me: cannot write the output: the --out file: a FIFO other users could have opened (mode 604): use a new FIFO made with mkfifo -m 600")
+    );
+}

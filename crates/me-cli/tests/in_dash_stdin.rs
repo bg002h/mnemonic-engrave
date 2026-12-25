@@ -151,6 +151,10 @@ fn in_dash_r9_path_stdin() {
         "{PF}{PACK} --out a.bin 2>/dev/null; printf './a.bin\\n\\n' | me sysw show --path-stdin"
     ));
     assert_eq!(r.rc, Some(0), "{}", r.err);
+    let file = run(&format!(
+        "{PF}{PACK} --out a.bin 2>/dev/null; me sysw show a.bin"
+    ));
+    same(&r, &file);
     assert_eq!(r.out, SHOWN);
     assert!(r.err.contains("digest:"), "{}", r.err);
 }
@@ -208,6 +212,10 @@ fn in_dash_r14_path_stdin_name_dash() {
         "{PF}{PACK} --out ./- 2>/dev/null; printf -- '-\\n' | me sysw show --path-stdin"
     ));
     assert_eq!(r.rc, Some(0), "{}", r.err);
+    let file = run(&format!(
+        "{PF}{PACK} --out ./- 2>/dev/null; me sysw show ./-"
+    ));
+    same(&r, &file);
     assert_eq!(r.out, SHOWN);
 }
 
@@ -249,6 +257,10 @@ fn in_dash_r18_path_stdin_spaces_crlf() {
         "{PF}{PACK} --out 'a b.bin' 2>/dev/null; printf 'a b.bin\\r\\n' | me sysw show --path-stdin"
     ));
     assert_eq!(r.rc, Some(0), "{}", r.err);
+    let file = run(&format!(
+        "{PF}{PACK} --out 'a b.bin' 2>/dev/null; me sysw show 'a b.bin'"
+    ));
+    same(&r, &file);
     assert_eq!(r.out, SHOWN);
 }
 
