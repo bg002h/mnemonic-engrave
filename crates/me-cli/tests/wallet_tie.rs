@@ -163,9 +163,8 @@ fn me_seat_foreign_untied_card_warns() {
 
 #[test]
 fn me_seat_one_tied_card_vouches() {
-    let untied = |id: &str| {
-        format!("note: key card {id} names no wallet; its key is one of this wallet's")
-    };
+    let untied =
+        |id: &str| format!("note: key card {id} names no wallet; its key is one of this wallet's");
     backup(
         &["one", "A", "B0", "C0"],
         &[
@@ -224,10 +223,7 @@ fn me_seat_one_card_one_place() {
 /// V5: a `multi` without fingerprints, where every order fits and is another wallet.
 #[test]
 fn me_seat_order_found_by_tie() {
-    let got = me(
-        &["bundle"],
-        &cards(&["multi", "C_acb", "A_acb", "B_acb"]),
-    );
+    let got = me(&["bundle"], &cards(&["multi", "C_acb", "A_acb", "B_acb"]));
     assert_eq!(got.code, 0, "{}", got.stderr);
     assert_eq!(
         said(&got.stderr),
@@ -281,7 +277,8 @@ fn me_seat_four_cards_sorted() {
     let got = me(&["bundle"], &cards(&["one", "A", "A_both", "B", "C"]));
     assert_eq!(got.code, 8);
     assert!(
-        got.stderr.contains(" hold the same key. Nothing was written."),
+        got.stderr
+            .contains(" hold the same key. Nothing was written."),
         "{}",
         got.stderr
     );
@@ -384,7 +381,7 @@ fn me_packs_and_shows_both_forms() {
         let got = me(&["sysw", "pack", "--no-now", "--out", out], &input);
         assert_eq!(got.code, 0, "{}", got.stderr);
         assert!(said(&got.stderr).is_empty(), "{}", got.stderr);
-        let got = me(&["sysw", "show", "--in", out], &[]);
+        let got = me(&["sysw", "show", out], &[]);
         assert_eq!(got.code, 0, "{}", got.stderr);
         let engraves = |l: &&str| l.starts_with("public record ") && l.contains("md1/mk1 — ");
         assert_eq!(
@@ -404,11 +401,7 @@ fn me_packs_and_shows_both_forms() {
                 .write_stdin(format!("{one}\n"))
                 .output()
                 .unwrap();
-            assert!(
-                o.status.success(),
-                "{}",
-                String::from_utf8_lossy(&o.stderr)
-            );
+            assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
         }
     }
 }

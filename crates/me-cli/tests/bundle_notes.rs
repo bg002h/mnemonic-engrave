@@ -109,8 +109,28 @@ fn verdict(code: Option<i32>, stderr: &str) -> &'static str {
 }
 
 fn check(rows: Vec<Row>) {
+    // Sets of many keys at one path take seconds, so the rows are shared out.
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let take = || rows.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
+    let wrong: Vec<String> = std::thread::scope(|s| {
+        let work = || {
+            std::iter::from_fn(take)
+                .flat_map(check_row)
+                .collect::<Vec<_>>()
+        };
+        let threads: Vec<_> = (0..8).map(|_| s.spawn(work)).collect();
+        threads
+            .into_iter()
+            .flat_map(|t| t.join().unwrap())
+            .collect()
+    });
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// What is wrong with the answers of both verbs to one row.
+fn check_row(r: &Row) -> Vec<String> {
     let mut wrong = Vec::new();
-    for r in rows {
+    {
         let said = match r.verdict.as_str() {
             "backup" => said_of_a_backup,
             _ => said,
@@ -123,7 +143,7 @@ fn check(rows: Vec<Row>) {
             ));
         }
         if !r.has_mk1 {
-            continue;
+            return wrong;
         }
         let (code, stderr) = me(&EXPECT, &r.lines);
         let want = if r.verdict == "backup" { 0 } else { 8 };
@@ -134,7 +154,7 @@ fn check(rows: Vec<Row>) {
             ));
         }
     }
-    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    wrong
 }
 
 #[test]
@@ -231,6 +251,19 @@ fn me_calls_no_policy_a_backup_that_md_refuses() {
             r["why"].as_str().unwrap()
         );
         assert_ne!(r["md_exit"], 0, "{}", r["name"]);
+        // A card that md-codec does not read at all: `me` gives the codec's reason, and
+        // packs its strings as ones that it cannot decode.
+        if let Some(reason) = r["codec"].as_str() {
+            for (args, want) in [(&["bundle"][..], 2), (&PACK, 0), (&EXPECT, 1)] {
+                let more = [lines.clone(), strings(&v["other_mk1"])].concat();
+                let (code, stderr) = me(args, if want == 1 { &more } else { &lines });
+                let said = stderr.contains(reason) || want != 2;
+                if code != Some(want) || !said || stderr.contains("backup needs") {
+                    wrong.push(format!("{} {args:?}: exit {code:?} {stderr}", r["name"]));
+                }
+            }
+            continue;
+        }
         let mut runs = vec![(&["bundle"][..], &lines, 8), (&PACK[..], &lines, 0)];
         if mk1.is_empty() {
             // `--expect` needs an mk1 card, and this one is the card of no key.

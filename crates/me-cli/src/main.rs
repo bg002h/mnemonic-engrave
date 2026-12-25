@@ -2820,7 +2820,11 @@ fn run_bundle_cli(
     // A set that md does not seat is no backup. No flag lifts this either.
     // One that only lacks key cards goes on; `Manifest::checklist` says so.
     // Nor is there a verdict on several md1 cards.
-    let notes = match mnemonic_engrave::coin_type::seating(&manifest) {
+    let judged = match manifest.judged.take() {
+        Some(judged) => Ok(judged),
+        None => mnemonic_engrave::coin_type::seating(&manifest),
+    };
+    let notes = match judged {
         Ok(Judged {
             verdict: Verdict::Conflict(why) | Verdict::Several(why),
             ..
@@ -3897,8 +3901,9 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                         }) => {}
                         Ok(Judged {
                             verdict: Verdict::Incomplete(why) | Verdict::Conflict(why),
-                            ..
+                            notes,
                         }) => {
+                            print_notes(&notes);
                             eprintln!("me: {}", why.refusal);
                             return EXIT_REFUSED;
                         }

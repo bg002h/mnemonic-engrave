@@ -604,11 +604,13 @@ pub fn run_bundle(input: &str) -> Result<Manifest, BundleError> {
         sets,
         plates,
         incomplete: None,
+        judged: None,
     };
     if let Ok(judged) = crate::coin_type::seating(&manifest) {
-        if let crate::seating::Verdict::Incomplete(why) = judged.verdict {
-            manifest.incomplete = Some(why.warning);
+        if let crate::seating::Verdict::Incomplete(why) = &judged.verdict {
+            manifest.incomplete = Some(why.warning.clone());
         }
+        manifest.judged = Some(judged);
     }
     Ok(manifest)
 }

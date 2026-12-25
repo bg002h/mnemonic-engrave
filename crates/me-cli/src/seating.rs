@@ -13,7 +13,10 @@
 //! The rule for a key-less md1: a card fits a slot when the paths are equal and
 //! the md1 card names no fingerprint there or the card's own; every slot gets one
 //! card and every card one slot; and where the cards fit in more than one way,
-//! every way must be the same wallet.
+//! every way must be the same wallet, or the cards must name the wallet of one.
+//!
+//! Then the wallet that the keys make is compared with those that the cards name
+//! ([`ties`]): where cards are tied and none names it, md refuses the set.
 //!
 //! An md1 that carries keys restores without the cards, and md takes no mk1 cards
 //! with it. There each card must still fit a slot of its own and, where the md1
@@ -32,10 +35,12 @@ use crate::descriptor::cascade::HARDENED;
 use md_codec::tag::Tag;
 use md_codec::tree::{Body, InternalKey, Node};
 use md_codec::Descriptor;
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 mod no_key;
 mod notes;
+mod ties;
 
 /// The most ways that md compares (its `MATCHING_BOUND`).
 const MOST_WAYS: usize = 720;
@@ -58,7 +63,8 @@ struct Card {
     path: Vec<u32>,
     key: [u8; 65],
     test: bool,
-    stubs: Vec<[u8; 4]>,
+    /// The wallets that the card names; none on an untied card.
+    ties: Vec<[u8; 4]>,
 }
 
 /// `fingerprint 73c5da0a at m/84h/0h/0h`.
@@ -117,7 +123,7 @@ impl Card {
                 .collect(),
             key,
             test: card.xpub.network != bitcoin::NetworkKind::Main,
-            stubs: card.wallet_ties,
+            ties: card.wallet_ties,
         })
     }
 
@@ -135,7 +141,7 @@ impl Card {
             path: slot.path.clone(),
             key,
             test,
-            stubs: Vec::new(),
+            ties: Vec::new(),
         }
     }
 
@@ -174,7 +180,8 @@ pub struct Words {
 pub struct Judged {
     pub verdict: Verdict,
     /// md's notes and warnings, in md's words and order, each `note: ...` or
-    /// `warning: ...`. Empty for a set that is not [`Verdict::Whole`].
+    /// `warning: ...`. For a set that lacks keys at most one, that two cards name
+    /// different wallets; empty for a conflict and for several md1 cards.
     pub notes: Vec<String>,
 }
 
@@ -259,14 +266,14 @@ fn lacks(keys: &str, partial: bool) -> Verdict {
 /// What is wrong, and what to do.
 struct Why {
     facts: Vec<String>,
-    remedies: Vec<&'static str>,
+    remedies: Vec<Cow<'static, str>>,
 }
 
 impl Why {
     fn one(fact: String, remedy: &'static str) -> Self {
         Why {
             facts: vec![fact],
-            remedies: vec![remedy],
+            remedies: vec![remedy.into()],
         }
     }
 }
@@ -385,7 +392,7 @@ fn judge(d: &Descriptor, cards: &[Card]) -> Result<Judged, md_codec::Error> {
     let first = if keyed { None } else { repeated_key(d, slots) };
     if let Some(why) = first
         .or_else(|| networks(cards))
-        .or_else(|| card_pair(cards))
+        .or_else(|| card_pair(cards, slots.len()))
     {
         return conflict(why);
     }
@@ -414,25 +421,43 @@ fn judge(d: &Descriptor, cards: &[Card]) -> Result<Judged, md_codec::Error> {
         .map(|c| cards[c])
         .collect();
     if !over.is_empty() {
-        return conflict(no_place(empty, over, keyed));
+        // A card that fits a slot stays over by chance: another could as well.
+        let chance = |card: &&&Card| slots.iter().any(|s| s.fits(card));
+        return conflict(
+            if cards.len() > slots.len() && over.iter().any(|c| chance(&c)) {
+                ties::too_many(slots.len(), cards)
+            } else {
+                no_place(empty, over, keyed)
+            },
+        );
     }
+    let lacks = |keys: &str, partial| {
+        Ok(Judged {
+            verdict: lacks(keys, partial),
+            notes: ties::different_wallets(cards).into_iter().collect(),
+        })
+    };
     if keyed {
         // md takes no card with it: only the md1's own keys count.
         let none: Vec<&Slot> = slots.iter().filter(|s| s.key.is_none()).collect();
-        return Ok(if none.is_empty() {
-            Judged {
+        return if none.is_empty() {
+            Ok(Judged {
                 verdict: Verdict::Whole,
-                notes: notes::of_keyed(d),
-            }
+                notes: notes::of_keyed(d, cards)?,
+            })
         } else {
-            lacks(&name_keys(&none, none.len()), true).into()
-        });
+            lacks(&name_keys(&none, none.len()), true)
+        };
     }
     if empty.is_empty() {
-        return match one_wallet(d, slots, cards, &fits)? {
-            Ok(way) => Ok(Judged {
+        let way = match one_wallet(d, slots, cards, &fits, true)? {
+            Ok(way) => way,
+            Err(why) => return conflict(why),
+        };
+        return match notes::of_seated(d, cards, &way)? {
+            Ok(notes) => Ok(Judged {
                 verdict: Verdict::Whole,
-                notes: notes::of_seated(d, cards, &way)?,
+                notes,
             }),
             Err(why) => conflict(why),
         };
@@ -445,7 +470,7 @@ fn judge(d: &Descriptor, cards: &[Card]) -> Result<Judged, md_codec::Error> {
         .iter()
         .map(|s| (0..full.len()).filter(|c| s.fits(full[*c])).collect())
         .collect();
-    if let Err(why) = one_wallet(d, slots, &full, &fits)? {
+    if let Err(why) = one_wallet(d, slots, &full, &fits, false)? {
         return conflict(why);
     }
     // Where a card fits more than one slot, any of those can be the one without. A
@@ -465,7 +490,7 @@ fn judge(d: &Descriptor, cards: &[Card]) -> Result<Judged, md_codec::Error> {
         }
     }
     let can: Vec<&Slot> = slots.iter().zip(can).filter(|x| x.1).map(|x| x.0).collect();
-    Ok(lacks(&name_keys(&can, empty.len()), false).into())
+    lacks(&name_keys(&can, empty.len()), false)
 }
 
 /// `key @0 (...)`, `keys @0 (...), @1 (...)`, or `1 of the keys @0 (...), @1 (...)`
@@ -563,8 +588,10 @@ fn networks(cards: &[&Card]) -> Option<Why> {
     ))
 }
 
-/// Two cards that cannot stand in one wallet.
-fn card_pair(cards: &[&Card]) -> Option<Why> {
+/// Two cards that cannot stand in one wallet. Among more cards than `places`, one key on
+/// two cards that name different wallets is no such fault: each can be right, and
+/// [`ties::too_many`] lists them by wallet.
+fn card_pair(cards: &[&Card], places: usize) -> Option<Why> {
     let pairs = || {
         let firsts = cards.iter().enumerate();
         firsts.flat_map(|(n, a)| cards[n + 1..].iter().map(move |b| (a, b)))
@@ -588,7 +615,8 @@ fn card_pair(cards: &[&Card]) -> Option<Why> {
              mk1 card again from it.",
         ));
     }
-    let (a, b) = pairs().find(|(a, b)| a.key == b.key)?;
+    let parted = |a, b| cards.len() > places && ties::part(a, b);
+    let (a, b) = pairs().find(|(a, b)| a.key == b.key && !parted(a, b))?;
     Some(Why::one(
         format!("{} and {} hold the same key", a.name(), b.name()),
         "Every key of a wallet is a different one. If this is one card made twice, give it once. \
@@ -640,9 +668,9 @@ fn no_place(mut empty: Vec<&Slot>, mut over: Vec<&Card>, keyed: bool) -> Why {
     let missing = !keyed && !empty.is_empty();
     // Cards that stay over beside slots without one can have a wrong path too.
     if !why.facts.is_empty() || (missing && !over.is_empty()) {
-        why.remedies.push(MISMATCH);
+        why.remedies.push(MISMATCH.into());
     } else if !missing {
-        why.remedies.push(OTHER_WALLET);
+        why.remedies.push(OTHER_WALLET.into());
     }
     if missing {
         let keys = name_keys(&empty, empty.len());
@@ -707,27 +735,42 @@ fn ways(fits: &[Vec<usize>], now: &mut Vec<usize>, found: &mut Vec<Vec<usize>>) 
     }
 }
 
-/// The cards seat; every way to seat them must be the same wallet, and md must be
-/// able to derive its first address.
+/// The cards seat; every way to seat them must be the same wallet or, for a `whole`
+/// set, the cards must name the wallet of one. md must be able to derive its first
+/// address. A set that lacks cards and has a tied one can still get such a name.
 fn one_wallet(
     d: &Descriptor,
     slots: &[Slot],
     cards: &[&Card],
     fits: &[Vec<usize>],
+    whole: bool,
 ) -> Result<Result<Vec<usize>, Why>, md_codec::Error> {
     let mut found = Vec::new();
     ways(fits, &mut Vec::new(), &mut found);
-    let mut same = found.len() <= MOST_WAYS;
-    if same && found.len() > 1 {
-        let first = compared(&seated(d, cards, &found[0]))?;
-        for way in &found[1..] {
-            if compared(&seated(d, cards, way))? != first {
-                same = false;
+    let mut open = found.len() > MOST_WAYS;
+    if !open && found.len() > 1 {
+        let made: Vec<Descriptor> = found.iter().map(|way| seated(d, cards, way)).collect();
+        let first = compared(&made[0])?;
+        for other in &made[1..] {
+            if compared(other)? != first {
+                open = true;
                 break;
             }
         }
+        if open && whole {
+            match ties::choose(&made, cards) {
+                ties::Named::Ways(stay) => {
+                    found = stay.into_iter().map(|w| found[w].clone()).collect();
+                    open = false;
+                }
+                ties::Named::None => return Ok(Err(ties::no_way_named(found.len(), cards))),
+                ties::Named::Open => {}
+            }
+        } else if open {
+            open = !ties::any(cards);
+        }
     }
-    if !same {
+    if open {
         let alike = slots.iter().zip(fits).filter(|(_, f)| f.len() > 1);
         let alike: Vec<u8> = alike.map(|(s, _)| s.index).collect();
         return Ok(Err(Why::one(

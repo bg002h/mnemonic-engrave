@@ -1,8 +1,7 @@
 //! md's warning for a card that can be spent without a key: what opens that path. md
-//! mints such a policy with `--experimental` only, and the card does not say so.
-//!
-//! Two things are not md's: `me` says when it could not check a path, and it gives the
-//! wait that the chain enforces for an `older()` number.
+//! mints such a policy with `--experimental` only, and the card does not say so. A path
+//! that cannot be checked is said, and an `older()` number is given as the wait that the
+//! chain enforces.
 
 use md_codec::Descriptor;
 use miniscript::descriptor::ShInner;

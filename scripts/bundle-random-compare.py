@@ -463,7 +463,7 @@ def compare(d):
         rc, why = by_md(d, d["md1"], cards_once(d), net_of(d)) if d["mk1"] and not d["keys"] \
             else (0, [])
         seen.append("refused: " + next((name for mark, name in WHY if mark in "\n".join(why)),
-                                       "other"))
+                                       "an md1 with keys" if d["keys"] else "other"))
     if want == "backup" and d["mk1"]:
         untied_all = "so nothing shows that" in text
         seen.append("backup: " + ("the md1 holds the keys" if d["keys"] else
@@ -497,6 +497,10 @@ WHY = [
     ("complete candidate assignments and", "several orders, and no tie that decides"),
     ("more than 720", "more than 720 orders"),
     ("card(s) left over", "a card that fits no place"),
+    ("declared origin is wrong", "one origin with two keys"),
+    ("supply one card per", "one key on two cards"),
+    ("holds a testnet key but card", "cards of both networks"),
+    ("no --network seats this set", "cards of both networks"),
 ]
 
 
@@ -802,7 +806,9 @@ def own_words():
         code, err = me(["bundle"], r["md1"], cards)
         if rc != r["md_exit"] or rc == 0:
             bad.append(f"{r['name']}: md is not as written: {rc}")
-        if code != 8 or f"md restores no wallet from it: {r['why']}." not in err:
+        want = (2, r["codec"]) if "codec" in r else \
+            (8, f"md restores no wallet from it: {r['why']}.")
+        if code != want[0] or want[1] not in err:
             bad.append(f"{r['name']}: me is not as written: {code} {err}")
     return count, bad
 

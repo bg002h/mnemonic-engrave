@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Key cards are read as mk1 version 1.** A card of version 0 (mk-cli 0.23.0 and earlier) is refused by every verb (exit 2):
+  `mk1 version 0 is not one this release reads (it reads 1)`. A card with a wallet tie and one without are packed, shown,
+  converted and planned alike. A card that says it names a wallet and names none, or names its wallets out of order, is refused (exit 2).
+- **`me bundle` and `me sysw pack --expect descriptor,cosigner` compare the wallet that the keys make with the wallets that the
+  key cards name**, as md 0.28.0 does, in place of the ids of the wallet and its shape:
+  - At least one card names the wallet: a note says how many do. A card that names none gets a note, and one that names other
+    wallets only gets a warning. For an md1 with all its keys only these last two lines are printed, for cards that hold its keys.
+  - **Cards name a wallet, and none names the one that the keys make: refused** (exit 8, nothing written, no flag). Before,
+    a warning was printed and the set was called a backup. Plain `me sysw pack` warns once and packs.
+  - No card names a wallet: a warning, with addresses 0 and 1 to compare.
+  - Keys that the cards fit in more than one way: the wallet that a card names is taken. Before, such a set was refused. One that
+    lacks a card is planned if a card at hand names a wallet.
+  - Keys are missing, and two of the cards name different wallets: a note says so.
+- More mk1 cards than the md1 has keys, where another card could as well be the one too many: the refusal lists the cards by the wallet
+  they name and picks none. One key on two cards of different wallets is listed there too.
+- An md1 card with a `multi` or `sortedmulti` of more keys than its script can hold is no longer read (md-codec 0.54.0): `me bundle`
+  gives that reason (exit 2, before 8), and `me sysw pack` packs its strings as ones that it cannot decode.
+- Pins: md-codec 0.54.0 and mk-codec 0.8.0, at commits of the key card tie.
+
 ## [0.17.0] - 2026-12-24
 
 ### Refused now that passed before

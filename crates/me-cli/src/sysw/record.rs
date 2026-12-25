@@ -481,7 +481,9 @@ pub(crate) fn unread_in(hrp: char, chunked: bool, set: &[&str]) -> Option<String
                 e @ (mk_codec::Error::UnsupportedVersion(_)
                 | mk_codec::Error::VersionDisagrees { .. }
                 | mk_codec::Error::UnsupportedCardType(_)
-                | mk_codec::Error::ReservedBitsSet),
+                | mk_codec::Error::ReservedBitsSet
+                | mk_codec::Error::WalletTieCountZero
+                | mk_codec::Error::WalletTiesNotAscending),
             ) => Some(e.to_string()),
             _ => None,
         }

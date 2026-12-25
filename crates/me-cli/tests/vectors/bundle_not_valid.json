@@ -1,5 +1,5 @@
 {
- "about": "md1 cards that md 0.28.0 does not mint, written with md-codec, from which md gives no address, with their mk1 cards or with keys of their own. me refuses each, exit 8, and names `why`. `other_mk1`: the card of a key that is in none of them. Published test words, mainnet.",
+ "about": "md1 cards that md 0.28.0 does not mint, written with md-codec, from which md gives no address, with their mk1 cards or with keys of their own. me refuses each, exit 8, and names `why`; where md-codec does not read the card at all, exit 2 with its reason, `codec`. `other_mk1`: the card of a key that is in none of them. Published test words, mainnet.",
  "md": "md 0.28.0-dev",
  "other_mk1": [
   "mk1ppn283pqpn6h72tdlcztpqyqsqygpqyqsqygnqyqsqyg9qyqsqyqfz9jrmxvnad964utex7wlmk0uwhmp0m7828f569yvjqfe5yklmhcn8td",
@@ -193,7 +193,8 @@
     "md1pa9sghn69ph7qu5kcm2cukexm5ft5ttmktu7ussht6t86z6zy5ga7mlcrstt5m3syqmtjd0wjxxw3s5"
    ],
    "mk1": [],
-   "md_exit": 2
+   "md_exit": 2,
+   "codec": "a multisig of 16 keys is too many for this script (at most 15): money sent to it can never be spent"
   },
   {
    "name": "seated-sh-sortedmulti-16",
@@ -238,7 +239,8 @@
     "mk1pp396gpqp3eutks2lcztpqyqsqygpqyqsqyg8qyqsqyg9qyqsqyqfz9jrexftdke6vt4ujvv5x3k8ymk06fnsxxccl64gzr0wj33uq6xx9h5",
     "mk1pp396gppp5m455qyuudzq358kug5xlcrjjmrdtrjmymw39w3d0we0nmjzza0fvlgtggj3rhm0lqwpdwnwxqcjaygh5rm5fafau3lzz2w4"
    ],
-   "md_exit": 2
+   "md_exit": 2,
+   "codec": "a multisig of 16 keys is too many for this script (at most 15): money sent to it can never be spent"
   },
   {
    "name": "keyed-hardened-wildcard",
