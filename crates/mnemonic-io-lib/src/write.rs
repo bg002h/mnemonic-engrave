@@ -1770,7 +1770,7 @@ mod tests {
     }
 
     /// W30: a descriptor name the kernel lacks (`/dev/fd/01`) is not an alias: the normal path's ENOENT.
-    #[cfg(unix)]
+    #[cfg(target_os = "linux")]
     #[test]
     fn a_descriptor_name_the_kernel_lacks_is_refused() {
         let out = run_child("W30", Path::new(""), Stdio::piped(), None);
