@@ -4162,7 +4162,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             // nobody has. What §2.4 forbids is deciding SILENTLY.
             let sealing = decide_sealing(&recs, *no_passphrase, *passphrase_ask, *passphrase_words);
             // H6 §8.2.4 — AFTER the sealing line, because its own wording refers
-            // to it. `decide_sealing` itself is BYTE-UNCHANGED: classification
+            // to it. The sealing decision is unchanged: classification
             // is unconditional, so the strict classifier it calls already sees
             // both new classes, `is_secret()` is true for each, and the payload
             // seals by default with no second call site to keep in step.
