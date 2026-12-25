@@ -15,8 +15,8 @@ const TPUB: &str = "tpubD6NzVbkrYhZ4XgiXtGrdW5XDAPFCL9h7we1vwNCpn8tGbBcgfVYjXyhW
 const XPUB_48_1: &str = "xpub6EuX7TBEwhFgifQY24vFeMRqeWHGyGCupztDxk7G2ECAqGQ22Fik8E811p8GrM2LfajQzLidXy4qECxhdcxChkjiKhnq2fiVMVjdfSoZQwg";
 
 /// An mk1 card: a mainnet key (xpub) at m/84'/1'/0', fingerprint 73c5da0a.
-const MK_X_C1: &str = "mk1qphcqmpqqsqsqqqqqpeutks2zvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qq24s8h4fk2lq2y6
-mk1qphcqmpp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nwlqrw3uq6pjkkt34stcn
+const MK_X_C1: &str = "mk1pp70f5pqpcqsqqqqqpeutks2zvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qs3pzuume3f2y9d6
+mk1pp70f5pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6n0eax3ft4nws6lcf5euap
 ";
 
 /// `key:` record: a mainnet key at m/48'/1'/0'/2'.
@@ -24,21 +24,21 @@ const KEY_X_C1: &str = "key:5b37336335646130612f3438272f31272f30272f32275d787075
 
 /// A signet mk1 card (tpub at m/84'/1'/0'), and the md1 of CARDS_BOTH's kind of
 /// wallet at m/48'/1'/0'/2'.
-const MK_SIG: &str = "mk1qpg397pqqsq5gjlze9eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpms6mzamgctgratycf
-mk1qpg397pp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3l6fyxg6m66tmvhzh70a
+const MK_SIG: &str = "mk1ppg397pqpcqum5dru3eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpms0c2u4dhd653un5x
+mk1ppg397pp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02yskjjw7rhmz8vlu2cfj4t6d
 ";
 const MD_SIG: &str = "md1plq5msqqypfds3cf2qqvzrss59uyw0za5zkux3r03qd8vyv3ad3v8c0
 ";
 /// Two cosigners: an xpub card at 0h, a tpub card at 1h, and their md1.
 const CARDS_BOTH: &str = "md1pg2tvyyy5jmprsj5qqcy8ppgtcgu79mg9dcdzxlzegd9sc28aes9w
-mk1qpsk2epqqsq6458qupeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5zskfqvk9fjw0vwu
-mk1qpsk2epp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9xzetxzkvt380mmq78x34
-mk1qpp28xpqqsq6458quzux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pezxja6q4uhwydymhw
-mk1qpp28xppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6s9gueqw74vflw02a7486
+mk1ppz8ntpqpcq6458qupeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5922gw9hzvcrfm33
+mk1ppz8ntpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9yg7d0s6kyszwsa0du9re
+mk1pps5x3pqpcq6458quzux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pez5xcpd9qmn46c2uh
+mk1pps5x3ppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6jzs68uyg5cn75rnje2gf
 ";
 /// The same key on mainnet: its mk1 card (xpub at 0h).
-const MK_MAIN: &str = "mk1qprsqhpqqsq3cqtsleeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qp3yxg3dpe854wq4
-mk1qprsqhpp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nwa2n977sw6zh34rma0nh
+const MK_MAIN: &str = "mk1pprsqhpqpcqjfn5hrpeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qrce86aatjc839hv
+mk1pprsqhpp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nv9ntxxnscs46a6c63czj
 ";
 
 /// A template-only `wpkh` md1 at m/84'/1'/0', fingerprint 73c5da0a.
@@ -48,16 +48,16 @@ const MD_84_1: &str = "md1pqpm6j8pqqxqqks883w6pg08d298mmf2xqg
 const MD_84_0: &str = "md1pqpm6jzzqqvqpdqw0za5zsjujs7ztduaaur
 ";
 /// An xpub card for it at m/84'/1'/0'.
-const MK_X_84_1: &str = "mk1qp0jqjpqqsq52a6af4eutks2zvzg3vs7pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpms8phz7ncempupv6p
-mk1qp0jqjpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk37gztfku5vg08q8nand9
+const MK_X_84_1: &str = "mk1ppjdzepqpcqum5dru3eutks2zvzg3vs7pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpms8pc6lz63kps6nmr
+mk1ppjdzepp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02yskjf5t8lvtm9wntjjpp5qx
 ";
 /// An xpub card of the same seed at m/84'/0'/0'.
-const MK_X_84_0: &str = "mk1qpqns3pqqsq52a6af4eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qkeqmdaqv4gxj2wu
-mk1qpqns3pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nvzwz8qpqu9p8uylelrd5
+const MK_X_84_0: &str = "mk1pppv6epqpcqjfn5hrpeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qfq9m5rv830gej4l
+mk1pppv6epp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nv9ntxxnk03cwradr3dwn
 ";
 /// An xpub card at m/84'/1'/0' with no fingerprint.
-const MK_NOFP: &str = "mk1qphwulpqqqqsqqqqqqfsfz9jrc80fvd08jxzqdlwfstzrksdxjxm2ytrwzdxytgd9qudmekcgxw9ra3sr33q8wywp7lr7umdzmgthy6hl0gu
-mk1qphwulppv33n0mvnhsxq7wuy8l8h6fvfuhkgs365ueqzqfagjz6thw0m7qemxher6h6cvwh
+const MK_NOFP: &str = "mk1pp9phypqpgqsqqqqqqfsfz9jrc80fvd08jxzqdlwfstzrksdxjxm2ytrwzdxytgd9qudmekcgxw9ra3sr33q8wywp7lr79s7tntvy3kmcjn6
+mk1pp9phyppv33n0mvnhsxq7wuy8l8h6fvfuhkgs365ueqzqfagjz6zsmjxrs8vxg9glhz3vn9
 ";
 
 fn wpkh(origin: &str, key: &str) -> String {
@@ -385,11 +385,11 @@ fn r6_11_bundle_cards_of_both_networks() {
 
 /// Cards whose fingerprint is `00000000`: an xpub at m/84'/1'/0' and one at
 /// m/84'/0'/0', and a template-only `wpkh` md1 at m/84'/1'/0'.
-const MK_Z_84_1: &str = "mk1qp0a8apqqsq52a6af5qqqqqqzvzg3vs7pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsept0q8epxx5z799
-mk1qp0a8app3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3l5l4m2dwe4d3eug4yu2
+const MK_Z_84_1: &str = "mk1ppradkpqpcq52a6af5qqqqqqzvzg3vs7pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpms34lp2xxxtnxy97e
+mk1ppradkpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysks04km6e8lltz2mnn88vj
 ";
-const MK_Z_84_0: &str = "mk1qpcd2kpqqsq52a6af5qqqqqqqvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qcllpwwtrychxaxx
-mk1qpcd2kpp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6n0p42mc58wmhwj7hunnl2
+const MK_Z_84_0: &str = "mk1ppegcgpqpcq52a6af5qqqqqqqvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8q63073fyy2v2r5tn
+mk1ppegcgpp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6n09rpzwxqmawhcmr5yhl0
 ";
 const MD_Z_84_1: &str = "md1pqpm6j8pqqxqqksqqqqqqqkjc6v2ny2mg28
 ";
@@ -438,7 +438,7 @@ fn card_without_a_fingerprint_is_named_the_mk1_card() {
     // The md1 slot's path against the card's.
     assert_not_seated(
         &format!("{MD_Z_84_1}{MK_Z_84_0}"),
-        "the md1 card has key @0 with fingerprint 00000000 at m/84h/1h/0h, but the mk1 card for it (set 0xc3556) has fingerprint 00000000 at m/84h/0h/0h. Nothing was written.",
+        "the md1 card has key @0 with fingerprint 00000000 at m/84h/1h/0h, but the mk1 card for it (set 0xca308) has fingerprint 00000000 at m/84h/0h/0h. Nothing was written.",
     );
 }
 
@@ -636,13 +636,13 @@ fn differing_slot_paths_do_not_recommend_the_override_as_a_fix() {
 #[test]
 fn a_conflict_in_one_slot_is_the_only_line() {
     let cards = "md1pq2tvywz2sqrqsuy9p0prnchdq4hp5gmug688td5aruz0sr
-mk1qpw334pqqsq6458qupeutks2q5zg3vs7htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4v5nxkpttpy90q746
-mk1qpw334pp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4f6xxh6w8s4u52mf8ry0a
-mk1qp453wpqqsq6458quzux3r03z5zg3vs7htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vmhg02x27ljguzmt
-mk1qp453wpp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr42kj9cyvr8vsdxgdhrlts\n";
+mk1ppgz23pqpcq6458qupeutks2q5zg3vs7htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4v0m6d8v4p6zgdln8
+mk1ppgz23pp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4fqf29pzzj0kwfjuz0sm7
+mk1pp7a28pqpcq6458quzux3r03z5zg3vs7htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vcg5uun53p83nyyk
+mk1pp7a28pp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4tm4gu6gylll3mvejk4fm\n";
     assert_not_seated(
         cards,
-        "the mk1 card with fingerprint 73c5da0a at m/48h/0h/0h/2h (set 0x74635) and the mk1 card with fingerprint b8688df1 at m/48h/1h/0h/2h (set 0xad22e) hold the same key. Nothing was written.",
+        "the mk1 card with fingerprint 73c5da0a at m/48h/0h/0h/2h (set 0x40951) and the mk1 card with fingerprint b8688df1 at m/48h/1h/0h/2h (set 0xf7547) hold the same key. Nothing was written.",
     );
 }
 

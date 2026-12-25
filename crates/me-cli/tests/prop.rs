@@ -24,9 +24,9 @@ use proptest::prelude::*;
 // mk1 set (chunk_set_id 0x12345) from `bundle::tests`.
 // ---------------------------------------------------------------------------
 const MD1_VALID: &str = "md1pqqgqpsqw3qj3kpgceney";
-const MK1_A: &str = "mk1qpzg69pqqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3kx98j76m4mjlwphf";
+const MK1_A: &str = "mk1ppzg69pqpcqes5vwzw4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3kpcs7kp2sgck9u5j";
 const MK1_B: &str =
-    "mk1qpzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dpug2mmjtfel6x";
+    "mk1ppzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg83a0vn07txc3pmnyyd52jd";
 
 /// bech32 data charset (no `1`, so it never introduces a spurious separator).
 const BECH32: &str = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";

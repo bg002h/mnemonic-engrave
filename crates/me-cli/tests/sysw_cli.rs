@@ -11,13 +11,13 @@ const TEXT: &str = "text:48656c6c6f2c20576f726c6421";
 
 // The corpus's CT1 twin (same key material as `MK1_A`/`MK1_B` declared
 // further down this file, minted WITHOUT a pinned id): declared == derived
-// == 0x83bb2, the clean control for the R2/R6 chunk-set-id warning.
+// == 0x5ec9b, the clean control for the R2/R6 chunk-set-id warning.
 // `MK1_A`/`MK1_B` themselves (already in scope file-wide, Rust top-level
 // items are order-independent) are a LEGACY pin: declared 0x16a2b,
-// content-derives 0x7a06f (measured -- same two strings `seal_cli.rs` uses).
-const MK1_CLEAN_A: &str = "mk1qpswajpqqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3k25gsrttm4zzk4z4";
+// content-derives 0x96167 (measured -- same two strings `seal_cli.rs` uses).
+const MK1_CLEAN_A: &str = "mk1pptmympqpcqes5vwzw4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3knadnkezxfd4yeqw";
 const MK1_CLEAN_B: &str =
-    "mk1qpswajppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dh520sknslwyt0";
+    "mk1pptmymppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg83a0vn07ta736lheuk5380";
 
 fn me() -> Command {
     Command::cargo_bin("me").unwrap()
@@ -128,7 +128,7 @@ fn pack_pinned_mk1_warns_chunk_set_id_mismatch_on_stderr() {
         1,
         "exactly one mismatch warning: {err}"
     );
-    let expected = mnemonic_engrave::csid_warn::chunk_set_id_mismatch_warning(0x16a2b, 0x7a06f);
+    let expected = mnemonic_engrave::csid_warn::chunk_set_id_mismatch_warning(0x16a2b, 0x96167);
     assert!(
         err.contains(&expected),
         "stderr must carry the exact frozen R2/R6 warning text\nwant substring: {expected:?}\n\
@@ -2684,9 +2684,9 @@ fn a_record_of_no_class_at_all_still_names_the_classifier() {
 const DESCRIPTOR_VECTORS: &str = "testdata/descriptor_seam_vectors.json";
 /// The mk1 pair `expect_kinds.rs` uses, so the capture covers `Class::MdMk`'s
 /// other HRP as well as `md1`.
-const MK1_A: &str = "mk1qpz63tpqqsq3dg4m5wdx5fvqqvzg3vs7mpf0rz2j43zpzpxk0rtjkqkhwreqp6hm7qnp3a8wdvtz6t2k4uxu6ykwxcp9vqugfjyx733cf59g";
+const MK1_A: &str = "mk1ppz63tpqpcq3dg4m5wdx5fvqqvzg3vs7mpf0rz2j43zpzpxk0rtjkqkhwreqp6hm7qnp3a8wdvtz6t2k4uxu6ykwxcp9vj5r839n6g7v4zw0";
 const MK1_B: &str =
-    "mk1qpz63tppkeg9pdvqz5744004gvzecsknw6tu25yv3exfhkl6w5zm9e4t24aqdah5585wn3e4xdut8";
+    "mk1ppz63tppkeg9pdvqz5744004gvzecsknw6tu25yv3exfhkl6w5zm9e4t2ktpvu2p5pqc6e6vk8s6f";
 
 /// A row's `input` or `canonical`, by name.
 fn descriptor_field(name: &str, field: &str) -> String {
@@ -3142,7 +3142,7 @@ fn sysw_pack_prints_mr_sentences() {
     let warned: Vec<(&str, String)> = vec![
         ("kit-text", format!("record 2, as given {R} is not an md1, mk1 or mr1 string (it is: free text), so this payload is not a kit.")),
         ("kit-mk1-alone", format!("record 2, as given {R} is an md1 or mk1 string whose card does not decode: it is incomplete or damaged.")),
-        ("kit-mk1-split", format!("The mk1 card that begins mk1qppc9 is split: record 3, as given {R} sits between its strings but is not part of it. Keep each card's strings together.")),
+        ("kit-mk1-split", format!("The mk1 card that begins mk1pp8dt is split: record 3, as given {R} sits between its strings but is not part of it. Keep each card's strings together.")),
     ];
     for (name, sentence) in &warned {
         let (code, err) = pack_in(&mr_vector("kit_vectors", name));

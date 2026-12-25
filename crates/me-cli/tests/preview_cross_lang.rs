@@ -18,9 +18,9 @@ use std::process::Command as StdCommand;
 // m/48h/0h/0h/2h) of the 2-chunk mk1 set, as `me bundle` takes only cards that md
 // seats. The bundle also synthesizes a trailing ms1 reminder plate, which must stay un-rendered.
 const MD1_48: &str = "md1pqztvyyy4qqxppcqqwrxyqrgshanw3";
-const MK1_A: &str = "mk1qpzg69pqqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3kx98j76m4mjlwphf";
+const MK1_A: &str = "mk1ppzg69pqpcqes5vwzw4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3kpcs7kp2sgck9u5j";
 const MK1_B: &str =
-    "mk1qpzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dpug2mmjtfel6x";
+    "mk1ppzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg83a0vn07txc3pmnyyd52jd";
 
 /// The crate version the sidecar must match (env at compile time): we bake this
 /// exact string into the sidecar so `me-preview --version` == `me`'s version,

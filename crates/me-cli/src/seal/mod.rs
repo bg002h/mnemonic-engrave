@@ -1138,8 +1138,8 @@ mod tests {
     /// engraver rejects. Canonical lengths: 75, 111, 80, 67, 67, 67.
     fn bip84() -> Vec<String> {
         ["ms10entrsqqg5y2z9pzs3gg5y2z9pzs3gg5y2z9pzs3gg5y2z9pzs3gg5y2z9q5f042qmrw90mw",
-         "mk1qpz63tpqqsq3dg4m5wdx5fvqqvzg3vs7mpf0rz2j43zpzpxk0rtjkqkhwreqp6hm7qnp3a8wdvtz6t2k4uxu6ykwxcp9vqugfjyx733cf59g",
-         "mk1qpz63tppkeg9pdvqz5744004gvzecsknw6tu25yv3exfhkl6w5zm9e4t24aqdah5585wn3e4xdut8",
+         "mk1ppz63tpqpcq3dg4m5wdx5fvqqvzg3vs7mpf0rz2j43zpzpxk0rtjkqkhwreqp6hm7qnp3a8wdvtz6t2k4uxu6ykwxcp9vj5r839n6g7v4zw0",
+         "mk1ppz63tppkeg9pdvqz5744004gvzecsknw6tu25yv3exfhkl6w5zm9e4t2ktpvu2p5pqc6e6vk8s6f",
          "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq",
          "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu",
          "md1pesneqsgq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4g26xfap6qtaefe"]
@@ -1481,7 +1481,7 @@ mod tests {
         assert_eq!(b.len(), 540);
         assert_eq!(
             sha(&b),
-            "1454a9bc5c8c48e309595deea3d5ffb2d7670950a033d47c710a58106f1272fb"
+            "4fca257fa9025b6081d140dbf2c344b53cae8b46f86c8a4cdf6767e7f8cb42fb"
         );
     }
 
@@ -1503,7 +1503,7 @@ mod tests {
         assert_eq!(b.len(), 539);
         assert_eq!(
             sha(&b),
-            "6cc19a63beba9cd38c2a230a77367cf84a8da3510c3cbc55e48d24ec9104b750"
+            "fac0e5a48f841b5f7636f3cc103170f4a3d99bdfc0c50a99b7418fe808d84671"
         );
     }
 
@@ -1515,7 +1515,7 @@ mod tests {
         assert_eq!(b.len(), 448);
         assert_eq!(
             sha(&b),
-            "a46e1b37719d86fc7a34a7c7c18cd5c986bd12ddbeba1d20e4528d9f46828853"
+            "239017dac05d1f6c55abfef0089f17dfaad3f01ae4a795d5ea5596208f93b793"
         );
         // §6.2: the crypto fields must be zero.
         assert_eq!(&b[9..11], &[0, 0]);
@@ -1562,7 +1562,7 @@ mod tests {
         let g_refs: Vec<&str> = public.iter().map(|s| s.as_str()).collect();
         assert_eq!(
             pubhash::format_hash(&pubhash::public_data_hash(&g_refs, true)),
-            "7a64 b5e9 2731 ef45 c36a 9cfa cb52 9a85",
+            "6865 40c0 386d 5a13 9379 51ff af53 254d",
             "vector G's §6.6 hash (SPEC §11.4)"
         );
 
@@ -1574,10 +1574,10 @@ mod tests {
             PASS,
         )
         .unwrap();
-        assert_eq!(b.len(), 1421);
+        assert_eq!(b.len(), 1382);
         assert_eq!(
             sha(&b),
-            "7b0c23f20542a7b33b1ebbef756b394ff3b4a8676216986b6d6e77469bf242b0"
+            "82100313d7e62a2930be840fe8dcac4e370117f2002bca461a0b1e7f41ce794f"
         );
     }
 
@@ -1599,10 +1599,10 @@ mod tests {
             PASS,
         )
         .unwrap();
-        assert_eq!(b.len(), 1422);
+        assert_eq!(b.len(), 1383);
         assert_eq!(
             sha(&b),
-            "74f68aa4058e8cc663b6ed09f2a19c0905871043846ec96445706c9176838b30"
+            "ee1b6659f98e6722d2009d8efb07a9ffa0c7a480c422d0998a80a63b1ab02282"
         );
     }
 
@@ -1994,12 +1994,12 @@ mod tests {
          "ms10entrsqqg5y2z9pzs3gg5y2z9pzs3gg5y2z9pzs3gg5y2z9pzs3gg5y2z9q5f042qmrw90mw",
          "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqcwugpdxtfme2w",
          "ms10entrsqrllllllllllllllllllllllllllllllllllllllllllllllllll7ydtcvhdp9ycqe",
-         "mk1qpykrepqqspjtpuhfqjc096gykrewjy6dgjcqpcy3zepaggqseet8ky6z2jxm56yh04m5mqslrmueekdmecm0js2h978k03jfvkwz2rxj8r8",
-         "mk1qpykrepp6mxahd48msp0tzgj5s9yxznw0r8jupvyxg2vqhhfmravstpsh0pqr0wwaztl9hwerqcp6rxxuqr0jj3uv5",
-         "mk1qpykrcpqqspjtpuhfqjc096gykrewjz5xmtjgpcy3zepuga9dymxtm85extpj6vr0eywa3kau0877xtnwy88y2ecc844qldvxxrkfugtp7wl",
-         "mk1qpykrcppqlhmpglkpcp56awj4af8qzg4denyzkevx0kzvznstvlxz92phfs5c8dl3yyaxz7hnxpfvse7frygq7c803",
-         "mk1qpykrmpqqspjtpuhfqjc096gykrewjpyfsn85pcy3zepaeyst4nt7h2s5dq9fnj6px73rv7a8ycdj3kmgjws23caq3uzztkytr874p4w3r0w",
-         "mk1qpykrmppsn7nsjy07cppzrz7mpfxzntx5q8ldmw6ef4xcxmphwnuksya67stktwpuchaewtgnmz6wxyljvaruuh3w5",
+         "mk1ppykrepqpcqjtpuhfzdx5fvqquzg3vs75yqgvu4nmzdp9frd6dzth6a6dsg03a7vumxauudheg9tjlrm6mxahd48msp02htmy0zzluem0fj0",
+         "mk1ppykrepp3yf2gzjrpfh83newqkzry9xqtm5a37kg9scthssphh8w39ljmh5r68lqzsmk7ldjpxdcu",
+         "mk1ppykrcpqpcqjtpuhfp2rd4eyquzg3vs7ywjkjdn9an6vn9sedxphuj8wcmw78nl0r9ehzrnj9vuvr66sqlhmpglkpcp56j0ujuwdswpafhaa",
+         "mk1ppykrcppwhf275nspy2kuejptvkr8mpxpfc9k0npz4qm5c2vrklcjzwnpw25cw62lypfazd0xh2ra",
+         "mk1ppykrmpqpcqjtpuhfqjycfn6quzg3vs7ujg96e4lt4g2xsz5eedqn0g3k0wnjvxegmd5f8g9guwsg7ppsn7nsjy07cppzmxmm0j45rn3s5d7",
+         "mk1ppykrmppp30ds5npf4n2qrlkahdv56nvrdsmhf7tgzwa0g9m9hq7vt7uhyw036ll3y0tt9lggsfrd",
          "md1p6d0h3gqyz80tcggqpsgwzyxp0nzdx5fvq25xmtjfzgnpx0g27rck0vf5y4ydhf5fwltsu3f2m867ctprk",
          "md1p6d0h3g85mqslrmueekdmecm0js2h978h4kdmwm20hqz7ky39fq2gv9xu7x09czcgvs5chl3zcm5wmk4hr",
          "md1p6d0h3ggqhhfmravstpsh0pqr0wwaztl9h2e0v7nyevxtfsdly3mkxmh3ulmcewdcsuuslwfrphw6h8fpw",
@@ -2009,7 +2009,7 @@ mod tests {
         ].iter().map(|s| s.to_string()).collect();
         assert_eq!(
             v.iter().map(|r| r.len()).collect::<Vec<_>>(),
-            vec![75, 75, 75, 111, 93, 111, 93, 111, 93, 85, 85, 85, 85, 85, 78],
+            vec![75, 75, 75, 111, 80, 111, 80, 111, 80, 85, 85, 85, 85, 85, 78],
             "vector F records are not canonical — did you use --group-size 0?"
         );
         assert_eq!(v.iter().filter(|r| r.starts_with("ms1")).count(), 3);

@@ -417,7 +417,7 @@ mod tests {
     /// alone, which is the funds case §6g exists for.
     #[test]
     fn the_card_kinds_are_indistinguishable_by_class_and_distinct_by_hrp() {
-        const MK1_A: &str = "mk1qpz63tpqqsq3dg4m5wdx5fvqqvzg3vs7mpf0rz2j43zpzpxk0rtjkqkhwreqp6hm7qnp3a8wdvtz6t2k4uxu6ykwxcp9vqugfjyx733cf59g";
+        const MK1_A: &str = "mk1ppz63tpqpcq3dg4m5wdx5fvqqvzg3vs7mpf0rz2j43zpzpxk0rtjkqkhwreqp6hm7qnp3a8wdvtz6t2k4uxu6ykwxcp9vj5r839n6g7v4zw0";
         assert_eq!(super::super::classify(MD1_A), Class::MdMk);
         assert_eq!(
             super::super::classify(MK1_A),

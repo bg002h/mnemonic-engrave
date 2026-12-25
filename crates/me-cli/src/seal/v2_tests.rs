@@ -35,8 +35,8 @@ const MS1_A_TO_G: [&str; 7] = [
 const MS1_P: &str = "ms10entrsqrllllllllllllllllllllllllllllllllllllllllllllllllll7ydtcvhdp9ycqe";
 const SHARE: &str = "ms13casha320zyxwvutsrqpnmlkjhgfedca2a8d0zehn8a0t";
 const D_PUBLIC: [&str; 5] = [
-    "mk1qpz63tpqqsq3dg4m5wdx5fvqqvzg3vs7mpf0rz2j43zpzpxk0rtjkqkhwreqp6hm7qnp3a8wdvtz6t2k4uxu6ykwxcp9vqugfjyx733cf59g",
-    "mk1qpz63tppkeg9pdvqz5744004gvzecsknw6tu25yv3exfhkl6w5zm9e4t24aqdah5585wn3e4xdut8",
+    "mk1ppz63tpqpcq3dg4m5wdx5fvqqvzg3vs7mpf0rz2j43zpzpxk0rtjkqkhwreqp6hm7qnp3a8wdvtz6t2k4uxu6ykwxcp9vj5r839n6g7v4zw0",
+    "mk1ppz63tppkeg9pdvqz5744004gvzecsknw6tu25yv3exfhkl6w5zm9e4t2ktpvu2p5pqc6e6vk8s6f",
     "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq",
     "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu",
     "md1pesneqsgq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4g26xfap6qtaefe",
@@ -710,7 +710,7 @@ fn v2_open_round_trips_each_positive_vector() {
     let refs: Vec<&str> = c.public.iter().map(|r| r.as_str()).collect();
     assert_eq!(
         hex(&pubhash::public_data_hash(&refs, true)),
-        "a8dd3260ee8e1e1fb9cfa7776d6010fd"
+        "9debfeee4b3f57aa2c6f922f030d6af3"
     );
 
     let d = open_named("V2-D", BEEF6).unwrap();
