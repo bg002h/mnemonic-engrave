@@ -2773,7 +2773,7 @@ exactly as permanent, as a machine-engraved one.
    **A finalized transaction is a BEARER artifact** — anyone holding it can
    broadcast it, exactly like the plate it becomes. As an argument it lands in
    the shell's history file in plaintext and in `ps` output for every user on
-   the machine. `mt` prefers a **file or stdin**; an argument works, once,
+   the machine. `mt` prefers a **file or stdin**; an argument works
    with this warning on stderr, before anything else the call prints:
 
        warning: argument 2 (444 characters) looks like a bearer string (a
