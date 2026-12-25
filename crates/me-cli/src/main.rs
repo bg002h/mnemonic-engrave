@@ -3171,6 +3171,13 @@ fn run_seal_cli(
     };
 
     let uf2 = seal::uf2::to_uf2(&sealed.blob);
+    // Before the write: with no passphrase shown there is no payload.
+    if let Some(p) = &sealed.passphrase {
+        if let Err(code) = show_passphrase(p) {
+            return code;
+        }
+        eprintln!();
+    }
     if let Err(code) = write_out(out, "--out", &uf2) {
         return code;
     }
@@ -3199,12 +3206,6 @@ fn run_seal_cli(
         eprintln!("    {}", pubhash::format_hash(&h));
         eprintln!("RECORD THIS WHOLE LINE. The device shows the same value; if it");
         eprintln!("differs, the payload has been altered or its encryption removed.");
-    }
-    if let Some(p) = &sealed.passphrase {
-        eprintln!();
-        if let Err(code) = show_passphrase(p) {
-            return code;
-        }
     }
     eprintln!();
     eprintln!(
@@ -5674,6 +5675,9 @@ fn class_name(c: mnemonic_engrave::sysw::record::Class) -> &'static str {
 /// failed write is the command's failure and not best effort.
 fn show_passphrase(p: &str) -> Result<(), i32> {
     use std::io::Write as _;
+    if stdout_out::stderr_cannot_show() {
+        return Err(EXIT_IO);
+    }
     let text = Zeroizing::new(format!(
         "passphrase — write this down and store it APART from the machine:\n\n    {p}\n"
     ));

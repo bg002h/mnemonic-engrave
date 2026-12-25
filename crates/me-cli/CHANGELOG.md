@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `me sysw pack --out` and `me sysw wipe --out`: a terminal (`/dev/tty`) is refused (exit 8), as a terminal on stdout was.
 - `me sysw pack`: a nested segwit input without its witness (P2SH-P2WPKH, P2SH-P2WSH) carries no signature, in a `tx:`
   record or an `mt1` set; it was called signed. `--allow-unsigned-inputs` admits it, and `me sysw show` marks it.
+- `me sysw pack` and `me seal`: a passphrase that `me` made and cannot show (standard error closed or read-only; for
+  `seal` also a failed write) is exit 32 and writes no payload; before, a payload was written that nobody could open.
 
 ### Changed
 
@@ -26,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `me sysw pack --as descriptor` warns, once per key, when the input gives a key an origin path with fingerprint
   `00000000`, which the record does not carry, and then no longer says "Nothing else is lost.".
 - `me bundle` of an mk1 card whose strings are given more than once says so, in place of "incomplete/inconsistent".
+- `me seal` shows the passphrase it made before it writes the payload, so the notice comes above `me: wrote …`.
 - `me gui-schema` offers `random`, `zeros` and `ones` for `sysw wipe --fill`.
 - **`me sysw pack` of a descriptor shows the first two receive addresses** (`address 0:` and `address 1:`) and asks for
   both to be compared; before, it showed address 0 alone, and `wsh(multi(…))` and `wsh(sortedmulti(…))` of the same keys
