@@ -150,6 +150,9 @@ pub enum Unmet {
     /// from [`Unmet::Incomplete`], whose "does not reassemble" would be a
     /// false statement about a card that may be whole.
     UnreadableVersion { kind: Kind, index: usize, got: u8 },
+    /// An md1 card that md-codec does not read because money sent to its wallet
+    /// can never be spent. The sentence is the refusal, whole.
+    NoWallet(String),
 }
 
 impl Unmet {
@@ -161,7 +164,7 @@ impl Unmet {
     pub fn class(&self) -> mnemonic_io_lib::exit::Bits {
         use mnemonic_io_lib::exit::Bits;
         match self {
-            Unmet::Absent(_) | Unmet::Incomplete { .. } => Bits::NO,
+            Unmet::Absent(_) | Unmet::Incomplete { .. } | Unmet::NoWallet(_) => Bits::NO,
             Unmet::UnreadableVersion { .. } => Bits::INVALID,
         }
     }
@@ -246,8 +249,24 @@ pub fn check(records: &[String], kinds: &[Kind], adm: Admission) -> Vec<Unmet> {
             Kind::Descriptor | Kind::Cosigner => {
                 let want = if kind == Kind::Descriptor { 'd' } else { 'k' };
                 let mut broken = Vec::new();
+                // A card that no money comes back from says so, not that its set
+                // does not reassemble.
+                let mut no_wallet = Vec::new();
+                if kind == Kind::Descriptor {
+                    for card in super::record::mdmk_cards(records) {
+                        let strings = card_strings(records, &card);
+                        let words = crate::seating::not_read_as_unspendable(&strings);
+                        if let Some(words) = words.filter(|_| card.hrp == 'd') {
+                            no_wallet.extend(card.members.iter().map(|&(i, _)| i));
+                            let unmet = Unmet::NoWallet(words.refusal);
+                            if !out.contains(&unmet) {
+                                out.push(unmet);
+                            }
+                        }
+                    }
+                }
                 for &(i, why) in &mdmk_bad {
-                    if card_hrp(&records[i]) != Some(want) {
+                    if card_hrp(&records[i]) != Some(want) || no_wallet.contains(&i) {
                         continue;
                     }
                     match why {
@@ -287,17 +306,19 @@ pub fn wants_wallet(kinds: &[Kind]) -> bool {
     kinds.contains(&Kind::Descriptor) && kinds.contains(&Kind::Cosigner)
 }
 
+/// The strings of one card of the stream, in chunk order.
+fn card_strings<'a>(records: &'a [String], card: &super::record::MdMkCard) -> Vec<&'a str> {
+    let mut members = card.members.clone();
+    members.sort_by_key(|(_, index)| *index);
+    members.iter().map(|(i, _)| records[*i].trim()).collect()
+}
+
 /// What the md1 and mk1 cards of the stream are together (`crate::seating`).
 pub fn seating(records: &[String]) -> Result<crate::seating::Judged, md_codec::Error> {
     let cards = super::record::mdmk_cards(records);
     let of = |hrp: char| -> Vec<Vec<&str>> {
         let mine = cards.iter().filter(|c| c.hrp == hrp);
-        mine.map(|c| {
-            let mut strings = c.members.clone();
-            strings.sort_by_key(|(_, index)| *index);
-            strings.iter().map(|(i, _)| records[*i].trim()).collect()
-        })
-        .collect()
+        mine.map(|c| card_strings(records, c)).collect()
     };
     crate::seating::judge_set(&of('d'), &of('k'))
 }
@@ -335,6 +356,7 @@ pub fn describe(u: &Unmet) -> String {
             kind.name(),
             md_codec::Error::WireVersionMismatch { got: *got }
         ),
+        Unmet::NoWallet(refusal) => refusal.clone(),
     }
 }
 

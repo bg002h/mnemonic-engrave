@@ -38,7 +38,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - More mk1 cards than the md1 has keys, where another card could as well be the one too many: the refusal lists the cards by the wallet
   they name and picks none. One key on two cards of different wallets is listed there too.
 - An md1 card with a `multi` or `sortedmulti` of more keys than its script can hold is no longer read (md-codec 0.54.0): `me bundle`
-  gives that reason (exit 2, before 8), and `me sysw pack` packs its strings as ones that it cannot decode.
+  gives that reason (exit 2, before 8), and `me sysw pack` packs its strings as ones that it cannot decode. It still
+  says that the card is no backup and to send no money to the wallet, now with md-codec's reason; with
+  `--expect descriptor` that is a refusal (exit 1).
 - Pins: md-codec 0.54.0 and mk-codec 0.8.0, at commits of the key card tie.
 
 ## [0.17.0] - 2026-12-24

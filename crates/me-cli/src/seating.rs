@@ -197,25 +197,25 @@ impl From<Verdict> for Judged {
 /// Judge a set. Each item is the strings of one card.
 pub fn judge_set(md1: &[Vec<&str>], mk1: &[Vec<&str>]) -> Result<Judged, md_codec::Error> {
     // A second copy of a card is the same card, as md reads it.
-    let mut policies: Vec<Result<Descriptor, md_codec::Error>> = Vec::new();
+    let mut policies: Vec<(&Vec<&str>, Result<Descriptor, md_codec::Error>)> = Vec::new();
     for strings in md1 {
-        let policy = match crate::bundle::parse_line(strings[0]) {
-            Ok(crate::bundle::Parsed::Md1Single { .. }) => {
-                md_codec::decode::decode_md1_string(strings[0])
-            }
-            _ => md_codec::chunk::reassemble(strings),
+        let policy = read_policy(strings);
+        let twin = |(s, p): &(&Vec<&str>, Result<Descriptor, _>)| {
+            *s == strings || matches!((p, &policy), (Ok(a), Ok(b)) if a == b)
         };
-        let twin = |p: &Result<Descriptor, _>| matches!((p, &policy), (Ok(a), Ok(b)) if a == b);
         if !policies.iter().any(twin) {
-            policies.push(policy);
+            policies.push((strings, policy));
         }
     }
     if policies.len() > 1 {
         return Ok(Verdict::Several(several(policies.len())).into());
     }
-    let Some(policy) = policies.pop() else {
+    let Some((_, policy)) = policies.pop() else {
         return Ok(Verdict::Whole.into());
     };
+    if let Some(words) = policy.as_ref().err().and_then(unspendable) {
+        return Ok(Verdict::Conflict(words).into());
+    }
     let mut whole: Vec<&Vec<&str>> = Vec::new();
     for strings in mk1 {
         if !whole.contains(&strings) {
@@ -224,6 +224,26 @@ pub fn judge_set(md1: &[Vec<&str>], mk1: &[Vec<&str>]) -> Result<Judged, md_code
     }
     let cards: Vec<Card> = whole.into_iter().filter_map(|s| Card::read(s)).collect();
     judge(&policy?, &cards)
+}
+
+/// The strings of one md1 card, read.
+fn read_policy(strings: &[&str]) -> Result<Descriptor, md_codec::Error> {
+    match crate::bundle::parse_line(strings[0]) {
+        Ok(crate::bundle::Parsed::Md1Single { .. }) => {
+            md_codec::decode::decode_md1_string(strings[0])
+        }
+        _ => md_codec::chunk::reassemble(strings),
+    }
+}
+
+/// The words for an md1 card that md-codec does not read because money sent to its
+/// wallet can never be spent; `None` for every other card.
+pub fn not_read_as_unspendable(strings: &[&str]) -> Option<Words> {
+    read_policy(strings).err().as_ref().and_then(unspendable)
+}
+
+fn unspendable(e: &md_codec::Error) -> Option<Words> {
+    matches!(e, md_codec::Error::MultisigKeyCount { .. }).then(|| no_backup(&e.to_string()))
 }
 
 /// The words for `n` different md1 cards. No flag lifts the refusal.
@@ -366,17 +386,22 @@ fn no_wallet(d: &Descriptor) -> Result<Option<Words>, md_codec::Error> {
             _ => return Ok(None),
         }
     };
+    Ok(Some(no_backup(&why)))
+}
+
+/// An md1 card that no wallet is restored from, for the reason `why`.
+fn no_backup(why: &str) -> Words {
     let what = format!("this md1 card is no backup, because md restores no wallet from it: {why}.");
     let todo = "Send no money to this wallet; if it holds some, keep this card and every seed. \
                 For a wallet that can be restored, write the policy without this fault, and make \
                 a new md1 card and then every mk1 card for it.";
-    Ok(Some(Words {
+    Words {
         refusal: format!(
             "{what} Nothing was written. {todo} {} does not lift this.",
             crate::coin_type::FLAG
         ),
         warning: format!("{what} {todo}"),
-    }))
+    }
 }
 
 /// md's checks, in md's order.

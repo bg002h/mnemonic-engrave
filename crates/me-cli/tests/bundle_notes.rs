@@ -251,14 +251,35 @@ fn me_calls_no_policy_a_backup_that_md_refuses() {
             r["why"].as_str().unwrap()
         );
         assert_ne!(r["md_exit"], 0, "{}", r["name"]);
-        // A card that md-codec does not read at all: `me` gives the codec's reason, and
+        // A card that md-codec does not read at all: every verb gives the codec's reason.
+        // `me sysw pack` also says that the card is no backup and to send no money, and
         // packs its strings as ones that it cannot decode.
         if let Some(reason) = r["codec"].as_str() {
-            for (args, want) in [(&["bundle"][..], 2), (&PACK, 0), (&EXPECT, 1)] {
-                let more = [lines.clone(), strings(&v["other_mk1"])].concat();
-                let (code, stderr) = me(args, if want == 1 { &more } else { &lines });
-                let said = stderr.contains(reason) || want != 2;
-                if code != Some(want) || !said || stderr.contains("backup needs") {
+            let why = format!(
+                "this md1 card is no backup, because md restores no wallet from it: {reason}. "
+            );
+            let (code, stderr) = me(&["bundle"], &lines);
+            if code != Some(2) || !stderr.contains(reason) {
+                wrong.push(format!("{} bundle: exit {code:?} {stderr}", r["name"]));
+            }
+            // `--expect descriptor,cosigner` needs an mk1 card, and a keyed md1 has none.
+            let with_key = [lines.clone(), strings(&v["other_mk1"])].concat();
+            // A second copy of the card is the same card.
+            let twice = [md1.clone(), lines.clone()].concat();
+            let alone = [&PACK[..], &["--expect", "descriptor"]].concat();
+            for (args, lines, want) in [
+                (&PACK[..], &lines, 0),
+                (&PACK[..], &twice, 0),
+                (&alone[..], &lines, 1),
+                (&EXPECT[..], &with_key, 1),
+            ] {
+                let (code, stderr) = me(args, lines);
+                if code != Some(want)
+                    || stderr.matches(&why).count() != 1
+                    || stderr.matches("Send no money to this wallet").count() != 1
+                    || stderr.contains("does not reassemble")
+                    || stderr.contains("backup needs")
+                {
                     wrong.push(format!("{} {args:?}: exit {code:?} {stderr}", r["name"]));
                 }
             }
