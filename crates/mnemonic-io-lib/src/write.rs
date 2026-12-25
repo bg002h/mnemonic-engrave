@@ -63,6 +63,7 @@ enum Step {
     Write,
     Sync,
     Rename,
+    RenameToDirectory,
     DirSync,
     Plant,
     Link,
@@ -157,7 +158,17 @@ fn check_terminal(file: &File, reject: bool) -> io::Result<()> {
     Ok(())
 }
 
+// Path::file_name strips a final dot. A spelling requiring a directory
+// must fail at open, before creating a sibling for a different name.
+fn directory_spelling(path: &Path) -> bool {
+    let name = path.as_os_str().as_encoded_bytes();
+    name.is_empty() || name.ends_with(b"/") || name.ends_with(b"/.")
+}
+
 fn write_private_inner(path: &Path, bytes: &[u8], reject: bool) -> io::Result<()> {
+    if directory_spelling(path) {
+        return write_direct_checked(path, bytes, reject);
+    }
     #[cfg(unix)]
     {
         if let Some(fd) = stdio_alias_of(path) {
@@ -184,7 +195,9 @@ pub enum Existing {
     Exists,
 }
 
-/// Classify `path` without opening or writing it: the stdio-alias test of [`write_private`], then `symlink_metadata`, then the last component's symlink chain, at most 40 links. `Err` only for a lookup error other than `NotFound` (`EACCES` on a parent directory, `ENOTDIR` from a link through a file), unchanged.
+/// If a symlink disappears or changes type during the walk, propagate the
+/// read_link error rather than guessing whether the replacement is absent.
+/// Classify `path` without opening or writing it: the stdio-alias test of [`write_private`], then `symlink_metadata`, then the last component's symlink chain, at most 40 links. Other lookup errors except `NotFound` propagate (`EACCES` on a parent directory, `ENOTDIR` from a link through a file), unchanged.
 ///
 /// On non-Unix there is no stdio alias and no stream or socket class: a directory is [`Existing::NotWritable`] and any other entry [`Existing::Exists`] (std reports a device such as `NUL` as a file).
 pub fn existing(path: &Path) -> io::Result<Existing> {
@@ -246,14 +259,14 @@ pub fn existing(path: &Path) -> io::Result<Existing> {
 ///
 /// A trailing `/` fails at the open (`Is a directory`) before any temp is written. Errors are the `std::io::Error` of the call that failed, unmodified, except the `AlreadyExists` of an existing name and the refusals of [`write_private`]. On non-Unix there are no mode calls and no directory sync.
 pub fn write_private_new(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    if directory_spelling(path) {
+        return write_direct(path, bytes);
+    }
     #[cfg(unix)]
     {
         if let Some(fd) = stdio_alias_of(path) {
             return write_alias(fd, bytes, false);
         }
-    }
-    if path.as_os_str().as_encoded_bytes().last() == Some(&b'/') {
-        return write_direct(path, bytes);
     }
     match existing(path)? {
         Existing::Exists => Err(io::Error::from(io::ErrorKind::AlreadyExists)),
@@ -317,8 +330,6 @@ fn publish_new(path: &Path, bytes: &[u8]) -> io::Result<()> {
         #[cfg(test)]
         fault(Step::Write)?;
         handle.write_all(bytes)?;
-        #[cfg(test)]
-        fault(Step::Sync)?;
         sync_temp(&handle)
     })();
     drop(handle);
@@ -760,7 +771,7 @@ fn classify(path: &Path) -> Option<(PathBuf, bool)> {
     // A trailing slash names a directory, never a file: DIRECT, so the open
     // fails `Is a directory` before any secret byte is written or synced
     // (iolib-trailing-slash-secret-fsync).
-    if path.as_os_str().as_encoded_bytes().last() == Some(&b'/') {
+    if directory_spelling(path) {
         return None;
     }
     #[cfg(unix)]
@@ -778,6 +789,9 @@ fn classify(path: &Path) -> Option<(PathBuf, bool)> {
         Err(_) => return None,
     };
     let fin = resolve_final(path)?;
+    if directory_spelling(&fin) {
+        return None;
+    }
     if replace {
         let m = fs::metadata(&fin).ok()?;
         if !m.is_file() {
@@ -970,12 +984,14 @@ fn fill_and_rename(
     #[cfg(test)]
     fault(Step::Write)?;
     handle.write_all(bytes)?;
-    #[cfg(test)]
-    fault(Step::Sync)?;
     sync_temp(handle)?;
     // Step 8: rename over the final name; no copy fallback.
     #[cfg(test)]
     fault(Step::Rename)?;
+    #[cfg(test)]
+    if FAULT.with(Cell::get) == Some(Step::RenameToDirectory) {
+        fs::create_dir(fin)?;
+    }
     fs::rename(temp, fin)
 }
 
@@ -984,6 +1000,8 @@ fn fill_and_rename(
 /// (45); there a plain `fsync(2)` runs instead and its result stands, as Go
 /// (go#64215) and SQLite do. Any other error is returned unchanged.
 fn sync_temp(handle: &File) -> io::Result<()> {
+    #[cfg(test)]
+    fault(Step::Sync)?;
     full_sync_or_plain(cfg!(target_vendor = "apple"), handle.sync_all(), || {
         plain_fsync(handle)
     })
@@ -3916,5 +3934,69 @@ open(d+'/got','wb').write(data)\n";
             .unwrap();
         assert!(out.status.success());
         assert_eq!(fs::read(d.path().join("bare")).unwrap(), b"created");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn directory_spellings_never_attempt_temp() {
+        let d = tempfile::tempdir().unwrap();
+        for t in [
+            d.path().join("missing/."),
+            d.path().join("missing/"),
+            PathBuf::new(),
+        ] {
+            for writer in [write_private, write_private_new] {
+                set_fault(Some(Step::CreateTemp));
+                let e = writer(&t, b"test").unwrap_err();
+                set_fault(None);
+                assert!(!e.to_string().contains("CreateTemp"), "{t:?}: {e}");
+                assert!(names(d.path()).is_empty());
+            }
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn preflight_protects_the_old_inode_before_later_errors() {
+        for step in [Step::Chmod, Step::Write, Step::Sync, Step::Rename] {
+            let d = tempfile::tempdir().unwrap();
+            let path = d.path().join("old");
+            fs::write(&path, b"old").unwrap();
+            fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
+            set_fault(Some(step));
+            let r = write_private(&path, b"test");
+            set_fault(None);
+            assert!(r.is_err());
+            assert_eq!(mode_of(&path), 0o600);
+            assert_eq!(fs::read(path).unwrap(), b"old");
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn character_device_name_changed_after_open() {
+        for writer in [write_private, write_private_new] {
+            let d = tempfile::tempdir().unwrap();
+            let path = d.path().join("device");
+            std::os::unix::fs::symlink("/dev/null", &path).unwrap();
+            set_fault(Some(Step::NotOwnerSwapped));
+            let r = writer(&path, b"test");
+            set_fault(None);
+            r.unwrap();
+            assert_eq!(fs::read(path).unwrap(), b"PLANTED");
+        }
+    }
+
+    #[test]
+    fn failed_rename_does_not_fall_back_to_a_copy() {
+        let d = tempfile::tempdir().unwrap();
+        let t = d.path().join("result");
+        FAULT.with(|c| c.set(Some(Step::RenameToDirectory)));
+        let e = write_private(&t, b"test").unwrap_err();
+        FAULT.with(|c| c.set(None));
+        assert!(e.raw_os_error().is_some());
+        assert!(t.is_dir());
+        assert!(names(&t).is_empty());
+        assert_eq!(names(d.path()), ["result"]);
     }
 }
