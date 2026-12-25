@@ -43,9 +43,9 @@ pub struct TxSummary {
     pub segwit: bool,
     /// **Every input carries a signature** — at least one witness item, or a
     /// scriptSig that holds more than a nested segwit redeem script, and not
-    /// only a multisig script with empty items. False means the transaction
-    /// cannot be broadcast. True is not a proof that it can: a multisig input
-    /// with some of its signatures counts as signed.
+    /// a multisig script with fewer signatures than it asks for. False means
+    /// the transaction cannot be broadcast. True is not a proof that it can:
+    /// no signature is verified.
     ///
     /// This is the ONLY thing that separates a signature-stripped transaction
     /// from the honest one it was made from: stripping the witness is precisely
@@ -61,7 +61,7 @@ pub struct TxSummary {
     /// legacy transaction, and a signed one has non-empty scriptSigs. This
     /// predicate catches both cases and carries no field at all.
     pub every_input_signed: bool,
-    /// The INDICES of the inputs that carry no signature. Empty exactly when
+    /// The INDICES of the inputs that are not fully signed. Empty exactly when
     /// [`TxSummary::every_input_signed`] is true.
     ///
     /// Carried rather than recomputed by the caller because a refusal that
@@ -250,12 +250,15 @@ impl<'a> Items<'a> {
         self.last = item;
     }
 
-    /// A multisig script with nothing but empty items before it. Bitcoin Core
-    /// writes this for a multisig input it has no key for ("complete": false).
-    /// No multisig script is met by empty items, so this refuses no signed
-    /// input. Not so for other scripts: an empty item may choose a timelock.
+    /// A multisig script with fewer items before it, empty ones not counted,
+    /// than the signatures it asks for. Bitcoin Core writes this for a
+    /// multisig input it has too few keys for ("complete": false), with an
+    /// empty item where a signature is missing. A spend of such a script has
+    /// exactly `k` signatures and an empty dummy (BIP-147), so this refuses no
+    /// signed input. Not so for other scripts: an empty item may choose a
+    /// timelock.
     fn is_unsigned_multisig(&self) -> bool {
-        self.before == 0 && multisig_threshold(self.last).is_some()
+        multisig_threshold(self.last).is_some_and(|k| self.before < k)
     }
 }
 
@@ -646,6 +649,46 @@ mod signature_predicate_tests {
         let (_, p2wsh) = KEYLESS_MULTISIG[1];
         let t = parse(&unhex(&p2wsh.replace("53ae00000000", "53ac00000000"))).unwrap();
         assert!(t.every_input_signed);
+    }
+
+    /// Multisig inputs with every number of signatures, in P2SH, P2WSH and
+    /// P2SH-P2WSH, and mixed transactions with one half-signed input. A regtest
+    /// node judged every input, and the same file is the device's. An empty item
+    /// that stands for a missing signature is not a signature.
+    #[test]
+    fn a_half_signed_multisig_input_is_unsigned() {
+        let doc: serde_json::Value =
+            serde_json::from_str(include_str!("../../tests/vectors/signed_multisig_v1.json"))
+                .unwrap();
+        let mut wrong = vec![];
+        let mut names = vec![];
+        for v in doc["vectors"].as_array().unwrap() {
+            let name = v["name"].as_str().unwrap();
+            names.push(name);
+            let t = parse(&unhex(v["hex"].as_str().unwrap())).expect(name);
+            assert_eq!(t.txid_display, v["txid"].as_str().unwrap(), "{name}");
+            let want: Vec<usize> = serde_json::from_value(v["unsigned_inputs"].clone()).unwrap();
+            if t.unsigned_inputs != want {
+                wrong.push(format!("{name}: {:?}, want {want:?}", t.unsigned_inputs));
+            }
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
+        // The file holds what this test is for.
+        for kind in ["p2sh", "p2wsh", "p2sh_p2wsh"] {
+            for row in [
+                "1of1_sigs1",
+                "1of2_sigs1",
+                "2of2_sigs1",
+                "2of2_sigs2",
+                "2of3_sigs1",
+                "15of15_sigs14",
+                "15of15_sigs15",
+            ] {
+                let row = format!("{kind}_{row}");
+                assert!(names.contains(&row.as_str()), "no row {row}");
+            }
+        }
+        assert_eq!(names.len(), 46);
     }
 
     /// Real transactions from a regtest node, one row per kind of input; the
