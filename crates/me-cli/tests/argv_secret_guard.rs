@@ -695,6 +695,7 @@ fn a_record_placed_only_after_normalising_gets_its_own_remedy() {
             let err = stderr_of(&o);
             if !is_guard_refusal(&o)
                 || !err.contains(what)
+                || !err.contains(&format!("argument {} on ARGV", args.len()))
                 || !err.contains(MBG_W3)
                 || err.contains("proceeds")
                 || err.contains("cj9sxraq")
