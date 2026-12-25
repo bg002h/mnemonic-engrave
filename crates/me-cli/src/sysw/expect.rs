@@ -282,6 +282,30 @@ pub fn check(records: &[String], kinds: &[Kind], adm: Admission) -> Vec<Unmet> {
     out
 }
 
+/// `--expect descriptor,cosigner` says that the stream holds a wallet with its key
+/// cards. Why its md1 and mk1 cards are no such wallet (`crate::seating`), without
+/// the tool's prefix; `None` where they are one, or where one of the two kinds is
+/// not named. Call it after [`check`] found nothing unmet: every card is whole then.
+pub fn seating_conflict(
+    records: &[String],
+    kinds: &[Kind],
+) -> Result<Option<String>, md_codec::Error> {
+    if !(kinds.contains(&Kind::Descriptor) && kinds.contains(&Kind::Cosigner)) {
+        return Ok(None);
+    }
+    let cards = super::record::mdmk_cards(records);
+    let of = |hrp: char| -> Vec<Vec<&str>> {
+        let mine = cards.iter().filter(|c| c.hrp == hrp);
+        mine.map(|c| {
+            let mut strings = c.members.clone();
+            strings.sort_by_key(|(_, index)| *index);
+            strings.iter().map(|(i, _)| records[*i].trim()).collect()
+        })
+        .collect()
+    };
+    crate::seating::conflict(&of('d'), &of('k'))
+}
+
 /// The refusal an [`Unmet`] deserves, wording included.
 ///
 /// Returned rather than printed: this module decides, and the binary announces.

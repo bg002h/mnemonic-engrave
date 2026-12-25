@@ -96,8 +96,8 @@ const HELP_ACCEPT_COIN_TYPE: &str = "Go on when an origin path's coin type (0h o
 with its key or the network; the output is for the run's network, every path is kept as written, \
 and a warning is printed each time";
 const EXIT_BUNDLE: &str = "Exit status: 0 = done. 64 = bad command line. 101 = internal error. \
-Otherwise the sum of: 2 an input is invalid; 8 refused (a network mismatch, unsafe output, \
-manifest over a plate preview, a preview directory already holding plates); 32 a file, stdout or \
+Otherwise the sum of: 2 an input is invalid; 8 refused (a network mismatch, md1 and \
+mk1 cards that do not restore a wallet together, unsafe output, manifest over a plate preview, a preview directory already holding plates); 32 a file, stdout or \
 the preview sidecar failed. Full legend: me --help.";
 const EXIT_SEAL: &str = "Exit status: 0 = done. 64 = bad command line. 101 = internal error. \
 Otherwise the sum of: 2 an input is invalid; 8 refused (a secret on the command line, seed \
@@ -106,7 +106,8 @@ const EXIT_HASH: &str = "Exit status: 0 = done. 64 = bad command line. Otherwise
 input is invalid; 32 stdout failed. Full legend: me --help.";
 const EXIT_PACK: &str = "Exit status: 0 = done. 64 = bad command line. 101 = internal error. \
 Otherwise the sum of: 1 --expect said no; 2 an input is invalid; 8 refused (a secret or bearer \
-record on the command line, unsafe output, --as not given, a network mismatch, an unsigned \
+record on the command line, unsafe output, --as not given, a network mismatch, \
+--expect descriptor,cosigner with cards that do not restore a wallet together, an unsigned \
 transaction, a preimage, a digest-shaped phrase, a pass: record with a space at an end or outside \
 1 to 100 printable ASCII characters); 32 a file, stdout or the prompt failed. Full \
 legend: me --help.";
@@ -471,6 +472,8 @@ enum SyswCmd {
         ///
         /// It checks COMPLETENESS as well as presence: a half-transmitted
         /// `md1` or `mt1` set is present and still cannot be restored from.
+        /// With both descriptor and cosigner, md1 and mk1 cards that do not
+        /// restore a wallet together are refused too (exit 8).
         ///
         /// `address` and `passphrase` are deliberately not in the vocabulary —
         /// neither can ever be satisfied here, and a kind that cannot be
@@ -2804,16 +2807,21 @@ fn run_bundle_cli(
         eprintln!("me: {refusal}");
         return EXIT_REFUSED;
     }
-    match mnemonic_engrave::coin_type::of_manifest(&manifest) {
-        Ok(found) => {
-            if let Some(code) = judge_coin_types(&found, accept_coin_type_mismatch) {
-                return code;
-            }
+    // A set that md does not seat is no backup. No flag lifts this either.
+    match mnemonic_engrave::coin_type::seating_conflict(&manifest) {
+        Ok(None) => {}
+        Ok(Some(refusal)) => {
+            eprintln!("me: {refusal}");
+            return EXIT_REFUSED;
         }
         Err(e) => {
             eprintln!("me: {e}");
             return EXIT_INVALID;
         }
+    }
+    let found = mnemonic_engrave::coin_type::of_manifest(&manifest);
+    if let Some(code) = judge_coin_types(&found, accept_coin_type_mismatch) {
+        return code;
     }
 
     // Phase B: optional plate previews via the `me-preview` sidecar. Without
@@ -3862,6 +3870,19 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                         bits |= u.class();
                     }
                     return bits_code(bits);
+                }
+                // A wallet with its key cards was claimed, so the cards must be
+                // one: the rule and the exit code of `me bundle`.
+                match sysw::expect::seating_conflict(&recs, kinds) {
+                    Ok(None) => {}
+                    Ok(Some(refusal)) => {
+                        eprintln!("me: {refusal}");
+                        return EXIT_REFUSED;
+                    }
+                    Err(e) => {
+                        eprintln!("me: {e}");
+                        return EXIT_INVALID;
+                    }
                 }
             }
 

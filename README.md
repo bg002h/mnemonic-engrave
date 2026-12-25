@@ -177,6 +177,13 @@ when that shows the same key at the same path, because another path is another
 wallet. `me bundle` also refuses mk1 cards of both networks in one set, and no
 flag lifts that.
 
+`me bundle` calls only a set that `md` seats a backup. Where it gets md1 and mk1
+cards, every key of a key-less md1 needs its mk1 card with the same path and,
+where the md1 names a fingerprint, the same fingerprint, and no card may stay
+over. An md1 that carries its keys needs no mk1 card, but each one given must hold
+one of those keys at its path. Else it refuses (exit 8), names the card and both
+paths, and writes nothing; no flag lifts that. `me sysw pack --expect descriptor,cosigner` holds the same rule.
+
 - **`me bundle`** reads a wallet backup's public `md1`/`mk1` strings (stdin or
   `--in`), validates every one, and prints a plate manifest (JSON, stdout or
   `--manifest <FILE>`) and a checklist. `--preview <DIR>` renders the plates

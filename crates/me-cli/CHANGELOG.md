@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`me bundle` refuses md1 and mk1 cards that `md` does not seat** (exit 8, nothing written, no flag): a card whose path or
+  fingerprint differs from its key in the md1, a key without its card, a card too many, one key on two cards, and keys that the
+  cards fit in more than one way. Before, such a set was called a backup. An md1 that carries its keys may come with cards that hold
+  the same keys at the same paths. `me sysw pack --expect descriptor,cosigner` holds the same rule. The coin-type lines for an md1
+  slot against its mk1 card are gone with it, so `--accept-coin-type-mismatch` no longer writes such a set.
 - **A `pass:` record of `me sysw pack` holds 1 to 100 printable ASCII characters** (0x20 to 0x7e), as the SeedHammer's passphrase
   screen and the toolkit do. Any other (a line break at the end, a tab, an accented letter, an empty one) is refused with exit 8,
   before a passphrase is made; no flag lifts it. The line names an unseen character and its place and does not show the passphrase.
@@ -16,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   space, or holds nothing else. The space does not show on paper or on a screen, and the passphrase
   without it opens another wallet. New flag `--passphrase-exact` packs the record exactly as given, as before.
 - **A path's coin type is checked against its key.** `me sysw pack` (descriptor keys, `key:` records, mk1 cards) and `me bundle`
-  (each mk1 card's own path, and each md1 slot against the mk1 card of its fingerprint) refuse a coin type `0h` path with a test
+  (each mk1 card's own path) refuse a coin type `0h` path with a test
   key, or a `1h` path with a mainnet key: exit 8, nothing written. `--accept-coin-type-mismatch` keeps the key and path as written
   and prints a warning for each.
 - **`me bundle` refuses mk1 cards of both networks** (exit 8, no flag).
