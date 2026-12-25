@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `me sysw pack`: an mk1 card whose path does not fit its key is refused (exit 8) also when one of its lines is given
   twice; it was packed.
 - `me sysw pack --out` and `me sysw wipe --out`: a terminal (`/dev/tty`) is refused (exit 8), as a terminal on stdout was.
+- `me sysw pack`: a nested segwit input without its witness (P2SH-P2WPKH, P2SH-P2WSH) carries no signature, in a `tx:`
+  record or an `mt1` set; it was called signed. `--allow-unsigned-inputs` admits it, and `me sysw show` marks it.
 
 ### Changed
 

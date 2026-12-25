@@ -4828,7 +4828,8 @@ fn describe_set_problem(p: &mnemonic_engrave::sysw::mt::SetProblem) -> String {
         ),
         P::UnsignedInputs { txid, inputs } => format!(
             "The set is complete, reassembles, parses and binds to its set id -- and {} \n      \
-             carr{} NEITHER a scriptSig NOR a witness. Nothing else here can see that: \n      \
+             carr{} no signature (no witness, and no scriptSig, or only a nested \n      \
+             segwit redeem script in it). Nothing else here can see that: \n      \
              stripping the signatures leaves the txid ({txid}) unchanged, which is \n      \
              precisely what the txid is defined to ignore. Re-export the FINALIZED \n      \
              transaction from your signer.",
@@ -4877,7 +4878,8 @@ fn report_unsigned_overrides(records: &[String]) {
         }
         eprintln!(
             "me: WARNING — record {i}, as given (records count from 0): {} of this \n      \
-             transaction carr{} neither a scriptSig nor a witness. ADMITTED because you \n      \
+             transaction carr{} no signature (no witness, and no scriptSig, or only a \n      \
+             nested segwit redeem script in it). ADMITTED because you \n      \
              passed --allow-unsigned-inputs.\n      \
              txid {} — the SAME txid a fully signed version would have, because \n      \
              stripping signatures is exactly what the txid ignores. If those inputs are \n      \
@@ -5014,7 +5016,7 @@ fn print_tx_line(i: usize, r: &str) {
     }
     outln!(
         "public record {i}: raw transaction with UNSIGNED input(s) — txid {}, {} \
-         bytes; {} carr{} neither a scriptSig nor a witness, so a plate cut from \
+         bytes; {} carr{} no signature, so a plate cut from \
          this can never be broadcast. It was packed with --allow-unsigned-inputs.",
         t.txid_display,
         t.size,
@@ -6442,7 +6444,8 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
                 ),
                 U::UnsignedInputs(idx) => format!(
                     "record {i}, as given (records count from 0) is a `tx:` record whose transaction \
-                     parses but whose {} carries NEITHER a scriptSig NOR a witness — it is \
+                     parses but whose {} carries no signature (no witness, and no scriptSig, or \
+                     only a nested segwit redeem script in it) — it is \
                      unsigned, or its signatures were stripped in transit.\n      \
                      This is refused because the txid does NOT change when signatures are \
                      removed: the record would show the txid you expect, and the plate cut \

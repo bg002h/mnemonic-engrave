@@ -323,6 +323,32 @@ fn pack_lists_public_hash_kinds() {
     }
 }
 
+/// Real transactions of every input kind, from a regtest node (the same file is
+/// the device's). `pack` takes each signed one and `show` calls it signed; it
+/// refuses each one with a witness removed and writes nothing.
+#[test]
+fn pack_takes_every_signed_input_kind_and_refuses_a_removed_witness() {
+    let raw = std::fs::read("tests/vectors/signed_inputs_v1.json").unwrap();
+    let doc: serde_json::Value = serde_json::from_slice(&raw).unwrap();
+    let rows = doc["vectors"].as_array().unwrap();
+    assert_eq!(rows.len(), 11);
+    for v in rows {
+        let name = v["name"].as_str().unwrap();
+        let signed = v["unsigned_inputs"].as_array().unwrap().is_empty();
+        let dir = tempfile::tempdir().unwrap();
+        let tx = format!("tx:{}", v["hex"].as_str().unwrap());
+        let (r, bin) = pack(dir.path(), &["--no-now", "--no-passphrase"], &[&tx], true);
+        if signed {
+            assert_eq!(r.code, 0, "{name}: {}", r.stderr);
+            let out = String::from_utf8(show(&bin).stdout).unwrap();
+            assert!(out.contains("raw signed transaction"), "{name}: {out}");
+        } else {
+            assert_eq!(r.code, 8, "{name}: {}", r.stderr);
+            assert!(!bin.exists(), "{name}: a payload was written");
+        }
+    }
+}
+
 #[test]
 fn pack_lists_explicitly_allowed_unsigned_transaction() {
     // Same public fixture as sysw_cli::an_unsigned_tx_record_gets_exactly_one_line.

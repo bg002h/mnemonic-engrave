@@ -41,8 +41,9 @@ pub struct TxSummary {
     pub inputs: usize,
     pub outputs: usize,
     pub segwit: bool,
-    /// **Every input carries a signature** — a non-empty scriptSig, or at least
-    /// one witness item. False means the transaction cannot be broadcast.
+    /// **Every input carries a signature** — at least one witness item, or a
+    /// scriptSig that holds more than a nested segwit redeem script. False
+    /// means the transaction cannot be broadcast.
     ///
     /// This is the ONLY thing that separates a signature-stripped transaction
     /// from the honest one it was made from: stripping the witness is precisely
@@ -204,6 +205,14 @@ impl<'a> Cursor<'a> {
     }
 }
 
+/// The scriptSig of a nested segwit input: one push of a version 0 witness
+/// program (BIP-141, "P2SH witness program"). It names the script and signs
+/// nothing; the signature is in the witness.
+fn is_nested_segwit_push(script_sig: &[u8]) -> bool {
+    matches!(script_sig, [0x16, 0x00, 0x14, h @ ..] if h.len() == 20)
+        || matches!(script_sig, [0x22, 0x00, 0x20, h @ ..] if h.len() == 32)
+}
+
 /// Parse one serialized transaction. The WHOLE buffer must be consumed.
 pub fn parse(bytes: &[u8]) -> Result<TxSummary, TxError> {
     let mut c = Cursor { buf: bytes, pos: 0 };
@@ -236,7 +245,8 @@ pub fn parse(bytes: &[u8]) -> Result<TxSummary, TxError> {
     let mut input_has_script_sig = Vec::with_capacity(n_in);
     for _ in 0..n_in {
         c.take(36)?; // outpoint: txid + vout
-        input_has_script_sig.push(!c.skip_bytes()?.is_empty()); // scriptSig
+        let script_sig = c.skip_bytes()?;
+        input_has_script_sig.push(!script_sig.is_empty() && !is_nested_segwit_push(script_sig));
         c.take(4)?; // sequence
     }
     let n_out = c.count()?;
@@ -506,6 +516,107 @@ mod signature_predicate_tests {
             .unwrap()
             .unsigned_inputs
             .is_empty());
+    }
+
+    /// A nested segwit (P2SH-P2WPKH) input keeps its redeem script in the
+    /// scriptSig when the witness is stripped. The scriptSig is not empty and
+    /// holds no signature, so a test of emptiness alone calls it signed.
+    #[test]
+    fn a_nested_segwit_input_without_its_witness_is_unsigned() {
+        let body = |script_sig: &[u8]| {
+            let mut b = vec![0x02, 0, 0, 0, 0x01];
+            b.extend_from_slice(&[0x11; 32]);
+            b.extend_from_slice(&[0, 0, 0, 0]);
+            b.push(script_sig.len() as u8);
+            b.extend_from_slice(script_sig);
+            b.extend_from_slice(&[0xff, 0xff, 0xff, 0xff, 0x01]);
+            b.extend_from_slice(&[0x10, 0x27, 0, 0, 0, 0, 0, 0, 0x01, 0x51]);
+            b.extend_from_slice(&[0, 0, 0, 0]);
+            b
+        };
+        let mut p2wpkh = vec![0x16, 0x00, 0x14];
+        p2wpkh.extend_from_slice(&[0x22; 20]);
+        let mut p2wsh = vec![0x22, 0x00, 0x20];
+        p2wsh.extend_from_slice(&[0x33; 32]);
+        for redeem in [&p2wpkh, &p2wsh] {
+            let t = parse(&body(redeem)).expect("the stripped body still parses");
+            assert_eq!(t.unsigned_inputs, vec![0], "{redeem:02x?}");
+        }
+        // THE CONTROL: a legacy scriptSig (signature, then public key).
+        let mut legacy = vec![0x47];
+        legacy.extend_from_slice(&[0x30; 0x47]);
+        legacy.push(0x21);
+        legacy.extend_from_slice(&[0x02; 0x21]);
+        assert!(parse(&body(&legacy)).unwrap().every_input_signed);
+    }
+
+    /// Real transactions from a regtest node, one row per kind of input; the
+    /// same file is the device's (`seedhammer` `mt/testdata/`). The node
+    /// accepted every signed row and refused every row with a witness removed.
+    fn signed_input_vectors() -> Vec<(String, Vec<u8>, String, Vec<usize>)> {
+        let doc: serde_json::Value = serde_json::from_str(include_str!(
+            "../../tests/vectors/signed_inputs_v1.json"
+        ))
+        .unwrap();
+        doc["vectors"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| {
+                (
+                    v["name"].as_str().unwrap().to_string(),
+                    unhex(v["hex"].as_str().unwrap()),
+                    v["txid"].as_str().unwrap().to_string(),
+                    v["unsigned_inputs"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|i| i.as_u64().unwrap() as usize)
+                        .collect(),
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn every_kind_of_signed_input_is_taken() {
+        let rows = signed_input_vectors();
+        let signed: Vec<&str> = rows
+            .iter()
+            .filter(|r| r.3.is_empty())
+            .map(|r| r.0.as_str())
+            .collect();
+        assert_eq!(
+            signed,
+            [
+                "p2pkh",
+                "p2sh_multisig",
+                "p2wpkh",
+                "p2wsh",
+                "p2sh_p2wpkh",
+                "p2sh_p2wsh",
+                "taproot_key_path",
+                "taproot_script_path",
+            ]
+        );
+        for (name, raw, txid, _) in rows.iter().filter(|r| r.3.is_empty()) {
+            let t = parse(raw).expect(name);
+            assert_eq!(&t.txid_display, txid, "{name}");
+            assert!(t.every_input_signed, "{name}: {:?}", t.unsigned_inputs);
+        }
+    }
+
+    #[test]
+    fn a_vector_with_a_witness_removed_names_its_unsigned_input() {
+        let rows = signed_input_vectors();
+        let mut seen = 0;
+        for (name, raw, txid, unsigned) in rows.iter().filter(|r| !r.3.is_empty()) {
+            let t = parse(raw).expect(name);
+            assert_eq!(&t.txid_display, txid, "{name}");
+            assert_eq!(&t.unsigned_inputs, unsigned, "{name}");
+            seen += 1;
+        }
+        assert_eq!(seen, 3);
     }
 
     /// P5 M-6 — a segwit-marked transaction whose every witness stack is empty
