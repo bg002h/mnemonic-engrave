@@ -3,8 +3,8 @@ name: release
 # Tag-triggered signed release (spec §10). A `v*` tag builds every target,
 # assembles per-platform archives bundling `me` + `me-preview` + minisign.pub +
 # THIRD_PARTY_LICENSES + a verify note, writes SHA256SUMS, and minisign-signs it.
-# Pull requests run the SAME build matrix as a `build-only` dry-run (no signing,
-# no assemble) so cross-compile breakage is caught off-tag.
+# Pull requests start no run (alpha mode, 2026-11-24): a push to master or to
+# `ci/**` does, and the nightly schedule builds the full matrix.
 # `ci/**` exists so a commit can EARN its required status check BEFORE master
 # points at it. Branch protection on master requires the `test (rust + go)`
 # context, and a status check binds to a COMMIT SHA, not to a branch — but a
@@ -27,8 +27,6 @@ name: release
 # For a `push` event GitHub reads the workflow from THE REF BEING PUSHED, so
 # this trigger takes effect for the very commit that introduces it.
 on:
-  pull_request:
-    branches: [master]
   push:
     tags:
       - 'v*'

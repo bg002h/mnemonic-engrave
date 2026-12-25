@@ -1250,11 +1250,21 @@ fn argv_option_slot(argv: &[String], i: usize) -> Option<String> {
     Some(format!("--{declared}"))
 }
 
-fn private_record_command(argv: &[String]) -> &'static str {
-    if argv.get(1).is_some_and(|v| v == "seal") {
-        "me seal --seal-secret --in records.txt --out sealed.uf2"
-    } else {
-        "me sysw pack --in records.txt --out p.bin"
+/// The command that takes a record of `class` from a file. `me seal` places
+/// only an ms1 seed and a BIP-39 phrase; every other class goes into a `me sysw
+/// pack` payload, whichever verb was typed, and a hashlock preimage only with
+/// its flag. So the printed command runs as printed.
+fn private_record_command(
+    argv: &[String],
+    class: mnemonic_engrave::sysw::record::Class,
+) -> &'static str {
+    use mnemonic_engrave::sysw::record::Class as C;
+    match class {
+        C::Preimage | C::Phrase => "me sysw pack --pack-preimage --in records.txt --out p.bin",
+        C::Mnemonic | C::Codex32Secret if argv.get(1).is_some_and(|v| v == "seal") => {
+            "me seal --seal-secret --in records.txt --out sealed.uf2"
+        }
+        _ => "me sysw pack --in records.txt --out p.bin",
     }
 }
 
@@ -1264,8 +1274,14 @@ fn private_record_command(argv: &[String]) -> &'static str {
 /// lifts only a record given on its own: lifted, the value reached a reader or
 /// clap, which echoed it, or named a file after it; and `argv_refusal`'s
 /// "proceeds" would not hold for it. `flag` is the declared name, never argv.
-fn argv_refusal_option_value(argv: &[String], subject: &str, what: &str, flag: &str) -> String {
-    let command = private_record_command(argv);
+fn argv_refusal_option_value(
+    argv: &[String],
+    subject: &str,
+    class: mnemonic_engrave::sysw::record::Class,
+    flag: &str,
+) -> String {
+    let what = argv_forbidden_what(class);
+    let command = private_record_command(argv, class);
     let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
     format!(
         "{subject} {what}.\n      \
@@ -1319,15 +1335,22 @@ fn argv_surface(argv: &[String]) -> String {
 
 /// The refusal text, shared by the single-token and the unquoted-run shapes.
 /// `subject` names the position(s) and ends in the verb; `what` names the material.
-fn argv_refusal(argv: &[String], subject: &str, what: &str) -> String {
-    let command = private_record_command(argv);
+fn argv_refusal(
+    argv: &[String],
+    subject: &str,
+    class: mnemonic_engrave::sysw::record::Class,
+) -> String {
+    use mnemonic_engrave::sysw::record::Class as C;
+    let what = argv_forbidden_what(class);
+    let command = private_record_command(argv, class);
     let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
-    let override_note = match argv.get(1).map(String::as_str) {
-        Some("seal") => "Only on a private test system, `me seal --allow-argv-secret` proceeds.",
-        Some("sysw") if argv.get(2).is_some_and(|v| v == "pack") => {
-            "Only on a private test system, `me sysw pack --allow-argv-secret` proceeds."
-        }
-        _ => "No `--allow-argv-secret` override is available here. That flag is declared on `sysw pack` and `seal` alone.",
+    let seal = argv.get(1).is_some_and(|v| v == "seal");
+    let pack = argv.get(1).is_some_and(|v| v == "sysw") && argv.get(2).is_some_and(|v| v == "pack");
+    let override_note = match class {
+        _ if !seal && !pack => "No `--allow-argv-secret` override is available here. That flag is declared on `sysw pack` and `seal` alone.",
+        C::Preimage | C::Phrase => "Only on a private test system, `me sysw pack --pack-preimage --allow-argv-secret` proceeds.",
+        C::Mnemonic | C::Codex32Secret if seal => "Only on a private test system, `me seal --seal-secret --allow-argv-secret` proceeds.",
+        _ => "Only on a private test system, `me sysw pack --allow-argv-secret` proceeds.",
     };
     format!(
         "{subject} {what}.\n      \
@@ -1374,8 +1397,13 @@ fn argv_refusal_ms1_shaped(argv: &[String], i: usize) -> String {
 /// `sysw pack` stores a record exactly as given and reads `--in` lines the same way, so
 /// `argv_refusal`'s remedies fail as printed for it, and `--allow-argv-secret`
 /// does not lift it. `subject` names the position(s) and ends in the verb.
-fn argv_refusal_unplaced(argv: &[String], subject: &str, what: &str) -> String {
-    let command = private_record_command(argv);
+fn argv_refusal_unplaced(
+    argv: &[String],
+    subject: &str,
+    class: mnemonic_engrave::sysw::record::Class,
+) -> String {
+    let what = argv_forbidden_what(class);
+    let command = private_record_command(argv, class);
     let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
     let scope = if argv.get(1).is_some_and(|v| v == "seal")
         || (argv.get(1).is_some_and(|v| v == "sysw") && argv.get(2).is_some_and(|v| v == "pack"))
@@ -1435,7 +1463,7 @@ fn argv_refusal_not_a_phrase(argv: &[String], subject: &str) -> String {
 /// so the refusal gives the remedy for each. `--allow-argv-secret` does not
 /// lift it. `subject` names the position(s) and ends in the verb.
 fn argv_refusal_phrases(argv: &[String], subject: &str) -> String {
-    let command = private_record_command(argv);
+    let command = private_record_command(argv, mnemonic_engrave::sysw::record::Class::Mnemonic);
     let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
     format!(
         "{subject} SECRET key material -- BIP-39 words that hold two or more \
@@ -1465,7 +1493,7 @@ fn argv_refusal_phrases(argv: &[String], subject: &str) -> String {
 /// runs for both. `--allow-argv-secret` does not lift it. `subject` names the
 /// position(s) and ends in the verb.
 fn argv_refusal_one_or_two(argv: &[String], subject: &str) -> String {
-    let command = private_record_command(argv);
+    let command = private_record_command(argv, mnemonic_engrave::sysw::record::Class::Mnemonic);
     let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
     format!(
         "{subject} SECRET key material -- 24 BIP-39 words that read two ways, and \
@@ -1780,11 +1808,7 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
              `me` itself) are"
         );
         return Some(match argv_phrase_cover(&text) {
-            ArgvPhrases::One(_) => argv_refusal_unplaced(
-                argv,
-                &subject,
-                "SECRET key material. It can spend everything derived from it, forever",
-            ),
+            ArgvPhrases::One(class) => argv_refusal_unplaced(argv, &subject, class),
             ArgvPhrases::Several => argv_refusal_phrases(argv, &subject),
             ArgvPhrases::OneOrTwo => argv_refusal_one_or_two(argv, &subject),
             ArgvPhrases::None => argv_refusal_not_a_phrase(argv, &subject),
@@ -1813,7 +1837,7 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
                     &format!(
                         "argument {i} on ARGV (arguments count from 0, and 0 is `me` itself) is"
                     ),
-                    argv_forbidden_what(as_written),
+                    as_written,
                     &flag,
                 ));
             }
@@ -1835,7 +1859,7 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
             return Some(argv_refusal(
                 argv,
                 &format!("argument {i} on ARGV (arguments count from 0, and 0 is `me` itself) is"),
-                argv_forbidden_what(as_written),
+                as_written,
             ));
         }
         let subject =
@@ -1848,11 +1872,7 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
             (class.is_argv_forbidden() && class != mnemonic_engrave::sysw::record::Class::Mnemonic)
                 .then_some(class)
         }) {
-            return Some(argv_refusal_unplaced(
-                argv,
-                &subject,
-                argv_forbidden_what(class),
-            ));
+            return Some(argv_refusal_unplaced(argv, &subject, class));
         }
         // A phrase in the token, read on all its letter runs; a row's are read
         // with its segment's, after this loop.
@@ -1861,13 +1881,7 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
         } else {
             argv_phrase_cover(token)
         } {
-            ArgvPhrases::One(class) => {
-                return Some(argv_refusal_unplaced(
-                    argv,
-                    &subject,
-                    argv_forbidden_what(class),
-                ))
-            }
+            ArgvPhrases::One(class) => return Some(argv_refusal_unplaced(argv, &subject, class)),
             ArgvPhrases::Several => return Some(argv_refusal_phrases(argv, &subject)),
             ArgvPhrases::OneOrTwo => return Some(argv_refusal_one_or_two(argv, &subject)),
             ArgvPhrases::None => {}
@@ -1911,13 +1925,7 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
             )
         };
         match argv_phrase_cover(&text) {
-            ArgvPhrases::One(class) => {
-                return Some(argv_refusal_unplaced(
-                    argv,
-                    &subject,
-                    argv_forbidden_what(class),
-                ))
-            }
+            ArgvPhrases::One(class) => return Some(argv_refusal_unplaced(argv, &subject, class)),
             ArgvPhrases::Several => return Some(argv_refusal_phrases(argv, &subject)),
             ArgvPhrases::OneOrTwo => return Some(argv_refusal_one_or_two(argv, &subject)),
             ArgvPhrases::None => {}
@@ -5233,7 +5241,7 @@ fn decide_sealing(
             _ => ("records", "are md1/mk1 records", "They are"),
         };
         format!(
-            "{noun} {} {kind} this tool cannot confirm.\\n      \\
+            "{noun} {} {kind} this tool cannot confirm.\n      \
              The device may classify this data as SECRET. {pron} not encrypted",
             index_list(&unconfirmed)
         )

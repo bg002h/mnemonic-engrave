@@ -3115,3 +3115,51 @@ fn b48_private_remedy_matches_verb() {
         }
     }
 }
+
+/// The command a refusal prints takes the very record it refused: run as
+/// printed, for every class the guard names, on each verb that declares the
+/// override. So is the override it says proceeds.
+#[test]
+fn the_printed_private_command_and_override_run_for_every_class() {
+    const PREIMAGE: &str =
+        "ms10hashsqw46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46kzv2ncy60u7z9c";
+    let mut bad = Vec::new();
+    for lead in [&["seal"][..], &["sysw", "pack"][..]] {
+        for rec in [MNEMONIC, MS1, PASS, TX, MT1, PREIMAGE] {
+            let mut args = lead.to_vec();
+            args.push(rec);
+            let o = run_in_a_tempdir(&args);
+            let err = stderr_of(&o);
+            assert!(is_guard_refusal(&o), "{lead:?}: {err}");
+            let printed = err
+                .lines()
+                .map(str::trim)
+                .find_map(|l| {
+                    l.strip_prefix("me ")
+                        .filter(|l| l.contains("--in records.txt"))
+                })
+                .unwrap_or_else(|| panic!("{lead:?}: no command: {err}"));
+            let over = err
+                .split("test system, `me ")
+                .nth(1)
+                .and_then(|t| t.split('`').next())
+                .unwrap_or_else(|| panic!("{lead:?}: no override: {err}"));
+            let dir = tempfile::tempdir().unwrap();
+            std::fs::write(dir.path().join("records.txt"), format!("{rec}\n")).unwrap();
+            let mut with: Vec<&str> = over.split(' ').collect();
+            with.extend(["--out", "over.bin", rec]);
+            for argv in [printed.split(' ').collect::<Vec<_>>(), with] {
+                let o = Command::new(me())
+                    .args(&argv)
+                    .current_dir(dir.path())
+                    .stdin(std::process::Stdio::null())
+                    .output()
+                    .unwrap();
+                if !o.status.success() {
+                    bad.push(format!("{lead:?} {:.12}: {:?}", rec, o.status.code()));
+                }
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{bad:#?}");
+}

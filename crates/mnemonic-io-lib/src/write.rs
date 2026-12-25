@@ -209,9 +209,7 @@ pub enum Existing {
     Exists,
 }
 
-/// If a symlink disappears or changes type during the walk, propagate the
-/// read_link error rather than guessing whether the replacement is absent.
-/// Classify `path` without opening or writing it: the stdio-alias test of [`write_private`], then `symlink_metadata`, then the last component's symlink chain, at most 40 links. Other lookup errors except `NotFound` propagate (`EACCES` on a parent directory, `ENOTDIR` from a link through a file), unchanged.
+/// Classify `path` without opening or writing it: the stdio-alias test of [`write_private`], then `symlink_metadata`, then the last component's symlink chain, at most 40 links. Other lookup errors except `NotFound` propagate (`EACCES` on a parent directory, `ENOTDIR` from a link through a file), unchanged. So does the `read_link` error of a symlink that disappears or changes type during the walk.
 ///
 /// On non-Unix there is no stdio alias and no stream or socket class: a directory is [`Existing::NotWritable`] and any other entry [`Existing::Exists`] (std reports a device such as `NUL` as a file).
 pub fn existing(path: &Path) -> io::Result<Existing> {

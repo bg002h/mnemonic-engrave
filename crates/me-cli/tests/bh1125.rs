@@ -212,6 +212,11 @@ fn bh1125_e4_sealing_line_names_unconfirmed_records_as_not_sealed() {
         "D6: an unconfirmed md1 warns, never refuses"
     );
     let err = String::from_utf8_lossy(&res.stderr);
+    // Read as printed: flattened text hides an escape that was printed as such.
+    assert!(
+        err.contains("cannot confirm.\n      The device may") && !err.contains('\\'),
+        "{err}"
+    );
     let flat = err.split_whitespace().collect::<Vec<_>>().join(" ");
     let sealing = flat
         .split("sealing:")
