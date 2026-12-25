@@ -117,7 +117,7 @@ impl Card {
                 .collect(),
             key,
             test: card.xpub.network != bitcoin::NetworkKind::Main,
-            stubs: card.policy_id_stubs,
+            stubs: card.wallet_ties,
         })
     }
 
