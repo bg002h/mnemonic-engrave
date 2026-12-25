@@ -34,7 +34,7 @@ Recon (verified against current master `9fafb6b`, 2026-07-09):
 
 Fail-closed (matches the project's fail-closed posture): before rendering, scan `dir`
 for existing files matching the glob `plate-*.svg` / `plate-*.png`. If any exist, refuse:
-`EXIT_USAGE` (2) with a message naming the directory and instructing the user to use an
+`EXIT_REFUSED` (8) with a message identifying the preview directory and instructing the user to use an
 empty/clean directory. This prevents cross-run plate mixing without silently deleting
 user files (deletion is riskier than refusal and could clobber an unrelated file that
 happens to match).
@@ -47,7 +47,7 @@ helper `is_plate_artifact(name) -> bool` (`plate-` prefix AND `.svg`/`.png` suff
 
 Acceptance (R0 L4 — test placement):
 - Integration test in `cli.rs` (with a version-matched fake so the scan is reached):
-  rendering into a dir already containing `plate-2.svg` → exit 2, no render, message
+  rendering into a dir already containing `plate-2.svg` → exit 8, no render, message
   names the dir. (Fails today: renders and overwrites plate-1 while leaving plate-2.)
 - Rendering into an empty dir → unchanged success.
 - **Unit test** on `is_plate_artifact` for the near-miss set: `plate-2.svg`/`plate-1.png`

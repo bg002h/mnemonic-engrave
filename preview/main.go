@@ -160,7 +160,7 @@ func writeOut(path string, payload []byte, stdout io.Writer) error {
 	//
 	// J8: create only. The bytes go to a temporary file beside path, which is
 	// then linked at path: a link never replaces an entry.
-	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*.tmp")
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".me-*.tmp")
 	if err != nil {
 		return err
 	}
@@ -173,6 +173,10 @@ func writeOut(path string, payload []byte, stdout io.Writer) error {
 		return err
 	}
 	// A file system without hard links: an exclusive create.
+	return createExclusive(path, payload)
+}
+
+func createExclusive(path string, payload []byte) error {
 	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		return err

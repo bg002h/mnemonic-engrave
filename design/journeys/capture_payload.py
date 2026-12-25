@@ -27,7 +27,7 @@ import socketserver, subprocess, sys, threading, time
 
 W = os.path.dirname(os.path.abspath(__file__))
 EMU = os.environ.get("EMU") or os.path.abspath(
-    os.path.join(W, "..", "..", "..", "seedhammer", "cmd", "emu"))
+    os.path.join(W, "..", "..", "third_party", "seedhammer", "cmd", "emu"))
 SHOTS = os.path.join(W, "shots")
 OUT = os.path.join(W, "out")
 
@@ -60,7 +60,6 @@ def host_digest():
 def build_wasm():
     print(f"building emu.wasm in {EMU} ...", flush=True)
     env = dict(os.environ)
-    env.setdefault("TMPDIR", "/scratch/code/shibboleth/.tmp")
     r = subprocess.run(["sh", "build.sh"], cwd=EMU, capture_output=True, text=True, env=env)
     if r.returncode != 0:
         sys.exit(f"emu build failed:\n{r.stdout}\n{r.stderr}")

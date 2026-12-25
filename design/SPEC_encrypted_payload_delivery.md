@@ -3,7 +3,7 @@
 Status: **DRAFT, pre-R0.** No code until this passes an architect R0 review at
 0 Critical / 0 Important.
 
-**Amended 2026-11-22 by §14 (MNEMBLOB v2, spec S1b, pre-R0).** A payload with
+**Amended 2026-11-22 by §14 (MNEMBLOB v2, spec S1b, originally pre-R0).** A payload with
 `version == 0x02` is governed by §14 where §14 says so; a v1 payload is governed by
 §1-§13 unchanged.
 
@@ -593,7 +593,7 @@ fails closed with "payload unreadable":
 - `pub_len + ct_len > 0` — an empty payload is malformed
 - `52 + pub_len + ct_len + (16 if ct_len > 0 else 0) <= 65536` (fits the region)
 
-The `ct_len` and `pub_len` ceilings are 8191. The number comes from the NFC scan buffer (`gui/scan.go` flags overflow when its `8*1024` buffer is exactly *full*), but a MNEMBLOB payload never passes through that buffer: the device reads it from flash over XIP (`seal.XIPReader`, the only `PayloadReader`) and classifies each record on its own. 8191 is kept as a conservative bound that every reader and writer already shares; it is not a scan limit (amended 2026-12-13, FIX_me_seal_record_cap).
+The `ct_len` and `pub_len` ceilings are 8191. The number comes from the NFC scan buffer (`gui/scan.go` flags overflow when its `8*1024` buffer is exactly *full*), but a MNEMBLOB payload never passes through that buffer: the device reads it from flash over XIP (`seal.XIPReader`, the only device `PayloadReader`) and classifies each record on its own. 8191 is kept as a conservative bound that every reader and writer already shares; it is not a scan limit (amended 2026-12-13, FIX_me_seal_record_cap).
 
 The length arithmetic MUST be performed in unsigned arithmetic wider than 32
 bits, or be otherwise overflow-checked. TinyGo's `int` is 32-bit on this target,
@@ -977,7 +977,7 @@ and the hashes now differ.
 changed one. **This is the count of records in the PUBLIC section, NOT §6.4's
 `1..1024` cap, which is the total across both sections.** Vector D is exactly where
 the two diverge — 5 public records, 6 total — and they produce different digests
-(`a8dd3260…` for 5, `c7e152ae…` for 6). A host counting totals and a device
+(`a8dd3260…` for 5, `c9cf828e…` for 6). A host counting totals and a device
 counting public records would disagree on every mixed payload, producing a
 mismatch on an untampered blob and teaching the operator that mismatches are
 normal.
@@ -1030,6 +1030,9 @@ payload, including fully-encrypted ones, because that recorded value is what
 detects the downgrade. When `pub_len == 0` **nothing is displayed**: the digest
 of an empty record set is a constant, and showing the same number on every
 fully-encrypted payload would teach the operator it is furniture.
+
+This comparison applies only to `me seal` payloads. The device digest for
+`me sysw pack` is different.
 
 `me hash --sealed|--unsealed <records...>` re-derives the value from the
 operator's own cards, with no passphrase, no seal operation and no original file.
@@ -2272,7 +2275,7 @@ the consumer that will parse it.
 
 ## 14. MNEMBLOB v2 — NORMATIVE amendment (spec S1b, 2026-11-22)
 
-Status: **DRAFT, pre-R0.** Authored by Claude Opus 5.5 (claude-opus-5-5) for goal 2 (engrave whole Refugium kits).
+Original status: **DRAFT, pre-R0.** The ME implementation now includes v2 (see `seal/wire.rs`, `v2_header_round_trips_each_password_form`). Authored by Claude Opus 5.5 (claude-opus-5-5) for goal 2 (engrave whole Refugium kits).
 Binding inputs: the architect report `kit-engrave-arch-sealed-extend.md` §2-§4 and §6a (coordinator
 `agent-reports/`), and Brian's rulings of 2026-11-22 (coordinator `memory/kit-engraving-rulings-2026-11-22.md`, both
 rounds). Where this section and §1-§13 disagree, this section governs **for a v2 payload**; a v1 payload is governed
@@ -2744,7 +2747,7 @@ text); a v2 public-only header (vector E's header with offset 8 set to `0x02`) w
 
 TRACE rows: the Rule cell is binding. Every row names the plausible wrong implementation it catches.
 
-| Row (test function) | Repo, file | Rule (expected output) | Catches | State today |
+| Row (test function) | Repo, file | Rule (expected output) | Catches | State at drafting (before implementation) |
 | --- | --- | --- | --- | --- |
 | `v2_header_round_trips_each_password_form` | ME `seal/wire.rs` | `pw_form` 0, 6, 12 headers encode then decode equal; V2-A's header hex decodes to `version 2, pw_form 6, iterations 600000, pub_len 0, ct_len 242` | a decoder that still pins `version == 1` | RED, run: `Err(UnknownVersion(2))`, `unsupported format version 2` |
 | `v2_refuses_pw_form_outside_0_and_6_to_12` | ME `seal/wire.rs` | each §14.9 offset-11 edit gives `PwForm(b)` and its text | a range check written `<= 12` only, or `!= 0` only | RED (no variant) |

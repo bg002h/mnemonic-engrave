@@ -15,8 +15,8 @@ This is that process, committed. It:
      it walked, beside the PNGs.
 
 The carousel list is captured because build_pdf.py hardcoded "8 entries" and
-named eight programs; there are TEN (Load Payload and Sealed Payload arrived
-later). A list that is rendered from what the walk saw cannot drift again.
+named eight programs; there are now TWELVE (Load Payload, Sealed Payload,
+Wallet Policy and Engrave Transaction arrived later). A list that is rendered from what the walk saw cannot drift again.
 
 The captions are written as data because build_pdf_pathological.py used to
 carry them as prose typed next to the image ("head 35.7, 13.0 mm"). A typed
@@ -32,14 +32,14 @@ import argparse, asyncio, json, os, subprocess, sys, threading, time
 import http.server, socketserver, functools
 
 W = os.path.dirname(os.path.abspath(__file__))
-EMU = os.path.abspath(os.path.join(W, "..", "..", "..", "seedhammer", "cmd", "emu"))
+EMU = os.path.abspath(os.path.join(W, "..", "..", "third_party", "seedhammer", "cmd", "emu"))
 SHOTS = os.path.join(W, "shots")
 
 EXPECTED = [
     "j00-boot.png", "menu-4.png", "j06-bundle-enter.png",
     "j01-backup-enter.png", "j02-sel-mstring.png", "j03-mstring-prompt.png",
     "k01-engrave-text-enter.png", "k04-font.png", "k06-size.png",
-    "k08-typed.png","k13-after-footer.png",
+    "k08-typed.png", "k13-after-footer.png",
     "k14-engrave-start.png",
     "p0-plate.png", "p2-screen.png", "p2-plate.png", "p5-plate.png",
     "p11-plate.png", "p17-settled.png",

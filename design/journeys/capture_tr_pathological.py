@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Capture the TAPROOT PATHOLOGICAL journey's device half, and CHECK it against the host.
 
+Before regenerating the host transcript, run transcript_hashvault.sh first.
+Its plates supply the wrong-wallet control in the restore test.
+
 The host half (transcript_tr_pathological.sh) produced a card set and, separately,
 the wallet id and addresses that card set must prove to. This drives the same
 cards into the emulator over NFC and reads what SeedHammer II shows.
@@ -19,7 +22,7 @@ import argparse, asyncio, functools, http.server, json, os, socketserver
 import subprocess, sys, threading, time
 
 W = os.path.dirname(os.path.abspath(__file__))
-EMU = os.path.abspath(os.path.join(W, "..", "..", "..", "seedhammer", "cmd", "emu"))
+EMU = os.path.abspath(os.path.join(W, "..", "..", "third_party", "seedhammer", "cmd", "emu"))
 SHOTS = os.path.join(W, "shots")
 OUT = os.path.join(W, "out", "tr-pathological")
 

@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Capture the pathological-wallet journey's screenshots, end to end.
 
+Before regenerating the host transcript, run transcript_hashvault.sh first.
+Its plates supply the wrong-wallet control in the restore test.
+
 F-210: the PDFs were committed while the process that produced their
 screenshots was not -- it was console code in a session that no longer exists.
 This is that process, committed. It:
@@ -26,7 +29,7 @@ import argparse, asyncio, json, os, subprocess, sys, threading, time
 import http.server, socketserver, functools
 
 W = os.path.dirname(os.path.abspath(__file__))
-EMU = os.path.abspath(os.path.join(W, "..", "..", "..", "seedhammer", "cmd", "emu"))
+EMU = os.path.abspath(os.path.join(W, "..", "..", "third_party", "seedhammer", "cmd", "emu"))
 SHOTS = os.path.join(W, "shots")
 
 EXPECTED = [

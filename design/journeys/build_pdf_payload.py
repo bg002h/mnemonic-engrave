@@ -175,7 +175,7 @@ published; the payload is UNSEALED, so there is no secret here to leak.</div>
 <code>0x10D00000</code>, holding records the machine's programs can draw on
 instead of asking the operator to type them. It is <b>not</b> the Sealed Payload
 — that is a different container (<code>MNEMBLOB</code>) in a different region
-(<code>0xE1000000</code>), and the two surfaces are kept apart so no invocation
+(<code>0x10E00000</code>), and the two surfaces are kept apart so no invocation
 can produce one while the operator believes they are producing the other.</p>
 
 <div class="note"><b>The firmware never writes flash.</b> Spec §13 D10. Every
@@ -442,7 +442,7 @@ follow-up with the measurement behind it.</p>
     its own timelock, two also needing a hash preimage. False in both directions.</td></tr>
 <tr><td>F-132</td><td>the engraved set is a complete backup</td>
     <td>Tiers 1–2 need the 32-byte preimage <code>X</code> to spend. Measured: it
-    appears in <b>0</b> backup strings, and nothing in the checklist mentions it.</td></tr>
+    appears in <b>0</b> backup strings, and the checklist now reminds you to back it up separately.</td></tr>
 <tr><td>F-133</td><td>the tiers degrade weakest-last</td>
     <td>INVERTED. Tier 4 (1-of-3) matures at 365.00 d; tier 3 (2-of-2) at ≈455 d.
     The weakest key-set unlocks ~90 days FIRST.</td></tr>
@@ -459,15 +459,14 @@ follow-up with the measurement behind it.</p>
     up to its documentation and now chunks on overflow. Output is byte-identical
     either way, so the cards in this document are unchanged.</td></tr>
 <tr><td>F-127<br>F-128</td><td>the key-card stub comes from the md1</td>
-    <td><code>--from-md1</code> cannot read a chunked md1 at all
-    (<code>version 9, expected 4</code>), and the stub <code>mk</code> embeds is
-    the <b>template-id</b>, not the <code>WalletPolicyId</code> the spec names.</td></tr>
+    <td>Since 2026-08-21, <code>--from-md1</code> accepts the complete chunk set.
+    For this template <code>mk</code> uses the <b>template-id</b> prefix.</td></tr>
 <tr><td>F-137</td><td>—</td>
     <td>Encoder has no depth guard where the decoder does, so an
     encodable-but-undecodable card may be expressible. <b>Unconfirmed</b>; carried
     on the codec lens's authority and flagged as such.</td></tr>
 <tr><td>F-139</td><td><code>CORPUS.md</code> §C6 is TBD</td>
-    <td>This wallet is the answer: 182 data symbols against a cap of 80.</td></tr>
+    <td>This wallet is the answer: six descriptor chunks in this walk.</td></tr>
 <tr><td>F-140</td><td><code>compare-cost</code>: taproot costs +127..+131 vB</td>
     <td>True delta is <b>+1..+6 vB</b>. One side counts its script and the other
     does not, so the comparison points the wrong way.</td></tr>

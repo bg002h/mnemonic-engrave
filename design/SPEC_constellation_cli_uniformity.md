@@ -1630,7 +1630,9 @@ the installed release on 2026-12-08.
   `me` unit, which frees `--passphrase-*` for the BIP-39 passphrase, J12)
   skips steps (2) and (3) and both refusals; step (1) and, for a BIP-39
   passphrase, NFKD still apply, and what is kept is used as given
-  (2026-11-23: reading accepts any BIP-39 passphrase). On a making verb
+  (2026-11-23: reading accepts any BIP-39 passphrase). On a making verb, the edge-space check runs
+  before the printable ASCII limit. Without the override, an edge U+00A0
+  gets the edge-space refusal and its usual exit status. With the override,
   the convention's create/engrave limit (1 to 100 printable ASCII
   characters, U+0020 to U+007E) still applies and has no override, so
   only an edge U+0020 gets through; for `mnemonic slip39 split` the
@@ -1737,9 +1739,21 @@ the installed release on 2026-12-08.
   prints its normal output and sets that bit (exit-codes decision 5, R6,
   and §3's UNVERIFIED row). A second exception, ruled 2026-11-25: the `mr
   create`/`upgrade` refusal preamble.
-  Test: `for c in 'ms decode ms1qqqq' 'md decode md1qqqq' 'mk decode
-  mk1qqqq' 'mt decode mt1qqqq'; do sh -c "$c" 2>/dev/null | wc -c; done`
-  prints 0 four times, each run exiting 2 (passes today).
+  Test in Bash. Each command must exit 2 and write zero bytes to stdout.
+
+  ```bash
+  set -o pipefail
+  for tool in ms md mk mt; do
+    if "$tool" decode "${tool}1qqqq" 2>/dev/null | wc -c; then
+      exit 1
+    else
+      counts=("${PIPESTATUS[@]}")
+    fi
+    [[ ${counts[0]} == 2 && ${counts[1]} == 0 ]] || exit 1
+  done
+  ```
+
+  Expect four lines of 0.
 - **J6. `--out -` is stdout.** The parser maps `--out -` to "no `--out`", so
   stdout bytes, gates (§6e world-readable, terminal), every stderr line and
   the exit code are those of omitting `--out` (`me`'s card says `re-print it
@@ -1816,8 +1830,10 @@ written to stdout (--out - is stdout and does not count)`), refuses `--out -` wi
   given name only. Replacing prints one stderr line, `<tool>: replaced <path>`
   (the path as given, quoted as §6h quotes a path), before the verb's own
   success lines (`mnemonic` and `mt` print it after them, because their write
-  follows them: FIX_stdio_contract D3.2), and exits 0. With nothing at the
+  follows them), and exits 0. With nothing at the
   name, `--replace` writes a new file and prints no `replaced` line.
+  In `me sysw pack`, the card starts with `sealing:` and `strength:` before
+  the write. The replacement notice follows those two lines.
   `--replace` without the output flag, or with `--out -`, exits 64, judged
   from argv: `<p>--replace requires <flag> FILE`. A directory verb whose
   `--out` has a default (`md vectors`, default `./vectors`) applies `--replace`
@@ -1863,7 +1879,8 @@ written to stdout (--out - is stdout and does not count)`), refuses `--out -` wi
   exit 8, `<p>the --out directory already holds <n> of the files <tool> <verb>
   writes (first: <name>); nothing was written (choose another directory, or
   add --replace to overwrite them)`. With `--replace` they are replaced, and
-  one stderr line says `<tool>: replaced <n> files in <path>`; other files in
+  one stderr line says `<tool>: replaced 1 file in <path>` for one file or
+  `<tool>: replaced <n> files in <path>` for more than one. Other files in
   DIR are left alone, and the modes of these public files are unchanged.
   `<n>` counts the files that existed before the run. When `<n>` is 0, no
   `replaced` line is printed. On `gen-man` and `vectors` the `--replace` help

@@ -15,7 +15,7 @@
 #   F. the fork rows: `go test ./seal/ ./sysw/` whole, then the named fork tests with -v; each
 #      named test must print `--- PASS` exactly once. Runs in $FORK (default
 #      third_party/seedhammer, i.e. the pinned fork commit after the pin bump).
-#   E. stale cap text: the FIX doc's section 6.4 patterns (`1..24`, `max 24`, "2-of-3 ... is 15",
+#   E. stale cap text: the FIX doc's section 2 patterns (`1..24`, `max 24`, "2-of-3 ... is 15",
 #      "really is scanned", the old TooLarge wording, ...) must match nothing in crates/*.rs
 #      (me) or in the fork's *.go files. Runs inside F for the fork and after F for me. After
 #      the me check, the spec check of FIX section 8 step 2 must print nothing for the spec.
@@ -62,7 +62,7 @@ fork_rows() {
     stale "$FORK" '*.go'
 }
 
-# stale <dir> <pathspec>: the FIX doc's section 6.4 patterns must find nothing.
+# stale <dir> <pathspec>: the FIX doc's section 2 patterns must find nothing.
 STALE='1\.\.=?24\b|max 24\b|2-of-3 (multisig )?(bundle )?is 15|MaxRecords is 24|cap of 24|24 public records|really is scanned|the cap is 8191\b|One below the device.s 8 KiB scan buffer|not 8192, because|the cap is \{MAX_SECTION_LEN\}'
 stale() {
     local hits

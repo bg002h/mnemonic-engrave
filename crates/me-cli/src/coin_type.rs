@@ -35,13 +35,16 @@ pub(crate) fn coin_type_is_test(path: &[u32]) -> Option<bool> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Source {
     /// A descriptor key.
-    Key,
+    Key(&'static str),
     /// A `key:` record.
     Record,
     /// The own path of an mk1 card record of `me sysw pack`.
     Card,
     /// An mk1 card's own path in `me bundle`, where both cards are made again.
     BundleCard,
+    /// The same, where an [`Source::Md1Slot`] finding names this card's
+    /// fingerprint: that line carries the remedy.
+    ConflictingBundleCard,
     /// An md1 slot against the mk1 cards of its fingerprint, none of which has
     /// the slot's path (SPEC Amendment 1, A1).
     Md1Slot {
@@ -101,18 +104,22 @@ impl Finding {
         let path = self.path();
         let (path_class, c) = class(self.path_test);
         let (key_class, c2) = class(!self.path_test);
-        let pfx = if self.path_test { "xpub" } else { "tpub" };
+        let pfx = match &self.source {
+            Source::Key(spelling) => *spelling,
+            _ if self.path_test => "xpub",
+            _ => "tpub",
+        };
         let net = net(!self.path_test);
         let who = &self.who;
         match &self.source {
+            Source::ConflictingBundleCard => format!(
+                "network mismatch (coin type): {who}'s path {path} is a {path_class} path (coin type {c}h), but {who} is a {key_class} key ({pfx}). Nothing was written. The md1 card has another path for this key: the line for it below says what to do."
+            ),
             Source::Md1Slot { card_path } => format!(
                 "network mismatch (coin type): the md1 card's path {path} for {who} is a \
                  {path_class} path (coin type {c}h), but the mk1 card{fp} for it is a {key_class} \
                  key ({pfx}) at {}. Nothing was written. The two cards name different paths, so \
-                 they do not restore a wallet together. If this wallet already exists, make both \
-                 cards again with the key and the path your wallet software shows for it. For a \
-                 new wallet, export the key again from its signer at the path you mean, and make \
-                 both cards again from it. {FLAG} writes the output all the same.",
+                 they do not restore a wallet together. Check the key and path in the wallet software or, for a new wallet, on the signer. If the md1 card is wrong, make it again, and then every mk1 card for the new md1. If the mk1 card is wrong, make it again with that key and path. {FLAG} writes the output all the same, but the cards still do not restore a wallet together.",
                 written(card_path),
                 fp = self.spaced_fingerprint(),
             ),
@@ -129,9 +136,14 @@ impl Finding {
                         "make the mk1 card again from that key, with that path",
                     ),
                     Source::BundleCard => (
-                        "make both cards again, md1 and mk1, with the key and the path it shows",
+                        "make the cards again with the key and the path it shows: the md1 if it has the wrong path too, and then every mk1 card for the new md1; else only this mk1 card",
                         ", and make the mk1 card again from that key",
-                        "make both cards again, the md1 with that path and the mk1 from that key",
+                        "make the md1 with that path and all its mk1 cards for that md1",
+                    ),
+                    Source::Record => (
+                        "use the key and the path it shows: for a mainnet wallet, rerun with them, without the flag; for a test wallet, make md1 and mk1 cards with them, as said below",
+                        ", and rerun with that key",
+                        "rerun with that key and that path",
                     ),
                     _ => (
                         "rerun with the key and the path it shows, without the flag",
@@ -176,8 +188,7 @@ impl Finding {
         if let Source::Md1Slot { card_path } = &self.source {
             return format!(
                 "warning: network mismatch (coin type) accepted with {FLAG}: the md1 card's path \
-                 {} for {} is a {} path, but the mk1 card{} is at {}. These two cards do not \
-                 restore a wallet together.",
+                 {} for {} is a {} path, but the mk1 card{} is at {}. These two cards name different paths and do not restore a wallet together: check both before you engrave them.",
                 self.path(),
                 self.who,
                 class(self.path_test).0,
@@ -234,7 +245,7 @@ pub fn of_descriptor(d: &cascade::Parsed) -> Vec<Finding> {
                 &k.origin,
                 k.network == Network::Testnet,
                 Some(format!("{:08x}", k.fingerprint)),
-                Source::Key,
+                Source::Key(k.version.spelling()),
             )
         })
         .collect()
@@ -357,8 +368,8 @@ pub fn both_networks(manifest: &Manifest) -> Option<String> {
          are cards of two wallets, change no card: run me bundle once for each wallet. If they \
          are of one wallet, export the key of the wrong one again at the same path with its \
          signer set to the wallet's network, make that mk1 card again, then rerun.",
-        main.name(),
-        test.name()
+        format_args!("{} at {}", main.name(), written(&main.path)),
+        format_args!("{} at {}", test.name(), written(&test.path))
     ))
 }
 
@@ -368,9 +379,16 @@ pub fn both_networks(manifest: &Manifest) -> Option<String> {
 pub fn of_manifest(manifest: &Manifest) -> Result<Vec<Finding>, md_codec::Error> {
     let groups = card_strings(manifest);
     let cards = mk1_cards(&groups);
+    let has_md1 = groups.iter().any(|(kind, _, _)| *kind == PlateKind::Md1);
     let mut found: Vec<Finding> = cards
         .iter()
-        .filter_map(|c| c.own_path(Source::BundleCard))
+        .filter_map(|c| {
+            c.own_path(if has_md1 {
+                Source::BundleCard
+            } else {
+                Source::Card
+            })
+        })
         .collect();
 
     for (kind, id, strings) in &groups {
@@ -414,6 +432,18 @@ pub fn of_manifest(manifest: &Manifest) -> Result<Vec<Finding>, md_codec::Error>
                     card_path: card.path.clone(),
                 },
             ));
+        }
+    }
+    // Only the card that a slot's line names: another cosigner's card keeps its
+    // own remedy.
+    let named: Vec<Option<String>> = found
+        .iter()
+        .filter(|f| matches!(f.source, Source::Md1Slot { .. }))
+        .map(|f| f.fingerprint.clone())
+        .collect();
+    for f in &mut found {
+        if f.source == Source::BundleCard && named.contains(&f.fingerprint) {
+            f.source = Source::ConflictingBundleCard;
         }
     }
     Ok(found)

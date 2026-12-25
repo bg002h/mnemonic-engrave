@@ -1100,24 +1100,48 @@ pub fn md1_no_wildcard(slots: &[usize], keys: &[Key], remedy: &str) -> Refusal {
 ///
 /// `slots` must be non-empty and every slot must fail [`md1_origin_ok`].
 pub fn md1_origin_mismatch(slots: &[usize], keys: &[Key], multi: Option<Multi>) -> Refusal {
-    let clauses = slots
-        .iter()
-        .map(|i| {
-            if origin_agrees(&keys[*i]) {
-                network_clause(*i, &keys[*i])
+    // Preserve the first occurrence of each explanation and every slot label.
+    let mut groups: Vec<(String, Vec<String>)> = Vec::new();
+    for &i in slots {
+        let reason = if origin_agrees(&keys[i]) {
+            network_clause(&keys[i])
+        } else {
+            origin_clause(&keys[i])
+        };
+        let name = key_name(i, &keys[i]);
+        if let Some((_, names)) = groups.iter_mut().find(|(r, _)| r == &reason) {
+            names.push(name);
+        } else {
+            groups.push((reason, vec![name]));
+        }
+    }
+    let clauses = groups
+        .into_iter()
+        .map(|(reason, names)| {
+            if names.len() == 1 {
+                format!("key {} {reason}", names[0])
             } else {
-                origin_clause(*i, &keys[*i])
+                format!("each of the keys {} {reason}", names.join(", "))
             }
         })
         .collect::<Vec<_>>()
         .join(", and ");
-    let why = if slots.iter().any(|i| !origin_agrees(&keys[*i])) {
-        "md1 keeps only the origin and rebuilds each key's depth and child number from \
-         it, so the card would record a derivation this key was not made at -- a signer \
-         deriving there gets a DIFFERENT key."
+    let wrong = slots.iter().filter(|i| !origin_agrees(&keys[**i])).count();
+    let consequence = if wrong == 1 {
+        "a derivation this key was not made at"
+    } else {
+        "incorrect derivations for these keys"
+    };
+    let why = if wrong > 0 {
+        format!(
+            "md1 keeps only the origin and rebuilds each key's depth and child number from \
+             it, so the card would record {consequence} -- a signer deriving there gets a \
+             DIFFERENT key."
+        )
     } else {
         "md1 writes the path onto the card, so the card would send a signer to a mainnet \
          path for a test-network key."
+            .to_string()
     };
     // A path nobody wrote: say how to write one.
     let give = if slots.iter().any(|i| !keys[*i].origin_explicit) {
@@ -1160,11 +1184,10 @@ fn implied_network_agrees(k: &Key) -> bool {
 
 /// Only a test-network key reaches this: every path `me` fills in is a mainnet
 /// one (or has no coin type, `m/45h`).
-fn network_clause(i: usize, k: &Key) -> String {
+fn network_clause(k: &Key) -> String {
     format!(
-        "key {} is a test-network key, but the path `{}` (implied by the script; the input \
+        "is a test-network key, but the path `{}` (implied by the script; the input \
          gave no `[…]` origin) is a mainnet path (coin type 0h)",
-        key_name(i, k),
         super::cascade::path_encode(&k.origin).trim_start_matches('/')
     )
 }
@@ -1279,7 +1302,7 @@ pub fn origin_agrees(k: &Key) -> bool {
         && k.origin.last().copied().unwrap_or(0) == k.child_number
 }
 
-fn origin_clause(i: usize, k: &Key) -> String {
+fn origin_clause(k: &Key) -> String {
     let path = k
         .origin
         .iter()
@@ -1294,22 +1317,19 @@ fn origin_clause(i: usize, k: &Key) -> String {
     if k.origin.len() != usize::from(k.depth) {
         let n = k.origin.len();
         format!(
-            "key {} is an xpub at depth {}, but its origin {origin} has {n} step{}",
-            key_name(i, k),
+            "is an xpub at depth {}, but its origin {origin} has {n} step{}",
             k.depth,
             if n == 1 { "" } else { "s" }
         )
     } else if k.depth == 0 {
         format!(
-            "key {} has child number {}, but a depth-0 xpub requires child number 0",
-            key_name(i, k),
+            "has child number {}, but a depth-0 xpub requires child number 0",
             step_string(k.child_number)
         )
     } else {
         format!(
-            "key {} is an xpub at depth {} with child number {}, but its origin {origin} \
+            "is an xpub at depth {} with child number {}, but its origin {origin} \
              ends in {}",
-            key_name(i, k),
             k.depth,
             step_string(k.child_number),
             step_string(*k.origin.last().unwrap_or(&0))

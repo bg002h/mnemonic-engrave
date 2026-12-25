@@ -158,13 +158,87 @@ fn stdio_r10_out_dash_keeps_the_terminal_gate() {
 }
 
 #[test]
-fn stdio_r11_manifest_dash_is_a_file() {
-    let r = run("R11");
+fn stdio_r11_manifest_dash_is_stdout() {
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("input");
+    std::fs::write(&input, "md1pqqgqpsqw3qj3kpgceney\n").unwrap();
+    let me = assert_cmd::cargo::cargo_bin("me");
+    let call = |args: &[&str]| {
+        Command::new(&me)
+            .current_dir(dir.path())
+            .args(args)
+            .arg("--in")
+            .arg(&input)
+            .output()
+            .unwrap()
+    };
+    let normal = call(&["bundle"]);
+    assert!(normal.status.success());
+    assert!(!normal.stdout.is_empty());
+    let dash = call(&["bundle", "--manifest", "-"]);
+    assert_eq!(dash, normal);
+    assert!(!dir.path().join("-").exists());
+    let literal = call(&["bundle", "--manifest", "./-"]);
+    assert!(literal.status.success());
+    assert!(literal.stdout.is_empty());
     assert_eq!(
-        r.stdout,
-        format!("me: wrote manifest to -\n{NO_FILE}\n"),
-        "{r:?}"
+        std::fs::read_to_string(dir.path().join("-")).unwrap(),
+        String::from_utf8(normal.stdout).unwrap().trim_end()
     );
+}
+
+#[test]
+fn root_dash_out_is_absent_before_a_verb() {
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("input");
+    std::fs::write(&input, "md1pqqgqpsqw3qj3kpgceney\n").unwrap();
+    let me = assert_cmd::cargo::cargo_bin("me");
+    let call = |args: &[&str]| {
+        Command::new(&me)
+            .current_dir(dir.path())
+            .args(args)
+            .arg("--in")
+            .arg(&input)
+            .output()
+            .unwrap()
+    };
+    assert_eq!(call(&["--out", "-", "bundle"]), call(&["bundle"]));
+    assert_eq!(call(&["--out", "file", "bundle"]).status.code(), Some(64));
+    let sealed = call(&["--out", "-", "seal", "--out", "wallet.uf2"]);
+    assert!(sealed.status.success(), "{:?}", sealed.stderr);
+    assert!(dir.path().join("wallet.uf2").is_file());
+    assert!(!dir.path().join("-").exists());
+}
+
+#[test]
+fn stream_alias_is_not_reported_as_a_saved_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("input");
+    std::fs::write(&input, "md1pqqgqpsqw3qj3kpgceney\n").unwrap();
+    let path = dir.path().join("stream");
+    std::os::unix::fs::symlink("/dev/stdout", &path).unwrap();
+    for output in [std::path::Path::new("/dev/stdout"), path.as_path()] {
+        let r = Command::new(assert_cmd::cargo::cargo_bin("me"))
+            .arg("--out")
+            .arg(output)
+            .arg("--in")
+            .arg(&input)
+            .output()
+            .unwrap();
+        assert!(r.status.success());
+        assert!(!r.stdout.is_empty());
+        assert!(!String::from_utf8_lossy(&r.stderr).contains("NDEF bytes to"));
+        let r = Command::new(assert_cmd::cargo::cargo_bin("me"))
+            .args(["bundle", "--in"])
+            .arg(&input)
+            .arg("--manifest")
+            .arg(output)
+            .output()
+            .unwrap();
+        assert!(r.status.success());
+        assert!(!r.stdout.is_empty());
+        assert!(!String::from_utf8_lossy(&r.stderr).contains("wrote manifest to"));
+    }
 }
 
 #[test]
@@ -600,4 +674,29 @@ fn stdio_d17_pack_typed_record_is_echoed() {
 #[test]
 fn stdio_e4_pack_line_never_says_typing_is_hidden() {
     zero("E4");
+}
+
+#[test]
+fn stdio_runner_pins_bash_for_rows() {
+    let dir = tempfile::tempdir().unwrap();
+    let rows = dir.path().join("rows");
+    let out = dir.path().join("out");
+    std::fs::write(&rows, "probe\tprintf '%s\\n' \"$SHELL\"\n").unwrap();
+    let runner = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../design/FIX_stdio_contract.run-rows.sh");
+    let status = Command::new("bash")
+        .arg(runner)
+        .arg(rows)
+        .arg(dir.path())
+        .arg(&out)
+        .env("ROWTMP", dir.path())
+        .env("SHELL", "/bin/false")
+        .status()
+        .unwrap();
+    assert!(status.success());
+    let result = std::fs::read_to_string(out).unwrap();
+    assert!(
+        result.contains("exit=0\n--- stdout\n/bin/bash\n--- stderr"),
+        "{result}"
+    );
 }

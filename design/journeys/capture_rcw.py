@@ -28,7 +28,7 @@ import argparse, asyncio, functools, http.server, json, os, socketserver
 import subprocess, sys, threading, time
 
 W = os.path.dirname(os.path.abspath(__file__))
-EMU = os.path.abspath(os.path.join(W, "..", "..", "..", "seedhammer", "cmd", "emu"))
+EMU = os.path.abspath(os.path.join(W, "..", "..", "third_party", "seedhammer", "cmd", "emu"))
 SHOTS = os.path.join(W, "shots")
 OUT = os.path.join(W, "out", "rcw")
 
@@ -83,7 +83,8 @@ def read_artifacts(wrapper):
     # them, the seating arm would start failing for a reason that has nothing to
     # do with what it tests — so say so here rather than debugging a refusal.
     ins = subprocess.run(
-        ["/scratch/code/shibboleth/descriptor-mnemonic/target/debug/md", "inspect", *template],
+        [os.environ.get("MD", os.path.abspath(os.path.join(
+            W, "..", "..", "..", "descriptor-mnemonic", "target", "debug", "md"))), "inspect", *template],
         capture_output=True, text=True)
     slots = [l.strip() for l in ins.stdout.splitlines() if l.strip().startswith("@")]
     if slots and not all("[" in s for s in slots):

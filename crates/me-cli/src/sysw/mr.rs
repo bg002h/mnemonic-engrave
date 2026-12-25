@@ -19,7 +19,7 @@ const ALPHABET: &[u8; 32] = b"qpzry9x8gf2tvdw0s3jn54khce6mua7l";
 /// mr1's target residue (mnemonic-refugium `mr-codec` `MR_REGULAR_CONST`).
 const MR_REGULAR_CONST: u128 = 0x085d21404aee15059;
 
-/// Domain prefix of the chunk-set id hash (§14c rule 6).
+/// Domain prefix of the chunk-set id hash (§14c rule 7).
 const CHUNKS_DOMAIN: &[u8] = b"mr1/chunks";
 
 /// A slice carries at most this many bytes before a card needs another chunk

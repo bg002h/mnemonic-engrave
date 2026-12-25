@@ -104,7 +104,11 @@ create on Unix, `set_permissions(0600)` on the open handle on Unix, `set_len(0)`
     file is byte-identical". Some filesystems refuse a directory fsync (`EINVAL`), and that must not fail a write.
 11. Return `Ok(())`.
 
-Step 3b (Unix, 0.1.6): before step 4, each sibling `<base>.<pid>.<n>.tmp` (the base step 4 uses; both numbers decimal digits) whose pid is not this process's and fails `kill(pid, 0)` with ESRCH, and which is a regular file (not followed) owned by the writer, is removed; a live or uncheckable pid is left alone, errors are ignored and nothing is printed. Not done, on purpose:
+Step 3b (Unix, 0.1.6): before step 4, each sibling `<base>.<pid>.<n>.tmp` (the base step 4 uses; both numbers decimal digits) whose pid is not this process's and fails `kill(pid, 0)` with ESRCH, and which is a regular file (not followed) owned by the writer, is removed; a live or uncheckable pid is left alone, errors are ignored and nothing is printed.
+
+Writers sharing a directory must share a PID namespace. A live writer in another namespace can be invisible to this check. Its temporary file may then be removed, causing its final rename to fail and leaving the old destination intact.
+
+Not done, on purpose:
 no preservation of the old file's owner, group, ACLs or xattrs (the new file is the writer's, 0600, as the F-244
 tightening already intends); no `sync_all` in DIRECT (today has none).
 
@@ -283,7 +287,7 @@ Fault seam (test-only, **PROPOSED**): a `#[cfg(test)]` thread-local `Cell<Option
 the step returns `io::Error::other(format!("injected at {step:?}"))` instead of running. Release builds carry none of
 it.
 
-No row writes to `/dev/null` or any device: a root run would chmod it (today's DIRECT does).
+No row writes to `/dev/null` or any device: older DIRECT implementations could change its mode.
 
 Gate (me repo): `cargo nextest run --locked -p mnemonic-io-lib` plus the full me CI test job and
 `scripts/lint-gate.sh`; Windows and macOS run no row of this spec (io-lib's unit tests run only in me's ubuntu job); md's and mk's
@@ -329,8 +333,6 @@ Outside the table: mnemonic-refugium (`6e2072e72`) has no `write_private` and no
 
 ## 11. Out of scope, and proposed FOLLOWUPS lines (listed, not appended)
 
-- `--out /dev/null` refuses for a non-root holder (`Operation not permitted`, measured), and a root run chmods
-  `/dev/null` to 0600, because DIRECT chmods any handle. Kept unchanged here by the ruling ("non-regular keeps
-  today's direct write"). Proposed line (Minor): the DIRECT path should skip the chmod for a non-regular handle.
+- `--out /dev/null` writes directly without changing the device mode since 0.1.6 (§4).
 - ms `write_artifact_create_new` is not atomic on a failed write either (a create-new file is cut, but no old file
   exists); deferred-minor M1 already tracks the create-new twin.

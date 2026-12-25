@@ -741,11 +741,12 @@ all yet; plan stage 11 owns it.)*
 #### 5.3.3 Admission spelling — NORMATIVE (bughunt-1119 B1, 2026-11-23)
 
 `me sysw pack` writes each record exactly as admitted, so admission checks the spelling that will be written,
-not only its class. A record that classifies is still refused, exit 4, when (first match wins): it contains LF or
+not only its class. A record that classifies is still refused, exit 2 (`EXIT_INVALID`), when (first match wins): it contains LF or
 CR; it begins or ends with whitespace; it is a BIP-39 mnemonic whose words are not separated by single U+0020
 spaces; or it is a `text:` or `pass:` record whose decoded body is not UTF-8 (`tx:` bodies are bytes); or it is a
 `text:` record whose text holds a character other than printable ASCII (0x20 to 0x7E) and LF, which is all the
 device's plate fonts can engrave (F-706); the refusal names the record and the character's place, never the character.
+The LF diagnostic’s `--as` advice applies only to library callers. On the CLI, the descriptor choice in SPEC_descriptor_input §5.1 takes precedence.
 Classification itself is unchanged, and readers keep reading. The only changes to a record's SPELLING are one byte-order mark removed from the start of an `--in` file or of stdin, and CRLF line ends in those streams; whitespace-only lines in a stream are skipped, as before. Nothing is trimmed. (The `hash:` producer rule, SPEC_hashlock_kinds §6, and `--as`'s canonical re-encode rewrite a record's form, not its spelling, and are unchanged.)
 
 ### 5.4 Flash-delivered input is digest-verified, once per payload — operator ruling 2026-08-11
@@ -969,7 +970,7 @@ they still hold** (`me sysw show -` reads it from stdin; `--path-stdin` reads it
 control rather than a number they must have transcribed correctly the first
 time.
 
-**AMENDED (FIX_me_inspection_fail_open, bughunt-1119 I8):** `show` refuses, at exit 4, a container whose
+**AMENDED (FIX_me_inspection_fail_open, bughunt-1119 I8):** `show` refuses, at exit 2, a container whose
 public section is not UTF-8, after the truncation check and before any identity or digest is printed. It used to
 print an identity, skip the digest and the record list in silence, and exit 0. The refusal names the file offset
 where UTF-8 decoding first fails. A sealed container is checked the same way: its public section is read
@@ -988,16 +989,18 @@ without a passphrase. A container with no public section has nothing to check.
 - **Failed writes (bh-me-I4, ruling T6, 2026-11-24).** This holds for every `me` command, not only `sysw`.
   Every stdout write is flushed and checked. A reader that closes the pipe early only stops the output; the exit
   code is the command's own. Any other stdout write error (a full disk, a read-only stdout), from a command or
-  from `--help`/`--version`, prints `me: cannot write the output: <error>` as the last stderr line and exits 1;
+  from `--help`/`--version`, prints `me: cannot write the output: <error>` as the last stderr line and exits 32;
   nothing the command would print after it is printed, so no digest card follows a failed write. An `--out` (or
-  `--manifest`) write that fails prints `me: cannot write the output: the <--out|--manifest> file: <error>` and exits 1. `me` then
+  `--manifest`) write that fails prints `me: cannot write the output: the <--out|--manifest> file: <error>` and exits 32. `me` then
   looks at the path again: if a regular file was there and is still the same file with the same size and
   modification time, the line ends `. It is unchanged.`; if nothing was there and nothing is there now, it
   ends `. Nothing was written.`; otherwise (a device, or a standard-stream name such as `/dev/stdout`, which is
   written into the open stream) it says nothing about the disk. These replace exit 2 for a failed write.
 - **The script contract (§6j J3, J4, J6, J8; FIX_stdio_contract, 2026-12-09).** This holds for every `me`
   command. `--out -` is no `--out`: stdout, every stderr line, every gate and the exit code are those of the
-  command without `--out`; `seal`, which never writes to stdout, refuses it (exit 64, `me: seal needs --out
+  command without `--out`. A root `--out -` leaves a subcommand's filename in effect. For `bundle`,
+  `--manifest -` writes JSON to stdout, as when omitted. Use `--manifest ./-` for a literal dash filename.
+  With no real destination, `seal`, which never writes to stdout, refuses it (exit 64, `me: seal needs --out
   FILE: the UF2 is never written to stdout (--out - is stdout and does not count)`). An `--out` or `--manifest`
   that is the same file as the `--in` file (the same path, a symlink or a hard link) is refused before the input
   is read (exit 8, `me: the <--out|--manifest> file and the --in file are the same file (the same path, a symlink
@@ -1473,7 +1476,7 @@ rather than only on hardware.
     `detail` and, when eligible, its `cards` (kind, string count, begins,
     ends) in order, in Rust and in Go.
 27. **(§14h)** `me sysw pack` prints each §14g sentence with me's record
-    form and exits 4 for every string and set refusal; it prints the kit
+    form and exits 2 for every string and set refusal; it prints the kit
     warning line and exits 0 for each kit-only reason; a payload holding no
     mr1 string prints neither. A set whose chunks are given around a secret
     record packs (they are adjacent in payload order).
@@ -1730,7 +1733,7 @@ that can actually be consumed.
 | D11 (2026-08-12) | §3.2: every screen consuming a payload record names its source | the OFFER screen naming the source satisfies it where the operator picks — Engrave Text and BIP-39 Password render a separate F3 acceptance screen; the `syswOffer` sites do not, and need not | consistent with §3.2 as D5 already scoped it to the entry screen. Recorded so the asymmetry is a reading, not an oversight |
 | D12 (2026-08-12) | §7's every-word verify inherits the seed keyboard's checksum gate | **`checksumGate` is OFF for §7 verification** | a checksum-masked keyboard hides a wrong LAST word, which is exactly the defect a mis-cut plate produces and §7 exists to hunt. The implementer's reasoning beat the plan's; absorbed here so it is not re-litigated |
 | D13 (2026-08-12) | §12.2 `[compared]`: declining the digest comparison leaves the payload loaded-but-unconfirmed, and `take()` refuses it later | **declining UNLOADS it immediately.** `ctx.sysw = nil`, and the operator is told "Not Loaded — Digest not compared. Nothing was loaded." | operator ruling. A payload the machine holds but will not use is a state with no operator meaning: every later screen has to explain why the source it can see is refused. Unloading collapses that to one honest outcome at the moment the operator makes the decision. It costs nothing — the payload is still in flash and the loader can be re-entered — because per D10 the firmware never writes flash. **Implemented in fork `0d2801c`; CONFIRMED ON THE MACHINE 2026-08-13 at `v0.0.0-g20e99a6`** |
-| D14 (2026-11-22, S1) | an mr1 string is `ClassUnknown` and `me sysw pack` refuses it as unrecognised (F-699) | `ClassMr` (§14b); **a broken, incomplete, with a chunk repeated inside one copy, split or mixed mr1 card is REFUSED** at `pack` (exit 4) and at the kit door, never flagged | like D4 it ADDS refusals, against this section's direction, and earns them the same way: an mr1 record has one consumer, the kit door, whose product is a recovery card on steel. A partial card there is a backup that cannot be read, and no legitimate payload carries one (unlike D6's single md1 card of a set, which `bundleFlow` seeds with). The load itself still refuses nothing (§14e). Basis: Brian 2026-11-22, Q6 (kit door in Engrave Bundle) and "rest per synthesis" (the synthesis's mr1 refusal list and chunk-set rule) |
+| D14 (2026-11-22, S1) | an mr1 string is `ClassUnknown` and `me sysw pack` refuses it as unrecognised (F-699) | `ClassMr` (§14b); **a broken, incomplete, with a chunk repeated inside one copy, split or mixed mr1 card is REFUSED** at `pack` (exit 2) and at the kit door, never flagged | like D4 it ADDS refusals, against this section's direction, and earns them the same way: an mr1 record has one consumer, the kit door, whose product is a recovery card on steel. A partial card there is a backup that cannot be read, and no legitimate payload carries one (unlike D6's single md1 card of a set, which `bundleFlow` seeds with). The load itself still refuses nothing (§14e). Basis: Brian 2026-11-22, Q6 (kit door in Engrave Bundle) and "rest per synthesis" (the synthesis's mr1 refusal list and chunk-set rule) |
 
 **What was NOT demoted**, because none of it refuses anything: F2 still warns
 that a payload was weakly protected; F1 still warns that a secret sits
@@ -2137,7 +2140,7 @@ their construction in `why`. Counts: 13 string, 12 set and 10 kit vectors.
   becomes 32.
 - me tests that pin changed text: `crates/me-cli/tests/sysw_cli.rs` (the
   `Unrecognised` sentence, 2539 and 2559) and any test that packs an mr1 string
-  and expects exit 4 with `Unrecognised`.
+  and expects exit 2 with `Unrecognised`.
 - Fork (Go port, after the Rust): `codex32` gains the mr1 verifier;
   `sysw/classify.go`, `sysw/record.go` gain `ClassMr`; the §14c and §14d
   rules port with the vector file vendored; `gui/sysw_admit.go` gains the

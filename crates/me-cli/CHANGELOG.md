@@ -17,6 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   key, or a `1h` path with a mainnet key: exit 8, nothing written. `--accept-coin-type-mismatch` keeps the key and path as written
   and prints a warning for each.
 - **`me bundle` refuses mk1 cards of both networks** (exit 8, no flag).
+- **`me bundle --manifest -` writes the JSON to stdout**, as without the flag; before, it made a file named `-`. Use `./-` for that name.
+- **`--out -` before a verb counts as no `--out`** for every verb; before, a verb that takes no `--out` refused it (exit 64), and a
+  real `--out` after the verb clashed with it.
+- `me sysw show` says only `confirmed` or `unconfirmed` of an md1 or mk1 record; the words about the legend stay for mt1.
+- `me --out` and `me bundle --manifest` no longer say "wrote ... to" for a stream such as `/dev/stdout`.
 - **`me-preview render --out FILE` never replaces.** A file or a link at `FILE` is refused with exit 1, before the input is read.
 - **`me seal` refuses an md1 or mk1 card that lacks a string** (exit 2) and names the missing strings, before a passphrase is made; the
   library's `seal_v2` refuses it too. The machine labels the strings it gets as the whole card.
@@ -33,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A passphrase `me` made that cannot be shown is a failure** (`me seal`, `me sysw pack`): exit 32, and `sysw pack` writes no file.
 - **`me sysw pack --as md1` no longer writes a derivation path nobody gave without a word.** A key with no `[…]` origin gets a path
   from its script (or, for a single key, its version), and the md1 card states it: each such path is now named on stderr, with what to
   do if it is wrong. A test-network key given a mainnet path this way is refused (exit 2); write the path before the key as
@@ -69,7 +75,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   payload and prints the same sentence beside the record, and still exits 0.
 
 - **`--as md1` mints through md-codec's checked writer** (`md_codec::authoring::split`; Daybreak me-A). The writer refuses a policy
-  that fails the miniscript type check, a key with no origin and a zero-delay relative lock. No wallet `me` admits reaches those
+  that fails the miniscript type check, a key with no origin, a zero-delay relative lock, or an `older()` value
+  containing bits BIP 68 discards. No wallet `me` admits reaches those
   refusals: it caps keys at 20 (15 under a bare `sh`), needs every key's origin to match its depth, and reads no time locks. So the
   same wallets are accepted as before, but the cards are new: they begin `md1p`, and an md1 card made by an earlier `me` is not read.
   Make it again from the full wallet descriptor, with its keys and origins (`me sysw pack --as md1`), and do not throw the old card
@@ -226,12 +233,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a full region image the reader then refused; it now returns the `TooShort` error `open` returns. Exit codes
   elsewhere are unchanged.
 - **`me sysw pack` refuses a record whose spelling differs from the one it would write**
-(bughunt-1119 bh-me-I1, I6, I9 and I17, all Important; closes F-245). A record with a line break, leading or
-trailing whitespace, a BIP-39 mnemonic whose words are not separated by single spaces, or a `text:`/`pass:` body
-that is not UTF-8 used to pack at exit 0 and was written as given: padding was engraved, a wrapped record came back
-as several, and the device did not recognise the seed. Each now exits 4 with a sentence naming the rule, before any
-passphrase is generated. One byte-order mark at the start of `--in` or stdin is now removed (it used to be refused).
-Classification and readers are unchanged.
+  (bughunt-1119 bh-me-I1, I6, I9 and I17, all Important; closes F-245). A record with a line break, leading or
+  trailing whitespace, a BIP-39 mnemonic whose words are not separated by single spaces, or a `text:`/`pass:` body
+  that is not UTF-8 used to pack at exit 0 and was written as given: padding was engraved, a wrapped record came back
+  as several, and the device did not recognise the seed. Each now exits 4 with a sentence naming the rule, before any
+  passphrase is generated. One byte-order mark at the start of `--in` or stdin is now removed (it used to be refused).
+  Classification and readers are unchanged.
 
 ## [0.13.0] - 2026-11-04
 

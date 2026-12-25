@@ -1,5 +1,8 @@
 # Operator journeys
 
+Regenerate `transcript_hashvault.sh` first. Both `transcript_pathological.sh` and
+`transcript_tr_pathological.sh` use its plates as the wrong-wallet control during restore.
+
 End-to-end walkthroughs of backing up a wallet with the constellation: host CLIs,
 the firmware GUI in the emulator, and the plates that come out.
 
@@ -174,8 +177,7 @@ forces chunking.
 
 The real one is `mnemonic-toolkit` Examples §5, *"Custom degrading-miniscript
 wallet — the pathological example"*: a four-tier vault whose two 32-byte hash
-literals and four timelock arguments come to **182 data symbols against a
-single-string cap of 80**. That is the first policy in this work that genuinely
+literals and four timelock arguments come to **six descriptor chunks in the recorded walk**. That is the first policy in this work that genuinely
 needs a chunk set.
 
 The 5-of-12 document is kept because it is still a real journey and still the
@@ -200,24 +202,20 @@ the Load Payload document's "Corrections to the two earlier journeys" page.
 | # | what the PDFs say or imply | what is true |
 | --- | --- | --- |
 | F-131 | "Recovery: any 3 of 11 signing keys + md1" | Not a 3-of-11. Four tiers, **eight** distinct minimal key-sets, each with its own timelock, two also needing a hash preimage. False in both directions. |
-| F-132 | the engraved set is a complete backup | Tiers 1–2 need the 32-byte preimage `X` to spend. Measured: **0** backup strings carry it, and nothing in the checklist mentions it. |
+| F-132 | the engraved set is a complete backup | Tiers 1–2 need the 32-byte preimage `X` to spend. Measured: **0** backup strings carry it, and the checklist now reminds you to back it up separately. |
 | F-133 | the tiers degrade weakest-last | INVERTED. Tier 4 (1-of-3) matures at 365.00 d; tier 3 (2-of-2) at ≈455 d — the weakest key-set unlocks ~90 days FIRST. |
 | F-134 | the wallet is 26 plates | 26, 38 or 58 depending on an md1-form flag the operator is never shown. The default is the 58 one. |
 | F-130 | a restored wallet reproduces the descriptor | Keys byte-identical, addresses unaffected — but restored xpubs lose depth/parent/child, so the descriptor string and its checksum differ. |
 | F-136 | `md encode` auto-chunks | It does not; it fails and tells you to retry with `--force-chunked`. Two places say otherwise, including the flag's own help. |
 | F-137 | — | Encoder has no depth guard where the decoder does, so an encodable-but-undecodable card may be expressible. **Unconfirmed** — carried on the codec lens's authority. |
-| F-139 | `CORPUS.md` §C6 is TBD | This wallet is the answer: 182 data symbols against a cap of 80. |
+| F-139 | `CORPUS.md` §C6 is TBD | This wallet is the answer: six descriptor chunks in this walk. |
 | F-140 | `compare-cost`: taproot is +127..+131 vB | True delta **+1..+6 vB**. One side counts its script and the other does not, so it points the wrong way. |
 
 ## Findings these runs produced
 
-- **F-126** — presenting an NFC tag to a gathering flow freezes the emulator.
-  All five scan loops yield only on `scanFailed`, so a reader at EOF spins and
-  starves Go/wasm's single thread.
-- **F-127** — `mk encode --from-md1` cannot read a chunked md1; `mk` vendors
-  md-codec 0.34.0 against the primary's 0.42.0.
-- **F-128** — the stub's spec sentence names `WalletPolicyId`; `mk` uses the
-  template-id.
+- **F-126** is resolved. The emulator can gather NFC tags without freezing.
+- **F-127 and F-128** were resolved on 2026-08-21. Supply all descriptor
+  chunks to `mk encode --from-md1`. This template uses the template-id prefix.
 - **F-129** — `--path` is mandatory for a non-canonical wrapper and flattens
   divergent origins; precedence against the mk1 cards' own origins is unpinned.
 
@@ -225,9 +223,9 @@ From the Load Payload run:
 
 - **F-153** — `me sysw pack`'s refusal named a cause that had not occurred; the
   message is fixed, the 0-based record index is still filed.
-- **F-154** — the tenth program's carousel dot is drawn under the firmware
-  version line. Measured on the framebuffer: dots run to x≈322, the text starts
-  at x≈305.
+- **F-154** — in the original ten-program capture the dots reached x≈322 and
+  overlapped the firmware version starting at x≈305. The twelve-program
+  capture in the payload journey shows the overlap resolved.
 - **F-155** — the home screen is byte-for-byte identical whether a payload is
   loaded, was unloaded, or was never offered.
 - **F-156** — the break below.

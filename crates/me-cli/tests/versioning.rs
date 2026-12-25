@@ -324,11 +324,11 @@ fn versioning_me_show_names() {
             // its words.
             let card = string.starts_with("md1") || string.starts_with("mk1");
             assert_eq!(
-                line.contains("md1/mk1 — unconfirmed — the device does not engrave it; "),
+                line.contains("md1/mk1 — unconfirmed; "),
                 card,
                 "{id}: {line:?}"
             );
-            assert_eq!(line.contains("does not engrave"), card, "{id}: {line:?}");
+            assert!(!line.contains("does not engrave"), "{id}: {line:?}");
         }
     }
 }
@@ -900,7 +900,7 @@ fn versioning_me_too_many_sets_refuses() {
             let line = out.lines().find(|l| l.starts_with(&start)).unwrap();
             assert!(line.ends_with(&sentence), "{id}: {line}");
             assert_eq!(
-                line.contains("md1/mk1 — unconfirmed — the device does not engrave it; "),
+                line.contains("md1/mk1 — unconfirmed; "),
                 !record.starts_with("mr1"),
                 "{id}: {line}"
             );
@@ -981,9 +981,7 @@ fn versioning_me_sets_counted_over_all_counts() {
     let (code, out, err) = me(&["sysw", "show", file_arg], "");
     assert_eq!(code, 0, "{err}");
     for i in 0..records.len() {
-        let line = format!(
-            "public record {i}: md1/mk1 — unconfirmed — the device does not engrave it; {sentence}"
-        );
+        let line = format!("public record {i}: md1/mk1 — unconfirmed; {sentence}");
         assert!(out.lines().any(|l| l == line), "{i}: {out}");
     }
 }
@@ -1068,7 +1066,7 @@ fn versioning_me_fault_with_no_string_refuses() {
         two_good_cards(|e| matches!(e, Some(md_codec::Error::UnknownTlv { .. })));
     let sentence = sentence.unwrap();
     let refs: Vec<&str> = records.iter().map(String::as_str).collect();
-    let line = format!("me: {sentence}\n");
+    let line = format!("me: {sentence} Give the strings of one card at a time.\n");
 
     let (code, err, written) = pack(&refs);
     assert!(err.ends_with(&line), "pack: {err}");
@@ -1096,7 +1094,7 @@ fn versioning_me_fault_with_no_string_refuses() {
     std::fs::write(&file, old_payload(&records)).unwrap();
     let (code, out, err) = me(&["sysw", "show", file_arg], "");
     assert_eq!(code, 0, "{err}");
-    assert!(err.ends_with(&line), "show: {err}");
+    assert!(err.ends_with(&format!("me: {sentence}\n")), "show: {err}");
     assert!(
         !out.contains(&sentence),
         "a good card's line is blamed: {out}"

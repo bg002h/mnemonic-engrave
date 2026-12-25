@@ -68,6 +68,7 @@ enum Step {
     Link,
     LinkPlant,
     FallbackWrite,
+    RemoveBeforeOpen,
     Swap,
     Metadata,
     /// Not a failure: `euid` returns another uid, so this user's FIFO is another user's.
@@ -243,6 +244,10 @@ pub fn write_private_new(path: &Path, bytes: &[u8]) -> io::Result<()> {
 /// written as it is, unless [`refuse_shared_stream`] refuses it; any other handle
 /// is `AlreadyExists` with nothing written.
 fn open_in_place(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    #[cfg(test)]
+    if FAULT.with(Cell::get) == Some(Step::RemoveBeforeOpen) {
+        fs::remove_file(path)?;
+    }
     #[cfg(test)]
     if FAULT.with(Cell::get) == Some(Step::Swap) {
         fs::remove_file(path)?;
@@ -1244,6 +1249,7 @@ mod tests {
                 File::create(target.join("c"))?;
                 Ok("Ok".to_string())
             })(),
+            "N21" => write_private_new(Path::new("bare"), b"created").map(|()| "Ok".to_string()),
             "N17" => write_private_new(Path::new("/dev/stdout"), b"via-dev-stdout")
                 .map(|()| "Ok".to_string()),
             "S7" => Ok(show(same_file(
@@ -1267,9 +1273,8 @@ mod tests {
             "F6" => {
                 write_private(Path::new("/dev/fd/3"), b"SECRET-BYTES").map(|()| "Ok".to_string())
             }
-            "G7" => write_private_new(Path::new("/dev/zero"), b"NEW\n")
-                .and_then(|()| write_private(Path::new("/dev/zero"), b"NEW\n"))
-                .map(|()| "Ok".to_string()),
+            "G7R" => write_private(Path::new("/dev/zero"), b"NEW\n").map(|()| "Ok".to_string()),
+            "G7" => write_private_new(Path::new("/dev/zero"), b"NEW\n").map(|()| "Ok".to_string()),
             other => panic!("unknown child row {other}"),
         };
         match r {
@@ -1940,6 +1945,7 @@ mod tests {
             .open(&f)
             .unwrap();
         let n = h.as_raw_fd();
+        #[cfg_attr(not(target_os = "linux"), allow(unused_mut))]
         let mut spellings = vec![format!("/dev/fd/{n}")];
         #[cfg(target_os = "linux")]
         {
@@ -2931,6 +2937,11 @@ mod tests {
         let zero = std::fs::metadata("/dev/zero").unwrap();
         if zero.uid() == 0 {
             assert!(refuse_shared_stream(&zero, 4242).is_ok());
+        } else {
+            assert!(
+                std::env::var_os("MNEMONIC_IO_LIB_REQUIRE_USERNS").is_none(),
+                "F7 requires root-owned /dev/zero"
+            );
         }
     }
 
@@ -3686,18 +3697,20 @@ open(d+'/got','wb').write(data)\n";
         let d = tempfile::tempdir().unwrap();
         let script = "stat -c 'devzero-uid=%u' /dev/zero >&2; \
             timeout 10 \"$0\" --exact write::tests::child --nocapture";
-        let Some(out) = in_userns("G7", "G7", d.path(), script, &[]) else {
-            return;
-        };
-        let se = String::from_utf8_lossy(&out.stderr).to_string();
-        assert!(
-            !se.contains("devzero-uid=0\n"),
-            "/dev/zero is root's here: {se}"
-        );
-        assert!(
-            se.contains("child-result: Err raw_os_error=13"),
-            "child stderr: {se}"
-        );
+        for row in ["G7", "G7R"] {
+            let Some(out) = in_userns(row, row, d.path(), script, &[]) else {
+                return;
+            };
+            let se = String::from_utf8_lossy(&out.stderr).to_string();
+            assert!(
+                !se.contains("devzero-uid=0\n"),
+                "/dev/zero is root's here: {se}"
+            );
+            assert!(
+                se.contains("child-result: Err raw_os_error=13"),
+                "child stderr: {se}"
+            );
+        }
     }
 
     /// G8: a device root owns (`/dev/zero`, outside a namespace) is written by both writers.
@@ -3709,6 +3722,10 @@ open(d+'/got','wb').write(data)\n";
         }
         use std::os::unix::fs::MetadataExt;
         if !std::fs::metadata("/dev/zero").is_ok_and(|m| m.uid() == 0) {
+            assert!(
+                std::env::var_os("MNEMONIC_IO_LIB_REQUIRE_USERNS").is_none(),
+                "G8 requires root-owned /dev/zero"
+            );
             eprintln!("G8 SKIP: /dev/zero is not root's");
             return;
         }
@@ -3739,5 +3756,126 @@ open(d+'/got','wb').write(data)\n";
         write_private_new(Path::new(&name), b"PTY-BYTES").unwrap();
         py.wait().unwrap();
         assert_eq!(std::fs::read(d.path().join("got")).unwrap(), b"PTY-BYTES");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn g11_each_group_or_other_bit_alone_refuses_a_fifo() {
+        use std::os::unix::fs::MetadataExt;
+        let d = tempfile::tempdir().unwrap();
+        for bit in [0o040, 0o020, 0o010, 0o004, 0o002, 0o001] {
+            let mode = 0o600 | bit;
+            let name = format!("{mode:o}");
+            let path = d.path().join(&name);
+            mkfifo_mode(&path, &name);
+            let m = fs::metadata(&path).unwrap();
+            let e = refuse_shared_stream(&m, m.uid()).unwrap_err();
+            assert_eq!(e.kind(), io::ErrorKind::PermissionDenied);
+            assert_eq!(e.to_string(), shared_fifo_text(mode));
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn boundaries_alias_and_existing_at_forty_links() {
+        use std::os::unix::fs::symlink;
+        let d = tempfile::tempdir().unwrap();
+        let mut file = d.path().join("file");
+        fs::write(&file, b"x").unwrap();
+        let mut alias = PathBuf::from("/dev/stdout");
+        for n in 1..=41 {
+            let f = d.path().join(format!("file{n}"));
+            let a = d.path().join(format!("alias{n}"));
+            symlink(file, &f).unwrap();
+            symlink(alias, &a).unwrap();
+            file = f;
+            alias = a;
+            if n >= 40 {
+                assert_eq!(stdio_alias_of(&alias), (n == 40).then_some(1));
+                assert_eq!(
+                    existing(&file).unwrap(),
+                    if n == 40 {
+                        Existing::Exists
+                    } else {
+                        Existing::NotWritable
+                    }
+                );
+            }
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn boundaries_stdio_descriptor_numbers() {
+        for (name, n) in [("/dev/stdin", 0), ("/dev/stdout", 1), ("/dev/stderr", 2)] {
+            assert_eq!(stdio_alias_of(Path::new(name)), Some(n), "{name}");
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn boundaries_last_available_temp_name_succeeds() {
+        let d = tempfile::tempdir().unwrap();
+        let pid = std::process::id();
+        for n in 0..99 {
+            fs::write(d.path().join(format!("card.{pid}.{n}.tmp")), b"taken").unwrap();
+        }
+        let file = d.path().join("card");
+        write_private(&file, b"new").unwrap();
+        assert_eq!(fs::read(file).unwrap(), b"new");
+        assert_eq!(names(d.path()).len(), 100);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn boundaries_direct_regular_file_is_shortened_and_private() {
+        let d = tempfile::tempdir().unwrap();
+        let file = d.path().join("regular");
+        fs::write(&file, b"long initial bytes").unwrap();
+        fs::set_permissions(&file, fs::Permissions::from_mode(0o644)).unwrap();
+        write_direct(&file, b"x").unwrap();
+        assert_eq!(fs::read(&file).unwrap(), b"x");
+        assert_eq!(mode_of(&file), 0o600);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn new_a_stream_removed_before_the_open_is_not_created() {
+        let d = tempfile::tempdir().unwrap();
+        let path = d.path().join("fifo");
+        mkfifo(&path);
+        set_fault(Some(Step::RemoveBeforeOpen));
+        let result = write_private_new(&path, b"new");
+        set_fault(None);
+        assert_eq!(result.unwrap_err().kind(), io::ErrorKind::NotFound);
+        assert!(!path.try_exists().unwrap());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn new_dev_stdout_on_a_regular_file_appends() {
+        let d = tempfile::tempdir().unwrap();
+        let path = d.path().join("out");
+        fs::write(&path, b"original").unwrap();
+        let file = fs::OpenOptions::new().append(true).open(&path).unwrap();
+        let out = run_child("N17", &path, file.into(), None);
+        assert!(String::from_utf8_lossy(&out.stderr).contains("child-result: Ok"));
+        let bytes = fs::read(path).unwrap();
+        assert!(bytes.starts_with(b"original"));
+        assert!(String::from_utf8_lossy(&bytes).contains("via-dev-stdout"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn new_a_bare_relative_name_is_created_in_the_current_directory() {
+        let d = tempfile::tempdir().unwrap();
+        let out = Command::new(std::env::current_exe().unwrap())
+            .current_dir(d.path())
+            .args(["--exact", "write::tests::child", "--nocapture"])
+            .env("MNEMONIC_IO_LIB_CHILD", "N21")
+            .output()
+            .unwrap();
+        assert!(out.status.success());
+        assert_eq!(fs::read(d.path().join("bare")).unwrap(), b"created");
     }
 }

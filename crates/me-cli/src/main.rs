@@ -8,6 +8,26 @@ use clap::{CommandFactory, Parser, Subcommand};
 use mnemonic_engrave::{convert, ConvertError};
 use zeroize::Zeroizing;
 
+// Diagnostics are best effort. A reader closing stderr must not change the
+// command's status. Keep stdout on its separate, checked output path.
+// One exception: a passphrase `me` made is no diagnostic (`show_passphrase`).
+// If it cannot be written, `me sysw pack` and `me seal` exit 32; `sysw pack`
+// writes no payload, `seal` has already written its UF2.
+macro_rules! eprint {
+    ($($arg:tt)*) => {{
+        use std::io::Write as _;
+        let _ = write!(std::io::stderr().lock(), $($arg)*);
+    }};
+}
+
+macro_rules! eprintln {
+    () => { eprint!("\n") };
+    ($($arg:tt)*) => {{
+        use std::io::Write as _;
+        let _ = writeln!(std::io::stderr().lock(), $($arg)*);
+    }};
+}
+
 mod gui_schema;
 mod stdout_out;
 mod zero_free;
@@ -143,7 +163,7 @@ enum Command {
         /// Read newline-separated public strings from this file instead of stdin. `-` reads stdin; a file named `-` is `./-`.
         #[arg(long, value_name = "FILE")]
         r#in: Option<PathBuf>,
-        /// Write the manifest JSON to this file instead of stdout. A file that is the --in file is refused (exit 8); replacing a file prints `me: replaced FILE`.
+        /// Write the manifest JSON to FILE. Use - for stdout (the default) or ./- for a file named -. A file that is the --in file is refused (exit 8); replacing a file prints `me: replaced FILE`.
         #[arg(long, value_name = "FILE")]
         manifest: Option<PathBuf>,
         /// Render each public plate to an image in this directory via the
@@ -205,10 +225,9 @@ enum Command {
         #[arg(long = "plaintext")]
         plaintext: Vec<String>,
 
-        /// Write the UF2 here. Created 0600. REQUIRED — never stdout, because
-        /// the passphrase shares that stream. It may also be given before
-        /// `seal` (the converter's `--out`); `apply_root_options` enforces the
-        /// requirement after that merge, with clap's own text. `--out -` is refused (exit 64): the UF2 is never written to stdout.
+        /// Write the UF2 to a file (required, created with mode 0600).
+        /// Give --out FILE before or after seal. The UF2 never goes to stdout,
+        /// so --out - is refused (exit 64).
         /// A file that is the --in file is refused (exit 8); replacing a file prints `me: replaced FILE`.
         #[arg(long)]
         out: Option<PathBuf>,
@@ -1960,7 +1979,7 @@ fn apply_root_options(cli: &mut Cli, argv: &[String]) -> Result<(), i32> {
     }
     fn notake(opt: &str, leaf: &str) -> i32 {
         eprintln!(
-            "me: --{opt} is a converter option (me with no subcommand); '{leaf}' does not take it"
+            "me: --{opt} is a converter option (me ndef, or bare me); '{leaf}' does not take it"
         );
         EXIT_USAGE
     }
@@ -2040,6 +2059,12 @@ fn apply_root_options(cli: &mut Cli, argv: &[String]) -> Result<(), i32> {
     for opt in root_options_before_subcommand(argv) {
         match opt {
             "in" => merge(&cli.r#in, leaf.r#in.take(), opt, leaf.name)?,
+            // A root dash contributes no filename. Preserve the specific
+            // seal diagnostic when neither position provides a real output.
+            "out"
+                if cli.out.as_deref().is_some_and(is_out_dash)
+                    && (leaf.name != "seal"
+                        || leaf.out.as_deref().is_some_and(Option::is_some)) => {}
             "out" => merge(&cli.out, leaf.out.take(), opt, leaf.name)?,
             "allow-world-readable" => match leaf.allow_world_readable.take() {
                 // A flag given in both places is honoured once.
@@ -2075,6 +2100,7 @@ fn apply_root_options(cli: &mut Cli, argv: &[String]) -> Result<(), i32> {
         if let Err(e) = cmd.try_get_matches_from_mut(argv) {
             return Err(clap_exit(&e, argv, None));
         }
+        eprintln!("me: seal needs --out FILE");
         return Err(EXIT_USAGE);
     }
     Ok(())
@@ -2492,7 +2518,7 @@ fn run() -> i32 {
     {
         return run_bundle_cli(
             r#in.as_ref(),
-            manifest.as_ref(),
+            manifest.as_ref().filter(|p| !is_out_dash(p)),
             preview.as_ref(),
             *png,
             *accept_coin_type_mismatch,
@@ -2518,6 +2544,7 @@ fn run() -> i32 {
     {
         // `apply_root_options` has already refused a missing `--out`.
         let Some(out) = out else {
+            eprintln!("me: seal needs --out FILE");
             return EXIT_USAGE;
         };
         return run_seal_cli(
@@ -2688,7 +2715,10 @@ fn run() -> i32 {
         if let Err(code) = write_out(path, "--out", &bytes) {
             return code;
         }
-        eprintln!("me: wrote {} NDEF bytes to {}", bytes.len(), path.display());
+        use mnemonic_engrave::io::write::{existing, Existing};
+        if !matches!(existing(path), Ok(Existing::Stream)) {
+            eprintln!("me: wrote {} NDEF bytes to {}", bytes.len(), path.display());
+        }
     } else {
         // F-244: all three stdout modes carry the SAME bytes; gating raw and not
         // hex would teach the operator to reach for hex. `--out` was already
@@ -2749,7 +2779,11 @@ fn run_bundle_cli(
     let lines: Vec<&str> = input.lines().map(str::trim).collect();
     if !lines.iter().any(|l| is_ms(l)) {
         if let Some(f) = mnemonic_engrave::card_fault::faults(&lines, true).first() {
-            eprintln!("me: {}", f.sentence);
+            if f.record.is_none() {
+                eprintln!("{}", card_refusal(f, 0));
+            } else {
+                eprintln!("me: {}", f.sentence);
+            }
             return EXIT_INVALID;
         }
     }
@@ -2830,7 +2864,10 @@ fn run_bundle_cli(
         if let Err(code) = write_out(path, "--manifest", json.as_bytes()) {
             return code;
         }
-        eprintln!("me: wrote manifest to {}", path.display());
+        use mnemonic_engrave::io::write::{existing, Existing};
+        if !matches!(existing(path), Ok(Existing::Stream)) {
+            eprintln!("me: wrote manifest to {}", path.display());
+        }
     } else {
         outln!("{json}");
     }
@@ -3031,9 +3068,9 @@ fn run_seal_cli(
     }
     if let Some(p) = &sealed.passphrase {
         eprintln!();
-        eprintln!("passphrase — write this down and store it APART from the machine:");
-        eprintln!();
-        eprintln!("    {}", **p);
+        if let Err(code) = show_passphrase(p) {
+            return code;
+        }
     }
     eprintln!();
     eprintln!(
@@ -4065,11 +4102,11 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                 match sysw::passphrase::generate(n) {
                     Ok(p) => {
                         generated = p;
-                        eprintln!(
-                            "passphrase — write this down and store it APART from the machine:"
-                        );
-                        eprintln!();
-                        eprintln!("    {}", *generated);
+                        // Before the write: with no passphrase shown there is
+                        // no payload.
+                        if let Err(code) = show_passphrase(&generated) {
+                            return code;
+                        }
                         eprintln!();
                         Some(container_passphrase(&generated))
                     }
@@ -4697,7 +4734,11 @@ fn print_records(s: &str) {
                     .iter()
                     .find(|(j, _)| *j == i)
                     .map(|&(_, w)| w);
-                let state = confirmation_state(why.is_some(), !fault.is_empty());
+                let state = if why.is_some() || !fault.is_empty() {
+                    "unconfirmed"
+                } else {
+                    "confirmed"
+                };
                 match why.and_then(|w| w.version_note()) {
                     // F-449 stage 4a (SPEC §6a): the same state, with the reason.
                     Some(note) => outln!("public record {i}: md1/mk1 — {state}; {note}"),
@@ -4705,7 +4746,7 @@ fn print_records(s: &str) {
                 }
             }
             sysw::record::Class::Mt => {
-                let state = confirmation_state(mt_unconfirmed.contains(&i), false);
+                let state = mt_confirmation_state(mt_unconfirmed.contains(&i));
                 outln!("public record {i}: mt1 chunk — {state}{fault}");
             }
             sysw::record::Class::Descriptor => print_descriptor_line(i, r),
@@ -4713,21 +4754,16 @@ fn print_records(s: &str) {
         }
     }
     print_mt_sets(&records);
-    // A fault with no record to name has no line above.
+    // A fault with no record to name has no line above. `show` reads a finished
+    // payload, so the advice of `card_refusal` has nobody to follow it.
     for f in faults.iter().filter(|f| f.record.is_none()) {
-        eprintln!("{}", card_refusal(f, 0));
+        eprintln!("me: {}", f.sentence);
     }
 }
 
-/// The shared confirmation vocabulary for a chunked record. md1/mk1 and mt1
-/// said the same two things in two places; a reader must not have to decide
-/// whether a wording difference meant a state difference. `unread`: an md1 or
-/// mk1 of a version, or with a field, that this release does not read. The device
-/// shows the same sentence and makes no plate from it.
-fn confirmation_state(unconfirmed: bool, unread: bool) -> &'static str {
-    if unread {
-        "unconfirmed — the device does not engrave it"
-    } else if unconfirmed {
+/// Only mt1 uses the replacement legend on the device.
+fn mt_confirmation_state(unconfirmed: bool) -> &'static str {
+    if unconfirmed {
         "unconfirmed — engraveable, but the device REPLACES the legend"
     } else {
         "confirmed"
@@ -5406,6 +5442,19 @@ fn class_name(c: mnemonic_engrave::sysw::record::Class) -> &'static str {
     c.name()
 }
 
+/// Show a passphrase `me` made. It is no diagnostic: this is its only copy, so a
+/// failed write is the command's failure and not best effort.
+fn show_passphrase(p: &str) -> Result<(), i32> {
+    use std::io::Write as _;
+    let text = Zeroizing::new(format!(
+        "passphrase — write this down and store it APART from the machine:\n\n    {p}\n"
+    ));
+    std::io::stderr()
+        .lock()
+        .write_all(text.as_bytes())
+        .map_err(|_| EXIT_IO)
+}
+
 fn report_strength(passphrase: Option<&str>, records: &[String]) {
     use mnemonic_engrave::sysw;
     let secret = records.iter().any(|r| sysw::classify(r).is_secret());
@@ -5863,7 +5912,7 @@ fn mr_record(i: usize) -> String {
 
 /// The line of a card refusal. `first` is where the second list starts, for a
 /// command that counts its two lists apart. A fault with no record to name is
-/// its sentence alone.
+/// its sentence and what to do.
 fn card_refusal(f: &mnemonic_engrave::card_fault::Fault, first: usize) -> String {
     match f.record {
         Some(r) => format!(
@@ -5871,7 +5920,7 @@ fn card_refusal(f: &mnemonic_engrave::card_fault::Fault, first: usize) -> String
             mr_record(r.checked_sub(first).unwrap_or(r)),
             f.sentence
         ),
-        None => format!("me: {}", f.sentence),
+        None => format!("me: {} Give the strings of one card at a time.", f.sentence),
     }
 }
 
@@ -6358,6 +6407,24 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn record_summary_recognises_uppercase_card_prefixes() {
+        use mnemonic_engrave::sysw::record::Class;
+        // Exercise display independently of the packer's spelling rules.
+        for (prefix, label) in [("MK1", "mk1 string"), ("MD1", "md1 string")] {
+            assert_eq!(super::record_summary(prefix, Class::MdMk), label);
+        }
+    }
+
+    #[test]
+    fn wire_holder_text_reaches_sysw_error() {
+        use mnemonic_engrave::sysw::{wire::WireError, SyswError};
+        for w in [WireError::UnknownVersion(99), WireError::ReservedBits] {
+            let text = w.holder_text().unwrap();
+            assert_eq!(super::sysw_error(&SyswError::Wire(w)), text);
+        }
+    }
+
     /// FIX_stdio_contract D7: the replace line names the path as one shell word, and
     /// names the flag where the word would be the placeholder.
     #[test]

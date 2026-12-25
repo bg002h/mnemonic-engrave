@@ -17,8 +17,8 @@ finds only `md_codec::authoring` (`md1.rs` lines 83, 85, 112, 113, 403).
 - 0.50.0: `authoring` (the checked writer), and MD-09's `policy_shape` change. me calls `md_codec::authoring::split` (`md1.rs:403`);
   me does not call `policy_shape` (no match).
 
-## 3. Unreachability of the three refusals
+## 3. Unreachability of the four refusals
 
-`authoring::split` refuses a policy that fails the miniscript type check, a key with no origin, and a zero-delay relative lock.
+`authoring::split` refuses a policy that fails the miniscript type check, a key with no origin, a zero-delay relative lock, or an `older()` value containing bits BIP 68 discards (`RelativeTimelockTruncated`).
 No wallet `me` admits reaches them: it caps keys at 20 (15 under a bare `sh`), needs every key's origin to match its depth, and reads
 no time locks. So every card `me` minted before is minted the same, and exit codes are unchanged.

@@ -116,7 +116,7 @@ fn bh1125_e3_originless_implied_path_multisig_names_each_key() {
     let err = stderr(&out);
     assert_eq!(out.status.code(), Some(2), "{err}");
     assert!(out.stdout.is_empty(), "{err}");
-    for want in ["key @0 (tpub", "key @1 (tpub", "`48h/0h/0h/2h`"] {
+    for want in ["keys @0 (tpub", ", @1 (tpub", "`48h/0h/0h/2h`"] {
         assert!(err.contains(want), "no {want:?} in\n{err}");
     }
 }
