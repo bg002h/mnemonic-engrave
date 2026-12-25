@@ -1346,7 +1346,7 @@ fn argv_refusal_unplaced(argv: &[String], subject: &str, what: &str) -> String {
          back in an error message.\n      \
          As written it is not a record `me sysw pack` takes, so `--allow-argv-secret` \
          does not lift this refusal. Write the record alone on a line of a \
-         file, in lowercase, with nothing added around it (no label, quotes \
+         file, in lowercase, with nothing added around it (keep a record prefix such as `tx:` or `phrase:`, but add no label, quotes \
          or punctuation) and no spaces or hyphens inside it (a BIP-39 phrase \
          is its words alone, one space apart), and pass the file:\n      \
          \x20   me sysw pack --in records.txt --out p.bin\n\n      \
