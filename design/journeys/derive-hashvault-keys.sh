@@ -17,6 +17,10 @@ C="${JOURNEY_ROOT:-/scratch/code/shibboleth}"
 # Overridable, following derive-pathological-keys.sh: a P2 implementer must be
 # able to point a driver at a BRANCH build without editing it.
 MS="${MS:-$C/mnemonic-secret/target/release/ms}"
+if ! command -v -- "$MS" >/dev/null 2>&1; then
+  echo "derive-hashvault-keys: ms not found. Set MS to the ms executable." >&2
+  exit 127
+fi
 IN="$W/inputs-hashvault"
 
 mkdir -p "$IN/seeds" "$IN/keys" "$IN/preimages"
