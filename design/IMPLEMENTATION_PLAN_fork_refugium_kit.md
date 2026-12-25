@@ -78,7 +78,7 @@ RED commit (its rows written, run, seen failing as the row's RED cell says), GRE
 run as `/scratch/code/shibboleth/mnemonic-engrave/scripts/gui-shard-test.sh ./gui 24` from the fork root),
 `CGO_ENABLED=0 go test -tags oraclelive -run '^$' ./oracle/ ./gui/ ./sysw/ ./cmd/emu/`, `./scripts/test-32bit.sh`,
 `GOOS=js GOARCH=wasm go vet ./cmd/emu/` and the same with `-tags refugium`, `./scripts/refugium-tagged-test.sh`,
-the three GOARCH=arm lines (`CGO_ENABLED=0 GOARCH=arm go test -c -o gui-arm.test ./gui/`, `GOARCH=arm go vet ./md/`, `GOARCH=arm go build ./md/ ./gui/`, as written at `test.yml:142-144`),
+the three GOARCH=arm lines (`CGO_ENABLED=0 GOARCH=arm go test -c -o "$RUNNER_TEMP/gui-arm.test" ./gui/`, `GOARCH=arm go vet ./md/`, `GOARCH=arm go build ./md/ ./gui/`, as written at `test.yml:142-144`),
 the two `nix develop --command tinygo build ...` lines as written there, then
 `./scripts/refugium-elf-check.sh default.elf refugium.elf`; and `gofmt -l .` lists nothing (measured empty at
 `abfdaa2`, 2026-12-20; the five-file baseline of draft 1 is gone). No `go vet ./...` (measured 10 findings at
