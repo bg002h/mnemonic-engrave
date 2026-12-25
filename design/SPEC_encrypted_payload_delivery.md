@@ -2640,7 +2640,7 @@ Inputs. The ms1 strings are `ms encode --hex -` (ms 0.20.4) of test entropies: `
 | N-v1-text | `beef` × 12 (v1) | — | `A16`, titles `SEED A` | `Record { index: 1, .. }` (a v1 `text:` record is a record, §14.4) |
 | N-public-titles | `beef` × 6 (6) | titles `SEED A` | `A16` | `Public(..)`, before any KDF: `record 0 (records count from 0) in the public section: unrecognised record: expected a card string, got a text: record` (amended 2026-11-25, bug hunt E1: no longer echoes the record's opening characters); device `Payload unreadable.` |
 | N-device-letter | `beef` × 6 (6) | — | `B`, titles `SEED C: DEVICE` | `Letter { index: 0, title: "SEED C: DEVICE", letter: 'B' }`, T-2 |
-| N-id | `beef` × 6 (6) | — | `ms10testsqqqqqqqqqqqqqqqqqqqqqqqqqqqqpep4hndkvqa6p`, titles `SEED A` | device (Go): `NonMs1Secret(0)`, T-1. The Rust `open` refuses it earlier, as `Record { index: 0, .. }` (ms-codec: `unknown tag "test"`) |
+| N-id | `beef` × 6 (6) | — | `ms10testsqqqqqqqqqqqqqqqqqqqqqqqqqqqqpep4hndkvqa6p`, titles `SEED A` | device (Go): `NonMs1Secret(0)`, T-1. The Rust `open` refuses it earlier, as `Record { index: 0, .. }` (ms-codec: `unknown tag "test"`). Assert the variant and index only, without pinning the Display wording. |
 
 Salts and IVs: V2-A `feed`×8 / `face`×6; V2-B `deaf`×8 / `fade`×6; V2-C `dead`×8 / `beef`×6; V2-D `d00d`×8 / `cafe`×6; every N vector salt
 `0bad`×8 (N-floor-599999: `0bee`×8), IV `0c01`×6 … `0c0a`×6, N-v1-text `0c0b`×6 (N-floor-599999: `0c0c`×6) N-share `0c0d`×6, N-not-hex `0c0e`×6, N-mnemonic `0c0f`×6, N-device-letter `0c10`×6 and N-id `0c11`×6. Every
