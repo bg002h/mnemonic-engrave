@@ -273,23 +273,23 @@ for w in tr wsh; do
     [ "$n" -eq 5 ] || fatal "$w: expected 5 $label addresses, got $n"
   done
 
-  echo "=== 9$w. The mk1 key cards, bound to the TEMPLATE id ==="
+  echo "=== 9$w. The mk1 key cards, each naming this wallet ==="
   echo
   run cat "$KEYFILE"
-  FROM_MD1=(); for c in "${TMPL[@]}"; do FROM_MD1+=(--from-md1 "$c"); done
+  FROM_MD1=(); for c in "${KEYED[@]}"; do FROM_MD1+=(--from-md1 "$c"); done
   if ! "$MK" encode --keys "$KEYFILE" "${FROM_MD1[@]}" --json > "$O/mk-encode.json" 2>"$O/mk.err"; then
     cat "$O/mk.err"; fatal "$w: mk encode --keys failed"
   fi
   cat "$O/mk.err"; rm -f "$O/mk.err"
   run "$W/mk_cards_from_json.py" "$O/mk-encode.json" "$O/mk-encode-raw.txt"
 
-  # The stub the cards actually embed must be the TEMPLATE id's prefix, not the
-  # policy id's -- that is what makes them seat onto the keyless template.
-  TID8=$(printf '%s' "$TID" | cut -c1-8)
+  # The tie on the cards must be the one md works out from the keyed md1: that is
+  # what tells whether the wallet made from the plates is the right one.
+  TIE=$("$MD" inspect "${KEYED[@]}" 2>/dev/null | sed -n 's/^wallet-tie: *//p')
   NCH=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["cards"][0]["chunk_count"])' "$O/mk-encode.json")
-  STUB=$("$MK" decode $(head -n "$NCH" "$O/mk-encode-raw.txt" | tr '\n' ' ') 2>/dev/null | sed -n 's/^policy_id_stubs: *//p' | head -1)
-  echo "template-id prefix: $TID8   stub the cards embed: $STUB"
-  [ "$STUB" = "$TID8" ] || fatal "$w: the key cards bind to $STUB, not the template id $TID8"
+  NAMED=$("$MK" decode $(head -n "$NCH" "$O/mk-encode-raw.txt" | tr '\n' ' ') 2>/dev/null | sed -n 's/^wallet_ties: *//p' | head -1)
+  echo "wallet tie by md: $TIE   tie on the key cards: $NAMED"
+  [ -n "$TIE" ] && [ "$NAMED" = "$TIE" ] || fatal "$w: the key cards name wallet $NAMED, not $TIE"
   echo
 
   echo "=== 10$w. me bundle: the plate checklist ==="

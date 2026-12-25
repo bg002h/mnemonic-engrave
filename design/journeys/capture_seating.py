@@ -42,7 +42,7 @@ def read_artifacts():
         sys.exit(f"missing {p}\nRun ./make_seating_fixture.py first -- it writes this.")
     with open(p) as f:
         fx = json.load(f)
-    return fx["template"], fx["keyCards"], fx["policyId"], fx["addresses"], fx.get("wrongStubCard")
+    return fx["template"], fx["keyCards"], fx["policyId"], fx["addresses"], fx.get("otherWalletCards")
 
 
 def build_wasm():
@@ -114,25 +114,23 @@ def main():
     ap.add_argument("--port", type=int, default=8797)
     ap.add_argument("--shot-port", type=int, default=8738)
     ap.add_argument("--no-build", action="store_true")
-    # A4's refusal arm, as a command. Corrupts one key card's stub so it belongs
-    # to no policy, and requires the device to say so IN WORDS — the sentence
-    # naming the full-policy-vs-template stub difference, which is the likeliest
-    # real cause and the one an operator cannot otherwise diagnose.
+    # A4's refusal arm, as a command. Gives key cards that all name another
+    # wallet, and requires the device to say so IN WORDS and to show no address.
     ap.add_argument("--prove-refusal", action="store_true",
-                    help="corrupt a key card's stub; succeed only if the device refuses in words")
+                    help="give key cards of another wallet; succeed only if the device refuses in words")
     a = ap.parse_args()
 
-    md1, key_cards, policy_id, addresses, wrong_stub = read_artifacts()
+    md1, key_cards, policy_id, addresses, other_wallet = read_artifacts()
     refusal = None
     if a.prove_refusal:
-        if not wrong_stub:
-            sys.exit("fixture has no wrongStubCard; re-run make_seating_fixture.py")
-        # A VALID card carrying the wrong stub — a card made for the full-policy
-        # form of this same wallet. Not a corrupted one: mk1 is BCH-checksummed,
-        # so a mangled card is dropped at the scanner and never reaches seating.
-        key_cards = [wrong_stub] + key_cards[1:]
-        refusal = "different stub"
-        print("REFUSAL ARM: key card 1 replaced with one stubbed on the POLICY id")
+        if not other_wallet:
+            sys.exit("fixture has no otherWalletCards; re-run make_seating_fixture.py")
+        # VALID cards of the right keys that name another wallet. Not corrupted
+        # ones: mk1 is BCH-checksummed, so a mangled card is dropped at the
+        # scanner and never reaches seating.
+        key_cards = other_wallet
+        refusal = "These key cards are not of one wallet."
+        print("REFUSAL ARM: every key card names another wallet")
     print(f"host: {len(md1)} template chunk(s), {len(key_cards)} key card(s), policy id {policy_id}")
     for x in addresses:
         print(f"      {x}")

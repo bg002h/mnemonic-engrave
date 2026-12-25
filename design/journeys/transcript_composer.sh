@@ -232,7 +232,7 @@ runcap "$OUT/compose.json" '.' \
     --json
 
 echo "md's own lowest-free rule puts the UNSEATED @2 at 48'/0'/2'/2' -- and that"
-echo "is exactly what the device's FIRST stub screen shows, before seating. But"
+echo "is exactly what the device's FIRST id screen shows, before seating. But"
 echo "the DEVICE seats @2 from seed B at B's OWN account 0' (§4f: each master at"
 echo "its own hardened account by ordinal among the slots that master fills;"
 echo "master B fills one slot, so ordinal 0). So the host oracle is minted with"
@@ -278,9 +278,9 @@ gate "Policy-ID" "$(awk -F': ' '/^wallet-policy-id:/{print $2}' "$OUT/keyed.id.t
 gate "md1-encoding-id" "$(awk -F': ' '/^md1-encoding-id:/{print $2}' "$OUT/keyed.id.txt")" \
   "cc4b59afa98b4389023f593123535c0c"
 echo
-echo "The device's mk1 stubs are the FIRST FOUR BYTES of those two ids:"
-echo "  mk1 stub (template): 531ab9e1"
-echo "  mk1 stub (policy):   4dd749a8"
+echo "The key cards name the WALLET by its tie, which needs every key:"
+runcap "$OUT/keyed.tie.txt" '^wallet-tie:' "$MD" inspect "${CHUNKS[@]}"
+TIE="$(awk -F': *' '/^wallet-tie:/{print $2}' "$OUT/keyed.tie.txt")"
 echo
 
 # Receive AND change. Change is where a policy mismatch silently loses funds,
@@ -301,8 +301,8 @@ run "$MD" decode "${CHUNKS[@]}"
 
 echo "########## 5. FORM B -- the template plate plus three key cards"
 echo
-echo "The template WITH fingerprints is what the SECOND stub screen and form B's"
-echo "first plate carry. It shares the Template-ID with the first stub screen's"
+echo "The template WITH fingerprints is what the SECOND id screen and form B's"
+echo "first plate carry. It shares the Template-ID with the first id screen's"
 echo "unseated chunk set and is NOT the same string: that one puts @2 at 2'."
 echo
 runcap "$OUT/keyed-template.md1.txt" '^md1' \
@@ -315,18 +315,18 @@ gate "form-B template chunk 2" "$(sed -n 2p "$OUT/keyed-template.md1.txt")" \
   "md1pucyfsg96h2at4w46h2at4w46h2at4w46h2atwqqqpj5q97v883w6pfw0za5z4wrg3hcsetddsevn2s3tf"
 echo
 
-echo "The three key cards, EACH STAMPED WITH BOTH STUBS. The device's census"
+echo "The three key cards, EACH NAMING THIS WALLET. The device's census"
 echo "counts one plate per card, at these chunk counts."
 echo
 runcap "$OUT/cards/slot0.mk1.txt" '^mk1' \
   "$MK" encode --xpub "$K0" --origin-fingerprint "$FP_A" --origin-path "m/48'/0'/0'/2'" \
-    --policy-id-stub 531ab9e1 --policy-id-stub 4dd749a8 --group-size 0
+    --tie "$TIE" --group-size 0
 runcap "$OUT/cards/slot1.mk1.txt" '^mk1' \
   "$MK" encode --xpub "$K1" --origin-fingerprint "$FP_A" --origin-path "m/48'/0'/1'/2'" \
-    --policy-id-stub 531ab9e1 --policy-id-stub 4dd749a8 --group-size 0
+    --tie "$TIE" --group-size 0
 runcap "$OUT/cards/slot2.mk1.txt" '^mk1' \
   "$MK" encode --xpub "$K2" --origin-fingerprint "$FP_B" --origin-path "m/48'/0'/0'/2'" \
-    --policy-id-stub 531ab9e1 --policy-id-stub 4dd749a8 --group-size 0
+    --tie "$TIE" --group-size 0
 gate "card @0 chunk count" "$(wc -l < "$OUT/cards/slot0.mk1.txt")" "2"
 gate "card @1 chunk count" "$(wc -l < "$OUT/cards/slot1.mk1.txt")" "3"
 gate "card @2 chunk count" "$(wc -l < "$OUT/cards/slot2.mk1.txt")" "2"

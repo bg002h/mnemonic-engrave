@@ -47,7 +47,7 @@ A comparison that has never been made to fail is not evidence.
 `transcript_composer.sh` mints the host oracle (`md compose`/`encode`/`inspect`/
 `address`, `me sysw pack`/`show`, `mk encode`; 27 exit-code-bearing gates) and
 `capture_composer.py --arm keyed|keyless|both` drives `cmd/emu/shots_composer.js`,
-which is handed the digest, both ids, both stubs, the four addresses and every
+which is handed the digest, both ids, the wallet tie, the four addresses and every
 engraved string and throws on any disagreement. Rows are tapped where the
 layout draws them (`shTargets()` reads the frame's hit regions; the walk injects
 no button the machine lacks). Two things this one does that its siblings did
@@ -147,12 +147,12 @@ python3 capture_seating.py --prove-refusal   # the refusal arm
 declaration, never by gather order, and a fixture in slot order would not notice
 if that stopped being true.
 
-**The refusal card is minted, not corrupted**, and that is a measured finding:
+**The refusal cards are minted, not corrupted**, and that is a measured finding:
 mk1 carries a BCH checksum, so a mangled card is dropped at the *scanner* and
-never reaches seating (the gather tally stayed at 0 key cards). The case an
-operator actually hits is a card made for the **full-policy** form of the same
-wallet — its stub is the policy id, while a template expects the template id.
-The arm asserts the device says so **in words** and shows **no address**.
+never reaches seating (the gather tally stayed at 0 key cards). They hold the
+right keys at the right places, and every one names another wallet, so only the
+tie can tell. The arm asserts the device says so **in words** and shows **no
+address**.
 
 Three things this run measured that no reading would have:
 
@@ -215,7 +215,8 @@ the Load Payload document's "Corrections to the two earlier journeys" page.
 
 - **F-126** is resolved. The emulator can gather NFC tags without freezing.
 - **F-127 and F-128** were resolved on 2026-08-21. Supply all descriptor
-  chunks to `mk encode --from-md1`. This template uses the template-id prefix.
+  chunks to `mk encode --from-md1`. Since mk1 version 1 they must be those of the
+  policy card that holds every key: a key card names the wallet, not its template.
 - **F-129** — `--path` is mandatory for a non-canonical wrapper and flattens
   divergent origins; precedence against the mk1 cards' own origins is unpinned.
 

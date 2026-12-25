@@ -49,7 +49,7 @@ runcap() {
   # I-2 (exec review): a ZERO-MATCH capture used to be swallowed by `|| true`,
   # leaving an empty file. Seven of eight consumers then fail loudly, but
   # `transcript_pathological.sh`'s template-id step printed BLANK at [exit 0] --
-  # and that step is what justifies the hardcoded --policy-id-stub below it.
+  # and the key cards rested on that step then.
   # An empty capture is a capture FAILURE, so say so and delete the file: a
   # later read then dies with "no such file" instead of reading nothing.
   if ! grep -E "$keep" "$sout" > "$out"; then
@@ -84,9 +84,40 @@ run cat "$W/inputs/keys/cosigner-00.xpub"
 XPUB=$(grep '^xpub' "$W/inputs/keys/cosigner-00.xpub")
 MD1=$(grep '^md1' "$W/out/md-encode-raw.txt")
 
+# A key card names its WALLET, so mk is given the policy with every key and its
+# origin (section 7 says where the origins come from and why not --path).
+KEYED_TEMPLATE=$(python3 - "$W" <<'PY'
+import glob, re, sys
+W = sys.argv[1]
+tmpl = open(f"{W}/inputs/wallet-policy.txt").read().strip()
+origin = {}
+for f in sorted(glob.glob(f"{W}/inputs/keys/cosigner-*.xpub")):
+    txt = open(f).read()
+    m = re.search(r"\[[0-9a-f]{8}/([^\]]+)\]", txt)
+    i = int(re.search(r"cosigner-(\d+)", f).group(1))
+    origin[i] = m.group(1).replace("h", "'")
+print(re.sub(r"@(\d+)/<0;1>/\*",
+             lambda k: "@%s/%s/<0;1>/*" % (k.group(1), origin[int(k.group(1))]),
+             tmpl), end="")
+PY
+)
+ADDR_ARGS=()
+for f in "$W"/inputs/keys/cosigner-*.xpub; do
+  i=$(basename "$f" | sed -E 's/cosigner-0*([0-9]+)\.xpub/\1/')
+  fp=$(grep -oE '\[[0-9a-f]{8}/' "$f" | head -1 | tr -d '[/')
+  xp=$(grep -E '^xpub' "$f" | head -1)
+  ADDR_ARGS+=(--key "@$i=$xp" --fingerprint "@$i=$fp")
+done
+KEYED_MD1=$("$MD" encode "$KEYED_TEMPLATE" "${ADDR_ARGS[@]}" --group-size 0 --force-chunked 2>/dev/null | grep '^md1')
+if [ -z "$KEYED_MD1" ]; then
+  echo "FATAL: could not build the keyed policy that the key cards name" >&2
+  exit 1
+fi
+FROM_MD1=(); for c in $KEYED_MD1; do FROM_MD1+=(--from-md1 "$c"); done
+
 # ALL twelve cosigner cards, each with its own origin read from its own key
-# file — was: cosigner-00 only. The stub comes from --from-md1, so it is
-# derived from the policy above rather than typed in.
+# file — was: cosigner-00 only. The tie comes from --from-md1, so mk works it
+# out from the policy rather than from a typed value.
 : > "$W/out/mk-encode-raw.txt"
 for f in "$W"/inputs/keys/cosigner-*.xpub; do
   KX=$(grep '^xpub' "$f")
@@ -101,7 +132,7 @@ for f in "$W"/inputs/keys/cosigner-*.xpub; do
   # bundle at exit 0. A short bundle is a worse failure than the stale one
   # this change set out to remove.
   if ! CARD=$("$MK" encode --xpub "$KX" --origin-fingerprint "$KFP" \
-        --origin-path "m/$KPATH" --from-md1 "$MD1" --group-size 0 2>&1); then
+        --origin-path "m/$KPATH" "${FROM_MD1[@]}" --group-size 0 2>&1); then
     echo "FATAL: mk encode failed for $f:" >&2
     printf '%s\n' "$CARD" >&2
     exit 1
@@ -176,28 +207,6 @@ echo "########## 7. the addresses — and where their origins had to come from"
 #
 # NOT `--path`: that flattens twelve DISTINCT origins onto one shared path,
 # which over twelve different keys is the impossible card F-217 refuses.
-KEYED_TEMPLATE=$(python3 - "$W" <<'PY'
-import glob, re, sys
-W = sys.argv[1]
-tmpl = open(f"{W}/inputs/wallet-policy.txt").read().strip()
-origin = {}
-for f in sorted(glob.glob(f"{W}/inputs/keys/cosigner-*.xpub")):
-    txt = open(f).read()
-    m = re.search(r"\[[0-9a-f]{8}/([^\]]+)\]", txt)
-    i = int(re.search(r"cosigner-(\d+)", f).group(1))
-    origin[i] = m.group(1).replace("h", "'")
-print(re.sub(r"@(\d+)/<0;1>/\*",
-             lambda k: "@%s/%s/<0;1>/*" % (k.group(1), origin[int(k.group(1))]),
-             tmpl), end="")
-PY
-)
-ADDR_ARGS=()
-for f in "$W"/inputs/keys/cosigner-*.xpub; do
-  i=$(basename "$f" | sed -E 's/cosigner-0*([0-9]+)\.xpub/\1/')
-  fp=$(grep -oE '\[[0-9a-f]{8}/' "$f" | head -1 | tr -d '[/')
-  xp=$(grep -E '^xpub' "$f" | head -1)
-  ADDR_ARGS+=(--key "@$i=$xp" --fingerprint "@$i=$fp")
-done
 run "$MD" address --template "$KEYED_TEMPLATE" "${ADDR_ARGS[@]}" --chain 0 --count 3
 run "$MD" address --template "$KEYED_TEMPLATE" "${ADDR_ARGS[@]}" --chain 1 --count 3
 

@@ -116,7 +116,7 @@ echo
 # All eleven (fingerprint, path) pairs ARE unique across the three masters, so
 # declaring the fingerprints closes it outright. Same shape as the origin fix
 # above and the same price: about one extra chunk, and the template-id does not
-# move, so every address, wallet id and mk1 stub below is unchanged.
+# move, so every address and wallet id below is unchanged.
 #
 # Slot assignment comes from each key file's own @N marker -- the same source
 # the keyed card's arguments use, rather than a second hand-maintained list.
@@ -209,11 +209,9 @@ echo
 # card alone is not a backup: it names eleven @N slots and carries no way for a
 # cosigner to prove which slot is theirs. The mk1 key cards are that half.
 #
-# They bind to the KEYLESS TEMPLATE card, not the keyed one. The stub is
-# form-aware (SPEC_mk_v0_1.md 3.3), so a card minted against the keyed policy
-# carries a DIFFERENT stub and is refused against the template -- one wallet,
-# two stubs. The template is what gets engraved here, so the template is what
-# the cards must bind to.
+# Each names the WALLET by its tie (SPEC_mk_v0_1.md 3.3), so mk needs the md1
+# that holds the keys: the template alone says no wallet. The template is still
+# what gets engraved here, and the same cards belong to both.
 KEYFILE="$OUT/keys.txt"
 KEYMETA="$OUT/keys-meta.txt"
 : > "$KEYFILE"; : > "$KEYMETA"
@@ -230,32 +228,29 @@ for f in "$IN"/keys/key-*.xpub; do
 done
 run head -2 "$KEYFILE"
 
-# ONE invocation for all eleven, and each card derives its own binding from the
-# template card rather than from a hand-copied stub.
-FROM_MD1=(); for c in "${TMPL[@]}"; do FROM_MD1+=(--from-md1 "$c"); done
+# ONE invocation for all eleven, and mk works the tie out from the keyed md1:
+# nobody copies it by hand.
+FROM_MD1=(); for c in "${KEYED[@]}"; do FROM_MD1+=(--from-md1 "$c"); done
 CARDS_JSON="$OUT/mk-encode.json"
 if ! "$MK" encode --keys "$KEYFILE" "${FROM_MD1[@]}" --json > "$CARDS_JSON" 2>"$OUT/mk.err"; then
-  cat "$OUT/mk.err"; fatal "mk encode --keys failed for the taproot template"
+  cat "$OUT/mk.err"; fatal "mk encode --keys failed for the taproot wallet"
 fi
 cat "$OUT/mk.err"; rm -f "$OUT/mk.err"
 run "$W/mk_cards_from_json.py" "$CARDS_JSON" "$OUT/mk-encode-raw.txt" \
   || fatal "could not read the batch JSON"
 
-# The stub every card carries must be the TEMPLATE id, not the policy id.
-TID=$("$MD" inspect "${TMPL[@]}" 2>/dev/null | sed -n 's/^wallet-descriptor-template-id: //p' | cut -c1-8)
-PID=$("$MD" inspect "${TMPL[@]}" 2>/dev/null | sed -n 's/^wallet-policy-id: //p' | cut -c1-8)
+# The tie on every card must be the one md works out from the keyed md1.
+TIE=$("$MD" inspect "${KEYED[@]}" 2>/dev/null | sed -n 's/^wallet-tie: *//p')
 # Exactly the FIRST card's chunks -- `head -3` spanned two cards, and an
-# incomplete chunk set decodes to nothing, which read as an empty stub rather
+# incomplete chunk set decodes to nothing, which read as an empty tie rather
 # than as the mistake it was.
 N0=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["cards"][0]["chunk_count"])' "$CARDS_JSON")
-STUB=$("$MK" decode $(head -n "$N0" "$OUT/mk-encode-raw.txt" | tr '\n' ' ') 2>/dev/null | sed -n 's/^policy_id_stubs: *//p' | head -1)
-echo "template-id prefix: $TID   policy-id prefix: $PID   stub mk embedded: $STUB"
-if [ "$STUB" != "$TID" ]; then
-  fatal "the key cards bind to $STUB, not the template id $TID"
-elif [ "$STUB" = "$PID" ]; then
-  fatal "the key cards bind to the POLICY id -- wrong form for a keyless card"
+NAMED=$("$MK" decode $(head -n "$N0" "$OUT/mk-encode-raw.txt" | tr '\n' ' ') 2>/dev/null | sed -n 's/^wallet_ties: *//p' | head -1)
+echo "wallet tie by md: $TIE   tie on the key cards: $NAMED"
+if [ -z "$TIE" ] || [ "$NAMED" != "$TIE" ]; then
+  fatal "the key cards name wallet $NAMED, not $TIE"
 else
-  echo "The cards bind to the keyless template. Same wallet, correct form."
+  echo "The cards name this wallet."
 fi
 echo
 

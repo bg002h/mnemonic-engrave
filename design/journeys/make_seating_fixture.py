@@ -22,6 +22,8 @@ MK = f"{C}/mnemonic-key/target/release/mk"
 V = f"{C}/seedhammer/md/testdata/vectors"
 OUT = os.path.join(W, "out", "seating")
 VECTOR = "keyed_tr_with_leaf"
+# The tie of some other wallet (wallet 1 of the key card tie's spec).
+OTHER_TIE = "4bb3aabd"
 
 
 def run(cmd):
@@ -42,17 +44,26 @@ def main():
                             "--group-size", "0", "--force-chunked"]).splitlines()
             if l.startswith("md1")]
 
-    # The stub every key card must carry. Taken from `md inspect` rather than
-    # from `mk encode --from-md1`, which CANNOT read a current md1 — it refuses
-    # with "wire-format version mismatch: got 9, expected 4" because mk vendors
-    # an older md-codec (F-127). When that is fixed this should go back to
-    # --from-md1 and stop hardcoding a derived value.
     ins = run([MD, "inspect"] + tmpl)
     tid = next(l.split(": ", 1)[1].strip() for l in ins.splitlines()
                if l.startswith("wallet-descriptor-template-id:"))
-    stub = tid[:8]
+
+    # Every key card names the WALLET by its tie, which mk works out from the
+    # md1 that holds the keys: the KEYED form of the same policy.
+    keyed = [l.strip().replace(" ", "") for l in open(f"{V}/{VECTOR}.phrase.txt")
+             if l.strip().startswith("md1")]
+    names_wallet = [a for s in keyed for a in ("--from-md1", s)]
 
     # One card per slot, each declaring its own origin.
+    def key_card(i, wallet):
+        path = origins[i]
+        if not path.startswith("m/"):
+            path = "m/" + path
+        return [l.strip() for l in run([
+            MK, "encode", "--xpub", xpub[i], "--origin-path", path,
+            "--origin-fingerprint", "73c5da0a", *wallet,
+            "--group-size", "0"]).splitlines() if l.strip().startswith("mk1")]
+
     origins = {}
     for line in ins.splitlines():
         line = line.strip()
@@ -62,15 +73,7 @@ def main():
     if not origins:
         sys.exit("md inspect reported no origins; cannot build key cards")
 
-    cards = []
-    for i in sorted(origins):
-        path = origins[i]
-        if not path.startswith("m/"):
-            path = "m/" + path
-        cards.append([l.strip() for l in run([
-            MK, "encode", "--xpub", xpub[i], "--origin-path", path,
-            "--origin-fingerprint", "73c5da0a", "--policy-id-stub", stub,
-            "--group-size", "0"]).splitlines() if l.strip().startswith("mk1")])
+    cards = [key_card(i, names_wallet) for i in sorted(origins)]
 
     # PRESENT THEM IN REVERSE. Seating is by declaration, never by gather order,
     # and a fixture that happens to be in slot order would not notice if that
@@ -101,31 +104,19 @@ def main():
     # why they are the substantive half of this fixture.
     pid = tid
 
-    # A card that is PERFECTLY VALID and belongs to the wrong form of this
-    # wallet: minted on the KEYED policy's stub instead of the template's.
+    # The refusal arm's cards: PERFECTLY VALID, the same keys at the same
+    # places, but every one names another wallet. No key and no origin is
+    # wrong, so only the tie can tell.
     #
-    # This is the refusal arm's card, and it is the realistic one. Corrupting
-    # bytes does not produce a wrong-stub card — mk1 carries a BCH checksum, so
-    # a mangled card is dropped at the SCANNER and never reaches seating at all
-    # (measured: the gather tally stayed at 0 key cards). The case an operator
-    # actually hits is a card made for the full-policy card, whose stub is the
-    # POLICY id while a template expects the TEMPLATE id.
-    keyed_ins = run([MD, "inspect"] + [
-        l.strip().replace(" ", "") for l in open(f"{V}/{VECTOR}.phrase.txt")
-        if l.strip().startswith("md1")])
-    policy_id = next(l.split(": ", 1)[1].strip() for l in keyed_ins.splitlines()
-                     if l.startswith("wallet-policy-id:"))
-    first = sorted(origins)[0]
-    wrong_path = origins[first]
-    if not wrong_path.startswith("m/"):
-        wrong_path = "m/" + wrong_path
-    wrong = [l.strip() for l in run([
-        MK, "encode", "--xpub", xpub[first], "--origin-path", wrong_path,
-        "--origin-fingerprint", "73c5da0a", "--policy-id-stub", policy_id[:8],
-        "--group-size", "0"]).splitlines() if l.strip().startswith("mk1")]
+    # Not corrupted ones: mk1 carries a BCH checksum, so a mangled card is
+    # dropped at the SCANNER and never reaches seating at all (measured: the
+    # gather tally stayed at 0 key cards). And not one card only: beside a card
+    # that names this wallet the device warns and still shows the addresses.
+    other = [key_card(i, ["--tie", OTHER_TIE]) for i in sorted(origins)]
+    other.reverse()
 
     fx = {"template": tmpl, "keyCards": cards, "policyId": pid,
-          "addresses": addrs, "wrongStubCard": wrong}
+          "addresses": addrs, "otherWalletCards": other}
     p = os.path.join(OUT, "seating-fixture.json")
     with open(p, "w") as f:
         json.dump(fx, f, indent=1)
@@ -134,7 +125,7 @@ def main():
           f"template id {pid}")
     for a in addrs:
         print(f"  {a}")
-    print(f"  refusal card: {len(wrong)} chunk(s), stubbed on the POLICY id {policy_id[:8]}")
+    print(f"  refusal cards: {len(other)}, each naming wallet {OTHER_TIE}")
 
 
 if __name__ == "__main__":
