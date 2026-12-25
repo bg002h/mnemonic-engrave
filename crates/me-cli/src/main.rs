@@ -1523,6 +1523,16 @@ fn argv_word_run(argv: &[String]) -> Option<(usize, usize)> {
     None
 }
 
+#[test]
+fn argv_word_run_trims_folds_and_extends() {
+    let mut words = vec!["me".to_owned()];
+    words.extend(vec!["  AbAnDoN ".to_owned(); ARGV_PHRASE_RUN + 2]);
+    words.push("--out".to_owned());
+    assert_eq!(argv_word_run(&words), Some((1, ARGV_PHRASE_RUN + 2)));
+    assert_eq!(argv_word_run(&words[..ARGV_PHRASE_RUN]), None);
+}
+
+
 /// Twelve or more consecutive words of one BIP-39 list other than English
 /// (architect-me90-i1-1208 Q2, MBG-W12), as the toolkit's and `ms`'s guards
 /// read them: each argument after `me`'s leading subcommand words, lowercased
