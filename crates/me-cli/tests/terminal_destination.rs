@@ -155,8 +155,7 @@ fn a_real_container_is_still_called_bearer() {
 /// me-4 (architect-secmn-stops-mr1-rest-1207, me-sysw-passphrase-nonword-echo):
 /// a typed passphrase word that is not a BIP-39 word is named by its
 /// position, never printed. The word goes in at `--passphrase-ask`'s prompt
-/// through a real pty, a second after the start so the prompt has turned
-/// echo off first.
+/// after the actual prompt arrives and the terminal has disabled echo.
 #[test]
 fn a_passphrase_nonword_is_named_by_position_not_echoed() {
     let me = assert_cmd::cargo::cargo_bin("me").display().to_string();
@@ -169,12 +168,51 @@ fn a_passphrase_nonword_is_named_by_position_not_echoed() {
         "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\n",
     )
     .expect("records file");
-    let cmd = format!(
-        "(sleep 1; printf 'abandon stapelzz\\n') | script -qec \"'{me}' sysw pack --passphrase-ask --out '{}' --in '{}'\" /dev/null",
-        out_path.display(),
-        recs.display()
-    );
-    let o = Command::new("sh").arg("-c").arg(&cmd).output().expect("sh");
+    let o = Command::new("python3")
+        .arg("-c")
+        .arg(
+            r#"
+import errno, os, pty, select, sys, termios, time
+pid, fd = pty.fork()
+if pid == 0:
+    os.execv(sys.argv[1],sys.argv[1:])
+deadline = time.monotonic() + 15
+buf = bytearray()
+sent = False
+try:
+    while True:
+        if time.monotonic() >= deadline:
+            raise TimeoutError("waiting for passphrase prompt, no echo, or exit")
+        if not sent and b"passphrase: " in buf and not termios.tcgetattr(fd)[3] & termios.ECHO:
+            os.write(fd, b"abandon stapelzz\n")
+            sent = True
+        if not select.select([fd], [], [], 0.02)[0]:
+            continue
+        try:
+            part = os.read(fd, 4096)
+        except OSError as e:
+            if e.errno != errno.EIO:
+                raise
+            break
+        if not part:
+            break
+        buf.extend(part)
+    sys.stdout.buffer.write(buf)
+finally:
+    os.close(fd)
+    _, status = os.waitpid(pid, 0)
+if not sent:
+    raise RuntimeError("no input sent")
+sys.exit(os.waitstatus_to_exitcode(status))
+"#,
+        )
+        .arg(me)
+        .args(["sysw", "pack", "--passphrase-ask", "--out"])
+        .arg(&out_path)
+        .arg("--in")
+        .arg(&recs)
+        .output()
+        .expect("python3 with pty support");
     let mut s = String::from_utf8_lossy(&o.stdout).into_owned();
     s.push_str(&String::from_utf8_lossy(&o.stderr));
     assert_eq!(o.status.code(), Some(2), "exit 2 (INVALID); output:\n{s}");
