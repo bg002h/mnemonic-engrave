@@ -1084,6 +1084,12 @@ fn argv_judged(
     segment.retain(|(i, _)| !value(*i));
     let listed = |w: &str| bip39::Language::English.find_word(w).is_some();
     let named = segment.iter().filter(|(_, w)| listed(w)).map(|(i, _)| *i);
+    // Do not widen the reported span back over a path excluded above.
+    let first = if value(first) {
+        segment.first().map_or(first, |(i, _)| *i)
+    } else {
+        first
+    };
     let lo = named.clone().min().map_or(first, |i| i.min(first));
     let hi = named.max().map_or(last, |i| i.max(last));
     let text = if segment.is_empty() {
@@ -2304,14 +2310,12 @@ fn argv_position(
     // (`me sysw show c.bin c.bin`): of the matching tokens, name the first
     // one at which the command line, cut just after it, fails with this kind.
     let pick = |c: Vec<usize>| -> Option<usize> {
-        c.iter()
-            .copied()
-            .find(|&i| {
-                Cli::command()
-                    .try_get_matches_from(&argv[..=i])
-                    .err()
-                    .is_some_and(|e| e.kind() == kind)
-            })
+        c.iter().copied().find(|&i| {
+            Cli::command()
+                .try_get_matches_from(&argv[..=i])
+                .err()
+                .is_some_and(|e| e.kind() == kind)
+        })
     };
     let long = flag.and_then(|f| f.split_whitespace().next());
     let after_flag = long.and_then(|f| {
@@ -6961,4 +6965,20 @@ fn argv_position_does_not_blame_an_accepted_token() {
     let mut repeated = argv.to_vec();
     repeated.push("c.bin".into());
     assert_eq!(argv_position(&repeated, None, "c.bin", None, kind), Some(4));
+}
+
+#[test]
+fn phrase_subject_excludes_omitted_output_path() {
+    let argv = [
+        "me",
+        "sysw",
+        "pack",
+        "--out",
+        "/scratch/wallet/x.bin",
+        "abandon,",
+        "ability,",
+    ]
+    .map(String::from);
+    let (lo, hi, _) = argv_judged(&argv, |_| false, 4, 6);
+    assert_eq!((lo, hi), (5, 6));
 }
