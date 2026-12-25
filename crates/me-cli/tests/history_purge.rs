@@ -64,6 +64,9 @@ fn zsh_history_after(recipe: &str) -> String {
         .arg("-qec")
         .arg(format!("{} -i -s < '{}'", zsh_bin(), input.display()))
         .arg("/dev/null")
+        .env_remove("HISTFILE")
+        .env_remove("ZDOTDIR")
+        .env_remove("BASH_ENV")
         .env("ZDOTDIR", d)
         .env("HOME", d)
         .env("XDG_CONFIG_HOME", d)
@@ -87,7 +90,7 @@ fn the_harness_records_history_at_all() {
     assert!(
         h.contains(SECRET),
         "with NO purge attempt the planted secret must reach disk, or this file is \
-         measuring itself rather than the recipe. HISTFILE was:\n{h}"
+         measuring itself rather than the recipe."
     );
 }
 
@@ -100,7 +103,7 @@ fn editing_the_file_alone_is_the_trap_the_message_warns_about() {
         h.contains(SECRET),
         "if this ever stops holding, zsh's save semantics changed and the recipe's \
          extra steps may no longer be needed -- re-measure before simplifying. \
-         HISTFILE was:\n{h}"
+        "
     );
 }
 
@@ -133,7 +136,7 @@ fn the_emitted_zsh_recipe_actually_purges_the_entry() {
     assert!(
         !h.contains(SECRET),
         "the emitted recipe reported success and purged nothing -- F-264. \
-         HISTFILE after the session exited was:\n{h}"
+        "
     );
 }
 
@@ -212,6 +215,9 @@ fn bash_history_after(recipe: &str) -> String {
             input.display()
         ))
         .arg("/dev/null")
+        .env_remove("HISTFILE")
+        .env_remove("ZDOTDIR")
+        .env_remove("BASH_ENV")
         .env("HOME", d)
         .env("XDG_CONFIG_HOME", d)
         .env("XDG_DATA_HOME", d)
@@ -232,7 +238,7 @@ fn the_bash_harness_records_history_at_all() {
     assert!(
         h.contains(SECRET),
         "with NO purge attempt the planted secret must reach disk, or this test is \
-         measuring itself rather than the recipe. HISTFILE was:\n{h}"
+         measuring itself rather than the recipe."
     );
 }
 
@@ -260,6 +266,6 @@ fn the_emitted_bash_recipe_actually_purges_the_entry() {
     assert!(
         !h.contains(SECRET),
         "the emitted bash recipe reported success and purged nothing. HISTFILE after \
-         the session exited was:\n{h}"
+         the session exited was"
     );
 }

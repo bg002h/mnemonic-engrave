@@ -47,6 +47,9 @@ fn history_after(shell: &str, recipe: &str) -> String {
     };
     Command::new("script")
         .args(["-qec", &line, "/dev/null"])
+        .env_remove("HISTFILE")
+        .env_remove("ZDOTDIR")
+        .env_remove("BASH_ENV")
         .env("ZDOTDIR", d)
         .env("HOME", d)
         .env("XDG_CONFIG_HOME", d)
@@ -71,10 +74,10 @@ fn the_recipes_purge_with_a_bsd_sed() {
             continue;
         }
         let h = history_after(shell, "true");
-        assert!(h.contains(SECRET), "control, {shell}:\n{h}");
+        assert!(h.contains(SECRET), "control, {shell}");
         let h = history_after(shell, &recipe);
-        assert!(!h.contains(SECRET), "{shell}:\n{h}");
-        assert!(h.contains(OLD), "{shell} lost an old line:\n{h}");
+        assert!(!h.contains(SECRET), "{shell}");
+        assert!(h.contains(OLD), "{shell} lost an old line");
         // GNU-only regular expressions, which the stand-in cannot catch.
         for gnu in ["\\b", "\\+", "\\|"] {
             assert!(!recipe.contains(gnu), "{shell}: {gnu} in {recipe}");

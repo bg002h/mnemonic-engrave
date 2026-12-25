@@ -136,6 +136,9 @@ fn fish_session(recipe: Option<&str>) -> Session {
         .stdin(Stdio::from(std::fs::File::open(&cmds_path).unwrap()))
         .stdout(Stdio::null())
         .stderr(Stdio::null())
+        .env_remove("HISTFILE")
+        .env_remove("ZDOTDIR")
+        .env_remove("BASH_ENV")
         .env("HOME", d)
         .env("XDG_DATA_HOME", &data)
         .env("XDG_CONFIG_HOME", &config)
@@ -166,14 +169,12 @@ fn the_harness_records_history_at_all() {
     assert!(
         s.history.contains(SECRET),
         "with NO purge attempt the planted secret must reach disk, or this file is \
-         measuring itself rather than the recipe. fish_history was:\n{}",
-        s.history
+         measuring itself rather than the recipe."
     );
     assert!(
         s.history.contains(NEIGHBOUR),
         "the neighbouring command must be recorded too, or the cost assertion below \
-         is vacuous. fish_history was:\n{}",
-        s.history
+         is vacuous."
     );
 }
 
@@ -197,9 +198,7 @@ fn the_emitted_fish_recipe_actually_purges_the_entry() {
     );
     assert!(
         !s.history.contains(SECRET),
-        "the emitted fish recipe reported success and purged nothing. fish_history \
-         after the session exited was:\n{}",
-        s.history
+        "the emitted fish recipe reported success and purged nothing. "
     );
 }
 
@@ -225,8 +224,7 @@ fn the_recipe_costs_the_whole_session_and_the_text_says_so() {
         !s.history.contains(NEIGHBOUR),
         "this assertion exists to FAIL if fish ever gains a targeted purge that does \
          not name the secret -- at which point the recipe should become that, and the \
-         cost sentence should go. fish_history was:\n{}",
-        s.history
+         cost sentence should go."
     );
 
     let block = remedy::history_purge_block(COMMAND);
@@ -271,8 +269,7 @@ fn history_delete_prefix_purges_nothing_however_it_fails() {
          in fish, not a broken test: every version measured leaves the secret \
          exactly where it was, whether it hangs at a prompt (4.8.1) or returns \
          unattended at exit 0 (3.7.0). Re-measure both modes before making the \
-         emitted recipe a targeted delete. fish_history was:\n{}",
-        s.history
+         emitted recipe a targeted delete."
     );
     // Which of the two failure modes this fish took is recorded rather than
     // asserted -- both leave the secret, and pinning one of them is exactly the
@@ -316,7 +313,21 @@ fn history_delete_exact_reports_success_and_purges_nothing() {
         s.history.contains(SECRET),
         "if `history delete --exact` has started working without --case-sensitive, \
          re-measure the whole table in this file's header before changing the recipe. \
-         fish_history was:\n{}",
-        s.history
+        "
+    );
+}
+
+/// fish reads `$HISTFILE` into its own history on a first run: the harness must not hand the
+/// caller's variable on. The file planted here stands for the caller's; no real one is involved.
+#[test]
+fn a_history_file_named_by_the_environment_is_not_read() {
+    let dir = tempfile::tempdir().unwrap();
+    let planted = dir.path().join("planted_history");
+    std::fs::write(&planted, "echo planted-by-this-row\n").unwrap();
+    std::env::set_var("HISTFILE", &planted);
+    let s = fish_session(None);
+    assert!(
+        !s.history.contains("planted-by-this-row"),
+        "fish read the history file that the environment named"
     );
 }

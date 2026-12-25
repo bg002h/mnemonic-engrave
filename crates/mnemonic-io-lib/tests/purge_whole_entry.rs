@@ -60,6 +60,9 @@ fn zsh_history_after(line: &str, recipe: &str) -> String {
         .arg("-qec")
         .arg(format!("/usr/bin/zsh -i -s < '{}'", input.display()))
         .arg("/dev/null")
+        .env_remove("HISTFILE")
+        .env_remove("ZDOTDIR")
+        .env_remove("BASH_ENV")
         .env("ZDOTDIR", d)
         .env("HOME", d)
         .env("XDG_CONFIG_HOME", d)
@@ -84,6 +87,9 @@ fn bash_history_after(line: &str, recipe: &str) -> String {
             input.display()
         ))
         .arg("/dev/null")
+        .env_remove("HISTFILE")
+        .env_remove("ZDOTDIR")
+        .env_remove("BASH_ENV")
         .env("HOME", d)
         .env("XDG_CONFIG_HOME", d)
         .env("XDG_DATA_HOME", d)
@@ -109,6 +115,9 @@ fn fish_history_after(line: &str, recipe: &str) -> String {
         .stdin(Stdio::from(std::fs::File::open(&cmds).unwrap()))
         .stdout(Stdio::null())
         .stderr(Stdio::null())
+        .env_remove("HISTFILE")
+        .env_remove("ZDOTDIR")
+        .env_remove("BASH_ENV")
         .env("HOME", d)
         .env("HISTFILE", d.join("histfile"))
         .env("XDG_DATA_HOME", &data)
@@ -121,13 +130,13 @@ fn fish_history_after(line: &str, recipe: &str) -> String {
 
 fn assert_gone(h: &str, what: &str) {
     for piece in [SECRET, "FIRSTLINE", "LASTLINE"] {
-        assert!(!h.contains(piece), "{what}: {piece} is still there:\n{h}");
+        assert!(!h.contains(piece), "{what}: {piece} is still there");
     }
 }
 
 fn assert_neighbours(h: &str, what: &str) {
     for piece in NEIGHBOUR_PIECES {
-        assert!(h.contains(piece), "{what}: {piece} was deleted:\n{h}");
+        assert!(h.contains(piece), "{what}: {piece} was deleted");
     }
 }
 
@@ -138,13 +147,13 @@ fn the_harness_records_each_form() {
         let zsh = zsh_history_after(&line, "true");
         let bash = bash_history_after(&line, "true");
         for h in [&zsh, &bash, &fish_history_after(&line, "true")] {
-            assert!(h.contains(SECRET), "{what}:\n{h}");
+            assert!(h.contains(SECRET), "{what}");
         }
         // The blanks reach the file as typed (fish writes its own escapes).
         for h in [&zsh, &bash] {
             match what {
-                "two spaces" => assert!(h.contains("cli  pack"), "{what}:\n{h}"),
-                "a tab inside quotes" => assert!(h.contains("cli\tpack"), "{what}:\n{h}"),
+                "two spaces" => assert!(h.contains("cli  pack"), "{what}"),
+                "a tab inside quotes" => assert!(h.contains("cli\tpack"), "{what}"),
                 _ => {}
             }
         }
@@ -187,7 +196,7 @@ fn bash_removes_an_entry_that_is_one_line() {
 fn bash_cannot_reach_a_later_line_and_the_block_says_so() {
     let (what, line) = typed()[3].clone();
     let h = bash_history_after(&line, &recipe("bash"));
-    assert!(h.contains(SECRET), "{what}: the sentence is stale:\n{h}");
+    assert!(h.contains(SECRET), "{what}: the sentence is stale");
     assert!(
         remedy::history_purge_block(COMMAND).contains(
             "(If a line break was typed inside an argument of that command, bash keeps the entry \
@@ -237,6 +246,9 @@ fn bash_keeps_the_older_lines_and_another_terminals_line() {
             input.display()
         ))
         .arg("/dev/null")
+        .env_remove("HISTFILE")
+        .env_remove("ZDOTDIR")
+        .env_remove("BASH_ENV")
         .env("HOME", d)
         .env("XDG_CONFIG_HOME", d)
         .env("XDG_DATA_HOME", d)
@@ -244,7 +256,7 @@ fn bash_keeps_the_older_lines_and_another_terminals_line() {
         .output()
         .expect("`script` (util-linux) is required");
     let h = std::fs::read_to_string(&hist).unwrap();
-    assert!(!h.contains(SECRET), "the entry is still there:\n{h}");
+    assert!(!h.contains(SECRET), "the entry is still there");
     let kept = h.matches("echo old-neighbour-end\n").count();
     assert_eq!(kept, 300, "old lines lost");
     assert!(

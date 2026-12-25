@@ -56,6 +56,9 @@ fn session(shell: &str, rc: &str, relative: bool, recipe: &str) -> (String, Stri
     };
     Command::new("script")
         .args(["-qec", &line, "/dev/null"])
+        .env_remove("HISTFILE")
+        .env_remove("ZDOTDIR")
+        .env_remove("BASH_ENV")
         .env("ZDOTDIR", d)
         .env("HOME", d)
         .env("XDG_CONFIG_HOME", d)
@@ -75,12 +78,12 @@ fn purges(shell: &str, rc: &str) {
         let (shown, _) = session(shell, rc, relative, "true");
         // bash's own save of a relative link needs the link's folder as the current one.
         if !(shell == "bash" && rc.is_empty() && relative) {
-            assert!(shown.contains(SECRET), "control, {what}:\n{shown}");
+            assert!(shown.contains(SECRET), "control, {what}");
         }
         let (shown, real) = session(shell, rc, relative, &recipe(shell));
-        assert!(!shown.contains(SECRET), "$HISTFILE, {what}:\n{shown}");
-        assert!(!real.contains(SECRET), "the real file, {what}:\n{real}");
-        assert!(real.contains(OLD), "an old line was lost, {what}:\n{real}");
+        assert!(!shown.contains(SECRET), "$HISTFILE, {what}");
+        assert!(!real.contains(SECRET), "the real file, {what}");
+        assert!(real.contains(OLD), "an old line was lost, {what}");
     }
 }
 
