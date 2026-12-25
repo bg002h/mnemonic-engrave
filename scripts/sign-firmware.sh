@@ -106,6 +106,7 @@ IN_INFO="$(picotool info -a "$IMG_IN" 2>&1)" \
 FOUND="$(image_forbidden "$IN_INFO")" \
   || { rm -f "$OUT"; die "REFUSING to sign $IMG_IN:
 $FOUND"; }
+image_metadata_ok "$IN_INFO" || die "picotool did not report complete image metadata"
 ok "no OTP rollback version, TBYB flag or partition table"
 
 hdr "1 -- ensure the image has a SIGNATURE section"
@@ -187,6 +188,8 @@ fi
 
 hdr "7 -- structural check (asserted, not merely printed)"
 INFO="$(picotool info -a "$IMG" 2>&1)"
+image_metadata_ok "$INFO" || die "signed image metadata is incomplete"
+FOUND="$(image_forbidden "$INFO")" || die "$FOUND"
 printf '%s\n' "$INFO" | grep -iE 'image type|signature|metadata block'
 BLOCKS="$(printf '%s' "$INFO" | grep -ci 'metadata block' || true)"
 [ "$BLOCKS" -eq 2 ] \
