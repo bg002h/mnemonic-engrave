@@ -38,4 +38,8 @@ for REPORT in "$good" "$good"$'\nMetadata Block 2'; do
   [[ -f called ]] || { echo "valid metadata did not reach stub"; exit 1; }
   rm -f called
 done
-echo 'metadata checks passed'
+[[ ! -e input.signed.uf2 ]] || { echo "failed signing left a signed output"; exit 1; }
+echo previous >input.signed.uf2
+case_check unknown
+[[ $(cat input.signed.uf2) == previous ]]
+echo 'metadata and output checks passed'

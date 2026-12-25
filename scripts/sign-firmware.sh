@@ -48,8 +48,8 @@ KEY="$(realpath "$KEY")"
 # in the same directory as the fork build -- silently destroyed the only local
 # copy of the recovery image, and ended with a green "signature proven valid".
 OUT="${OUT:-${IMG_IN%.uf2}.signed.uf2}"
-cp "$IMG_IN" "$OUT"
-IMG="$OUT"
+[[ ! "$OUT" -ef "$IMG_IN" && ! "$OUT" -ef "$KEY" ]] || die "output aliases input or key"
+[[ ! -L "$OUT" && ( ! -e "$OUT" || -f "$OUT" ) ]] || die "expected a regular output file"
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source-path=SCRIPTDIR
@@ -70,11 +70,15 @@ picosign() { ( cd "$SEEDHAMMER_DIR" && go run seedhammer.com/cmd/picosign "$@" )
 # hex without depending on host xxd; od comes from nix coreutils.
 tohex() { od -An -v -tx1 "$@" | tr -d ' \n'; }
 
-WORK="$(mktemp -d)"
+# Stage beside OUT so the verified file is published by one rename.
+WORK="$(mktemp -d -- "$(dirname -- "$OUT")/.sign.XXXXXXXX")"
+WORK="$(realpath "$WORK")"
 trap 'rm -rf "$WORK"' EXIT
 
+IMG="$WORK/candidate.uf2"
+cp -- "$IMG_IN" "$IMG"
 hdr "0 -- inputs"
-info "image: $IMG"
+info "image: $IMG_IN"
 info "key:   $KEY"
 info "fork:  $SEEDHAMMER_DIR"
 openssl ec -in "$KEY" -noout -text 2>/dev/null | grep -qi 'secp256k1\|ASN1 OID: secp256k1' \
@@ -99,12 +103,12 @@ fi
 
 hdr "0c -- refuse an image with a rollback version, TBYB flag or partition table"
 # Before anything is signed: a signed rollback image burns OTP the first time it
-# boots. The refused copy is removed, since sh2-flash flashes *.signed.uf2 as-is.
-WHY="$(image_reader_ok)" || { rm -f "$OUT"; die "$WHY"; }
-IN_INFO="$(picotool info -a "$IMG_IN" 2>&1)" \
-  || { rm -f "$OUT"; die "picotool info failed on $IMG_IN: $IN_INFO"; }
+# boots. Inspect the exact staged copy that will be signed.
+WHY="$(image_reader_ok)" || { die "$WHY"; }
+IN_INFO="$(picotool info -a "$IMG" 2>&1)" \
+  || { die "picotool info failed on $IMG_IN: $IN_INFO"; }
 FOUND="$(image_forbidden "$IN_INFO")" \
-  || { rm -f "$OUT"; die "REFUSING to sign $IMG_IN:
+  || { die "REFUSING to sign $IMG_IN:
 $FOUND"; }
 image_metadata_ok "$IN_INFO" || die "picotool did not report complete image metadata"
 ok "no OTP rollback version, TBYB flag or partition table"
@@ -214,6 +218,8 @@ image: it is signed, but its load map does not make the bootrom wipe main SRAM
 before it runs. Rebuild and seal it with 'picotool seal --clear' -- do not flash"
 ok "load map entry 0 is Clear 0x20000000->0x20082000 (bootrom wipes main SRAM)"
 
+mv -T -- "$IMG" "$OUT"
+IMG="$OUT"
 hdr "RESULT"
 ok "$IMG is signed by $KEY and the signature is proven valid offline."
 info "input left untouched: $IMG_IN"
