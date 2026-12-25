@@ -435,7 +435,7 @@ ROW TestUnlockNWordWrongPasswordBody | SH-4 | sh | ./gui/ | - | now=0 | built=1
   from `pw_form`, dropping the hash block.
 ROW TestUnlockNWordPasswordBufferZeroed | SH-4 | sh | ./gui/ | - | now=0 | built=1
 - Rule: the password bytes handed to the deriver fake have capacity 128 and are all zero after success, wrong
-  password and Back. RED: absent. Mutant: password built with `strings.Join`.
+  password and Back after a wrong attempt. Back before an attempt bypasses the deriver. RED: absent. Mutant: password built with `strings.Join`.
 ROW TestUnlockV2TitlesRefusalT1 | SH-4 | sh | ./gui/ | - | now=0 | built=1
 - Rule: each T-1 vector (N-count, N-magic, N-two, N-not-last, N-title-set, N-no-final-lf, N-empty, N-share,
   N-not-hex, N-mnemonic, N-id) shows "This payload's plate titles do not match its seed records. Nothing was opened."
