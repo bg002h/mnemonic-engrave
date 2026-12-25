@@ -1,4 +1,4 @@
-//! `me` — convert a single md1/mk1 string to an NDEF payload (refuses ms1).
+//! `me` — convert a single md1/mk1/mt1 string to an NDEF payload (refuses ms1).
 
 use mnemonic_engrave::seating::{Judged, Verdict};
 use std::fmt::Write as _;
@@ -75,7 +75,7 @@ struct Cli {
     /// Print the NDEF bytes as base64 on stdout.
     #[arg(long, conflicts_with_all = ["hex"])]
     base64: bool,
-    /// On success, echo the validated md1/mk1 string to stderr (for pasting
+    /// On success, echo the validated md1/mk1/mt1 string to stderr (for pasting
     /// into a phone NFC-writer app). Off by default.
     #[arg(long)]
     echo: bool,
@@ -148,7 +148,7 @@ enum Command {
         /// Print the NDEF bytes as base64 on stdout.
         #[arg(long, conflicts_with_all = ["hex", "out"])]
         base64: bool,
-        /// On success, echo the validated md1/mk1 string to stderr (for pasting
+        /// On success, echo the validated md1/mk1/mt1 string to stderr (for pasting
         /// into a phone NFC-writer app). Off by default.
         #[arg(long)]
         echo: bool,
@@ -2647,7 +2647,7 @@ fn run() -> i32 {
     // has since moved to `mt encode --qr`; the agreement is with the
     // remaining verbs, and it still has to hold.)
     if input.trim().is_empty() {
-        eprintln!("me: no input given (pipe an md1/mk1 string in, or --in FILE)");
+        eprintln!("me: no input given (pipe an md1/mk1/mt1 string in, or --in FILE)");
         return EXIT_INVALID;
     }
 
@@ -2674,7 +2674,7 @@ fn run() -> i32 {
     let result = convert(&input);
 
     // Build the --echo line ONLY on the success path, where the input is a
-    // verified PUBLIC md1/mk1 string. Building it before convert() (or on the
+    // verified PUBLIC md1/mk1/mt1 string. Building it before convert() (or on the
     // refusal path) would copy an ms1 secret into a heap String that escapes
     // the Zeroizing scrub of `input` — so the allocation must be unreachable
     // for ms1. We still wrap it in Zeroizing as belt-and-suspenders against any
