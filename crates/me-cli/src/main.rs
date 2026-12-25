@@ -418,8 +418,8 @@ enum SyswCmd {
         /// kept so existing invocations keep working.
         #[arg(long)]
         allow_weak: bool,
-        /// Admit a `tx:` record with an input carrying no signature (nothing
-        /// at all, or only the script that asks for one) (FORWARD_PLAN §2.1).
+        /// Admit a `tx:` record with an input that is not fully signed (no
+        /// signature, or fewer than its script asks for) (FORWARD_PLAN §2.1).
         ///
         /// The predicate this overrides has honest false positives -- a P2A
         /// anchor-spend input carries no scriptSig and no witness and is
@@ -4856,14 +4856,27 @@ fn describe_set_problem(p: &mnemonic_engrave::sysw::mt::SetProblem) -> String {
         ),
         P::UnsignedInputs { txid, inputs } => format!(
             "The set is complete, reassembles, parses and binds to its set id -- and {} \n      \
-             carr{} no signature (nothing at all, or only the script that asks \n      \
-             for one). Nothing else here can see that: \n      \
+             {} {NOT_FULLY_SIGNED}. \n      \
+             Nothing else here can see that: \n      \
              stripping the signatures leaves the txid ({txid}) unchanged, which is \n      \
              precisely what the txid is defined to ignore. Re-export the FINALIZED \n      \
              transaction from your signer.",
             name_inputs(inputs),
-            if inputs.len() == 1 { "ies" } else { "y" }
+            is_or_are(inputs)
         ),
+    }
+}
+
+/// What every host text says of an input with no signature, or with fewer than
+/// its script asks for.
+const NOT_FULLY_SIGNED: &str = "not fully signed (no signature, or fewer than its script asks for)";
+
+/// The verb after [`name_inputs`].
+fn is_or_are(idx: &[usize]) -> &'static str {
+    if idx.len() == 1 {
+        "is"
+    } else {
+        "are"
     }
 }
 
@@ -4906,18 +4919,13 @@ fn report_unsigned_overrides(records: &[String]) {
         }
         eprintln!(
             "me: WARNING — record {i}, as given (records count from 0): {} of this \n      \
-             transaction carr{} no signature (nothing at all, or only the script that \n      \
-             asks for one). ADMITTED because you \n      \
-             passed --allow-unsigned-inputs.\n      \
+             transaction {} {NOT_FULLY_SIGNED}. \n      \
+             ADMITTED because you passed --allow-unsigned-inputs.\n      \
              txid {} — the SAME txid a fully signed version would have, because \n      \
              stripping signatures is exactly what the txid ignores. If those inputs are \n      \
              not honestly empty, the plate you are about to cut can never be broadcast.",
             name_inputs(&t.unsigned_inputs),
-            if t.unsigned_inputs.len() == 1 {
-                "ies"
-            } else {
-                "y"
-            },
+            is_or_are(&t.unsigned_inputs),
             t.txid_display,
         );
     }
@@ -5044,16 +5052,12 @@ fn print_tx_line(i: usize, r: &str) {
     }
     outln!(
         "public record {i}: raw transaction with UNSIGNED input(s) — txid {}, {} \
-         bytes; {} carr{} no signature, so a plate cut from \
+         bytes; {} {} {NOT_FULLY_SIGNED}, so a plate cut from \
          this can never be broadcast. It was packed with --allow-unsigned-inputs.",
         t.txid_display,
         t.size,
         name_inputs(&t.unsigned_inputs),
-        if t.unsigned_inputs.len() == 1 {
-            "ies"
-        } else {
-            "y"
-        },
+        is_or_are(&t.unsigned_inputs),
     );
 }
 
@@ -6480,8 +6484,7 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
                 ),
                 U::UnsignedInputs(idx) => format!(
                     "record {i}, as given (records count from 0) is a `tx:` record whose transaction \
-                     parses but whose {} carries no signature (nothing at all, or only the \
-                     script that asks for one) — it is \
+                     parses but whose {} {} {NOT_FULLY_SIGNED} — it is \
                      unsigned, or its signatures were stripped in transit.\n      \
                      This is refused because the txid does NOT change when signatures are \
                      removed: the record would show the txid you expect, and the plate cut \
@@ -6489,7 +6492,8 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
                      Re-export the FINALIZED transaction from your signer.\n      \
                      If those inputs are honestly empty (a P2A anchor spend and similar \
                      exotica), pass --allow-unsigned-inputs.",
-                    name_inputs(idx)
+                    name_inputs(idx),
+                    is_or_are(idx)
                 ),
                 // Named separately from Unrecognised because Unrecognised's
                 // text is FALSE here: it says "not an md1/mk1/ms1/mt1 string",

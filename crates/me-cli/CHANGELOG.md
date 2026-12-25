@@ -12,10 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `me sysw pack`: an mk1 card whose path does not fit its key is refused (exit 8) also when one of its lines is given
   twice; it was packed.
 - `me sysw pack --out` and `me sysw wipe --out`: a terminal (`/dev/tty`) is refused (exit 8), as a terminal on stdout was.
-- `me sysw pack`: a nested segwit input without its witness (P2SH-P2WPKH, P2SH-P2WSH) carries no signature, in a `tx:`
+- `me sysw pack`: a nested segwit input without its witness (P2SH-P2WPKH, P2SH-P2WSH) is not fully signed, in a `tx:`
   record or an `mt1` set; it was called signed. `--allow-unsigned-inputs` admits it, and `me sysw show` marks it.
-- `me sysw pack`: a multisig input that holds its script and none of its signatures (what Bitcoin Core writes when it has
-  no key for the input) carries no signature either; it was called signed.
+- `me sysw pack`: a multisig input with fewer signatures than its script asks for (what Bitcoin Core writes when it has
+  too few keys for the input) is not fully signed; it was called signed. So is an input whose scriptSig or witness holds
+  only empty items.
+- Every text about such an input says it "is not fully signed (no signature, or fewer than its script asks for)".
 - `me sysw pack` and `me seal`: a passphrase that `me` made and cannot show (standard error closed or read-only; for
   `seal` also a failed write) is exit 32 and writes no payload; before, a payload was written that nobody could open.
 
