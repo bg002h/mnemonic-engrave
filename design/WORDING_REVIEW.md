@@ -54,3 +54,9 @@ User-visible texts, verbatim, for one later review. Append only.
 
 - F706-1 PROPOSED, `me sysw pack` stderr: "record <N>, as given (records count from 0) is a text: record whose character <M> (characters count from 1) is not one the SeedHammer II plate font can engrave. Use only printable ASCII (space to ~) and line breaks, then re-run."
 - F706-2 PROPOSED, README: "A `text:` record may hold only printable ASCII and line feeds: the device's plate fonts draw no other character."
+
+## SeedHammer: Astra's chain, the review's patch (seedhammer f619b1ee, #53), PROPOSED
+
+- SH53-M2 PROPOSED, gui/singlesig_verify.go: was "Watch-only plates match the seed. The seed plate was not checked." now "Watch-only plates match the seed. This set has no seed plate."
+- SH53-M3 PROPOSED, gui/template_engrave.go: was "For mnemonic restore keep the seed\nand one receive address or wallet ID." now "For mnemonic restore keep the seed\nand note one receive address."
+- SH53-M4 PROPOSED, gui/composer_flow.go, refused preset, title "Time lock": "This template's time lock is before this payload was packed.\nPick another template, or choose \"Build my own paths\"." (replaces the advice "Choose a later height.")
