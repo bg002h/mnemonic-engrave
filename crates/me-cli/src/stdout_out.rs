@@ -88,11 +88,17 @@ mod closed_fds {
 
 /// Write `bytes` to stdout, flush, and handle a failure as S1a-S1d say.
 pub fn write(bytes: &[u8]) {
+    write_saying(bytes, "");
+}
+
+/// [`write`], with `tail` at the end of the S1c failure line: what the holder
+/// must know when this write fails.
+pub fn write_saying(bytes: &[u8], tail: &str) {
     if MUTED.load(Ordering::Relaxed) {
         return;
     }
     if let Err(e) = try_write(bytes) {
-        fail(&e);
+        fail(&e, tail);
     }
 }
 
@@ -105,13 +111,13 @@ fn try_write(bytes: &[u8]) -> std::io::Result<()> {
     out.flush()
 }
 
-fn fail(e: &std::io::Error) {
+fn fail(e: &std::io::Error, tail: &str) {
     if e.kind() == std::io::ErrorKind::BrokenPipe {
         MUTED.store(true, Ordering::Relaxed);
         silence_stderr();
         return;
     }
-    eprintln!("me: cannot write the output: {e}");
+    eprintln!("me: cannot write the output: {e}{tail}");
     std::process::exit(EXIT_WRITE);
 }
 

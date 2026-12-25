@@ -73,6 +73,35 @@ fn a_passphrase_that_cannot_be_shown_is_a_failure() {
     assert_eq!(seal.rc, Some(32), "{}", seal.dump());
 }
 
+/// The same when the payload goes to stdout: a full device, or no stdout at
+/// all. What reached it may be part of a payload, so nothing is said of that.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_failed_stdout_write_says_the_shown_passphrase_opens_nothing() {
+    let ms = "ms10entrsqqg5y2z9pzs3gg5y2z9pzs3gg5y2z9pzs3gg5y2z9pzs3gg5y2z9q5f042qmrw90mw\n";
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("ms"), ms).unwrap();
+    fs::write(dir.path().join("m.txt"), format!("{MD1}\n")).unwrap();
+    for redirect in [">/dev/full", ">&-"] {
+        let r = sh(dir.path(), &format!("\"$ME\" sysw pack --in ms {redirect}"));
+        assert_eq!(r.rc, Some(32), "{}", r.dump());
+        assert!(r.err().contains("write this down"), "{}", r.dump());
+        let last = r.err().lines().last().unwrap().to_string();
+        assert!(last.starts_with("me: cannot write the output: "), "{last}");
+        assert!(
+            last.ends_with("). The passphrase above opens nothing: cross it out."),
+            "{last}"
+        );
+        // THE CONTROL: no passphrase was shown, so none is spoken of.
+        let r = sh(
+            dir.path(),
+            &format!("\"$ME\" sysw pack --in m.txt --no-passphrase {redirect}"),
+        );
+        assert_eq!(r.rc, Some(32), "{}", r.dump());
+        assert!(r.err().ends_with(")\n"), "{}", r.dump());
+    }
+}
+
 /// The passphrase is shown before the write, so a write that fails leaves the
 /// holder with words for no payload, perhaps beside an older payload that has
 /// its own. The last line says so.

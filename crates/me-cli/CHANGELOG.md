@@ -35,7 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   card that is also short or mixed keeps that message.
 - `me seal` shows the passphrase it made before it writes the payload, so the notice comes above `me: wrote …`.
 - `me sysw pack` and `me seal`: when the `--out` file cannot be written after the passphrase was shown, the last line says
-  that the passphrase opens nothing.
+  that the passphrase opens nothing. So does `me sysw pack` when the payload goes to standard output and that write fails.
 - The command-line refusal of an ms1-shaped argument says how to give a file with such a name: by its full path.
 - The command-line refusal of words that are not a phrase now says that one "has an extra word beside it" may be the cause.
 - `me gui-schema` offers `random`, `zeros` and `ones` for `sysw wipe --fill`.

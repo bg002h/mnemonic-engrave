@@ -6165,7 +6165,13 @@ fn emit(
         },
         // A failed stdout write ends the verb inside the writer (S1a-S1d).
         None => {
-            stdout_out::write(bytes);
+            // As for a file: the passphrase is on the screen before the write.
+            let void = if PASSPHRASE_SHOWN.load(Ordering::Relaxed) {
+                ". The passphrase above opens nothing: cross it out."
+            } else {
+                ""
+            };
+            stdout_out::write_saying(bytes, void);
             EXIT_OK
         }
     }
