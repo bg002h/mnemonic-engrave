@@ -830,6 +830,17 @@ local_phase() {
     sed -i -E "s/(--tag ms-cli-v)$xe( ms-cli)\$/\\1$N\\2/" "$readme"
     say "== README: $readme --tag ms-cli-v$X -> ms-cli-v$N"
   done
+  # 2c. GUI pins also move when the manifest was bumped in advance.
+  for i in "${!TAGS[@]}"; do
+    [ "${T_PREFIX[$i]}" = mnemonic-gui-v ] || continue
+    N=${T_N[$i]}
+    touch_file README.md
+    sed -i -E \
+      -e 's/(--tag mnemonic-gui-v)[0-9]+\.[0-9]+\.[0-9]+( mnemonic-gui)$/\1'"$N"'\2/' \
+      -e 's/^(Latest release: `mnemonic-gui-v)[0-9]+\.[0-9]+\.[0-9]+` \([0-9-]+\)/\1'"$N"'` ('"$CR_DATE"')/' README.md
+    grep -Fq -- "--tag mnemonic-gui-v$N mnemonic-gui" README.md || refuse 3 "missing GUI README install pin"
+    say "== README: mnemonic-gui-v$N"
+  done
   # 3. CHANGELOG
   for i in "${!TAGS[@]}"; do
     N=${T_N[$i]}
