@@ -470,7 +470,7 @@ ROW TestRefugiumSealedMS1SeedQR | SH-4 | sh | ./gui/ | refugium | now=0 | built=
 - Rule: Refugium build, V2-A plate 1 equals `backup.EngraveSeedStringSeedQR(params, {Title "SEED A", Seed A16,
   MasterFingerprint 0}, the 12 words of A16's entropy)`; plate 2 (P) the 24-word SeedQR titled "KEEP; DO NOT LOAD"; V2-D plate 1 (P) the 24-word SeedQR titled "ROOT 1: OFFLINE PC";
   a v1 payload's ms1 (vector C) gets the SeedQR titled with its id. RED: `TestRefugiumUnlockCodex32PlateIsTextOnly`
-  passes today (probe run 2026-11-22); also the upper-case `A16` (`MS10ENTRSQQQQQQQQQQQQQQQQQQQQQQQQQQQQCJ9SXRAQ34V7F`) gets the SeedQR (it cuts today; the id compare is case-insensitive, §5). Mutant: SeedQR of the ms1 string; an id compare of `== "entr"` (the upper-case `A16` goes text only).
+  passes today (probe run 2026-11-22); in a direct call to the plan function only (AdmitSection pass 1 rejects upper case), the upper-case `A16` (`MS10ENTRSQQQQQQQQQQQQQQQQQQQQQQQQQQQQCJ9SXRAQ34V7F`) gets the SeedQR (it cuts today; the id compare is case-insensitive, §5). Mutant: SeedQR of the ms1 string; an id compare of `== "entr"` (the upper-case `A16` goes text only).
 ROW TestRefugiumSealedMS1TextOnlyFallback | SH-4 | sh | ./gui/ | refugium | now=0 | built=1
 - Rule: a v1 payload holding the N-share string or a plain BIP-93 seed → `EngraveSeedStringTextOnly` titled with
   its id; a titled v2 payload holding A20 = `ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqke34pjrgn5p6k` (`ms encode
