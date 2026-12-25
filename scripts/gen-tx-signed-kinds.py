@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Make signed_inputs_v1.json: one real signed transaction per input kind, from
-a throwaway regtest node, plus the nested segwit ones with the witness removed.
+a throwaway regtest node, plus the nested segwit ones with the witness removed
+and inputs whose scriptSig or witness holds only empty items.
 
 The keys are BIP-32 test vector 1's master key (published), re-encoded for the
 test network. The node judges every row with testmempoolaccept: a signed row
@@ -71,6 +72,60 @@ def strip_witness(hex_tx):
     return (data[:4] + data[6:pos] + data[-4:]).hex()
 
 
+def varint(n):
+    return bytes([n]) if n < 0xFD else b"\xfd" + n.to_bytes(2, "little")
+
+
+def split(hex_tx):
+    """A serialized transaction as [version, inputs, outputs, locktime]; an
+    input is [outpoint, scriptSig, sequence, witness items]."""
+    d = bytes.fromhex(hex_tx)
+    pos = 4
+    segwit = d[4:6] == b"\x00\x01"
+    if segwit:
+        pos = 6
+    n, pos = compact(d, pos)
+    inputs = []
+    for _ in range(n):
+        outpoint = d[pos : pos + 36]
+        pos += 36
+        length, pos = compact(d, pos)
+        script_sig = d[pos : pos + length]
+        pos += length
+        inputs.append([outpoint, script_sig, d[pos : pos + 4], []])
+        pos += 4
+    start = pos
+    n_out, pos = compact(d, pos)
+    for _ in range(n_out):
+        pos += 8
+        length, pos = compact(d, pos)
+        pos += length
+    outputs = d[start:pos]
+    if segwit:
+        for i in inputs:
+            count, pos = compact(d, pos)
+            for _ in range(count):
+                length, pos = compact(d, pos)
+                i[3].append(d[pos : pos + length])
+                pos += length
+    return [d[:4], inputs, outputs, d[pos:]]
+
+
+def join(tx):
+    version, inputs, outputs, locktime = tx
+    segwit = any(i[3] for i in inputs)
+    b = version + (b"\x00\x01" if segwit else b"") + varint(len(inputs))
+    for outpoint, script_sig, sequence, _ in inputs:
+        b += outpoint + varint(len(script_sig)) + script_sig + sequence
+    b += outputs
+    if segwit:
+        for i in inputs:
+            b += varint(len(i[3]))
+            for item in i[3]:
+                b += varint(len(item)) + item
+    return (b + locktime).hex()
+
+
 def main(datadir, out):
     base = ["-regtest", f"-datadir={datadir}", f"-rpcport={RPCPORT}"]
 
@@ -106,22 +161,31 @@ def main(datadir, out):
             ("taproot_key_path", f"tr({key(6, 0)})"),
             ("taproot_script_path", f"tr({NUMS},pk({key(7, 0)}))"),
         ]
+        def checked(desc):
+            return f"{desc}#{cli('getdescriptorinfo', desc)['checksum']}"
+
+        # A bare multisig output has no address, so its coin is mined to the
+        # descriptor itself.
+        bare = checked(multi(8))
         cli("-named", "createwallet", "wallet_name=w", "blank=true", "descriptors=true")
         address = {}
-        imports = []
+        imports = [{"desc": bare, "timestamp": "now"}]
         for name, desc in kinds:
-            checksum = cli("getdescriptorinfo", desc)["checksum"]
-            full = f"{desc}#{checksum}"
+            full = checked(desc)
             imports.append({"desc": full, "timestamp": "now"})
             address[name] = cli("deriveaddresses", full)[0]
         assert all(r["success"] for r in cli("importdescriptors", json.dumps(imports)))
 
         def coinbase(name):
-            block = cli("generatetoaddress", 1, address[name])[0]
+            if name == "bare_multisig":
+                block = cli("generatetodescriptor", 1, bare)[0]
+            else:
+                block = cli("generatetoaddress", 1, address[name])[0]
             return cli("getblock", block)["tx"][0]
 
         coins = {name: coinbase(name) for name, _ in kinds}
         mixed = [coinbase("p2pkh"), coinbase("p2sh_p2wpkh")]
+        coins["bare_multisig"] = coinbase("bare_multisig")
         cli("generatetoaddress", 101, address["p2wpkh"])
         dest = address["p2wpkh"]
 
@@ -153,6 +217,26 @@ def main(datadir, out):
             if name.startswith("p2sh_p2w"):
                 row(f"{name}_witness_removed", strip_witness(hex_tx), [0])
         row("p2pkh_and_p2sh_p2wpkh_witness_removed", strip_witness(signed(mixed, "99.999")), [1])
+
+        # Bare multisig: signed; then what the signer writes with no key, which
+        # is empty items only (no script is in the input).
+        row("bare_multisig", signed([coins["bare_multisig"]], "49.999"), [])
+        spk = cli("gettxout", coins["bare_multisig"], 0)["scriptPubKey"]["hex"]
+        inputs = [{"txid": coins["bare_multisig"], "vout": 0}]
+        raw = cli("createrawtransaction", json.dumps(inputs), json.dumps({dest: "49.999"}))
+        prevs = [{"txid": coins["bare_multisig"], "vout": 0, "scriptPubKey": spk}]
+        r = cli("signrawtransactionwithkey", raw, "[]", json.dumps(prevs))
+        assert not r["complete"], r
+        assert split(r["hex"])[1][0][1] in (b"\x00\x00", b"\x00\x00\x00"), r["hex"]
+        row("bare_multisig_no_keys", r["hex"], [0])
+
+        # Every item of a signed input replaced by an empty one.
+        tx = split(signed([coins["p2pkh"]], "49.999"))
+        tx[1][0][1] = b"\x00\x00"
+        row("p2pkh_script_sig_of_empty_pushes", join(tx), [0])
+        tx = split(signed([coins["p2wpkh"]], "49.999"))
+        tx[1][0][3] = [b"", b""]
+        row("p2wpkh_witness_of_empty_items", join(tx), [0])
 
         doc = {
             "source": "mnemonic-engrave scripts/gen-tx-signed-kinds.py",

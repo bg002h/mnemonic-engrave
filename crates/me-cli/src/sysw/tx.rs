@@ -42,10 +42,10 @@ pub struct TxSummary {
     pub outputs: usize,
     pub segwit: bool,
     /// **Every input carries a signature** — at least one witness item, or a
-    /// scriptSig that holds more than a nested segwit redeem script, and not
-    /// a multisig script with fewer signatures than it asks for. False means
-    /// the transaction cannot be broadcast. True is not a proof that it can:
-    /// no signature is verified.
+    /// scriptSig that holds more than a nested segwit redeem script; not only
+    /// empty items; and not a multisig script with fewer signatures than it
+    /// asks for. False means the transaction cannot be broadcast. True is not
+    /// a proof that it can: no signature is verified.
     ///
     /// This is the ONLY thing that separates a signature-stripped transaction
     /// from the honest one it was made from: stripping the witness is precisely
@@ -250,20 +250,26 @@ impl<'a> Items<'a> {
         self.last = item;
     }
 
-    /// A multisig script with fewer items before it, empty ones not counted,
-    /// than the signatures it asks for. Bitcoin Core writes this for a
-    /// multisig input it has too few keys for ("complete": false), with an
-    /// empty item where a signature is missing. A spend of such a script has
-    /// exactly `k` signatures and an empty dummy (BIP-147), so this refuses no
-    /// signed input. Not so for other scripts: an empty item may choose a
-    /// timelock.
-    fn is_unsigned_multisig(&self) -> bool {
-        multisig_threshold(self.last).is_some_and(|k| self.before < k)
+    /// The stack of an input that is not fully signed, in one of two shapes.
+    ///
+    /// - No item has a byte in it, so nothing in it can be a signature,
+    ///   whatever the script (bare multisig with no key: the script is not in
+    ///   the input, and the signer writes empty items only).
+    /// - A multisig script with fewer items before it, empty ones not counted,
+    ///   than the signatures it asks for. Bitcoin Core writes this for a
+    ///   multisig input it has too few keys for ("complete": false), with an
+    ///   empty item where a signature is missing. A spend of such a script has
+    ///   exactly `k` signatures and an empty dummy (BIP-147), so this refuses
+    ///   no signed input. Not so for other scripts: an empty item may choose a
+    ///   timelock.
+    fn is_unsigned(&self) -> bool {
+        (self.before == 0 && self.last.is_empty())
+            || multisig_threshold(self.last).is_some_and(|k| self.before < k)
     }
 }
 
-/// [`Items::is_unsigned_multisig`] of a scriptSig that only pushes.
-fn is_unsigned_p2sh_multisig(script_sig: &[u8]) -> bool {
+/// [`Items::is_unsigned`] of a scriptSig that only pushes.
+fn is_unsigned_pushes(script_sig: &[u8]) -> bool {
     let mut items = Items::default();
     let mut rest = script_sig;
     while let [op, tail @ ..] = rest {
@@ -280,7 +286,7 @@ fn is_unsigned_p2sh_multisig(script_sig: &[u8]) -> bool {
         items.push(item);
         rest = after;
     }
-    items.is_unsigned_multisig()
+    items.is_unsigned()
 }
 
 /// Parse one serialized transaction. The WHOLE buffer must be consumed.
@@ -319,7 +325,7 @@ pub fn parse(bytes: &[u8]) -> Result<TxSummary, TxError> {
         input_has_script_sig.push(
             !script_sig.is_empty()
                 && !is_nested_segwit_push(script_sig)
-                && !is_unsigned_p2sh_multisig(script_sig),
+                && !is_unsigned_pushes(script_sig),
         );
         c.take(4)?; // sequence
     }
@@ -343,7 +349,7 @@ pub fn parse(bytes: &[u8]) -> Result<TxSummary, TxError> {
                 items.push(c.skip_bytes()?);
             }
             any_item |= n_items > 0;
-            *slot = n_items > 0 && !items.is_unsigned_multisig();
+            *slot = n_items > 0 && !items.is_unsigned();
         }
         // P5 M-6 — the marker CLAIMS witness data. All-empty stacks means the
         // bytes are neither a valid segwit transaction (Core: "Superfluous
@@ -691,6 +697,49 @@ mod signature_predicate_tests {
         assert_eq!(names.len(), 46);
     }
 
+    /// One input, one output, the given scriptSig (with its length byte) and,
+    /// for a segwit transaction, the given witness stack (with its count).
+    fn one_input(script_sig: &str, witness: Option<&str>) -> Vec<u8> {
+        let marker = if witness.is_some() { "0001" } else { "" };
+        unhex(&format!(
+            "02000000{marker}01{}00000000{script_sig}fdffffff01e803000000000000160014{}{}00000000",
+            "11".repeat(32),
+            "22".repeat(20),
+            witness.unwrap_or(""),
+        ))
+    }
+
+    /// One, two and three items, every one empty: nothing in them can be a
+    /// signature, whatever the script.
+    const ONLY_EMPTY_ITEMS: [&str; 3] = ["0100", "020000", "03000000"];
+
+    #[test]
+    fn a_script_sig_of_only_empty_items_is_unsigned() {
+        for script_sig in ONLY_EMPTY_ITEMS {
+            let t = parse(&one_input(script_sig, None)).expect(script_sig);
+            assert_eq!(t.unsigned_inputs, vec![0], "{script_sig}");
+        }
+        // THE CONTROL: one item with a byte in it is left as it was.
+        assert!(
+            parse(&one_input("020151", None))
+                .unwrap()
+                .every_input_signed
+        );
+    }
+
+    #[test]
+    fn a_witness_of_only_empty_items_is_unsigned() {
+        for witness in ONLY_EMPTY_ITEMS {
+            let t = parse(&one_input("00", Some(witness))).expect(witness);
+            assert_eq!(t.unsigned_inputs, vec![0], "{witness}");
+        }
+        assert!(
+            parse(&one_input("00", Some("010151")))
+                .unwrap()
+                .every_input_signed
+        );
+    }
+
     /// Real transactions from a regtest node, one row per kind of input; the
     /// same file is the device's (`seedhammer` `mt/testdata/`). The node
     /// accepted every signed row and refused every row with a witness removed.
@@ -737,6 +786,7 @@ mod signature_predicate_tests {
                 "p2sh_p2wsh",
                 "taproot_key_path",
                 "taproot_script_path",
+                "bare_multisig",
             ]
         );
         for (name, raw, txid, _) in rows.iter().filter(|r| r.3.is_empty()) {
@@ -750,13 +800,39 @@ mod signature_predicate_tests {
     fn a_vector_with_a_witness_removed_names_its_unsigned_input() {
         let rows = signed_input_vectors();
         let mut seen = 0;
-        for (name, raw, txid, unsigned) in rows.iter().filter(|r| !r.3.is_empty()) {
+        for (name, raw, txid, unsigned) in rows.iter().filter(|r| r.0.ends_with("_witness_removed"))
+        {
             let t = parse(raw).expect(name);
             assert_eq!(&t.txid_display, txid, "{name}");
             assert_eq!(&t.unsigned_inputs, unsigned, "{name}");
             seen += 1;
         }
         assert_eq!(seen, 3);
+    }
+
+    /// Bare multisig as the signer writes it with no key, and signed inputs
+    /// with every item replaced by an empty one. The node refused each.
+    #[test]
+    fn a_vector_of_only_empty_items_is_unsigned() {
+        let rows = signed_input_vectors();
+        let mut seen = vec![];
+        for (name, raw, txid, unsigned) in rows
+            .iter()
+            .filter(|r| !r.3.is_empty() && !r.0.ends_with("_witness_removed"))
+        {
+            let t = parse(raw).expect(name);
+            assert_eq!(&t.txid_display, txid, "{name}");
+            assert_eq!(&t.unsigned_inputs, unsigned, "{name}");
+            seen.push(name.as_str());
+        }
+        assert_eq!(
+            seen,
+            [
+                "bare_multisig_no_keys",
+                "p2pkh_script_sig_of_empty_pushes",
+                "p2wpkh_witness_of_empty_items",
+            ]
+        );
     }
 
     /// P5 M-6 — a segwit-marked transaction whose every witness stack is empty

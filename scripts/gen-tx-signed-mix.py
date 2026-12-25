@@ -32,60 +32,6 @@ MULTISIG_KINDS = [("p2sh", "legacy"), ("p2wsh", "bech32"), ("p2sh_p2wsh", "p2sh-
 SEGWIT = ("p2wsh", "p2sh_p2wsh", "p2wpkh", "p2sh_p2wpkh", "taproot_key", "taproot_script")
 
 
-def varint(n):
-    return bytes([n]) if n < 0xFD else b"\xfd" + n.to_bytes(2, "little")
-
-
-def split(hex_tx):
-    """A serialized transaction as [version, inputs, outputs, locktime]; an
-    input is [outpoint, scriptSig, sequence, witness items]."""
-    d = bytes.fromhex(hex_tx)
-    pos = 4
-    segwit = d[4:6] == b"\x00\x01"
-    if segwit:
-        pos = 6
-    n, pos = gen.compact(d, pos)
-    inputs = []
-    for _ in range(n):
-        outpoint = d[pos : pos + 36]
-        pos += 36
-        length, pos = gen.compact(d, pos)
-        script_sig = d[pos : pos + length]
-        pos += length
-        inputs.append([outpoint, script_sig, d[pos : pos + 4], []])
-        pos += 4
-    start = pos
-    n_out, pos = gen.compact(d, pos)
-    for _ in range(n_out):
-        pos += 8
-        length, pos = gen.compact(d, pos)
-        pos += length
-    outputs = d[start:pos]
-    if segwit:
-        for i in inputs:
-            count, pos = gen.compact(d, pos)
-            for _ in range(count):
-                length, pos = gen.compact(d, pos)
-                i[3].append(d[pos : pos + length])
-                pos += length
-    return [d[:4], inputs, outputs, d[pos:]]
-
-
-def join(tx):
-    version, inputs, outputs, locktime = tx
-    segwit = any(i[3] for i in inputs)
-    b = version + (b"\x00\x01" if segwit else b"") + varint(len(inputs))
-    for outpoint, script_sig, sequence, _ in inputs:
-        b += outpoint + varint(len(script_sig)) + script_sig + sequence
-    b += outputs
-    if segwit:
-        for i in inputs:
-            b += varint(len(i[3]))
-            for item in i[3]:
-                b += varint(len(item)) + item
-    return (b + locktime).hex()
-
-
 class Node:
     """A regtest node with one coin per script kind, and the keys to spend it."""
 
@@ -207,13 +153,13 @@ class Node:
             signed = self.cli(
                 "signrawtransactionwithkey", signed, json.dumps(keys), json.dumps(prevs)
             )["hex"]
-        tx = split(signed)
+        tx = gen.split(signed)
         for item, (name, how) in zip(tx[1], plan):
             if how == "blank":
                 item[1], item[3] = b"", []
             elif how == "nowitness":
                 item[3] = []
-        return join(tx)
+        return gen.join(tx)
 
     def intended(self, plan):
         unsigned = []
