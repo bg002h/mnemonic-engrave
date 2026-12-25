@@ -304,7 +304,7 @@ the worst outcome.</div>
 <p>An mk1 card names its wallet by the <b>wallet tie</b>. The tie needs every
 key, so <code>mk encode</code> reads the keyed md1. One wallet has one tie, in
 its keyless and its keyed form.</p>
-{code(section(tx, "9tr. The mk1 key cards"), 16, must_show="tie on the key cards")}
+{code(section(tx, "9tr. The mk1 key cards"), 20, must_show="tie on the key cards")}
 <div class="note">The transcript gates on that equality rather than printing it:
 if the cards ever named another wallet, the run goes red.</div>
 </section>

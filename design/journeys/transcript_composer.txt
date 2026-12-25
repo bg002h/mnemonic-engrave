@@ -1,27 +1,27 @@
 ########## versions -- BY PATH, because a bare name has been an alias here
-$ /scratch/code/shibboleth/descriptor-mnemonic/target/release/md --version
-md 0.23.0
+$ /scratch/cache/tie-step6/jroot/descriptor-mnemonic/target/release/md --version
+md 0.28.0-dev
 [exit 0]
 
-$ /scratch/code/shibboleth/mnemonic-key/target/release/mk --version
-mk 0.20.0-dev
+$ /scratch/cache/tie-step6/jroot/mnemonic-key/target/release/mk --version
+mk 0.24.0-dev
 [exit 0]
 
-$ /scratch/code/shibboleth/mnemonic-secret/target/release/ms --version
-ms 0.24.0
+$ /scratch/cache/tie-step6/jroot/mnemonic-secret/target/release/ms --version
+ms 0.28.0
 [exit 0]
 
-$ /scratch/code/shibboleth/mnemonic-engrave/target/debug/me --version
-me 0.15.0
+$ /scratch/cache/tie-step6/jroot/mnemonic-engrave/target/release/me --version
+me 0.17.0
 [exit 0]
 
-$ /home/bcg/.local/go/bin/go version
-go version go1.26.4 linux/amd64
+$ /scratch/cache/tie-step6/jroot/.toolchain/go/bin/go version
+go version go1.26.7 linux/amd64
 [exit 0]
 
-fork checkout: /scratch/code/shibboleth/seedhammer
-$ git -C /scratch/code/shibboleth/seedhammer rev-parse --short HEAD
-f45044b
+fork checkout: /scratch/cache/tie-step6/jroot/seedhammer
+$ git -C /scratch/cache/tie-step6/jroot/seedhammer rev-parse --short HEAD
+927704e
 [exit 0]
 
 
@@ -31,14 +31,14 @@ Master A = BIP-39's "abandon ... about" vector; master B = its "legal
 winner ... yellow". PUBLISHED TEST VECTORS, public by construction.
 Never put funds behind them.
 
-$ printf '%s' 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about' | /scratch/code/shibboleth/mnemonic-secret/target/release/ms derive --phrase -
+$ printf '%s' 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about' | /scratch/cache/tie-step6/jroot/mnemonic-secret/target/release/ms derive --phrase -
 master_fingerprint:  73c5da0a
 language:            english (DEFAULT)
 note: --language defaulted to english; the master fingerprint and xpub depend on the wordlist language (record it alongside the backup)
 note: stdout is watch-only — public keys only, cannot spend
 [exit 0]
 
-$ printf '%s' 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about' | /scratch/code/shibboleth/mnemonic-secret/target/release/ms derive --phrase - --template bip48-p2wsh --account 0
+$ printf '%s' 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about' | /scratch/cache/tie-step6/jroot/mnemonic-secret/target/release/ms derive --phrase - --template bip48-p2wsh --account 0
 master_fingerprint:  73c5da0a
 account_path:        m/48'/0'/0'/2'
 account_xpub:        xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf
@@ -47,7 +47,7 @@ note: --language defaulted to english; the master fingerprint and xpub depend on
 note: stdout is watch-only — public keys only, cannot spend
 [exit 0]
 
-$ printf '%s' 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about' | /scratch/code/shibboleth/mnemonic-secret/target/release/ms derive --phrase - --template bip48-p2wsh --account 1
+$ printf '%s' 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about' | /scratch/cache/tie-step6/jroot/mnemonic-secret/target/release/ms derive --phrase - --template bip48-p2wsh --account 1
 master_fingerprint:  73c5da0a
 account_path:        m/48'/0'/1'/2'
 account_xpub:        xpub6DzhyrnFFYQ1HimDiM388xHnDiRPNdZJFBmmxge3Y1WWcHLtMJLfRuhRHqnQCPbTj3fGKTuKFLHzzwpJkp5Dtc3UtLKZKaVZe1yqMBXd6Vk
@@ -56,14 +56,14 @@ note: --language defaulted to english; the master fingerprint and xpub depend on
 note: stdout is watch-only — public keys only, cannot spend
 [exit 0]
 
-$ printf '%s' 'legal winner thank year wave sausage worth useful legal winner thank yellow' | /scratch/code/shibboleth/mnemonic-secret/target/release/ms derive --phrase -
+$ printf '%s' 'legal winner thank year wave sausage worth useful legal winner thank yellow' | /scratch/cache/tie-step6/jroot/mnemonic-secret/target/release/ms derive --phrase -
 master_fingerprint:  b8688df1
 language:            english (DEFAULT)
 note: --language defaulted to english; the master fingerprint and xpub depend on the wordlist language (record it alongside the backup)
 note: stdout is watch-only — public keys only, cannot spend
 [exit 0]
 
-$ printf '%s' 'legal winner thank year wave sausage worth useful legal winner thank yellow' | /scratch/code/shibboleth/mnemonic-secret/target/release/ms derive --phrase - --template bip48-p2wsh --account 0
+$ printf '%s' 'legal winner thank year wave sausage worth useful legal winner thank yellow' | /scratch/cache/tie-step6/jroot/mnemonic-secret/target/release/ms derive --phrase - --template bip48-p2wsh --account 0
 master_fingerprint:  b8688df1
 account_path:        m/48'/0'/0'/2'
 account_xpub:        xpub6FQya7zGhR92kacYsNnjreouvnHJMpXYsUXnW6NJJAJRCKsa26TzDy4LdnGhEurr3d6y1J8PJ7EEMKQp74XTqYvmGJNogYXSKDszYHtF8mX
@@ -87,7 +87,7 @@ is the digest itself; `now:` is the hex of "<seconds>,<height>". The
 nothing is auto-appended and the blob's digest does not move with the
 wall clock. The seed goes in as its words, sniffed as ClassMnemonic.
 
-$ cat /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/composer/records.txt
+$ cat /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/composer/records.txt
 key:5b37336335646130612f3438272f30272f30272f32275d7870756236446b4641585751326448787132766174727439717941336258595534546f57517743486266355842326d5354657863485a43654b5331565a5963506f4264355838795663625846484a523952385543567074383256583156685232386d43797855464c3472364b467266
 key:5b37336335646130612f3438272f30272f31272f32275d7870756236447a6879726e464659513148696d44694d33383878486e446952504e645a4a46426d6d786765335931575763484c744d4a4c665275685248716e51435062546a3366474b54754b464c487a7a77704a6b70354474633355744c4b5a4b61565a653179714d42586436566b
 hash:abababababababababababababababababababababababababababababababab
@@ -104,18 +104,19 @@ sequence. It is the check the emulator's whole payload leg rests on: if
 the generator drifted, the device would show a digest this transcript
 never computed.
 
-$ diff <(/home/bcg/.local/go/bin/go run ./cmd/buildpayloadcomposer) /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/composer/records.txt
+$ diff <(/scratch/cache/tie-step6/jroot/.toolchain/go/bin/go run ./cmd/buildpayloadcomposer) /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/composer/records.txt
 [exit 0]
 GATE PASS  records.txt == cmd/buildpayloadcomposer stdout
            = identical
 
 ########## 3. the payload the device loads
 
-$ /scratch/code/shibboleth/mnemonic-engrave/target/debug/me sysw pack --no-passphrase --in /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/composer/records.txt --out /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/composer/payload.bin
+$ /scratch/cache/tie-step6/jroot/mnemonic-engrave/target/release/me sysw pack --no-passphrase --in /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/composer/records.txt --out /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/composer/payload.bin
 sealing:  NOT SEALED — you passed --no-passphrase, and this payload HOLDS 
       SECRET MATERIAL (record 4 (BIP-39 mnemonic)). It will sit in flash in cleartext.
 strength: no passphrase — BELOW the threshold
 me: WARNING — this payload carries secret material with weak or no passphrase protection. Proceeding (spec §13 D3).
+me: replaced /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/composer/payload.bin
 packed:   5 records
           record 0: cosigner key (key:) — in the clear
           record 1: cosigner key (key:) — in the clear
@@ -123,10 +124,10 @@ packed:   5 records
           record 3: pack time (now:) — in the clear
           record 4: BIP-39 seed phrase, 12 words — in the clear
 digest:   dbe9 e774 e9a4 9231 0b62 626c 2b41 cf4b
-          re-print it with: me sysw show /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/composer/payload.bin
+          re-print it with: me sysw show /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/composer/payload.bin
 [exit 0]
 
-$ /scratch/code/shibboleth/mnemonic-engrave/target/debug/me sysw show /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/composer/payload.bin
+$ /scratch/cache/tie-step6/jroot/mnemonic-engrave/target/release/me sysw show /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/composer/payload.bin
 sealed:   false
 pub_len:  730
 ct_len:   0
@@ -148,7 +149,7 @@ these must be the same 782 bytes. `me sysw pack` is DETERMINISTIC for the
 unsealed variant -- salt and IV are only consumed on the sealed path --
 which is what makes this a byte comparison rather than a structural one.
 
-$ cmp /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/composer/payload.bin /scratch/code/shibboleth/seedhammer/cmd/emu/sysw_composer_payload.bin
+$ cmp /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/composer/payload.bin /scratch/cache/tie-step6/jroot/seedhammer/cmd/emu/sysw_composer_payload.bin
 [exit 0]
 GATE PASS  payload.bin == cmd/emu/sysw_composer_payload.bin
            = identical
@@ -160,10 +161,27 @@ GATE PASS  payload digest
 wsh; Path 1 = 2-of-2 (A@0, A@1); Path 2 = one key of master B behind a
 12960-block relative wait AND the payload's sha256 hashlock.
 
-$ /scratch/code/shibboleth/descriptor-mnemonic/target/release/md compose --wrapper wsh --path 2of2 --path 1of1,older=12960,sha256=abababababababababababababababababababababababababababababababab --json
+$ /scratch/cache/tie-step6/jroot/descriptor-mnemonic/target/release/md compose --wrapper wsh --path 2of2 --path 1of1,older=12960,sha256=abababababababababababababababababababababababababababababababab --json
 {
   "experimental": [],
   "experimental_paths": [],
+  "filled_origins": [
+    {
+      "path": "m/48'/0'/0'/2'",
+      "remedy": "before `md encode`, change the path after the placeholder in the template to the one the key was derived at",
+      "slot": 0
+    },
+    {
+      "path": "m/48'/0'/1'/2'",
+      "remedy": "before `md encode`, change the path after the placeholder in the template to the one the key was derived at",
+      "slot": 1
+    },
+    {
+      "path": "m/48'/0'/2'/2'",
+      "remedy": "before `md encode`, change the path after the placeholder in the template to the one the key was derived at",
+      "slot": 2
+    }
+  ],
   "internal_key_path": null,
   "preset": null,
   "schema": "md-cli/2",
@@ -192,50 +210,51 @@ note: coordinators for this template (verified versions only; newer: unmeasured)
   Liana 8.0-15.0: refuses (a hash lock)
   Nunchuk 2.1.1: unproven (a template has no keys, so no import can be claimed)
   Bitcoin Core 24.2-31.1: unproven (a template has no keys, so no import can be claimed)
+warning: md wrote these paths into the template: @0 m/48'/0'/0'/2', @1 m/48'/0'/1'/2', @2 m/48'/0'/2'/2'. They are not read from any key, and their coin type is mainnet's. Before `md encode`, check each against the path your key was derived at, and change it in the template where it differs.
 note: stdout is a keyless descriptor template (no keys)
 [exit 0]
 
 md's own lowest-free rule puts the UNSEATED @2 at 48'/0'/2'/2' -- and that
-is exactly what the device's FIRST stub screen shows, before seating. But
+is exactly what the device's FIRST id screen shows, before seating. But
 the DEVICE seats @2 from seed B at B's OWN account 0' (§4f: each master at
 its own hardened account by ordinal among the slots that master fills;
 master B fills one slot, so ordinal 0). So the host oracle is minted with
 THAT origin, not with md's placeholder:
 
-$ cat /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/composer/keyed.template
+$ cat /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/composer/keyed.template
 wsh(or_d(multi(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/2'/<0;1>/*),and_v(v:pkh(@2/48'/0'/0'/2'/<0;1>/*),and_v(v:sha256(abababababababababababababababababababababababababababababababab),older(12960)))))
 [exit 0]
 
 ########## 4a. the full policy, as the device engraves it (form A)
 
-$ /scratch/code/shibboleth/descriptor-mnemonic/target/release/md encode wsh(or_d(multi(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/2'/<0;1>/*),and_v(v:pkh(@2/48'/0'/0'/2'/<0;1>/*),and_v(v:sha256(abababababababababababababababababababababababababababababababab),older(12960))))) --key @0=xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf --key @1=xpub6DzhyrnFFYQ1HimDiM388xHnDiRPNdZJFBmmxge3Y1WWcHLtMJLfRuhRHqnQCPbTj3fGKTuKFLHzzwpJkp5Dtc3UtLKZKaVZe1yqMBXd6Vk --key @2=xpub6FQya7zGhR92kacYsNnjreouvnHJMpXYsUXnW6NJJAJRCKsa26TzDy4LdnGhEurr3d6y1J8PJ7EEMKQp74XTqYvmGJNogYXSKDszYHtF8mX --fingerprint @0=73c5da0a --fingerprint @1=73c5da0a --fingerprint @2=b8688df1 --force-chunked --group-size 0
-md1flv5xrq9qjtvyyy5jmpprjjtvyyy4qqxpxqcyy2v6tjv6a4w46h2at4w46h2at4w46h2at4gj8fq03ncnsuxv
-md1flv5xrqw46h2at4w46h2at4w46h2at4w4hqqqqe2qzlxrnchdq5h83w6p2hp5gmug4u83waqg8k6ntsjqqddg
-md1flv5xrqscl9pvz58pmltjs9tjrg0g2z0agd4urfpzanhaq3lcdlz64mrqgdrha0m7umapumg67jfj6m3fvh7y
-md1flv5xrqej075dhzfzvynh66n94j5lcxlmx9ayav9mj0jjejcxy50llpx82qfmryv7l68w6hqqhypxt9s9j68n
-md1flv5xrpzragnj3g5qrl85zeape8wq0vdczfyy55tqsd5576trsa3p40nfpd7hsyjyf7vlx6saxquqfv5er72p
-md1flv5xrp0k2j6ckr4wf0m36nn9pm0wkz5duhr4fq2pwsjch4zfmsclyyxap2w2ua7583pn5tsnkrk4cfxj37uw
-md1flv5xrpj7qeewyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7ru967l2aj4n0rcs
-chunk-set-id: 0xfb286
-note: stdout is watch-only — public keys only, cannot spend
+$ /scratch/cache/tie-step6/jroot/descriptor-mnemonic/target/release/md encode wsh(or_d(multi(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/2'/<0;1>/*),and_v(v:pkh(@2/48'/0'/0'/2'/<0;1>/*),and_v(v:sha256(abababababababababababababababababababababababababababababababab),older(12960))))) --key @0=xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf --key @1=xpub6DzhyrnFFYQ1HimDiM388xHnDiRPNdZJFBmmxge3Y1WWcHLtMJLfRuhRHqnQCPbTj3fGKTuKFLHzzwpJkp5Dtc3UtLKZKaVZe1yqMBXd6Vk --key @2=xpub6FQya7zGhR92kacYsNnjreouvnHJMpXYsUXnW6NJJAJRCKsa26TzDy4LdnGhEurr3d6y1J8PJ7EEMKQp74XTqYvmGJNogYXSKDszYHtF8mX --fingerprint @0=73c5da0a --fingerprint @1=73c5da0a --fingerprint @2=b8688df1 --force-chunked --group-size 0
+md1pucj63sq9zfdsssjjtvyyw2fdsssj5qqcycrqs3fnfwfntk46h2at4w46h2at4w46h2at4w5agq8wwkpqcpvl
+md1pucj63s96h2at4w46h2at4w46h2at4w46kuqqqr9gqtucw0za5zju79mg92ux3r03zhs79m5g0c7c9ga7nz3w
+md1pucj63sgrru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5wl4l0mn058nv2xrvf8653s4g7
+md1pucj63sdxfl63kufyfsjwlt2vkk2nlqmlvch5n4shwf72txtqcj3lluycagp8vv3nmlgam2unxzpfa6nhz4q7
+md1pucj63ssg04zw29zsq0u7st858yacpa3hqfysjj3vzpkjnmfvwrkyx47dy9h67qjg38enumgvuua2s2z0tu28
+md1pucj63sk7e2ttzcw4e9lw82wv58da6c23hjuw4ypg96ztz75f8wrrussm59fetnh6s7yxw3v0frr2epavrf88
+md1pucj63s6tcr89csx44yjeexeprfycsm9dhrv3waxk7qqfk9slckgyvf0xg2rc0sq2dwa6y43e879m
+chunk-set-id: 0xcc4b5
 warning: this card will carry master-key fingerprints. A fingerprint identifies the seed behind a key and links the card to that seed's other wallets: anyone who reads the card learns it. Leave the fingerprints out if you do not need them to tell slots apart.
+note: stdout is watch-only — public keys only, cannot spend
 [exit 0]
 
 GATE PASS  keyed md1 chunk count
            = 7
 GATE PASS  keyed md1 chunk 1
-           = md1flv5xrq9qjtvyyy5jmpprjjtvyyy4qqxpxqcyy2v6tjv6a4w46h2at4w46h2at4w46h2at4gj8fq03ncnsuxv
+           = md1pucj63sq9zfdsssjjtvyyw2fdsssj5qqcycrqs3fnfwfntk46h2at4w46h2at4w46h2at4w5agq8wwkpqcpvl
 
 ########## 4b. what the device must prove to
 
 The ids come from `md inspect` OF THE CHUNKS, not of the arguments that
 produced them: that proves the identity the engraved strings carry.
 
-$ /scratch/code/shibboleth/descriptor-mnemonic/target/release/md inspect md1flv5xrq9qjtvyyy5jmpprjjtvyyy4qqxpxqcyy2v6tjv6a4w46h2at4w46h2at4w46h2at4gj8fq03ncnsuxv md1flv5xrqw46h2at4w46h2at4w46h2at4w4hqqqqe2qzlxrnchdq5h83w6p2hp5gmug4u83waqg8k6ntsjqqddg md1flv5xrqscl9pvz58pmltjs9tjrg0g2z0agd4urfpzanhaq3lcdlz64mrqgdrha0m7umapumg67jfj6m3fvh7y md1flv5xrqej075dhzfzvynh66n94j5lcxlmx9ayav9mj0jjejcxy50llpx82qfmryv7l68w6hqqhypxt9s9j68n md1flv5xrpzragnj3g5qrl85zeape8wq0vdczfyy55tqsd5576trsa3p40nfpd7hsyjyf7vlx6saxquqfv5er72p md1flv5xrp0k2j6ckr4wf0m36nn9pm0wkz5duhr4fq2pwsjch4zfmsclyyxap2w2ua7583pn5tsnkrk4cfxj37uw md1flv5xrpj7qeewyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7ru967l2aj4n0rcs
+$ /scratch/cache/tie-step6/jroot/descriptor-mnemonic/target/release/md inspect md1pucj63sq9zfdsssjjtvyyw2fdsssj5qqcycrqs3fnfwfntk46h2at4w46h2at4w46h2at4w5agq8wwkpqcpvl md1pucj63s96h2at4w46h2at4w46h2at4w46kuqqqr9gqtucw0za5zju79mg92ux3r03zhs79m5g0c7c9ga7nz3w md1pucj63sgrru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5wl4l0mn058nv2xrvf8653s4g7 md1pucj63sdxfl63kufyfsjwlt2vkk2nlqmlvch5n4shwf72txtqcj3lluycagp8vv3nmlgam2unxzpfa6nhz4q7 md1pucj63ssg04zw29zsq0u7st858yacpa3hqfysjj3vzpkjnmfvwrkyx47dy9h67qjg38enumgvuua2s2z0tu28 md1pucj63sk7e2ttzcw4e9lw82wv58da6c23hjuw4ypg96ztz75f8wrrussm59fetnh6s7yxw3v0frr2epavrf88 md1pucj63s6tcr89csx44yjeexeprfycsm9dhrv3waxk7qqfk9slckgyvf0xg2rc0sq2dwa6y43e879m
 template: wsh(or_d(multi(2,@0/<0;1>/*,@1/<0;1>/*),and_v(v:pkh(@2/<0;1>/*),and_v(v:sha256(abababababababababababababababababababababababababababababababab),older(12960)))))
 n: 3
 wallet-policy-mode: true
-md1-encoding-id: fb28698ee8bdbc18c6ee36598f2124fe
+md1-encoding-id: cc4b59afa98b4389023f593123535c0c
 wallet-descriptor-template-id: 531ab9e1777f018ae53694387dd0d128
 origins:
   @0: [73c5da0a/48'/0'/0'/2']
@@ -243,6 +262,7 @@ origins:
   @2: [b8688df1/48'/0'/0'/2']
 wallet-policy-id: 4dd749a8372af515a61d7104faf944ef
 wallet-policy-id-fingerprint: 0x4dd749a8
+wallet-tie: d6eda675
 note: stdout is watch-only — public keys only, cannot spend
 note: the fingerprints shown are privacy-sensitive: a fingerprint identifies the seed behind a key and links this card to that seed's other wallets.
 [exit 0]
@@ -252,23 +272,38 @@ GATE PASS  Template-ID
 GATE PASS  Policy-ID
            = 4dd749a8372af515a61d7104faf944ef
 GATE PASS  md1-encoding-id
-           = fb28698ee8bdbc18c6ee36598f2124fe
+           = cc4b59afa98b4389023f593123535c0c
 
-The device's mk1 stubs are the FIRST FOUR BYTES of those two ids:
-  mk1 stub (template): 531ab9e1
-  mk1 stub (policy):   4dd749a8
+The key cards name the WALLET by its tie, which needs every key:
+$ /scratch/cache/tie-step6/jroot/descriptor-mnemonic/target/release/md inspect md1pucj63sq9zfdsssjjtvyyw2fdsssj5qqcycrqs3fnfwfntk46h2at4w46h2at4w46h2at4w5agq8wwkpqcpvl md1pucj63s96h2at4w46h2at4w46h2at4w46kuqqqr9gqtucw0za5zju79mg92ux3r03zhs79m5g0c7c9ga7nz3w md1pucj63sgrru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5wl4l0mn058nv2xrvf8653s4g7 md1pucj63sdxfl63kufyfsjwlt2vkk2nlqmlvch5n4shwf72txtqcj3lluycagp8vv3nmlgam2unxzpfa6nhz4q7 md1pucj63ssg04zw29zsq0u7st858yacpa3hqfysjj3vzpkjnmfvwrkyx47dy9h67qjg38enumgvuua2s2z0tu28 md1pucj63sk7e2ttzcw4e9lw82wv58da6c23hjuw4ypg96ztz75f8wrrussm59fetnh6s7yxw3v0frr2epavrf88 md1pucj63s6tcr89csx44yjeexeprfycsm9dhrv3waxk7qqfk9slckgyvf0xg2rc0sq2dwa6y43e879m
+template: wsh(or_d(multi(2,@0/<0;1>/*,@1/<0;1>/*),and_v(v:pkh(@2/<0;1>/*),and_v(v:sha256(abababababababababababababababababababababababababababababababab),older(12960)))))
+n: 3
+wallet-policy-mode: true
+md1-encoding-id: cc4b59afa98b4389023f593123535c0c
+wallet-descriptor-template-id: 531ab9e1777f018ae53694387dd0d128
+origins:
+  @0: [73c5da0a/48'/0'/0'/2']
+  @1: [73c5da0a/48'/0'/1'/2']
+  @2: [b8688df1/48'/0'/0'/2']
+wallet-policy-id: 4dd749a8372af515a61d7104faf944ef
+wallet-policy-id-fingerprint: 0x4dd749a8
+wallet-tie: d6eda675
+note: stdout is watch-only — public keys only, cannot spend
+note: the fingerprints shown are privacy-sensitive: a fingerprint identifies the seed behind a key and links this card to that seed's other wallets.
+[exit 0]
 
-$ /scratch/code/shibboleth/descriptor-mnemonic/target/release/md address --template wsh(or_d(multi(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/2'/<0;1>/*),and_v(v:pkh(@2/48'/0'/0'/2'/<0;1>/*),and_v(v:sha256(abababababababababababababababababababababababababababababababab),older(12960))))) --key @0=xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf --key @1=xpub6DzhyrnFFYQ1HimDiM388xHnDiRPNdZJFBmmxge3Y1WWcHLtMJLfRuhRHqnQCPbTj3fGKTuKFLHzzwpJkp5Dtc3UtLKZKaVZe1yqMBXd6Vk --key @2=xpub6FQya7zGhR92kacYsNnjreouvnHJMpXYsUXnW6NJJAJRCKsa26TzDy4LdnGhEurr3d6y1J8PJ7EEMKQp74XTqYvmGJNogYXSKDszYHtF8mX --fingerprint @0=73c5da0a --fingerprint @1=73c5da0a --fingerprint @2=b8688df1 --count 2
+
+$ /scratch/cache/tie-step6/jroot/descriptor-mnemonic/target/release/md address --template wsh(or_d(multi(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/2'/<0;1>/*),and_v(v:pkh(@2/48'/0'/0'/2'/<0;1>/*),and_v(v:sha256(abababababababababababababababababababababababababababababababab),older(12960))))) --key @0=xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf --key @1=xpub6DzhyrnFFYQ1HimDiM388xHnDiRPNdZJFBmmxge3Y1WWcHLtMJLfRuhRHqnQCPbTj3fGKTuKFLHzzwpJkp5Dtc3UtLKZKaVZe1yqMBXd6Vk --key @2=xpub6FQya7zGhR92kacYsNnjreouvnHJMpXYsUXnW6NJJAJRCKsa26TzDy4LdnGhEurr3d6y1J8PJ7EEMKQp74XTqYvmGJNogYXSKDszYHtF8mX --fingerprint @0=73c5da0a --fingerprint @1=73c5da0a --fingerprint @2=b8688df1 --count 2
 bc1q8cf5g5fxfld9t22xguk7e0mg9mkjl2ujcxuux9napkw8cy89n3mqk0tp4l
 bc1qkd729k2r3kvrewzgdtpj0quhrrv9u4jgndt2zsmy6ypnr7rslzwsfhmu9a
-note: network mainnet (--network, default mainnet): an md1 card does not record its network
+note: network mainnet (--network, default mainnet)
 note: stdout is watch-only — public keys only, cannot spend
 [exit 0]
 
-$ /scratch/code/shibboleth/descriptor-mnemonic/target/release/md address --template wsh(or_d(multi(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/2'/<0;1>/*),and_v(v:pkh(@2/48'/0'/0'/2'/<0;1>/*),and_v(v:sha256(abababababababababababababababababababababababababababababababab),older(12960))))) --key @0=xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf --key @1=xpub6DzhyrnFFYQ1HimDiM388xHnDiRPNdZJFBmmxge3Y1WWcHLtMJLfRuhRHqnQCPbTj3fGKTuKFLHzzwpJkp5Dtc3UtLKZKaVZe1yqMBXd6Vk --key @2=xpub6FQya7zGhR92kacYsNnjreouvnHJMpXYsUXnW6NJJAJRCKsa26TzDy4LdnGhEurr3d6y1J8PJ7EEMKQp74XTqYvmGJNogYXSKDszYHtF8mX --fingerprint @0=73c5da0a --fingerprint @1=73c5da0a --fingerprint @2=b8688df1 --change --count 2
+$ /scratch/cache/tie-step6/jroot/descriptor-mnemonic/target/release/md address --template wsh(or_d(multi(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/2'/<0;1>/*),and_v(v:pkh(@2/48'/0'/0'/2'/<0;1>/*),and_v(v:sha256(abababababababababababababababababababababababababababababababab),older(12960))))) --key @0=xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf --key @1=xpub6DzhyrnFFYQ1HimDiM388xHnDiRPNdZJFBmmxge3Y1WWcHLtMJLfRuhRHqnQCPbTj3fGKTuKFLHzzwpJkp5Dtc3UtLKZKaVZe1yqMBXd6Vk --key @2=xpub6FQya7zGhR92kacYsNnjreouvnHJMpXYsUXnW6NJJAJRCKsa26TzDy4LdnGhEurr3d6y1J8PJ7EEMKQp74XTqYvmGJNogYXSKDszYHtF8mX --fingerprint @0=73c5da0a --fingerprint @1=73c5da0a --fingerprint @2=b8688df1 --change --count 2
 bc1q9ms8tdk54dzaelef0rrg82fpm3s9nfgyr30aed96rnyuj02hhgrqy3dyru
 bc1q3cs923r9rdcv5s8zmwkd5strrh7svzzpg2yrl4hcue3f3fv4lyfsdp3tz9
-note: network mainnet (--network, default mainnet): an md1 card does not record its network
+note: network mainnet (--network, default mainnet)
 note: stdout is watch-only — public keys only, cannot spend
 [exit 0]
 
@@ -283,7 +318,7 @@ GATE PASS  Change 1
 
 ########## 4c. read the card set back, as the device will
 
-$ /scratch/code/shibboleth/descriptor-mnemonic/target/release/md decode md1flv5xrq9qjtvyyy5jmpprjjtvyyy4qqxpxqcyy2v6tjv6a4w46h2at4w46h2at4w46h2at4gj8fq03ncnsuxv md1flv5xrqw46h2at4w46h2at4w46h2at4w4hqqqqe2qzlxrnchdq5h83w6p2hp5gmug4u83waqg8k6ntsjqqddg md1flv5xrqscl9pvz58pmltjs9tjrg0g2z0agd4urfpzanhaq3lcdlz64mrqgdrha0m7umapumg67jfj6m3fvh7y md1flv5xrqej075dhzfzvynh66n94j5lcxlmx9ayav9mj0jjejcxy50llpx82qfmryv7l68w6hqqhypxt9s9j68n md1flv5xrpzragnj3g5qrl85zeape8wq0vdczfyy55tqsd5576trsa3p40nfpd7hsyjyf7vlx6saxquqfv5er72p md1flv5xrp0k2j6ckr4wf0m36nn9pm0wkz5duhr4fq2pwsjch4zfmsclyyxap2w2ua7583pn5tsnkrk4cfxj37uw md1flv5xrpj7qeewyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7ru967l2aj4n0rcs
+$ /scratch/cache/tie-step6/jroot/descriptor-mnemonic/target/release/md decode md1pucj63sq9zfdsssjjtvyyw2fdsssj5qqcycrqs3fnfwfntk46h2at4w46h2at4w46h2at4w5agq8wwkpqcpvl md1pucj63s96h2at4w46h2at4w46h2at4w46kuqqqr9gqtucw0za5zju79mg92ux3r03zhs79m5g0c7c9ga7nz3w md1pucj63sgrru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5wl4l0mn058nv2xrvf8653s4g7 md1pucj63sdxfl63kufyfsjwlt2vkk2nlqmlvch5n4shwf72txtqcj3lluycagp8vv3nmlgam2unxzpfa6nhz4q7 md1pucj63ssg04zw29zsq0u7st858yacpa3hqfysjj3vzpkjnmfvwrkyx47dy9h67qjg38enumgvuua2s2z0tu28 md1pucj63sk7e2ttzcw4e9lw82wv58da6c23hjuw4ypg96ztz75f8wrrussm59fetnh6s7yxw3v0frr2epavrf88 md1pucj63s6tcr89csx44yjeexeprfycsm9dhrv3waxk7qqfk9slckgyvf0xg2rc0sq2dwa6y43e879m
 wsh(or_d(multi(2,@0/<0;1>/*,@1/<0;1>/*),and_v(v:pkh(@2/<0;1>/*),and_v(v:sha256(abababababababababababababababababababababababababababababababab),older(12960)))))
 note: key origins carried by this card (not shown in the template):
   @0: [73c5da0a/48'/0'/0'/2']
@@ -295,44 +330,47 @@ note: the fingerprints shown are privacy-sensitive: a fingerprint identifies the
 
 ########## 5. FORM B -- the template plate plus three key cards
 
-The template WITH fingerprints is what the SECOND stub screen and form B's
-first plate carry. It shares the Template-ID with the first stub screen's
+The template WITH fingerprints is what the SECOND id screen and form B's
+first plate carry. It shares the Template-ID with the first id screen's
 unseated chunk set and is NOT the same string: that one puts @2 at 2'.
 
-$ /scratch/code/shibboleth/descriptor-mnemonic/target/release/md encode wsh(or_d(multi(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/2'/<0;1>/*),and_v(v:pkh(@2/48'/0'/0'/2'/<0;1>/*),and_v(v:sha256(abababababababababababababababababababababababababababababababab),older(12960))))) --fingerprint @0=73c5da0a --fingerprint @1=73c5da0a --fingerprint @2=b8688df1 --force-chunked --group-size 0
-md1fxnz3qs9qjtvyyy5jmpprjjtvyyy4qqxpxqcyy2v6tjv6a4w46h2at4w46h2at4w46h2shlte30qvuhvrq
-md1fxnz3qsw46h2at4w46h2at4w46h2at4w46h2msqqqv4qp0npeutks2tnchdq4ts6yd7yq5swf47peq533w
-chunk-set-id: 0x34c51
-note: stdout is a keyless descriptor template (no keys)
+$ /scratch/cache/tie-step6/jroot/descriptor-mnemonic/target/release/md encode wsh(or_d(multi(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/2'/<0;1>/*),and_v(v:pkh(@2/48'/0'/0'/2'/<0;1>/*),and_v(v:sha256(abababababababababababababababababababababababababababababababab),older(12960))))) --fingerprint @0=73c5da0a --fingerprint @1=73c5da0a --fingerprint @2=b8688df1 --force-chunked --group-size 0
+md1pucyfsgq9zfdsssjjtvyyw2fdsssj5qqcycrqs3fnfwfntk46h2at4w46h2at4w46h2aga46drec0ujcka
+md1pucyfsg96h2at4w46h2at4w46h2at4w46h2atwqqqpj5q97v883w6pfw0za5z4wrg3hcsetddsevn2s3tf
+chunk-set-id: 0xcc113
 warning: this card will carry master-key fingerprints. A fingerprint identifies the seed behind a key and links the card to that seed's other wallets: anyone who reads the card learns it. Leave the fingerprints out if you do not need them to tell slots apart.
+note: stdout is a keyless descriptor template (no keys)
 [exit 0]
 
 GATE PASS  form-B template chunk count
            = 2
 GATE PASS  form-B template chunk 1
-           = md1fxnz3qs9qjtvyyy5jmpprjjtvyyy4qqxpxqcyy2v6tjv6a4w46h2at4w46h2at4w46h2shlte30qvuhvrq
+           = md1pucyfsgq9zfdsssjjtvyyw2fdsssj5qqcycrqs3fnfwfntk46h2at4w46h2at4w46h2aga46drec0ujcka
 GATE PASS  form-B template chunk 2
-           = md1fxnz3qsw46h2at4w46h2at4w46h2at4w46h2msqqqv4qp0npeutks2tnchdq4ts6yd7yq5swf47peq533w
+           = md1pucyfsg96h2at4w46h2at4w46h2at4w46h2atwqqqpj5q97v883w6pfw0za5z4wrg3hcsetddsevn2s3tf
 
-The three key cards, EACH STAMPED WITH BOTH STUBS. The device's census
+The three key cards, EACH NAMING THIS WALLET. The device's census
 counts one plate per card, at these chunk counts.
 
-$ /scratch/code/shibboleth/mnemonic-key/target/release/mk encode --xpub xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf --origin-fingerprint 73c5da0a --origin-path m/48'/0'/0'/2' --policy-id-stub 531ab9e1 --policy-id-stub 4dd749a8 --group-size 0
-mk1qp0tx8pqqsp9xx4eu9xawjdgw0za5zs9qjyty8su72t3dwaqcl9pvz58pmltjs9tjrg0g2z0agd4urfpzanhaq3lcdlz6wxr0qw70xlh738c
-mk1qp0tx8pp2a3syx3m7halwd7s7d5e8l2xm3y3xzfmadfj6e20ur0anz7jwkzae8ef0tx83ncqsgvkaz2l8ag3
+$ /scratch/cache/tie-step6/jroot/mnemonic-key/target/release/mk encode --xpub xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf --origin-fingerprint 73c5da0a --origin-path m/48'/0'/0'/2' --tie d6eda675 --group-size 0
+mk1pp7mykpqpcqadmdxw4eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5vdnpzwawre4c9x7
+mk1pp7mykpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl98mvj6z4m65xgqsc4pzl3
+note: the card names wallet d6eda675
 note: stdout is watch-only — public keys only, cannot spend
 [exit 0]
 
-$ /scratch/code/shibboleth/mnemonic-key/target/release/mk encode --xpub xpub6DzhyrnFFYQ1HimDiM388xHnDiRPNdZJFBmmxge3Y1WWcHLtMJLfRuhRHqnQCPbTj3fGKTuKFLHzzwpJkp5Dtc3UtLKZKaVZe1yqMBXd6Vk --origin-fingerprint 73c5da0a --origin-path m/48'/0'/1'/2' --policy-id-stub 531ab9e1 --policy-id-stub 4dd749a8 --group-size 0
-mk1qpcqd3zqqsp9xx4eu9xawjdgw0za5zh7qjcgpqyqpzqgpqyqpzqcpqyqpzpgpqyqpqzg3vs78m0n74uevrz28llsnr4qy6wvz3ttzcx58juf
-mk1qpcqd3zpwcer8h73mk4csl2yu529qqleaqk0gwfmsrmrwqjfp99zcyrd98kjcu8vgdtu6gt04upy3z0n8ek4aj5kk9sa22359sgj8evvk2gn
-mk1qpcqd3zze9lw8sqmzuvsnk6p3stnn6sgf
+$ /scratch/cache/tie-step6/jroot/mnemonic-key/target/release/mk encode --xpub xpub6DzhyrnFFYQ1HimDiM388xHnDiRPNdZJFBmmxge3Y1WWcHLtMJLfRuhRHqnQCPbTj3fGKTuKFLHzzwpJkp5Dtc3UtLKZKaVZe1yqMBXd6Vk --origin-fingerprint 73c5da0a --origin-path m/48'/0'/1'/2' --tie d6eda675 --group-size 0
+mk1pptt5rzqpcqadmdxw4eutks2lcztpqyqsqygpqyqsqygrqyqsqyg9qyqsqyqfz9jrcld706hn9svfgll7zvw5qnkxgea7pu388qtjynxh29f
+mk1pptt5rzp68w6hzragnj3g5qrl85zeape8wq0vdczfyy55tqsd5576trsa3p40nfpd7hsyjyf7vlx6hk2j6ckr4wf0m345uupwn8th9zvmy5f
+mk1pptt5rzzaq7kycenddktve09sl
+note: the card names wallet d6eda675
 note: stdout is watch-only — public keys only, cannot spend
 [exit 0]
 
-$ /scratch/code/shibboleth/mnemonic-key/target/release/mk encode --xpub xpub6FQya7zGhR92kacYsNnjreouvnHJMpXYsUXnW6NJJAJRCKsa26TzDy4LdnGhEurr3d6y1J8PJ7EEMKQp74XTqYvmGJNogYXSKDszYHtF8mX --origin-fingerprint b8688df1 --origin-path m/48'/0'/0'/2' --policy-id-stub 531ab9e1 --policy-id-stub 4dd749a8 --group-size 0
-mk1qpvyhfpqqsp9xx4eu9xawjdghp5gmug9qjyty8hlm8z3nfejsahhtp2x7t365s9qhgfvt63yacv0jzrws489wwl2rcse667p7mrf6mctmefu
-mk1qpvyhfppzuhsxwt3qdt2f9njdjzxjf3pk2mwxeza6dduqqnvtpl3vsgcj7vs58slvyhfe6svmcsnvan3zxgg
+$ /scratch/cache/tie-step6/jroot/mnemonic-key/target/release/mk encode --xpub xpub6FQya7zGhR92kacYsNnjreouvnHJMpXYsUXnW6NJJAJRCKsa26TzDy4LdnGhEurr3d6y1J8PJ7EEMKQp74XTqYvmGJNogYXSKDszYHtF8mX --origin-fingerprint b8688df1 --origin-path m/48'/0'/0'/2' --tie d6eda675 --group-size 0
+mk1pp6r7upqpcqadmdxwkux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjwsan5pwp0kcds8n
+mk1pp6r7uppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7rlg0mncj3dvusl4vsg639
+note: the card names wallet d6eda675
 note: stdout is watch-only — public keys only, cannot spend
 [exit 0]
 
@@ -345,30 +383,30 @@ GATE PASS  card @2 chunk count
 
 Read each card back -- the round trip that makes the encode evidence:
 
-$ /scratch/code/shibboleth/mnemonic-key/target/release/mk decode mk1qp0tx8pqqsp9xx4eu9xawjdgw0za5zs9qjyty8su72t3dwaqcl9pvz58pmltjs9tjrg0g2z0agd4urfpzanhaq3lcdlz6wxr0qw70xlh738c mk1qp0tx8pp2a3syx3m7halwd7s7d5e8l2xm3y3xzfmadfj6e20ur0anz7jwkzae8ef0tx83ncqsgvkaz2l8ag3
+$ /scratch/cache/tie-step6/jroot/mnemonic-key/target/release/mk decode mk1pp7mykpqpcqadmdxw4eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5vdnpzwawre4c9x7 mk1pp7mykpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl98mvj6z4m65xgqsc4pzl3
 xpub:                xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf
 origin_fingerprint:  73c5da0a
 origin_path:         48'/0'/0'/2'
-policy_id_stubs:     531ab9e1, 4dd749a8
-chunks:              2 (long)
+wallet_ties:         d6eda675
+chunks:              2 (mixed)
 note: stdout is watch-only — public keys only, cannot spend
 [exit 0]
 
-$ /scratch/code/shibboleth/mnemonic-key/target/release/mk decode mk1qpcqd3zqqsp9xx4eu9xawjdgw0za5zh7qjcgpqyqpzqgpqyqpzqcpqyqpzpgpqyqpqzg3vs78m0n74uevrz28llsnr4qy6wvz3ttzcx58juf mk1qpcqd3zpwcer8h73mk4csl2yu529qqleaqk0gwfmsrmrwqjfp99zcyrd98kjcu8vgdtu6gt04upy3z0n8ek4aj5kk9sa22359sgj8evvk2gn mk1qpcqd3zze9lw8sqmzuvsnk6p3stnn6sgf
+$ /scratch/cache/tie-step6/jroot/mnemonic-key/target/release/mk decode mk1pptt5rzqpcqadmdxw4eutks2lcztpqyqsqygpqyqsqygrqyqsqyg9qyqsqyqfz9jrcld706hn9svfgll7zvw5qnkxgea7pu388qtjynxh29f mk1pptt5rzp68w6hzragnj3g5qrl85zeape8wq0vdczfyy55tqsd5576trsa3p40nfpd7hsyjyf7vlx6hk2j6ckr4wf0m345uupwn8th9zvmy5f mk1pptt5rzzaq7kycenddktve09sl
 xpub:                xpub6DzhyrnFFYQ1HimDiM388xHnDiRPNdZJFBmmxge3Y1WWcHLtMJLfRuhRHqnQCPbTj3fGKTuKFLHzzwpJkp5Dtc3UtLKZKaVZe1yqMBXd6Vk
 origin_fingerprint:  73c5da0a
 origin_path:         48'/0'/1'/2'
-policy_id_stubs:     531ab9e1, 4dd749a8
-chunks:              3 (long)
+wallet_ties:         d6eda675
+chunks:              3 (mixed)
 note: stdout is watch-only — public keys only, cannot spend
 [exit 0]
 
-$ /scratch/code/shibboleth/mnemonic-key/target/release/mk decode mk1qpvyhfpqqsp9xx4eu9xawjdghp5gmug9qjyty8hlm8z3nfejsahhtp2x7t365s9qhgfvt63yacv0jzrws489wwl2rcse667p7mrf6mctmefu mk1qpvyhfppzuhsxwt3qdt2f9njdjzxjf3pk2mwxeza6dduqqnvtpl3vsgcj7vs58slvyhfe6svmcsnvan3zxgg
+$ /scratch/cache/tie-step6/jroot/mnemonic-key/target/release/mk decode mk1pp6r7upqpcqadmdxwkux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjwsan5pwp0kcds8n mk1pp6r7uppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7rlg0mncj3dvusl4vsg639
 xpub:                xpub6FQya7zGhR92kacYsNnjreouvnHJMpXYsUXnW6NJJAJRCKsa26TzDy4LdnGhEurr3d6y1J8PJ7EEMKQp74XTqYvmGJNogYXSKDszYHtF8mX
 origin_fingerprint:  b8688df1
 origin_path:         48'/0'/0'/2'
-policy_id_stubs:     531ab9e1, 4dd749a8
-chunks:              2 (long)
+wallet_ties:         d6eda675
+chunks:              2 (mixed)
 note: stdout is watch-only — public keys only, cannot spend
 [exit 0]
 
@@ -376,42 +414,43 @@ note: stdout is watch-only — public keys only, cannot spend
 
 tr; ONE path, 2-of-3; no lock, no hash; NO keys at all.
 
-$ /scratch/code/shibboleth/descriptor-mnemonic/target/release/md compose --wrapper tr --path 2of3
+$ /scratch/cache/tie-step6/jroot/descriptor-mnemonic/target/release/md compose --wrapper tr --path 2of3
 note: coordinators for this template (verified versions only; newer: unmeasured):
   Liana 8.0-15.0: refuses (a sortedmulti_a leaf)
   Nunchuk 2.1.1: unproven (a template has no keys, so no import can be claimed)
   Bitcoin Core 24.2-31.1: unproven (a template has no keys, so no import can be claimed)
+warning: md wrote these paths into the template: @0 m/48'/0'/0'/3', @1 m/48'/0'/1'/3', @2 m/48'/0'/2'/3'. They are not read from any key, and their coin type is mainnet's. Before `md encode`, check each against the path your key was derived at, and change it in the template where it differs.
 tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,sortedmulti_a(2,@0/48'/0'/0'/3'/<0;1>/*,@1/48'/0'/1'/3'/<0;1>/*,@2/48'/0'/2'/3'/<0;1>/*))
 note: stdout is a keyless descriptor template (no keys)
 [exit 0]
 
-$ cat /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/composer/keyless-tr.template
+$ cat /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/composer/keyless-tr.template
 tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,sortedmulti_a(2,@0/48'/0'/0'/3'/<0;1>/*,@1/48'/0'/1'/3'/<0;1>/*,@2/48'/0'/2'/3'/<0;1>/*))
 [exit 0]
 
 --force-chunked, and this is the one place it is load-bearing rather than
-habitual. Without it this template encodes UNCHUNKED (47 characters) while
+habitual. Without it this template encodes UNCHUNKED (48 characters) while
 the DEVICE is chunk-form-always. Both forms verify, inspect and decode
 identically -- same template, same ids -- so the substitution is invisible
 to every md verb, and only the byte comparison below catches it.
 
-$ /scratch/code/shibboleth/descriptor-mnemonic/target/release/md encode tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,sortedmulti_a(2,@0/48'/0'/0'/3'/<0;1>/*,@1/48'/0'/1'/3'/<0;1>/*,@2/48'/0'/2'/3'/<0;1>/*)) --force-chunked --group-size 0
-md1fkzyyqq9qjtvyyykjmpprj6tvyy49cqps8ys3psqcsmzu90h5wvl3
-chunk-set-id: 0xb0884
+$ /scratch/cache/tie-step6/jroot/descriptor-mnemonic/target/release/md encode tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,sortedmulti_a(2,@0/48'/0'/0'/3'/<0;1>/*,@1/48'/0'/1'/3'/<0;1>/*,@2/48'/0'/2'/3'/<0;1>/*)) --force-chunked --group-size 0
+md1pes7wsqq9zfdsssj6tvyywtfdssj5hqqxq6fpzrqjuspakwtl2vqx
+chunk-set-id: 0x9879d
 note: stdout is a keyless descriptor template (no keys)
 [exit 0]
 
 GATE PASS  keyless md1 chunk count
            = 1
 GATE PASS  keyless md1 string
-           = md1fkzyyqq9qjtvyyykjmpprj6tvyy49cqps8ys3psqcsmzu90h5wvl3
+           = md1pes7wsqq9zfdsssj6tvyywtfdssj5hqqxq6fpzrqjuspakwtl2vqx
 GATE PASS  keyless md1 length
            = 56
 
 For contrast, THE FORM THIS ORACLE IS NOT -- the host's unchunked default:
 
-$ /scratch/code/shibboleth/descriptor-mnemonic/target/release/md encode tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,sortedmulti_a(2,@0/48'/0'/0'/3'/<0;1>/*,@1/48'/0'/1'/3'/<0;1>/*,@2/48'/0'/2'/3'/<0;1>/*)) --group-size 0
-md15zfdsssj6tvyywtfdssj5hqqxqujzyxaduyd9dp5v3xc
+$ /scratch/cache/tie-step6/jroot/descriptor-mnemonic/target/release/md encode tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,sortedmulti_a(2,@0/48'/0'/0'/3'/<0;1>/*,@1/48'/0'/1'/3'/<0;1>/*,@2/48'/0'/2'/3'/<0;1>/*)) --group-size 0
+md1pgjtvyyykjmpprj6tvyy49cqpsxjggscu6xhaxzr0r4w3
 note: stdout is a keyless descriptor template (no keys)
 [exit 0]
 
@@ -421,34 +460,35 @@ no verify step can tell the two forms apart.
 GATE PASS  the unchunked form is a DIFFERENT string
            = different
 GATE PASS  the unchunked form's length
-           = 47
-$ /scratch/code/shibboleth/descriptor-mnemonic/target/release/md verify --template tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,sortedmulti_a(2,@0/48'/0'/0'/3'/<0;1>/*,@1/48'/0'/1'/3'/<0;1>/*,@2/48'/0'/2'/3'/<0;1>/*)) md1fkzyyqq9qjtvyyykjmpprj6tvyy49cqps8ys3psqcsmzu90h5wvl3
+           = 48
+$ /scratch/cache/tie-step6/jroot/descriptor-mnemonic/target/release/md verify --template tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,sortedmulti_a(2,@0/48'/0'/0'/3'/<0;1>/*,@1/48'/0'/1'/3'/<0;1>/*,@2/48'/0'/2'/3'/<0;1>/*)) md1pes7wsqq9zfdsssj6tvyywtfdssj5hqqxq6fpzrqjuspakwtl2vqx
 OK
 [exit 0]
 
-$ /scratch/code/shibboleth/descriptor-mnemonic/target/release/md verify --template tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,sortedmulti_a(2,@0/48'/0'/0'/3'/<0;1>/*,@1/48'/0'/1'/3'/<0;1>/*,@2/48'/0'/2'/3'/<0;1>/*)) md15zfdsssj6tvyywtfdssj5hqqxqujzyxaduyd9dp5v3xc
+$ /scratch/cache/tie-step6/jroot/descriptor-mnemonic/target/release/md verify --template tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,sortedmulti_a(2,@0/48'/0'/0'/3'/<0;1>/*,@1/48'/0'/1'/3'/<0;1>/*,@2/48'/0'/2'/3'/<0;1>/*)) md1pgjtvyyykjmpprj6tvyy49cqpsxjggscu6xhaxzr0r4w3
 OK
 [exit 0]
 
-$ /scratch/code/shibboleth/descriptor-mnemonic/target/release/md inspect md1fkzyyqq9qjtvyyykjmpprj6tvyy49cqps8ys3psqcsmzu90h5wvl3
+$ /scratch/cache/tie-step6/jroot/descriptor-mnemonic/target/release/md inspect md1pes7wsqq9zfdsssj6tvyywtfdssj5hqqxq6fpzrqjuspakwtl2vqx
 template: tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,sortedmulti_a(2,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*))
 n: 3
 wallet-policy-mode: false
-md1-encoding-id: b0884601fa89b3d294c599d8a6bb1602
-wallet-descriptor-template-id: e0863d3ccac31a64d3b5e14b85ccd6c0
+md1-encoding-id: 9879d05636cc1e90c823e4ac172c4dc5
+wallet-descriptor-template-id: 99296f4ea6e917b2fad58654fc522e72
 origins:
   @0: m/48'/0'/0'/3'
   @1: m/48'/0'/1'/3'
   @2: m/48'/0'/2'/3'
-wallet-policy-id: 9e6545c3d12e70f2f5319675c61f06ae
-wallet-policy-id-fingerprint: 0x9e6545c3
+wallet-policy-id: 4b3651b17a31234d456253db760b4e6b
+wallet-policy-id-fingerprint: 0x4b3651b1
+wallet-tie: needs every key
 note: stdout is a keyless descriptor template (no keys)
 [exit 0]
 
 GATE PASS  keyless Template-ID
-           = e0863d3ccac31a64d3b5e14b85ccd6c0
+           = 99296f4ea6e917b2fad58654fc522e72
 
-$ /scratch/code/shibboleth/descriptor-mnemonic/target/release/md decode md1fkzyyqq9qjtvyyykjmpprj6tvyy49cqps8ys3psqcsmzu90h5wvl3
+$ /scratch/cache/tie-step6/jroot/descriptor-mnemonic/target/release/md decode md1pes7wsqq9zfdsssj6tvyywtfdssj5hqqxq6fpzrqjuspakwtl2vqx
 tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,sortedmulti_a(2,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*))
 note: key origins carried by this card (not shown in the template):
   @0: m/48'/0'/0'/3'
@@ -465,25 +505,25 @@ kind bit is part of the tree the id hashes (SPEC §3e).
 
 GATE PASS  md is at least 0.19.0 (the first with --unspendable)
            = 0.19.0
-$ cat /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/composer/liana-kofn.template
+$ cat /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/composer/liana-kofn.template
 tr(UNSPENDABLE(liana),{multi_a(2,@0/48'/0'/0'/3'/<0;1>/*,@1/48'/0'/1'/3'/<0;1>/*,@2/48'/0'/2'/3'/<0;1>/*),and_v(v:pk(@3/48'/0'/3'/3'/<0;1>/*),older(26280))})
 [exit 0]
 
 GATE PASS  liana template
            = tr(UNSPENDABLE(liana),{multi_a(2,@0/48'/0'/0'/3'/<0;1>/*,@1/48'/0'/1'/3'/<0;1>/*,@2/48'/0'/2'/3'/<0;1>/*),and_v(v:pk(@3/48'/0'/3'/3'/<0;1>/*),older(26280))})
-$ /scratch/code/shibboleth/descriptor-mnemonic/target/release/md encode tr(UNSPENDABLE(liana),{multi_a(2,@0/48'/0'/0'/3'/<0;1>/*,@1/48'/0'/1'/3'/<0;1>/*,@2/48'/0'/2'/3'/<0;1>/*),and_v(v:pk(@3/48'/0'/3'/3'/<0;1>/*),older(26280))}) --force-chunked --group-size 0
-md13ls8aqqxq6tvyyykjmpprj6tvyy495kcgfwtsqrq0zjqgsexd9dcqqqv65q3cm0m0nz2h7w9
-chunk-set-id: 0xfc0fd
+$ /scratch/cache/tie-step6/jroot/descriptor-mnemonic/target/release/md encode tr(UNSPENDABLE(liana),{multi_a(2,@0/48'/0'/0'/3'/<0;1>/*,@1/48'/0'/1'/3'/<0;1>/*,@2/48'/0'/2'/3'/<0;1>/*),and_v(v:pk(@3/48'/0'/3'/3'/<0;1>/*),older(26280))}) --force-chunked --group-size 0
+md1pj5k5qqq9rfdsssj6tvyywtfdssj5kjmpp9ewqqvpu2gpzrye54hqqqpn2s635r6qalrardp
+chunk-set-id: 0x2a5a8
 note: stdout is a keyless descriptor template (no keys)
 [exit 0]
 
 GATE PASS  liana md1 string
-           = md13ls8aqqxq6tvyyykjmpprj6tvyy495kcgfwtsqrq0zjqgsexd9dcqqqv65q3cm0m0nz2h7w9
-$ /scratch/code/shibboleth/descriptor-mnemonic/target/release/md inspect md13ls8aqqxq6tvyyykjmpprj6tvyy495kcgfwtsqrq0zjqgsexd9dcqqqv65q3cm0m0nz2h7w9
+           = md1pj5k5qqq9rfdsssj6tvyywtfdssj5kjmpp9ewqqvpu2gpzrye54hqqqpn2s635r6qalrardp
+$ /scratch/cache/tie-step6/jroot/descriptor-mnemonic/target/release/md inspect md1pj5k5qqq9rfdsssj6tvyywtfdssj5kjmpp9ewqqvpu2gpzrye54hqqqpn2s635r6qalrardp
 template: tr(UNSPENDABLE(liana),{multi_a(2,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*),and_v(v:pk(@3/<0;1>/*),older(26280))})
 n: 4
 wallet-policy-mode: false
-md1-encoding-id: fc0fd36376f8936a3059ddc3b3e3882f
+md1-encoding-id: 2a5a88b7e4ab1595c2adfd40d85cd85b
 wallet-descriptor-template-id: f99cc42e1ff68bae546c4d1070e5963f
 origins:
   @0: m/48'/0'/0'/3'
@@ -492,30 +532,32 @@ origins:
   @3: m/48'/0'/3'/3'
 wallet-policy-id: bd2d3a5fbdcbaa5988e60e064b3f1622
 wallet-policy-id-fingerprint: 0xbd2d3a5f
+wallet-tie: needs every key
 note: stdout is a keyless descriptor template (no keys)
 [exit 0]
 
 GATE PASS  liana Template-ID
            = f99cc42e1ff68bae546c4d1070e5963f
-$ /scratch/code/shibboleth/descriptor-mnemonic/target/release/md inspect md1frk8kqq9q6tvyyykjmpprj6tvyy495kcgfwtsqrqw9yq3pjv62msqqqe4gqs6s700nzfxf6l
+$ /scratch/cache/tie-step6/jroot/descriptor-mnemonic/target/release/md inspect md1p3zfjsqq9rfdsssj6tvyywtfdssj5kjmpp9ewqqvp52gpzrye54hqqqpn2smg3jhjxxg936u
 template: tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,{multi_a(2,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*),and_v(v:pk(@3/<0;1>/*),older(26280))})
 n: 4
 wallet-policy-mode: false
-md1-encoding-id: 1d8f624c0e7fe6ef2e467a198f764225
-wallet-descriptor-template-id: 8107216456de60d05e57f7fe268824d8
+md1-encoding-id: 112655cf6e8dce9a08e8dfa2fe1435ee
+wallet-descriptor-template-id: 8be5439cc6cccbd33249e46e0bf2fdee
 origins:
   @0: m/48'/0'/0'/3'
   @1: m/48'/0'/1'/3'
   @2: m/48'/0'/2'/3'
   @3: m/48'/0'/3'/3'
-wallet-policy-id: c82a2f9c2458f870c4b09b22070d6e74
-wallet-policy-id-fingerprint: 0xc82a2f9c
+wallet-policy-id: 0fe2594edb3a9245505460975cb44011
+wallet-policy-id-fingerprint: 0x0fe2594e
+wallet-tie: needs every key
 note: stdout is a keyless descriptor template (no keys)
 [exit 0]
 
 GATE PASS  NUMS twin Template-ID
-           = 8107216456de60d05e57f7fe268824d8
-$ /scratch/code/shibboleth/descriptor-mnemonic/target/release/md decode md13ls8aqqxq6tvyyykjmpprj6tvyy495kcgfwtsqrq0zjqgsexd9dcqqqv65q3cm0m0nz2h7w9
+           = 8be5439cc6cccbd33249e46e0bf2fdee
+$ /scratch/cache/tie-step6/jroot/descriptor-mnemonic/target/release/md decode md1pj5k5qqq9rfdsssj6tvyywtfdssj5kjmpp9ewqqvpu2gpzrye54hqqqpn2s635r6qalrardp
 tr(UNSPENDABLE(liana),{multi_a(2,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*),and_v(v:pk(@3/<0;1>/*),older(26280))})
 note: key origins carried by this card (not shown in the template):
   @0: m/48'/0'/0'/3'
@@ -526,38 +568,39 @@ note: stdout is a keyless descriptor template (no keys)
 [exit 0]
 
 ########## Artifacts for the device half
-$ ls -la /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/composer /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/composer/cards
-/scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/composer:
-total 72
-drwxr-xr-x 1 bcg bcg 614 Dec 13 09:15 .
-drwxr-xr-x 1 bcg bcg 566 Dec 13 09:15 ..
-drwxr-xr-x 1 bcg bcg  78 Dec 13 09:15 cards
--rw-r--r-- 1 bcg bcg 772 Dec 13 09:15 compose.json
--rw-r--r-- 1 bcg bcg 126 Dec 13 09:15 keyed.change.txt
--rw-r--r-- 1 bcg bcg 206 Dec 13 09:15 keyed.id.txt
--rw-r--r-- 1 bcg bcg 613 Dec 13 09:15 keyed.md1.txt
--rw-r--r-- 1 bcg bcg 126 Dec 13 09:15 keyed.receive.txt
--rw-r--r-- 1 bcg bcg 201 Dec 13 09:15 keyed.template
--rw-r--r-- 1 bcg bcg 172 Dec 13 09:15 keyed-template.md1.txt
--rw-r--r-- 1 bcg bcg 177 Dec 13 09:15 keyless-tr.id.txt
--rw-r--r-- 1 bcg bcg  57 Dec 13 09:15 keyless-tr.md1.txt
--rw-r--r-- 1 bcg bcg 158 Dec 13 09:15 keyless-tr.template
--rw-r--r-- 1 bcg bcg 198 Dec 13 09:15 liana-kofn.id.txt
--rw-r--r-- 1 bcg bcg  76 Dec 13 09:15 liana-kofn.md1.txt
--rw-r--r-- 1 bcg bcg 114 Dec 13 09:15 liana-kofn-nums-twin.id.txt
--rw-r--r-- 1 bcg bcg 158 Dec 13 09:15 liana-kofn.template
--rw------- 1 bcg bcg 782 Dec 13 09:15 payload.bin
--rw-r--r-- 1 bcg bcg  50 Dec 13 09:15 payload.digest.txt
--rw-r--r-- 1 bcg bcg 731 Dec 13 09:15 records-from-fork.txt
--rw-r--r-- 1 bcg bcg 731 Dec 13 09:15 records.txt
+$ ls -la /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/composer /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/composer/cards
+/scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/composer:
+total 76
+drwxr-xr-x 1 bcg bcg  640 Dec 25 10:19 .
+drwxr-xr-x 1 bcg bcg  308 Dec 25 08:07 ..
+drwxr-xr-x 1 bcg bcg   78 Dec 25 08:04 cards
+-rw-r--r-- 1 bcg bcg 1362 Dec 25 10:19 compose.json
+-rw-r--r-- 1 bcg bcg  126 Dec 25 10:19 keyed.change.txt
+-rw-r--r-- 1 bcg bcg  206 Dec 25 10:19 keyed.id.txt
+-rw-r--r-- 1 bcg bcg  615 Dec 25 10:19 keyed.md1.txt
+-rw-r--r-- 1 bcg bcg  126 Dec 25 10:19 keyed.receive.txt
+-rw-r--r-- 1 bcg bcg  201 Dec 25 10:19 keyed.template
+-rw-r--r-- 1 bcg bcg  172 Dec 25 10:19 keyed-template.md1.txt
+-rw-r--r-- 1 bcg bcg   21 Dec 25 10:19 keyed.tie.txt
+-rw-r--r-- 1 bcg bcg  177 Dec 25 10:19 keyless-tr.id.txt
+-rw-r--r-- 1 bcg bcg   57 Dec 25 10:19 keyless-tr.md1.txt
+-rw-r--r-- 1 bcg bcg  158 Dec 25 10:19 keyless-tr.template
+-rw-r--r-- 1 bcg bcg  198 Dec 25 10:19 liana-kofn.id.txt
+-rw-r--r-- 1 bcg bcg   76 Dec 25 10:19 liana-kofn.md1.txt
+-rw-r--r-- 1 bcg bcg  114 Dec 25 10:19 liana-kofn-nums-twin.id.txt
+-rw-r--r-- 1 bcg bcg  158 Dec 25 10:19 liana-kofn.template
+-rw------- 1 bcg bcg  782 Dec 25 10:19 payload.bin
+-rw-r--r-- 1 bcg bcg   50 Dec 25 10:19 payload.digest.txt
+-rw-r--r-- 1 bcg bcg  731 Dec 25 10:19 records-from-fork.txt
+-rw-r--r-- 1 bcg bcg  731 Dec 25 10:19 records.txt
 
-/scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/composer/cards:
+/scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/composer/cards:
 total 12
-drwxr-xr-x 1 bcg bcg  78 Dec 13 09:15 .
-drwxr-xr-x 1 bcg bcg 614 Dec 13 09:15 ..
--rw-r--r-- 1 bcg bcg 200 Dec 13 09:15 slot0.mk1.txt
--rw-r--r-- 1 bcg bcg 261 Dec 13 09:15 slot1.mk1.txt
--rw-r--r-- 1 bcg bcg 200 Dec 13 09:15 slot2.mk1.txt
+drwxr-xr-x 1 bcg bcg  78 Dec 25 08:04 .
+drwxr-xr-x 1 bcg bcg 640 Dec 25 10:19 ..
+-rw-r--r-- 1 bcg bcg 193 Dec 25 10:19 slot0.mk1.txt
+-rw-r--r-- 1 bcg bcg 254 Dec 25 10:19 slot1.mk1.txt
+-rw-r--r-- 1 bcg bcg 193 Dec 25 10:19 slot2.mk1.txt
 [exit 0]
 
 ########## RESULT
