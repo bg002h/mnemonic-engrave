@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-24
+
+### Refused now that passed before
+
+Each is described below. Exit 8 unless another code is given.
+
+- `me bundle`: md1 and mk1 cards that conflict; mk1 cards of both networks.
+- `me sysw pack --expect descriptor,cosigner`: conflicting cards, or cards that lack a key.
+- `me bundle` and `me sysw pack`: a path whose coin type does not fit its key (`--accept-coin-type-mismatch` writes it anyway).
+- `me sysw pack`: a `pass:` record that is not 1 to 100 printable ASCII characters; one with a space at an end
+  (`--passphrase-exact` packs it as given); a `text:` record with a character the plate fonts cannot draw (exit 2).
+- `me sysw pack --as md1`: a test-network key that would be given a mainnet path (exit 2).
+- `me sysw pack --passphrase-ask`: two different answers, or more than 24 words (exit 2).
+- `me seal`: an md1 or mk1 card that lacks a string (exit 2).
+- `me seal` and `me sysw pack`: a passphrase `me` made that cannot be shown (exit 32).
+- `me-preview render --out FILE`: a file or link already at `FILE` (exit 1).
+
 ### Changed
 
 - **`me bundle` refuses md1 and mk1 cards that conflict** (exit 8, nothing written, no flag): a card whose path or fingerprint
@@ -64,6 +81,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   printable ASCII only. A record with any other character (an accented letter, a no-break space, a tab, a carriage return)
   was packed, and the device then crashed at the engrave step. It is now refused, with the record's number and the
   character's place in the text: exit 2, nothing written. A line feed still breaks the line.
+- **`me sysw show` says when a descriptor record names no path** after a bare key: the text it shows has `/<0;1>/*`, the record
+  does not. The warning names the keys and the `me sysw pack --as descriptor` command that writes the path.
+- Where no plate fits a record and md1 cannot carry the wallet, the line now says to run `--as md1` to see why.
+- A closed or broken stderr no longer changes a command's exit status. The one exception is a passphrase `me` made (above).
+- Diagnostics: a `zpub` or other key spelling is named as it was given, not as `xpub`; one origin fault shared by several keys is
+  one line that names each key; the advice for cards that do not match depends on which cards are present; `me bundle` reads a
+  `00000000` fingerprint as unknown; a fault in card strings that names no record says to give one card at a time.
 
 ## [0.16.0] - 2026-12-23
 
