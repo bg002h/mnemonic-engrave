@@ -227,6 +227,14 @@ Each is described below. Exit 8 unless another code is given.
 
 ### Fixed
 
+- An unrecognized card prefix no longer echoes the input. The sealing summary
+  marks unconfirmed md1 and mk1 records as unsealed.
+- `--as md1` refuses an extended key whose origin contradicts its depth or
+  child number (previously accepted, now exit 2 under the table above).
+  The md-codec update also checks that its own output decodes before
+  returning a card. The mt-codec update stops confirming mt1 sets whose
+  chunk sizes do not follow the balanced split rule.
+
 - **A write the destination refused is no longer reported as success** (bughunt-1119 bh-me-I4, Important;
   ruling T6). `me sysw pack` and the converter's `--stdout` exited 0, with the pack card and its digest, when
   stdout was a full disk or a read-only descriptor and nothing reached it; `--hex`, `--base64`, `me bundle`,
