@@ -554,10 +554,9 @@ mod signature_predicate_tests {
     /// same file is the device's (`seedhammer` `mt/testdata/`). The node
     /// accepted every signed row and refused every row with a witness removed.
     fn signed_input_vectors() -> Vec<(String, Vec<u8>, String, Vec<usize>)> {
-        let doc: serde_json::Value = serde_json::from_str(include_str!(
-            "../../tests/vectors/signed_inputs_v1.json"
-        ))
-        .unwrap();
+        let doc: serde_json::Value =
+            serde_json::from_str(include_str!("../../tests/vectors/signed_inputs_v1.json"))
+                .unwrap();
         doc["vectors"]
             .as_array()
             .unwrap()
