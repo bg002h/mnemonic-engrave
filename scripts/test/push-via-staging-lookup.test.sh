@@ -29,19 +29,24 @@ EOS
 cat >"$T/bin/gh" <<'EOS'
 #!/usr/bin/env bash
 # fake gh. FAKE_RUN_SHA = headSha the branch listing reports. TIP file = real tip.
-q=""; mode=""; args=("$@")
+q=""; mode=""; limit=30; args=("$@")
 for ((i=0;i<${#args[@]};i++)); do
   case "${args[i]}" in
     -q|--jq) q=${args[i+1]} ;;
     --commit) mode=commit ;;
     --branch) mode=branch ;;
+    --limit) limit=${args[i+1]} ;;
   esac
 done
 emit() { if [ -n "$q" ]; then jq -r "$q"; else cat; fi; }
 case "$1 $2" in
   "run list")
     if [ "$mode" = commit ]; then echo '[]' | emit; exit 0; fi
-    printf '[{"databaseId":7,"name":"ci","status":"completed","conclusion":"success","headSha":"%s"}]' "$FAKE_RUN_SHA" | emit ;;
+    jq -nc --arg sha "$FAKE_RUN_SHA" --argjson limit "$limit" --arg scenario "$SCENARIO" '
+      def run($id;$head;$result): {databaseId:$id,name:"ci",status:"completed",conclusion:$result,headSha:$head};
+      (if $scenario == "rerun" then [run(7;$sha;"success"),run(6;$sha;"failure")]
+       elif $scenario == "older" then [range(99) | run(100+.;"old";"failure")] + [run(7;$sha;"success")]
+       else [run(7;$sha;"success")] end)[:$limit]' | emit ;;
   "api repos/"*) exit 1 ;;
   "api --paginate")
     printf '{"check_runs":[{"name":"ci","status":"completed","conclusion":"success","id":7}]}' | emit ;;
@@ -58,7 +63,7 @@ run_case() { # name expect_rc use_real_sha
     && git add -A && git commit -qm base && git push -q origin master && git commit -q --allow-empty -m tip ) || { bad "$name" setup; return; }
   local tip; tip=$(git -C "$d/w" rev-parse HEAD)
   local sha=$tip; [ "$real" = 1 ] || sha=0000000000000000000000000000000000000000
-  ( cd "$d/w" && PATH="$T/bin:$PATH" FAKE_RUN_SHA=$sha bash scripts/push-via-staging.sh master >"$d/out" 2>"$d/err" ); local rc=$?
+  ( cd "$d/w" && PATH="$T/bin:$PATH" SCENARIO=$name FAKE_RUN_SHA=$sha bash scripts/push-via-staging.sh master >"$d/out" 2>"$d/err" ); local rc=$?
   local master; master=$(git -C "$d/o.git" rev-parse master)
   if [ "$rc" != "$want" ]; then bad "$name" "rc=$rc want $want: $(tail -n 3 "$d/err")"; return; fi
   if [ "$real" = 1 ] && [ "$master" != "$tip" ]; then bad "$name" "master not pushed"; return; fi
@@ -67,5 +72,7 @@ run_case() { # name expect_rc use_real_sha
 }
 run_case pvs_lookup_branch_listing 0 1
 run_case pvs_lookup_other_sha 1 0
+run_case rerun 0 1
+run_case older 0 1
 echo "push-via-staging-lookup.test: $p passed, $f failed"
-[ "$f" = 0 ] && [ "$p" = 2 ]
+[ "$f" = 0 ] && [ "$p" = 4 ]
