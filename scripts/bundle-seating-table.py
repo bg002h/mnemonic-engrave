@@ -151,7 +151,7 @@ def with_ties(said, tie, cards):
             lines.append(
                 f"warning: key card {set_id(card)} names another wallet ({', '.join(its)}), not "
                 f"the one that these keys make. That is right only if its key is also used in "
-                f"wallet {tie}. Compare the first address with one you know before you trust it."
+                f"wallet {tie}. Compare the first two addresses with ones you know before you trust it."
                 if named else
                 f"note: key card {set_id(card)} names no wallet; its key is one of this wallet's")
     at = sum(l.startswith("warning: the origin path of ") for l in said)

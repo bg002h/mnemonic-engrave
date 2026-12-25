@@ -93,7 +93,7 @@ pub fn no_way_named(ways: usize, cards: &[&Card]) -> Why {
             NOT_THIS_WALLET.into(),
             "If you know which place each card has, say it to md address with --seat; if the \
              wallet they then make is still named by no card, --accept-tie-mismatch goes with it. \
-             Compare the first address before you trust it."
+             Compare the first two addresses before you trust it."
                 .into(),
         ],
     }
@@ -128,7 +128,7 @@ pub fn verdict(wallet: &Descriptor, cards: &[&Card]) -> Result<Result<Said, Why>
             remedies: vec![
                 NOT_THIS_WALLET.into(),
                 "If you know that these keys belong together, give the cards to md address with \
-                 --accept-tie-mismatch, and compare the first address before you trust it."
+                 --accept-tie-mismatch, and compare the first two addresses before you trust it."
                     .into(),
             ],
         }));
@@ -144,10 +144,14 @@ pub fn verdict(wallet: &Descriptor, cards: &[&Card]) -> Result<Result<Said, Why>
         )
     }];
     lines.extend(others(tie, &cards));
-    Ok(Ok(Said {
-        lines,
-        addresses: 1,
-    }))
+    // A card that names others asks for two: `multi` for `sortedmulti` can share address 0.
+    let addresses = 1 + u32::from(cards.iter().any(|c| foreign(c, tie)));
+    Ok(Ok(Said { lines, addresses }))
+}
+
+/// A tied card that does not name the wallet `tie`.
+fn foreign(card: &Card, tie: Tie) -> bool {
+    !card.ties.is_empty() && !card.ties.contains(&tie)
 }
 
 /// Lines on the cards, and how many addresses the holder is to compare.
@@ -166,18 +170,17 @@ pub fn others(tie: Tie, cards: &[&Card]) -> Vec<String> {
             c.set
         )
     });
-    let foreign = |c: &&&Card| !c.ties.is_empty() && !c.ties.contains(&tie);
-    let foreign = cards.iter().filter(foreign).map(|c| {
+    let others = cards.iter().filter(|c| foreign(c, tie)).map(|c| {
         format!(
             "warning: key card {} names another wallet ({}), not the one that these keys make. \
-             That is right only if its key is also used in wallet {}. Compare the first address \
-             with one you know before you trust it.",
+             That is right only if its key is also used in wallet {}. Compare the first two \
+             addresses with ones you know before you trust it.",
             c.set,
             ties(c),
             hex(tie)
         )
     });
-    untied.chain(foreign).collect()
+    untied.chain(others).collect()
 }
 
 /// N1: a key is missing, and two tied cards have no wallet in common.
@@ -219,7 +222,7 @@ pub fn too_many(places: usize, cards: &[&Card]) -> Why {
              address of the wallet and have one of its seeds, let mnemonic restore search: give it \
              the seed with --from, each other key card once with --cosigner, and \
              --search-cosigner-subset and --search-address. Without a seed, try {places} \
-             card{s} at a time and compare the first address with one you know."
+             card{s} at a time and compare the first two addresses with ones you know."
             )
         } else {
             format!(

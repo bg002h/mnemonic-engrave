@@ -16,6 +16,8 @@ const FIRST_ONE: &str = "tb1qr3az57pxl8z7q6d9q7v0fmeaphuwe3z0ghvkjr457ch4vqwmtka
 const FIRST_TWO: &str = "tb1qmv9kucx4tjtyfwddc3698p2flxqvts89n8kllr0hvdv7qs4z476s70nuf5";
 const FIRST_MIX: &str = "tb1q40az9rmmjkv5hx08f7eup75ujt5tumjqyx8u6f33nszv4ka5j3asqkez95";
 const SECOND_MIX: &str = "tb1q6g86mt2c4zm4ufph3jpy4vgwzjzht8h0u0sqaa8yr66nu8xuc3rqnz04fd";
+const SECOND_TWO: &str = "tb1q80kfzwjz9cu95wgvpd9qr8pmkasr8en00ldsy4f9fqryhug4swns0eek2a";
+const SECOND_ACB: &str = "tb1qhleqfp0a4yspzedy69avpe5cfwdgjv33h64qw69940pjzuqvswcsfdz9qc";
 
 const TOGETHER: &str = "the md1 card and the mk1 cards do not restore a wallet together: ";
 const NOT_THIS: &str =
@@ -140,7 +142,7 @@ fn me_seat_right() {
 
 #[test]
 fn me_seat_foreign_tied_card_is_refused() {
-    let todo = format!("{NOT_THIS} If you know that these keys belong together, give the cards to md address with --accept-tie-mismatch, and compare the first address before you trust it.");
+    let todo = format!("{NOT_THIS} If you know that these keys belong together, give the cards to md address with --accept-tie-mismatch, and compare the first two addresses before you trust it.");
     refused(
         &["one", "A", "C", "D"],
         "the keys make wallet 4ecb83de, and no key card names it: 0x1c2f4 names 4bb3aabd; 0x75d4f names 7cb27ebf; 0xbddd0 names 7cb27ebf",
@@ -156,6 +158,23 @@ fn me_seat_foreign_tied_card_is_refused() {
         &["single", "A"],
         "the keys make wallet d0a4532c, and no key card names it: 0x75d4f names 7cb27ebf",
         &todo,
+    );
+}
+
+/// `multi` of A, C, B and `sortedmulti` of A, B, C share their first address: a policy
+/// card of the wrong kind passes a look at one address. So two are asked for, and where
+/// `me` shows addresses it shows both.
+#[test]
+fn me_seat_one_address_is_not_enough_after_a_mismatch() {
+    refused(
+        &["multi_acb", "A", "B", "C"],
+        "the keys make wallet c1571a22, and no key card names it: 0x75d4f names 7cb27ebf; 0x8a9e0 names 7cb27ebf; 0xbddd0 names 7cb27ebf",
+        &format!("{NOT_THIS} If you know that these keys belong together, give the cards to md address with --accept-tie-mismatch, and compare the first two addresses before you trust it."),
+    );
+    // Untied cards: nothing refuses the wrong policy card, and only address 1 shows it.
+    backup(
+        &["multi_acb", "A0", "B0", "C0"],
+        &[V3.into(), address(0, FIRST_ONE), address(1, SECOND_ACB)],
     );
 }
 
@@ -185,7 +204,7 @@ fn me_seat_one_tied_card_vouches() {
 #[test]
 fn me_seat_key_of_two_wallets() {
     let other = |id: &str| {
-        format!("warning: key card {id} names another wallet (7cb27ebf), not the one that these keys make. That is right only if its key is also used in wallet 4bb3aabd. Compare the first address with one you know before you trust it.")
+        format!("warning: key card {id} names another wallet (7cb27ebf), not the one that these keys make. That is right only if its key is also used in wallet 4bb3aabd. Compare the first two addresses with ones you know before you trust it.")
     };
     backup(
         &["one", "A", "B", "D"],
@@ -194,6 +213,7 @@ fn me_seat_key_of_two_wallets() {
             other("0x75d4f"),
             other("0x8a9e0"),
             address(0, FIRST_TWO),
+            address(1, SECOND_TWO),
         ],
     );
     // One card that names both.
@@ -251,7 +271,7 @@ fn me_seat_several_orders_and_none_is_named() {
     refused(
         &["multi", "A", "B", "C0"],
         "in none of the 6 orders in which they fit do the keys make a wallet that a key card names: 0x75d4f names 7cb27ebf; 0x8a9e0 names 7cb27ebf; 0xaf232 names no wallet",
-        &format!("{NOT_THIS} If you know which place each card has, say it to md address with --seat; if the wallet they then make is still named by no card, --accept-tie-mismatch goes with it. Compare the first address before you trust it."),
+        &format!("{NOT_THIS} If you know which place each card has, say it to md address with --seat; if the wallet they then make is still named by no card, --accept-tie-mismatch goes with it. Compare the first two addresses before you trust it."),
     );
 }
 
@@ -272,7 +292,7 @@ fn me_seat_four_cards_sorted() {
     refused(
         &["one", "A0", "B0", "C0", "D0"],
         "4 key cards for 3 places. By the wallet they name: none: 0xe336c, 0x3538b, 0xaf232, 0xbac70",
-        "None names its wallet, so me cannot tell which belong together. If you know an address of the wallet and have one of its seeds, let mnemonic restore search: give it the seed with --from, each other key card once with --cosigner, and --search-cosigner-subset and --search-address. Without a seed, try 3 cards at a time and compare the first address with one you know.",
+        "None names its wallet, so me cannot tell which belong together. If you know an address of the wallet and have one of its seeds, let mnemonic restore search: give it the seed with --from, each other key card once with --cosigner, and --search-cosigner-subset and --search-address. Without a seed, try 3 cards at a time and compare the first two addresses with ones you know.",
     );
     refused(
         &["single", "A", "B0"],
@@ -377,7 +397,7 @@ fn me_keyed_policy_untied_card() {
         said(&got.stderr),
         [
             "note: key card 0x3538b names no wallet; its key is one of this wallet's",
-            "warning: key card 0x8fcef names another wallet (c1571a22), not the one that these keys make. That is right only if its key is also used in wallet 7cb27ebf. Compare the first address with one you know before you trust it."
+            "warning: key card 0x8fcef names another wallet (c1571a22), not the one that these keys make. That is right only if its key is also used in wallet 7cb27ebf. Compare the first two addresses with ones you know before you trust it."
         ]
     );
     assert_eq!(got.code, 0);

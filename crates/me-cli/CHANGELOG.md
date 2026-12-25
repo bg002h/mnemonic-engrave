@@ -29,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   key cards name**, as md 0.28.0 does, in place of the ids of the wallet and its shape:
   - At least one card names the wallet: a note says how many do. A card that names none gets a note, and one that names other
     wallets only gets a warning. For an md1 with all its keys only these last two lines are printed, for cards that hold its keys.
+    With such a warning, addresses 0 and 1 are shown (not for an md1 with all its keys, which shows none). Every line that asks
+    for a comparison asks for the first two addresses: `multi` in place of `sortedmulti` can share the first.
   - **Cards name a wallet, and none names the one that the keys make: refused** (exit 8, nothing written, no flag). Before,
     a warning was printed and the set was called a backup. Plain `me sysw pack` warns once and packs.
   - No card names a wallet: a warning, with addresses 0 and 1 to compare.

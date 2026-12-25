@@ -1455,10 +1455,11 @@
     "note: key card 1efa1 names no wallet; its key is one of this wallet's",
     "note: key card 486f1 names no wallet; its key is one of this wallet's",
     "note: key card c85fa names no wallet; its key is one of this wallet's",
-    "warning: key card 1fde9 names another wallet (fdf0531d), not the one that these keys make. That is right only if its key is also used in wallet abbeeaed. Compare the first address with one you know before you trust it.",
-    "warning: key card 41ab6 names another wallet (63fa0a1c), not the one that these keys make. That is right only if its key is also used in wallet abbeeaed. Compare the first address with one you know before you trust it.",
-    "warning: key card 531df names another wallet (066bf6e3), not the one that these keys make. That is right only if its key is also used in wallet abbeeaed. Compare the first address with one you know before you trust it.",
-    "note: address 0 (chain 0, index 0) is 2Mv5mdRfgTQsYKPaKkksqto4Tc4KoC2jTCs \u2014 compare against your wallet software before trusting."
+    "warning: key card 1fde9 names another wallet (fdf0531d), not the one that these keys make. That is right only if its key is also used in wallet abbeeaed. Compare the first two addresses with ones you know before you trust it.",
+    "warning: key card 41ab6 names another wallet (63fa0a1c), not the one that these keys make. That is right only if its key is also used in wallet abbeeaed. Compare the first two addresses with ones you know before you trust it.",
+    "warning: key card 531df names another wallet (066bf6e3), not the one that these keys make. That is right only if its key is also used in wallet abbeeaed. Compare the first two addresses with ones you know before you trust it.",
+    "note: address 0 (chain 0, index 0) is 2Mv5mdRfgTQsYKPaKkksqto4Tc4KoC2jTCs \u2014 compare against your wallet software before trusting.",
+    "note: address 1 (chain 0, index 1) is 2Mwu27AMRsx5nqs7MnPXQyMUi3ZZB9bv78G \u2014 compare against your wallet software before trusting."
    ]
   },
   {
@@ -1541,10 +1542,11 @@
    ],
    "md_says": [
     "note: the keys make wallet 61ecc71f, and 2 of 5 key cards name it: 2b7d5, bcbfe",
-    "warning: key card 00a64 names another wallet (d37a0919), not the one that these keys make. That is right only if its key is also used in wallet 61ecc71f. Compare the first address with one you know before you trust it.",
-    "warning: key card 75f98 names another wallet (e5c4cf45), not the one that these keys make. That is right only if its key is also used in wallet 61ecc71f. Compare the first address with one you know before you trust it.",
-    "warning: key card cb811 names another wallet (5deb2772), not the one that these keys make. That is right only if its key is also used in wallet 61ecc71f. Compare the first address with one you know before you trust it.",
-    "note: address 0 (chain 0, index 0) is tb1qdgwuuz30mwwwht9c02f9zc2wy2vjgnn5ququ5c66cc94ftmttjhql6lmxd \u2014 compare against your wallet software before trusting."
+    "warning: key card 00a64 names another wallet (d37a0919), not the one that these keys make. That is right only if its key is also used in wallet 61ecc71f. Compare the first two addresses with ones you know before you trust it.",
+    "warning: key card 75f98 names another wallet (e5c4cf45), not the one that these keys make. That is right only if its key is also used in wallet 61ecc71f. Compare the first two addresses with ones you know before you trust it.",
+    "warning: key card cb811 names another wallet (5deb2772), not the one that these keys make. That is right only if its key is also used in wallet 61ecc71f. Compare the first two addresses with ones you know before you trust it.",
+    "note: address 0 (chain 0, index 0) is tb1qdgwuuz30mwwwht9c02f9zc2wy2vjgnn5ququ5c66cc94ftmttjhql6lmxd \u2014 compare against your wallet software before trusting.",
+    "note: address 1 (chain 0, index 1) is tb1ql4m7xsmahv5yfq99cfpatx542kfpkw6uh968mckesp8ruuwdd8zqfkrg2s \u2014 compare against your wallet software before trusting."
    ]
   },
   {
@@ -1613,7 +1615,7 @@
     "mk1pp9akjpp8uuu5jy5wmr5nt9ftsge7eenmjsj7f39e3wev9fzgv8l3xhkwyhk62w9p88es8ue5xrhd"
    ],
    "md_says": [
-    "warning: key card 783bd names another wallet (6cadf8fa), not the one that these keys make. That is right only if its key is also used in wallet 85385822. Compare the first address with one you know before you trust it."
+    "warning: key card 783bd names another wallet (6cadf8fa), not the one that these keys make. That is right only if its key is also used in wallet 85385822. Compare the first two addresses with ones you know before you trust it."
    ]
   },
   {
@@ -2468,8 +2470,9 @@
    ],
    "md_says": [
     "note: the keys make wallet 9512c68f, and 4 of 5 key cards name it: 304c9, 46e09, 8dc16, acdda",
-    "warning: key card 2bc64 names another wallet (78fc8c7b), not the one that these keys make. That is right only if its key is also used in wallet 9512c68f. Compare the first address with one you know before you trust it.",
-    "note: address 0 (chain 0, index 0) is tb1qlwf80d4rqy5njrwp7tq4ul36u3laed9qay6x9k3eegst3nn359gsu56exx \u2014 compare against your wallet software before trusting."
+    "warning: key card 2bc64 names another wallet (78fc8c7b), not the one that these keys make. That is right only if its key is also used in wallet 9512c68f. Compare the first two addresses with ones you know before you trust it.",
+    "note: address 0 (chain 0, index 0) is tb1qlwf80d4rqy5njrwp7tq4ul36u3laed9qay6x9k3eegst3nn359gsu56exx \u2014 compare against your wallet software before trusting.",
+    "note: address 1 (chain 0, index 1) is tb1qt6skynxpyrl7hlfz6k3rvwmk24jtzfrlkd92t95gd3523xdu0jfsaxqad6 \u2014 compare against your wallet software before trusting."
    ]
   },
   {
@@ -2972,11 +2975,12 @@
     "note: the keys make wallet 7a60a9c5, and 8 of 14 key cards name it: 04269, 04dce, 7f115, 9d810, db319, dddfc, ed16a, fefe8",
     "note: key card 42a6a names no wallet; its key is one of this wallet's",
     "note: key card 98544 names no wallet; its key is one of this wallet's",
-    "warning: key card 1fef7 names another wallet (68573af3), not the one that these keys make. That is right only if its key is also used in wallet 7a60a9c5. Compare the first address with one you know before you trust it.",
-    "warning: key card 437a6 names another wallet (0b7cc1eb), not the one that these keys make. That is right only if its key is also used in wallet 7a60a9c5. Compare the first address with one you know before you trust it.",
-    "warning: key card 77d61 names another wallet (7dd07102), not the one that these keys make. That is right only if its key is also used in wallet 7a60a9c5. Compare the first address with one you know before you trust it.",
-    "warning: key card 9a144 names another wallet (5a2ffeb5), not the one that these keys make. That is right only if its key is also used in wallet 7a60a9c5. Compare the first address with one you know before you trust it.",
-    "note: address 0 (chain 0, index 0) is 36duYooveQCPMpb92GJp3Z37mk3JSYYvuX \u2014 compare against your wallet software before trusting."
+    "warning: key card 1fef7 names another wallet (68573af3), not the one that these keys make. That is right only if its key is also used in wallet 7a60a9c5. Compare the first two addresses with ones you know before you trust it.",
+    "warning: key card 437a6 names another wallet (0b7cc1eb), not the one that these keys make. That is right only if its key is also used in wallet 7a60a9c5. Compare the first two addresses with ones you know before you trust it.",
+    "warning: key card 77d61 names another wallet (7dd07102), not the one that these keys make. That is right only if its key is also used in wallet 7a60a9c5. Compare the first two addresses with ones you know before you trust it.",
+    "warning: key card 9a144 names another wallet (5a2ffeb5), not the one that these keys make. That is right only if its key is also used in wallet 7a60a9c5. Compare the first two addresses with ones you know before you trust it.",
+    "note: address 0 (chain 0, index 0) is 36duYooveQCPMpb92GJp3Z37mk3JSYYvuX \u2014 compare against your wallet software before trusting.",
+    "note: address 1 (chain 0, index 1) is 3MjYs25wib8KVKvWmaSd4iXfADJaGVUDYC \u2014 compare against your wallet software before trusting."
    ]
   },
   {
@@ -3167,18 +3171,19 @@
    ],
    "md_says": [
     "note: the keys make wallet 9e575435, and 1 of 12 key cards name it: 30119",
-    "warning: key card 11602 names another wallet (e19e53de), not the one that these keys make. That is right only if its key is also used in wallet 9e575435. Compare the first address with one you know before you trust it.",
-    "warning: key card 37c57 names another wallet (1d483e7d), not the one that these keys make. That is right only if its key is also used in wallet 9e575435. Compare the first address with one you know before you trust it.",
-    "warning: key card 3c114 names another wallet (a8e65e49), not the one that these keys make. That is right only if its key is also used in wallet 9e575435. Compare the first address with one you know before you trust it.",
-    "warning: key card 40033 names another wallet (7c099340), not the one that these keys make. That is right only if its key is also used in wallet 9e575435. Compare the first address with one you know before you trust it.",
-    "warning: key card 5f30c names another wallet (e745f45a), not the one that these keys make. That is right only if its key is also used in wallet 9e575435. Compare the first address with one you know before you trust it.",
-    "warning: key card 81513 names another wallet (4a5058e9), not the one that these keys make. That is right only if its key is also used in wallet 9e575435. Compare the first address with one you know before you trust it.",
-    "warning: key card a22c9 names another wallet (7c2caf23), not the one that these keys make. That is right only if its key is also used in wallet 9e575435. Compare the first address with one you know before you trust it.",
-    "warning: key card b1221 names another wallet (93df401c), not the one that these keys make. That is right only if its key is also used in wallet 9e575435. Compare the first address with one you know before you trust it.",
-    "warning: key card b715c names another wallet (279b450f), not the one that these keys make. That is right only if its key is also used in wallet 9e575435. Compare the first address with one you know before you trust it.",
-    "warning: key card b9eab names another wallet (7904c46a), not the one that these keys make. That is right only if its key is also used in wallet 9e575435. Compare the first address with one you know before you trust it.",
-    "warning: key card f34f6 names another wallet (eae92289), not the one that these keys make. That is right only if its key is also used in wallet 9e575435. Compare the first address with one you know before you trust it.",
-    "note: address 0 (chain 0, index 0) is bc1qdmmwm07euzlvaeuxdl63ylh55qg7rqq6dh4juat5caqnxk84v85stt2ce8 \u2014 compare against your wallet software before trusting."
+    "warning: key card 11602 names another wallet (e19e53de), not the one that these keys make. That is right only if its key is also used in wallet 9e575435. Compare the first two addresses with ones you know before you trust it.",
+    "warning: key card 37c57 names another wallet (1d483e7d), not the one that these keys make. That is right only if its key is also used in wallet 9e575435. Compare the first two addresses with ones you know before you trust it.",
+    "warning: key card 3c114 names another wallet (a8e65e49), not the one that these keys make. That is right only if its key is also used in wallet 9e575435. Compare the first two addresses with ones you know before you trust it.",
+    "warning: key card 40033 names another wallet (7c099340), not the one that these keys make. That is right only if its key is also used in wallet 9e575435. Compare the first two addresses with ones you know before you trust it.",
+    "warning: key card 5f30c names another wallet (e745f45a), not the one that these keys make. That is right only if its key is also used in wallet 9e575435. Compare the first two addresses with ones you know before you trust it.",
+    "warning: key card 81513 names another wallet (4a5058e9), not the one that these keys make. That is right only if its key is also used in wallet 9e575435. Compare the first two addresses with ones you know before you trust it.",
+    "warning: key card a22c9 names another wallet (7c2caf23), not the one that these keys make. That is right only if its key is also used in wallet 9e575435. Compare the first two addresses with ones you know before you trust it.",
+    "warning: key card b1221 names another wallet (93df401c), not the one that these keys make. That is right only if its key is also used in wallet 9e575435. Compare the first two addresses with ones you know before you trust it.",
+    "warning: key card b715c names another wallet (279b450f), not the one that these keys make. That is right only if its key is also used in wallet 9e575435. Compare the first two addresses with ones you know before you trust it.",
+    "warning: key card b9eab names another wallet (7904c46a), not the one that these keys make. That is right only if its key is also used in wallet 9e575435. Compare the first two addresses with ones you know before you trust it.",
+    "warning: key card f34f6 names another wallet (eae92289), not the one that these keys make. That is right only if its key is also used in wallet 9e575435. Compare the first two addresses with ones you know before you trust it.",
+    "note: address 0 (chain 0, index 0) is bc1qdmmwm07euzlvaeuxdl63ylh55qg7rqq6dh4juat5caqnxk84v85stt2ce8 \u2014 compare against your wallet software before trusting.",
+    "note: address 1 (chain 0, index 1) is bc1q52cu0ue8h5s5h7tj2dwgqfucqy9zvj4w0eqpm8skkvyyfxsu7zkqlkk28d \u2014 compare against your wallet software before trusting."
    ]
   },
   {
@@ -3244,9 +3249,10 @@
    "md_says": [
     "note: the keys make wallet a83431f0, and 3 of 6 key cards name it: 9f042, be5f5, d2801",
     "note: key card 1ecad names no wallet; its key is one of this wallet's",
-    "warning: key card a790c names another wallet (419a430c), not the one that these keys make. That is right only if its key is also used in wallet a83431f0. Compare the first address with one you know before you trust it.",
-    "warning: key card bc7a4 names another wallet (fa39157a), not the one that these keys make. That is right only if its key is also used in wallet a83431f0. Compare the first address with one you know before you trust it.",
-    "note: address 0 (chain 0, index 0) is bc1qaf93ecyt3unhgjud6um027npqtyyua90qyv3q8sug4tpzunvyeqsejmgzz \u2014 compare against your wallet software before trusting."
+    "warning: key card a790c names another wallet (419a430c), not the one that these keys make. That is right only if its key is also used in wallet a83431f0. Compare the first two addresses with ones you know before you trust it.",
+    "warning: key card bc7a4 names another wallet (fa39157a), not the one that these keys make. That is right only if its key is also used in wallet a83431f0. Compare the first two addresses with ones you know before you trust it.",
+    "note: address 0 (chain 0, index 0) is bc1qaf93ecyt3unhgjud6um027npqtyyua90qyv3q8sug4tpzunvyeqsejmgzz \u2014 compare against your wallet software before trusting.",
+    "note: address 1 (chain 0, index 1) is bc1qswfa6klg6ylk8mtu9ps3um8efhch7my2x9k9akgje65fcjtwlqcs3xs0jl \u2014 compare against your wallet software before trusting."
    ]
   },
   {
@@ -3315,10 +3321,11 @@
     "note: key card 34c53 names no wallet; its key is one of this wallet's",
     "note: key card af232 names no wallet; its key is one of this wallet's",
     "note: key card bac70 names no wallet; its key is one of this wallet's",
-    "warning: key card 04e33 names another wallet (90597b3b), not the one that these keys make. That is right only if its key is also used in wallet bddc0302. Compare the first address with one you know before you trust it.",
-    "warning: key card 37d2c names another wallet (fe15a0ff), not the one that these keys make. That is right only if its key is also used in wallet bddc0302. Compare the first address with one you know before you trust it.",
-    "warning: key card f211a names another wallet (01fc788a, 1febc79f, 9da36fa1), not the one that these keys make. That is right only if its key is also used in wallet bddc0302. Compare the first address with one you know before you trust it.",
-    "note: address 0 (chain 0, index 0) is tb1pwszzzygz3vp2z3a79kc4ec9dc9nkyaenc99urcps9q4d24f448lqup9e8x \u2014 compare against your wallet software before trusting."
+    "warning: key card 04e33 names another wallet (90597b3b), not the one that these keys make. That is right only if its key is also used in wallet bddc0302. Compare the first two addresses with ones you know before you trust it.",
+    "warning: key card 37d2c names another wallet (fe15a0ff), not the one that these keys make. That is right only if its key is also used in wallet bddc0302. Compare the first two addresses with ones you know before you trust it.",
+    "warning: key card f211a names another wallet (01fc788a, 1febc79f, 9da36fa1), not the one that these keys make. That is right only if its key is also used in wallet bddc0302. Compare the first two addresses with ones you know before you trust it.",
+    "note: address 0 (chain 0, index 0) is tb1pwszzzygz3vp2z3a79kc4ec9dc9nkyaenc99urcps9q4d24f448lqup9e8x \u2014 compare against your wallet software before trusting.",
+    "note: address 1 (chain 0, index 1) is tb1pgy6qqu0z4tvdefnlx7rna8dzqk6qr30hnvgdeujhm88g9k4qmpnszg5lrt \u2014 compare against your wallet software before trusting."
    ]
   },
   {
@@ -3888,12 +3895,13 @@
     "note: key card 34c53 names no wallet; its key is one of this wallet's",
     "note: key card e6d8b names no wallet; its key is one of this wallet's",
     "note: key card f40f5 names no wallet; its key is one of this wallet's",
-    "warning: key card 1817a names another wallet (eaee7df8), not the one that these keys make. That is right only if its key is also used in wallet 90520ec6. Compare the first address with one you know before you trust it.",
-    "warning: key card 333e6 names another wallet (08c7cc2e), not the one that these keys make. That is right only if its key is also used in wallet 90520ec6. Compare the first address with one you know before you trust it.",
-    "warning: key card 496b6 names another wallet (013f0f10), not the one that these keys make. That is right only if its key is also used in wallet 90520ec6. Compare the first address with one you know before you trust it.",
-    "warning: key card 80fb3 names another wallet (9cd13531), not the one that these keys make. That is right only if its key is also used in wallet 90520ec6. Compare the first address with one you know before you trust it.",
-    "warning: key card 99eb6 names another wallet (fb2e33a1), not the one that these keys make. That is right only if its key is also used in wallet 90520ec6. Compare the first address with one you know before you trust it.",
-    "note: address 0 (chain 0, index 0) is tb1qj9rmq26jjwp3r0zvu0z7pp5tz6fqg38x7vg2mv7cn99kwkks78pqc5r6rj \u2014 compare against your wallet software before trusting."
+    "warning: key card 1817a names another wallet (eaee7df8), not the one that these keys make. That is right only if its key is also used in wallet 90520ec6. Compare the first two addresses with ones you know before you trust it.",
+    "warning: key card 333e6 names another wallet (08c7cc2e), not the one that these keys make. That is right only if its key is also used in wallet 90520ec6. Compare the first two addresses with ones you know before you trust it.",
+    "warning: key card 496b6 names another wallet (013f0f10), not the one that these keys make. That is right only if its key is also used in wallet 90520ec6. Compare the first two addresses with ones you know before you trust it.",
+    "warning: key card 80fb3 names another wallet (9cd13531), not the one that these keys make. That is right only if its key is also used in wallet 90520ec6. Compare the first two addresses with ones you know before you trust it.",
+    "warning: key card 99eb6 names another wallet (fb2e33a1), not the one that these keys make. That is right only if its key is also used in wallet 90520ec6. Compare the first two addresses with ones you know before you trust it.",
+    "note: address 0 (chain 0, index 0) is tb1qj9rmq26jjwp3r0zvu0z7pp5tz6fqg38x7vg2mv7cn99kwkks78pqc5r6rj \u2014 compare against your wallet software before trusting.",
+    "note: address 1 (chain 0, index 1) is tb1qjns92k6unkxps8qwm79znqc6kp3ehc0yj4khz5g54qsjkvjamykqd8mj2v \u2014 compare against your wallet software before trusting."
    ]
   },
   {
@@ -4364,7 +4372,7 @@
     "mk1ppu99nppuc9ntc5e38p2zhnkdcdrf3xhmv83wj90wncdnsqwyntf7s0qt0s5kvm7qag5ulgzf0dj9"
    ],
    "md_says": [
-    "warning: key card e14b3 names another wallet (a9dc19ae), not the one that these keys make. That is right only if its key is also used in wallet 6cc7850e. Compare the first address with one you know before you trust it."
+    "warning: key card e14b3 names another wallet (a9dc19ae), not the one that these keys make. That is right only if its key is also used in wallet 6cc7850e. Compare the first two addresses with ones you know before you trust it."
    ]
   },
   {
@@ -4683,8 +4691,9 @@
    ],
    "md_says": [
     "note: the keys make wallet 7c6e3ba6, and 1 of 2 key cards name it: dd0ad",
-    "warning: key card 5cb92 names another wallet (f342f30f), not the one that these keys make. That is right only if its key is also used in wallet 7c6e3ba6. Compare the first address with one you know before you trust it.",
+    "warning: key card 5cb92 names another wallet (f342f30f), not the one that these keys make. That is right only if its key is also used in wallet 7c6e3ba6. Compare the first two addresses with ones you know before you trust it.",
     "note: address 0 (chain 0, index 0) is 2MzbfoAK6vkBzcNscQpK46sWPwWQ3hicTnU \u2014 compare against your wallet software before trusting.",
+    "note: address 1 (chain 0, index 1) is 2N638sb4wn81xK6t7RBiCokUGkpAs85PxdH \u2014 compare against your wallet software before trusting.",
     "note: the policy card states no path for @0, @1, so md wrote m/48'/1'/0'/1' for @0, @1, the standard one for this script type. Each seated key card states that path; if a key was derived elsewhere, make its key card again with the right path, and make the policy card again with each key's path written after its placeholder (@N/PATH/<0;1>/*): this policy card seats a key card at m/48'/1'/0'/1' only."
    ]
   },

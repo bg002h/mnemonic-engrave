@@ -135,8 +135,9 @@
    "md_says": [
     "note: the keys make wallet bb8d1c30, and 1 of 3 key cards name it: 66597",
     "note: key card 353df names no wallet; its key is one of this wallet's",
-    "warning: key card 67e18 names another wallet (deadbeef), not the one that these keys make. That is right only if its key is also used in wallet bb8d1c30. Compare the first address with one you know before you trust it.",
-    "note: address 0 (chain 0, index 0) is bc1qm43n7nnev58aj3nrznz2xscgv98t7gxycq5pmp20a5vzfp5t0q2s7r6twa \u2014 compare against your wallet software before trusting."
+    "warning: key card 67e18 names another wallet (deadbeef), not the one that these keys make. That is right only if its key is also used in wallet bb8d1c30. Compare the first two addresses with ones you know before you trust it.",
+    "note: address 0 (chain 0, index 0) is bc1qm43n7nnev58aj3nrznz2xscgv98t7gxycq5pmp20a5vzfp5t0q2s7r6twa \u2014 compare against your wallet software before trusting.",
+    "note: address 1 (chain 0, index 1) is bc1qh0jxweder0zfwz363juas8vhav6p4d4hmk6yx7kphd3gvf769fzq2dp3an \u2014 compare against your wallet software before trusting."
    ]
   },
   {
@@ -159,7 +160,7 @@
    ],
    "md_says": [
     "note: key card 353df names no wallet; its key is one of this wallet's",
-    "warning: key card 67e18 names another wallet (deadbeef), not the one that these keys make. That is right only if its key is also used in wallet bb8d1c30. Compare the first address with one you know before you trust it."
+    "warning: key card 67e18 names another wallet (deadbeef), not the one that these keys make. That is right only if its key is also used in wallet bb8d1c30. Compare the first two addresses with ones you know before you trust it."
    ]
   },
   {
@@ -215,8 +216,9 @@
    "md_says": [
     "note: the keys make wallet 51dd53d9, and 1 of 3 key cards name it: d7e9c",
     "note: key card 353df names no wallet; its key is one of this wallet's",
-    "warning: key card 67e18 names another wallet (deadbeef), not the one that these keys make. That is right only if its key is also used in wallet 51dd53d9. Compare the first address with one you know before you trust it.",
-    "note: address 0 (chain 0, index 0) is bc1qp38kn2cpud9u5z8px3ga9vtuwdp3n0cc6xly6td45u5g6nsgcl9sagut92 \u2014 compare against your wallet software before trusting."
+    "warning: key card 67e18 names another wallet (deadbeef), not the one that these keys make. That is right only if its key is also used in wallet 51dd53d9. Compare the first two addresses with ones you know before you trust it.",
+    "note: address 0 (chain 0, index 0) is bc1qp38kn2cpud9u5z8px3ga9vtuwdp3n0cc6xly6td45u5g6nsgcl9sagut92 \u2014 compare against your wallet software before trusting.",
+    "note: address 1 (chain 0, index 1) is bc1qh0jxweder0zfwz363juas8vhav6p4d4hmk6yx7kphd3gvf769fzq2dp3an \u2014 compare against your wallet software before trusting."
    ]
   },
   {
@@ -239,7 +241,7 @@
    ],
    "md_says": [
     "note: key card 353df names no wallet; its key is one of this wallet's",
-    "warning: key card 67e18 names another wallet (deadbeef), not the one that these keys make. That is right only if its key is also used in wallet 51dd53d9. Compare the first address with one you know before you trust it."
+    "warning: key card 67e18 names another wallet (deadbeef), not the one that these keys make. That is right only if its key is also used in wallet 51dd53d9. Compare the first two addresses with ones you know before you trust it."
    ]
   },
   {
@@ -796,8 +798,9 @@
    "md_says": [
     "note: the keys make wallet 7cb27ebf, and 1 of 3 key cards name it: 75d4f",
     "note: key card af232 names no wallet; its key is one of this wallet's",
-    "warning: key card 63910 names another wallet (deadbeef), not the one that these keys make. That is right only if its key is also used in wallet 7cb27ebf. Compare the first address with one you know before you trust it.",
-    "note: address 0 (chain 0, index 0) is tb1qr3az57pxl8z7q6d9q7v0fmeaphuwe3z0ghvkjr457ch4vqwmtkasmn0gme \u2014 compare against your wallet software before trusting."
+    "warning: key card 63910 names another wallet (deadbeef), not the one that these keys make. That is right only if its key is also used in wallet 7cb27ebf. Compare the first two addresses with ones you know before you trust it.",
+    "note: address 0 (chain 0, index 0) is tb1qr3az57pxl8z7q6d9q7v0fmeaphuwe3z0ghvkjr457ch4vqwmtkasmn0gme \u2014 compare against your wallet software before trusting.",
+    "note: address 1 (chain 0, index 1) is tb1qfd7fatk9l5q75yqft27jsn4uehtkl4eyhalgusnccwtcha362ywskv2che \u2014 compare against your wallet software before trusting."
    ]
   },
   {
@@ -820,7 +823,7 @@
    ],
    "md_says": [
     "note: key card af232 names no wallet; its key is one of this wallet's",
-    "warning: key card 63910 names another wallet (deadbeef), not the one that these keys make. That is right only if its key is also used in wallet 7cb27ebf. Compare the first address with one you know before you trust it."
+    "warning: key card 63910 names another wallet (deadbeef), not the one that these keys make. That is right only if its key is also used in wallet 7cb27ebf. Compare the first two addresses with ones you know before you trust it."
    ]
   },
   {
@@ -876,8 +879,9 @@
    "md_says": [
     "note: the keys make wallet 5073aedb, and 1 of 3 key cards name it: 85561",
     "note: key card af232 names no wallet; its key is one of this wallet's",
-    "warning: key card 63910 names another wallet (deadbeef), not the one that these keys make. That is right only if its key is also used in wallet 5073aedb. Compare the first address with one you know before you trust it.",
-    "note: address 0 (chain 0, index 0) is tb1qalrwdku89g9efq8kr8tdkuccpqhhshr0dsmsy32tc4sxl953t95qgjlspj \u2014 compare against your wallet software before trusting."
+    "warning: key card 63910 names another wallet (deadbeef), not the one that these keys make. That is right only if its key is also used in wallet 5073aedb. Compare the first two addresses with ones you know before you trust it.",
+    "note: address 0 (chain 0, index 0) is tb1qalrwdku89g9efq8kr8tdkuccpqhhshr0dsmsy32tc4sxl953t95qgjlspj \u2014 compare against your wallet software before trusting.",
+    "note: address 1 (chain 0, index 1) is tb1qr4g9asvhfftl88d3en5j5dt9cpc2lmkyj6gjfadxpxhz98yxl86qzgzkd7 \u2014 compare against your wallet software before trusting."
    ]
   },
   {
@@ -900,7 +904,7 @@
    ],
    "md_says": [
     "note: key card af232 names no wallet; its key is one of this wallet's",
-    "warning: key card 63910 names another wallet (deadbeef), not the one that these keys make. That is right only if its key is also used in wallet 5073aedb. Compare the first address with one you know before you trust it."
+    "warning: key card 63910 names another wallet (deadbeef), not the one that these keys make. That is right only if its key is also used in wallet 5073aedb. Compare the first two addresses with ones you know before you trust it."
    ]
   },
   {

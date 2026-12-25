@@ -49,6 +49,8 @@ ROWS = [
     policy("one_keyed", multi("sortedmulti"), "ABC", range(3), range(3)),
     policy("one_partly", multi("sortedmulti"), "ABC", range(3), (0, 1)),
     policy("multi", multi("multi"), "ABC"),
+    # `multi` of A, C, B has the first address of `sortedmulti` of A, B, C, not the second.
+    policy("multi_acb", multi("multi"), "ACB", range(3)),
     policy("single", "wpkh(@0/48'/1'/0'/2'/<0;1>/*)", "A"),
 ]
 OUT.write_text(CARDS + "\n# Policy cards of the same keys, made by md with this repository's scripts/wallet-tie-cards.py: name, strings.\n"
