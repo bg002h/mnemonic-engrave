@@ -75,6 +75,26 @@ jobs:
   # ME_REQUIRE_GO=1 turns a missing Go toolchain into a HARD failure instead of a
   # silent skip (F3), so the SeedHammer-reader differential tests can't no-op.
   # ---------------------------------------------------------------------------
+  macos-io:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - uses: taiki-e/install-action@9983c65e42da123ff25d1f78505eb6de315aa172
+        with:
+          tool: cargo-nextest@0.9.146
+          fallback: none
+      - run: cargo nextest run --locked -p mnemonic-io-lib
+      - run: cargo nextest run --locked -p mnemonic-engrave --test argv_secret_guard
+
   test:
     name: test (rust + go)
     runs-on: ubuntu-latest
