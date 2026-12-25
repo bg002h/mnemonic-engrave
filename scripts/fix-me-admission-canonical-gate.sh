@@ -84,11 +84,20 @@ refuse R1  "$T_SEP"  'printf "%s\n" "$M2" | "$ME" sysw pack --no-passphrase --ex
 refuse R2  "$T_SEP"  'printf "%s\n" "$MT" | "$ME" sysw pack --no-passphrase --expect mnemonic --out o.bin'
 refuse R3  "$T_SEP"  'printf "%s\n" "$MN" | "$ME" sysw pack --no-passphrase --expect mnemonic --out o.bin'
 accept C1  "$M"      'printf "%s\n" "$M" | "$ME" sysw pack --no-passphrase --expect mnemonic --out o.bin'
-refuse R4  "$T_LF"   '"$ME" sysw pack --no-passphrase --allow-argv-secret --expect mnemonic --out o.bin "$W6"'
+# R11 exercises the line-break diagnosis. R4 is stopped earlier by the argv guard.
+run R4 '"$ME" sysw pack --no-passphrase --allow-argv-secret --expect mnemonic --out o.bin "$W6"'
+if [[ $(cat "$W/R4.rc") == 8 && ! -e "$W/o.bin" ]] &&
+    grep -qF 'Refused BEFORE the command line was parsed' "$W/R4.err" &&
+    ! grep -qF abandon "$W/R4.err"; then
+    echo "ok   R4"
+else
+    bad "R4: expected a private argv refusal before packing"
+fi
 refuse R5  "$(t_utf8 text:)" 'printf "text:ff\n" | "$ME" sysw pack --no-passphrase --out o.bin'
 refuse R6  "$(t_utf8 pass:)" 'printf "pass:ff\n" | "$ME" sysw pack --no-passphrase --out o.bin'
 grep -qE "Encode the text|xxd" "$W/R6.err" && bad "R6: the pass: refusal printed the remedy line"
-accept C2  'text:c3a9' 'printf "text:c3a9\n" | "$ME" sysw pack --no-passphrase --out o.bin'
+refuse R-font --prefix 'me: record 0, as given (records count from 0) is a text: record whose character 1' 'printf "text:c3a9\n" | "$ME" sysw pack --no-passphrase --out o.bin'
+accept C2  'text:41' 'printf "text:41\n" | "$ME" sysw pack --no-passphrase --out o.bin'
 refuse R7  "$T_PAD"  '"$ME" sysw pack --no-passphrase --out o.bin "$D "'
 refuse R8  "$T_PAD"  '"$ME" sysw pack --no-passphrase --out o.bin " $D"'
 refuse R9  "$T_PAD"  'printf "%s \n" "$D" | "$ME" sysw pack --no-passphrase --out o.bin'
