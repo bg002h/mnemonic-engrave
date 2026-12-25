@@ -60,10 +60,14 @@ fn bh1125_e1_unknown_hrp_never_echoes_the_input() {
         let out = me().arg("--in").arg(&path).arg("--hex").output().unwrap();
         assert!(!out.status.success(), "{label}: converter accepted it");
         assert_no_secret(&format!("me --in ({label})"), &out);
+        assert_eq!(out.status.code(), Some(2));
+        assert!(String::from_utf8_lossy(&out.stderr).contains("possible SECRET"));
 
         let out = me().args(["bundle", "--in"]).arg(&path).output().unwrap();
         assert!(!out.status.success(), "{label}: bundle accepted it");
         assert_no_secret(&format!("me bundle ({label})"), &out);
+        assert_eq!(out.status.code(), Some(2));
+        assert!(String::from_utf8_lossy(&out.stderr).contains("possible SECRET"));
     }
 
     // `me seal`: a record whose HRP is unknown (a hex private key here, whose

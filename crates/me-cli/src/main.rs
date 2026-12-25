@@ -33,6 +33,21 @@ mod gui_schema;
 mod stdout_out;
 mod zero_free;
 
+/// Diagnostic only on public-input surfaces. Do not reproduce a rejected
+/// line or retain a lowercase copy of a possible seed.
+fn possible_secret(line: &str) -> bool {
+    let line = line.trim();
+    let head = line.split_ascii_whitespace().next().unwrap_or_default();
+    (head.len() >= 45
+        && head.as_bytes()[..2].eq_ignore_ascii_case(b"ms")
+        && head.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'?'))
+        || argv_word_window(line)
+}
+
+fn warn_possible_secret() {
+    eprintln!("me: possible SECRET seed or share. Only public card strings belong here. Keep this input private.");
+}
+
 /// An `ms1` keeps its own refusal; the card faults are not asked about it.
 fn is_ms(s: &str) -> bool {
     use mnemonic_engrave::classify::{classify, Format};
@@ -891,9 +906,10 @@ fn argv_word_window(token: &str) -> bool {
         .split(|c: char| !c.is_ascii_alphabetic())
         .filter(|w| !w.is_empty())
     {
-        if bip39::Language::English
-            .find_word(&w.to_ascii_lowercase())
-            .is_some()
+        if w.len() <= 8
+            && bip39::Language::English
+                .find_word(&Zeroizing::new(w.to_ascii_lowercase()))
+                .is_some()
         {
             run += 1;
             if run >= ARGV_PHRASE_RUN {
@@ -1061,7 +1077,7 @@ fn argv_rows(argv: &[String], overridden: bool) -> Vec<bool> {
 /// [`argv_segments`] segment that holds `last`, one space apart, so a word of
 /// the phrase the holder typed beside the positions counts, as it does inside
 /// one token. A flag's value written as the next token (`--out
-/// /home/me/p.bin`) is left out when one of its runs is off the list: it is a
+/// /home/me/p.bin`) is left out for a single output filename preceding the rows or when one of its runs is off the list: it is a
 /// path or a name, not words of the phrase. With the text, the first and last
 /// positions to name: `first..=last` widened to every argument of the text
 /// holding a list word (Q2).
@@ -1075,7 +1091,10 @@ fn argv_judged(
         i > 0
             && argv[i - 1].starts_with('-')
             && !argv[i - 1].contains('=')
-            && argv_letter_runs(&argv[i]).1.contains(&false)
+            && (argv_letter_runs(&argv[i]).1.contains(&false)
+                || (i < last
+                    && argv_option_slot(argv, i).as_deref() == Some("--out")
+                    && !argv[i].contains(char::is_whitespace)))
     };
     let mut segment = argv_segments(argv, lifted)
         .into_iter()
@@ -2752,6 +2771,7 @@ fn run() -> i32 {
         None
     };
 
+    let suspect = result.is_err() && input.lines().any(possible_secret);
     drop(input); // Zeroizing scrubs the input buffer here
 
     let bytes = match result {
@@ -2761,6 +2781,9 @@ fn run() -> i32 {
             return i32::from(ConvertError::RefusedSecret.exit_code());
         }
         Err(e) => {
+            if suspect {
+                warn_possible_secret();
+            }
             eprintln!("me: {e}");
             // F-421 — THE CONVERTER'S REFERRAL. `me` owns a top-level
             // `--in FILE` (this, the NDEF converter), so the operator's natural
@@ -2875,6 +2898,9 @@ fn run_bundle_cli(
     let mut manifest = match mnemonic_engrave::bundle::run_bundle(&input) {
         Ok(m) => m,
         Err(e) => {
+            if input.lines().any(possible_secret) {
+                warn_possible_secret();
+            }
             eprintln!("me: {e}");
             return i32::from(e.exit_code());
         }
@@ -7061,4 +7087,13 @@ fn phrase_subject_excludes_omitted_output_path() {
     .map(String::from);
     let (lo, hi, _) = argv_judged(&argv, |_| false, 4, 6);
     assert_eq!((lo, hi), (5, 6));
+}
+
+#[test]
+fn phrase_subject_excludes_word_filename() {
+    for name in ["bundle.bin", "abandon"] {
+        let argv = ["me", "sysw", "pack", "--out", name, "abandon,", "ability,"].map(String::from);
+        let (lo, hi, _) = argv_judged(&argv, |_| false, 4, 6);
+        assert_eq!((lo, hi), (5, 6));
+    }
 }
