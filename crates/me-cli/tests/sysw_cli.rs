@@ -3505,28 +3505,12 @@ const T_EDGE: &str = "me: the passphrase from the pass: record begins or ends wi
 const T_ONLY: &str = "me: the passphrase from the pass: record held only spaces, tabs or a byte-order mark. To use them as the passphrase, give --passphrase-exact; for no passphrase, remove the pass: line from the record.";
 
 /// arch6j-r1-s1-created-edge-space (§6j J4): a `pass:` record whose passphrase
-/// begins or ends with a space, a tab or a byte-order mark is refused with exit
-/// 8, before the passphrase ceremony; nothing is written.
+/// begins or ends with a space is refused with exit 8, before the passphrase
+/// ceremony; nothing is written.
 #[test]
 fn pack_refuses_a_pass_record_with_an_edge_space() {
     let rec = |p: &str| format!("{ADM_M}\npass:{}\n", hex_of(p));
-    for (p, sentence) in [
-        ("TREZOR ", T_EDGE),
-        (" TREZOR", T_EDGE),
-        ("\tTREZOR", T_EDGE),
-        ("TREZOR\u{a0}", T_EDGE),
-        ("TREZOR\u{2003}", T_EDGE),
-        ("TREZOR\u{3000}", T_EDGE),
-        ("\u{feff}TREZOR", T_EDGE),
-        ("TREZOR \n", T_EDGE),
-        ("TREZOR \n\n", T_EDGE),
-        ("TREZOR \r\n\r\n", T_EDGE),
-        ("TREZOR\u{feff}", T_EDGE),
-        ("TREZOR \u{feff}", T_EDGE),
-        ("\u{feff}\u{feff}", T_ONLY),
-        ("   ", T_ONLY),
-        ("\u{feff}", T_ONLY),
-    ] {
+    for (p, sentence) in [("TREZOR ", T_EDGE), (" TREZOR", T_EDGE), ("   ", T_ONLY)] {
         let (rc, err, wire) = adm_pack(rec(p).as_bytes(), &[]);
         assert_eq!(rc, 8, "{p:?}: exit; stderr:\n{err}");
         assert!(err.lines().any(|l| l == sentence), "{p:?}: {err}");
@@ -3547,11 +3531,96 @@ fn pack_refuses_a_pass_record_with_an_edge_space() {
     assert!(!out.exists());
 }
 
+/// me-pass-record-limit: a `pass:` record holds 1 to 100 printable ASCII
+/// characters (0x20 to 0x7e), the limit of the SeedHammer's passphrase screen and
+/// of the toolkit. Anything else is refused with exit 8 before the passphrase
+/// ceremony, with `--passphrase-exact` too, and the passphrase is not shown.
+#[test]
+fn me_pass_record_limit() {
+    let line = |fault: &str| {
+        format!(
+            "me: the passphrase from the pass: record {fault}, so it was not used. A pass: record \
+             takes a passphrase of 1 to 100 printable ASCII characters: letters, digits, \
+             punctuation and spaces. If this is a mistake, make the record again. If an existing \
+             wallet has this passphrase, do not change it, because another passphrase opens \
+             another wallet: keep it another way."
+        )
+    };
+    let holds = |name: &str, n: usize| line(&format!("holds {name} at character {n}"));
+    for (p, want) in [
+        ("TREZOR\n".to_string(), holds("a line break (U+000A)", 7)),
+        ("TREZOR\r\n".into(), holds("a line break (U+000D)", 7)),
+        ("TREZOR \n".into(), holds("a line break (U+000A)", 8)),
+        ("TRE\nZOR".into(), holds("a line break (U+000A)", 4)),
+        ("\tTREZOR".into(), holds("a tab (U+0009)", 1)),
+        (
+            "TREZOR\u{0}".into(),
+            holds("a control character (U+0000)", 7),
+        ),
+        (
+            "TREZOR\u{7f}".into(),
+            holds("a control character (U+007F)", 7),
+        ),
+        ("TREZOR\u{a0}".into(), holds("a no-break space (U+00A0)", 7)),
+        (
+            "TREZOR\u{2003}".into(),
+            holds("a character that is not printable ASCII", 7),
+        ),
+        (
+            "\u{feff}TREZOR".into(),
+            holds("a byte-order mark (U+FEFF)", 1),
+        ),
+        (
+            "TRE\u{200b}ZOR".into(),
+            holds("a zero-width space (U+200B)", 4),
+        ),
+        (
+            "TREZ\u{d6}R".into(),
+            holds("a character that is not printable ASCII", 5),
+        ),
+        ("T".repeat(101), line("is longer than 100 characters")),
+        (String::new(), line("is empty")),
+    ] {
+        for extra in [&[][..], &["--passphrase-exact"][..]] {
+            let rec = format!("{ADM_M}\npass:{}\n", hex_of(&p));
+            let (rc, err, wire) = adm_pack(rec.as_bytes(), extra);
+            assert_eq!(rc, 8, "{p:?} {extra:?}: exit; stderr:\n{err}");
+            assert!(err.lines().any(|l| l == want), "{p:?}: {err}");
+            assert!(p.is_empty() || !err.contains(&p), "{p:?} echoed: {err}");
+            assert!(
+                !err.contains("TRE") && !err.contains(&hex_of("TRE")),
+                "{err}"
+            );
+            assert!(wire.is_none(), "{p:?}: an output file was written");
+        }
+    }
+    // Before the ceremony.
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("o.bin");
+    let o = me()
+        .args(["sysw", "pack", "--passphrase-words", "6", "--out"])
+        .arg(&out)
+        .write_stdin(format!("pass:{}\n", hex_of("TREZOR\n")))
+        .output()
+        .unwrap();
+    let err = String::from_utf8_lossy(&o.stderr);
+    assert_eq!(o.status.code(), Some(8), "{err}");
+    assert!(!err.contains("write this down"), "{err}");
+    assert!(!out.exists());
+    // Both ends of the limit, and every character of it.
+    let all: String = (0x21..=0x7eu8).map(char::from).collect();
+    for p in ["T".to_string(), "T".repeat(100), all] {
+        let rec = format!("pass:{}", hex_of(&p));
+        let got = adm_pack(format!("{rec}\n").as_bytes(), &[]);
+        assert_packed("limit", got, rec.as_bytes());
+    }
+}
+
 /// The same rule leaves every other passphrase, and a `text:` record, alone:
-/// inner spaces, and a leading U+00B4 (whose NFKD begins with a space).
+/// inner spaces.
 #[test]
 fn pack_takes_a_pass_record_with_no_edge_space() {
-    for p in ["TREZOR", "a b", "\u{b4}TREZOR"] {
+    for p in ["TREZOR", "a b"] {
         let rec = format!("pass:{}", hex_of(p));
         let got = adm_pack(format!("{rec}\n").as_bytes(), &[]);
         assert_packed(p, got, rec.as_bytes());

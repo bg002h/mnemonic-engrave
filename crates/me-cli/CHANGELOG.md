@@ -9,8 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A `pass:` record of `me sysw pack` holds 1 to 100 printable ASCII characters** (0x20 to 0x7e), as the SeedHammer's passphrase
+  screen and the toolkit do. Any other (a line break at the end, a tab, an accented letter, an empty one) is refused with exit 8,
+  before a passphrase is made; no flag lifts it. The line names an unseen character and its place and does not show the passphrase.
 - **`me sysw pack` refuses a `pass:` record with a space at an end** (exit 8, nothing written): a passphrase that begins or ends with a
-  space, a tab or a byte-order mark, or holds nothing else. The space does not show on paper or on a screen, and the passphrase
+  space, or holds nothing else. The space does not show on paper or on a screen, and the passphrase
   without it opens another wallet. New flag `--passphrase-exact` packs the record exactly as given, as before.
 - **A path's coin type is checked against its key.** `me sysw pack` (descriptor keys, `key:` records, mk1 cards) and `me bundle`
   (each mk1 card's own path, and each md1 slot against the mk1 card of its fingerprint) refuse a coin type `0h` path with a test

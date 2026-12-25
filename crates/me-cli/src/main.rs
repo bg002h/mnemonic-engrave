@@ -107,7 +107,8 @@ input is invalid; 32 stdout failed. Full legend: me --help.";
 const EXIT_PACK: &str = "Exit status: 0 = done. 64 = bad command line. 101 = internal error. \
 Otherwise the sum of: 1 --expect said no; 2 an input is invalid; 8 refused (a secret or bearer \
 record on the command line, unsafe output, --as not given, a network mismatch, an unsigned \
-transaction, a preimage, a digest-shaped phrase, a pass: record with a space at an end); 32 a file, stdout or the prompt failed. Full \
+transaction, a preimage, a digest-shaped phrase, a pass: record with a space at an end or outside \
+1 to 100 printable ASCII characters); 32 a file, stdout or the prompt failed. Full \
 legend: me --help.";
 const EXIT_WIPE: &str = "Exit status: 0 = done. 64 = bad command line. Otherwise the sum of: 8 \
 refused (unsafe output); 32 a file or stdout failed. Full legend: me --help.";
@@ -435,12 +436,13 @@ enum SyswCmd {
         #[arg(long)]
         phrase_looks_like_digest_ok: bool,
         /// Take the passphrase of a `pass:` record exactly as given, also when
-        /// it begins or ends with a space, a tab or a byte-order mark.
+        /// it begins or ends with a space.
         ///
         /// Without it such a record is refused (exit 8): nobody can see that
         /// space on paper or on a screen, and the passphrase without it opens
-        /// another wallet. It says nothing about the passphrase that seals this
-        /// payload.
+        /// another wallet. A passphrase outside 1 to 100 printable ASCII
+        /// characters is refused with or without this flag. It says nothing about
+        /// the passphrase that seals this payload.
         #[arg(long)]
         passphrase_exact: bool,
         /// Append the pack time as a trailing `now:` record to THIS payload even
@@ -3941,17 +3943,29 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             }
 
             // Uniformity spec §6j J4: a `pass:` record is a passphrase being
-            // made, so one with a space nobody can see at an end is refused
-            // here, before the passphrase ceremony. Admission has already read
-            // the body as hex and as UTF-8.
-            if !*passphrase_exact {
-                for r in recs
-                    .iter()
-                    .filter(|r| r.starts_with(sysw::record::PASS_PREFIX))
-                {
-                    let Ok(pass) = sysw::record::decode_text(r) else {
-                        continue;
-                    };
+            // made, so it is judged here, before the passphrase ceremony. No
+            // flag lifts the limit; one with a space nobody can see at an end
+            // needs `--passphrase-exact`. Admission has already read the body as
+            // hex and as UTF-8.
+            for r in recs
+                .iter()
+                .filter(|r| r.starts_with(sysw::record::PASS_PREFIX))
+            {
+                let Ok(pass) = sysw::record::decode_text(r) else {
+                    continue;
+                };
+                if let Some(fault) = sysw::record::pass_over_limit(&pass) {
+                    eprintln!(
+                        "me: the passphrase from the pass: record {fault}, so it was not used. A \
+                         pass: record takes a passphrase of 1 to {} printable ASCII characters: \
+                         letters, digits, punctuation and spaces. If this is a mistake, make the \
+                         record again. If an existing wallet has this passphrase, do not change \
+                         it, because another passphrase opens another wallet: keep it another way.",
+                        sysw::record::PASS_MOST
+                    );
+                    return EXIT_REFUSED;
+                }
+                if !*passphrase_exact {
                     match sysw::record::pass_edge(&pass) {
                         None => continue,
                         Some(sysw::record::PassEdge::Spaces) => eprintln!(

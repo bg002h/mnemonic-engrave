@@ -213,6 +213,44 @@ pub fn decode_text(record: &str) -> Result<Zeroizing<String>, RecordError> {
     Ok(Zeroizing::new(s.to_owned()))
 }
 
+/// The most characters a `pass:` record holds: the SeedHammer's passphrase
+/// screen (`passphrase.MaxLen` in the fork) and the toolkit take no more.
+pub const PASS_MOST: usize = 100;
+
+/// What takes `pass` out of the 1 to [`PASS_MOST`] printable ASCII characters
+/// (U+0020 to U+007E) that the device and the toolkit both take; `None` for a
+/// passphrase inside the limit. The words follow "the passphrase ...". They name
+/// an unseen character and its place, never one that a reader can see.
+pub fn pass_over_limit(pass: &str) -> Option<String> {
+    let bad = (1..)
+        .zip(pass.chars())
+        .find(|(_, c)| !matches!(c, ' '..='~'));
+    let Some((n, c)) = bad else {
+        return if pass.is_empty() {
+            Some("is empty".into())
+        } else {
+            (pass.len() > PASS_MOST).then(|| format!("is longer than {PASS_MOST} characters"))
+        };
+    };
+    let name = match c {
+        '\n' | '\r' | '\u{85}' | '\u{2028}' | '\u{2029}' => "a line break",
+        '\t' => "a tab",
+        c if c.is_control() => "a control character",
+        '\u{a0}' => "a no-break space",
+        '\u{200b}' => "a zero-width space",
+        '\u{feff}' => "a byte-order mark",
+        _ => {
+            return Some(format!(
+                "holds a character that is not printable ASCII at character {n}"
+            ))
+        }
+    };
+    Some(format!(
+        "holds {name} (U+{:04X}) at character {n}",
+        u32::from(c)
+    ))
+}
+
 /// What a passphrase has at its ends that a reader cannot see (constellation
 /// uniformity spec §6j J4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
