@@ -1337,7 +1337,7 @@ byte-identical to a clean control (measured), so a compare prompt would
 PASS on an impossible wallet, actively reassuring, while the PARTIAL
 block's descriptor line is what actually shows the operator the two
 colliding lines. The PARTIAL block: the first three lines plus the watch-only line — no `wallet-id:`, no
-`address 0:`, no compare prompt — because its class is the wallets refused
+address lines, no compare prompt — because its class is the wallets refused
 by the `--as`-independent conjuncts and the no-path shapes: the underivable
 (mixed network, hardened use-site, non-consecutive multipath, the wrapped
 and script-slot shapes), the unspendable and anyone-can-spend thresholds
@@ -1404,17 +1404,28 @@ understood. `me` prints to stderr:
   represent — (a)/(a″) shapes; deeper tails never reach this line, being
   partial-tier (r13's M1b) — the line is instead:
   *"wallet-id: none — this wallet has no md1 policy form; identify it by
-  the checksum in the descriptor line and by address 0."* NEVER computed
+  the checksum in the descriptor line and by addresses 0 and 1."* (*"by
+  address 0."* for a wallet with one address, below). NEVER computed
   over a collapsed encoding: for an (a)-shaped wallet the honest attempt
   ERRORS (`AltCountOutOfRange` — the true id does not exist, R0 r9's C1),
   and encoding anyway collapses to the `/*` wallet (shared chunk-set-id
   `0x9bf18`, divergent addresses `bc1qadgf37z…` vs `bc1qu2cc6t7…`, §5.3(a))
   — whose id (`3bf32c0e…`) would then sit two lines above the compare
   prompt, identifying a different wallet;
-- **`address 0:` receive address 0**, followed by: *"compare against your
-  wallet software's first receive address before engraving."* — the
-  executable check (walk W10; verified in journey 2 against the wallet
-  owner's own phone);
+- **`address 0:` receive address 0 and, on the next line, `address 1:`
+  receive address 1**, followed by: *"compare against your wallet
+  software's first two receive addresses before engraving."* — the
+  executable check (walk W10; journey 2 verified address 0 against the
+  wallet owner's own phone). *(AMENDED 2026-12-25, coordinator ruling: one
+  address does not prove a wallet, since `wsh(multi(…))` and
+  `wsh(sortedmulti(…))` of the same keys can share address 0.)* Address 1
+  puts 1 in the place of every wildcard's 0; a key whose use-site has no
+  wildcard stays where it is. A wallet in which NO key's use-site has a
+  wildcard has one receive address: `address 0:` alone, followed by
+  *"compare against your wallet software's first receive address before
+  engraving."*. One address of two is never printed: where address 0 or
+  address 1 cannot be derived, neither is, and the line is the one for an
+  address 0 that cannot be derived;
 - **the watch-only line, owner-quotable, printed in BOTH tiers (walk W15;
   its referent is the wallet DESCRIPTION, which exists whether or not
   anything is packed — R0 r10's new-M5):** *"watch-only: public keys only —
@@ -1430,7 +1441,7 @@ understood. `me` prints to stderr:
 
 This follows the standing ruling that all verification is host-side, and it
 is what makes §5.1's no-fallback rule usable: the operator can see — and
-CHECK, by one address comparison — that the thing they are about to engrave
+CHECK, by comparing addresses — that the thing they are about to engrave
 is the wallet they meant, even when this build's answer is a refusal (walk
 W13: the wait-or-switch decision deserves a verified wallet).
 

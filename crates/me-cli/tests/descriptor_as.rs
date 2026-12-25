@@ -792,11 +792,15 @@ const IK2: &str = "[f245ae38/48h/0h/0h/2h]xpub6DnT4E1fT8VxuAZW29avMjr5i99aYTHBp9
 /// deliberately NOT reproduced here, so that grepping the tree for it finds the
 /// record and not a live string.
 ///
-/// The four addresses below were derived through the fork's own
+/// The four first addresses below were derived through the fork's own
 /// `address.Receive` (`scripts/descriptor-seam-vectors/goprobe` against
 /// `/scratch/code/shibboleth/_work/seam-fork` @ `1f09537`, Go 1.26.3) — the
 /// DEVICE, not this build and not `md_codec`. Two of them are the adversarial
 /// review's own constructions, re-derived here rather than transcribed.
+///
+/// A wallet with a wildcard has a second address and both are printed; the
+/// two second addresses below are Bitcoin Core 31.1's. A wallet with no
+/// wildcard has one address: one line, and the words say one.
 #[test]
 fn address_0_is_derived_for_keys_that_want_different_receive_indices() {
     let cases = [
@@ -804,25 +808,33 @@ fn address_0_is_derived_for_keys_that_want_different_receive_indices() {
             "the review's construction: <2;3> mixed with <0;1>/*",
             format!("wsh(sortedmulti(2,{IK1}/<2;3>,{IK2}/<0;1>/*))"),
             "bc1qv70wqy0t9vp4ftlku3yz845x53yqkgm5xlus47m3zq8xzzy503hscqluvy",
+            Some("bc1qlkznha5d6edx4uqqt37v2kwp9dz20gdmpwgkv49ytlclatgr48mqk0wrtn"),
+            Some("by addresses 0 and 1."),
         ),
         (
             "the review's second shape: <2;3> mixed with <0;1>, both wildcard-less",
             format!("wsh(sortedmulti(2,{IK1}/<2;3>,{IK2}/<0;1>))"),
             "bc1qlccgxwlhr0rp7xfedcau022p50ulf9r3e33anqqdrevvdrdeqj9s8leyuw",
+            None,
+            Some("by address 0."),
         ),
         (
             "uniform <2;3> — the twin already handled this, and must not regress",
             format!("wsh(sortedmulti(2,{IK1}/<2;3>,{IK2}/<2;3>))"),
             "bc1qxwcmdqhtvjp6uu6asj0vgz9yvylhwy3ky2y9r3r9lz68rgkwalgqq9dyds",
+            None,
+            Some("by address 0."),
         ),
         (
             "the genuinely different-DEPTH pair, which never reached the branch",
             format!("wsh(sortedmulti(2,{IK1}/*,{IK2}/<0;1>/*))"),
             "bc1qghwumhcahkfca7qktym7f3htf5wqakz2tyvxraf3fk5k8w0yrzwsg0m3sd",
+            Some("bc1qfzrwhmkxddafv6zxu73lz8g5pd5vklvnh69vm4nawg362v3hhk8q7ewqgp"),
+            None,
         ),
     ];
     let mut checked = 0;
-    for (what, document, want) in &cases {
+    for (what, document, want, second, no_id) in &cases {
         let (out, _d) = pack_in(document, &["--as", "md1"]);
         let err = stderr(&out);
         assert!(
@@ -833,6 +845,24 @@ fn address_0_is_derived_for_keys_that_want_different_receive_indices() {
             !err.contains("not derived"),
             "{what}: the block still declines to derive:\n{err}"
         );
+        let prompt = match second {
+            Some(want) => {
+                assert!(
+                    err.contains(&format!("address 1: {want}")),
+                    "{what}: WANT address 1: {want}\nGOT:  {err}"
+                );
+                "first two receive addresses before engraving."
+            }
+            None => {
+                assert!(!err.contains("address 1:"), "{what}:\n{err}");
+                "first receive address before engraving."
+            }
+        };
+        assert!(err.contains(prompt), "{what}: WANT {prompt}\nGOT:  {err}");
+        match no_id {
+            Some(words) => assert!(err.contains(words), "{what}: WANT {words}\nGOT:  {err}"),
+            None => assert!(!err.contains("wallet-id: none"), "{what}:\n{err}"),
+        }
         checked += 1;
     }
     assert_eq!(checked, 4, "all four constructions are exercised");
@@ -876,13 +906,55 @@ fn the_compare_prompt_survives_whatever_the_follower_does() {
         assert_eq!(code(&out), exit, "{what}\n{err}");
         assert!(
             err.contains(
-                "compare against your wallet software's first receive address before engraving."
+                "compare against your wallet software's first two receive addresses before \
+                 engraving."
             ),
             "{what}: the compare prompt is missing:\n{err}"
         );
         checked += 1;
     }
     assert_eq!(checked, 3, "all three follower outcomes are exercised");
+}
+
+/// The three signet keys of `tests/vectors/wallet_tie_cards.txt` (A, B, C).
+const TK_A: &str = "[73c5da0a/48h/1h/0h/2h]tpubDDuXvjq5jan2D61HJDa31HeizPJdArvkNnax3csWXAmrggizBTFT5opWe81xufQv33vJUbzYaCEtPA3qJQY9hvQrMFckTU7zKvB3wHAnLHe/<0;1>/*";
+const TK_B: &str = "[b8688df1/48h/1h/0h/2h]tpubDDuXvjq5jan2ETxCozkpMQJ356YTAWA9cwom3XpZ5eNYhPbTUCiDjVTbpPZSKkoHXVy8jSDKHQhbcpg9fKo3sq62vNxYheTNr99mh3rfrjH/<0;1>/*";
+const TK_C: &str = "[28645006/48h/1h/0h/2h]tpubDDuXvjq5jan2ExebcxpQ1up9awgtQ6P9UyERJL8NrMRzMTmSgsTEHdVjQ5mkCMWZdKidJEMzkdznKocNrQjWRECbNiYV7tCtDDypNdgqBTu/<0;1>/*";
+
+/// `multi` of A, C, B and `sortedmulti` of the same keys give one first
+/// address and two different second ones, so one address does not prove the
+/// wallet. All four addresses are Bitcoin Core 31.1's `deriveaddresses`.
+#[test]
+fn me_pack_second_address_tells_multi_from_sortedmulti() {
+    let first = "tb1qr3az57pxl8z7q6d9q7v0fmeaphuwe3z0ghvkjr457ch4vqwmtkasmn0gme";
+    let cases = [
+        (
+            format!("wsh(sortedmulti(2,{TK_A},{TK_B},{TK_C}))"),
+            "tb1qfd7fatk9l5q75yqft27jsn4uehtkl4eyhalgusnccwtcha362ywskv2che",
+        ),
+        (
+            format!("wsh(multi(2,{TK_A},{TK_C},{TK_B}))"),
+            "tb1qhleqfp0a4yspzedy69avpe5cfwdgjv33h64qw69940pjzuqvswcsfdz9qc",
+        ),
+    ];
+    for (document, second) in &cases {
+        let (out, _d) = pack_in(document, &["--as", "md1"]);
+        let err = stderr(&out);
+        assert_eq!(code(&out), 0, "{err}");
+        let shown: Vec<&str> = err
+            .lines()
+            .filter_map(|l| {
+                let l = l.trim_start_matches("me: ").trim_start();
+                l.strip_prefix("address 0: ")
+                    .or_else(|| l.strip_prefix("address 1: "))
+            })
+            .collect();
+        assert_eq!(shown, [first, second], "{err}");
+        assert!(
+            err.contains("first two receive addresses before engraving."),
+            "{err}"
+        );
+    }
 }
 
 /// **The FULL tier always yields an address.** §5.4's `wallet-id: none` line
@@ -912,6 +984,11 @@ fn every_full_tier_wallet_has_an_address_0() {
         assert!(
             mnemonic_engrave::descriptor::derive::address_0(&parsed).is_some(),
             "{}: FULL tier with no derivable address 0",
+            r["name"].as_str().unwrap()
+        );
+        assert!(
+            mnemonic_engrave::descriptor::derive::address(&parsed, 1).is_some(),
+            "{}: FULL tier with no derivable address 1",
             r["name"].as_str().unwrap()
         );
         full += 1;

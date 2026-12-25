@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An address or a record with a prefix (`key:`, `text:`, `tx:` ...) where a card is expected is named by its prefix only.
 - The sealing line of `me sysw pack` says that the device may classify an unconfirmed md1 or mk1 record as secret.
 - `me gui-schema` offers `random`, `zeros` and `ones` for `sysw wipe --fill`.
+- **`me sysw pack` of a descriptor shows the first two receive addresses** (`address 0:` and `address 1:`) and asks for
+  both to be compared; before, it showed address 0 alone, and `wsh(multi(…))` and `wsh(sortedmulti(…))` of the same keys
+  can share that one. A wallet with no wildcard has one address and is shown as before. The line `wallet-id: none` says
+  "by addresses 0 and 1".
 - **Key cards are read as mk1 version 1.** A card of version 0 (mk-cli 0.23.0 and earlier) is refused by every verb (exit 2):
   `mk1 version 0 is not one this release reads (it reads 1)`. A card with a wallet tie and one without are packed, shown,
   converted and planned alike. A card that says it names a wallet and names none, or names its wallets out of order, is refused (exit 2).

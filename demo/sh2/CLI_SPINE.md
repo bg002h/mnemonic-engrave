@@ -150,9 +150,9 @@ repair: correction UNVERIFIED — a non-chunked single-string md1 has no cross-c
 ```
 
 > Four characters wrong. It names every one and gives back a repaired string,
-> which it marks UNVERIFIED. Before you trust a repaired card, derive an address
-> of the wallet with it and the wallet's keys and compare that address with one
-> you already know.
+> which it marks UNVERIFIED. Before you trust a repaired card, derive the first two
+> receive addresses of the wallet with it and the wallet's keys, and compare them
+> with ones you already know.
 > That's the point of engraving into steel with an error-correcting code: the
 > failure mode is a scratch, so the encoding is built to survive scratches.
 

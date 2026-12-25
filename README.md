@@ -200,12 +200,15 @@ no mk1 card, but each one given must hold one of those keys at its path.
   show which key card is of which wallet. Run `me bundle` once for each md1 card,
   with that wallet's own mk1 cards.
 
-For a backup it prints on stderr what `md address --from-mk1` says about the cards:
-the wallet and shape ids, which cards match the wallet or only its shape (a card of
-another wallet of that shape looks the same), which match neither, address 0 to
-compare with the wallet software (and address 1 when no card names a wallet, or a
-card names another one), and a spend path that needs no key or could not be
-checked.
+For a backup it prints on stderr what `md address --from-mk1` says about the cards.
+With a key-less md1: the id of the wallet that the keys make and which key cards
+name it, each key card that names no wallet or another one, address 0 to compare
+with the wallet software (and address 1 when no key card names a wallet, or one
+names another one), and a spend path that needs no key or could not be checked.
+Where key cards name a wallet and none of them names the one these keys make,
+nothing is written (exit 8, no flag). With an md1 that carries all its keys there is
+no wallet line and no address: only each mk1 card given that names no wallet or
+another one, and the spend-path warnings.
 
 `me sysw pack --expect descriptor,cosigner` has the same rules, and refuses cards
 that lack others too. Without that claim, `me sysw pack` prints one warning for cards
@@ -225,7 +228,9 @@ that their key cards were not compared.
   `md1`/`mk1`/`mr1`/`ms1`/`mt1` string, or a prefixed hex record: `tx:` (from
   `mt encode --qr`, engraved as QR plates), `text:`, `pass:`, and the Wallet
   Policy composer's `key:`, `hash:` and `now:`. A wallet descriptor needs
-  `--as descriptor|md1`. A `text:` record may hold only printable ASCII and
+  `--as descriptor|md1`; `me` prints the wallet it read from it, with its first two
+  receive addresses (one, for a wallet with no wildcard) to compare with the wallet
+  software before you engrave. A `text:` record may hold only printable ASCII and
   line feeds: the device's plate fonts draw no other character. Sealing is decided by content and printed on stderr:
   a payload holding secret material is encrypted under a generated passphrase
   (`--passphrase-words N`, `--passphrase-ask`) unless `--no-passphrase`; one
