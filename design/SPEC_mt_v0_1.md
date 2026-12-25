@@ -3497,9 +3497,11 @@ exactly as permanent, as a machine-engraved one.
      2` with the version unsigned (`static_cast<uint32_t>` in releases where
      the field was signed), and an input with `SEQUENCE_LOCKTIME_DISABLE_FLAG`
      set is skipped.
-   - **BIP-112:** `OP_CHECKSEQUENCEVERIFY` only makes a script FAIL unless the
-     spending input's `nSequence` already encodes at least the lock. The lock
-     is enforced on the field; the opcode only forces the spender to set it.
+   - **BIP-112:** `OP_CHECKSEQUENCEVERIFY` rejects a negative operand. With a
+     nonnegative operand whose disable bit is set it does nothing. Otherwise
+     the transaction version must be at least 2, the input sequence must have
+     its disable bit clear and the same time or block unit as the operand,
+     and its low 16 bits must be at least the operand's low 16 bits.
 
    So a relative lock is a **field read, the same class as the `nSequence`
    finality rule above** that this section already calls in scope, and `mt`
