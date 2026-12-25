@@ -1129,7 +1129,7 @@ fn argv_card_form(cand: &str) -> String {
 /// cannot miss a shape. Each piece also gets its [`argv_card_form`], and so
 /// does its tail from each later word on, so a grouped, punctuated or labelled
 /// card reaches `classify` and [`argv_ms1_shaped`] whole.
-fn argv_candidates(token: &str) -> Vec<String> {
+fn argv_candidates<T>(token: &str, mut check: impl FnMut(&str) -> Option<T>) -> Option<T> {
     let norm = |s: &str| s.trim().to_ascii_lowercase();
     let mut pieces = vec![token];
     if token.contains('=') {
@@ -1142,25 +1142,28 @@ fn argv_candidates(token: &str) -> Vec<String> {
             pieces.extend(more);
         }
     }
-    let mut v: Vec<String> = Vec::new();
-    // A phrase is read by `argv_phrase_cover` on the whole token, not here.
+    // Only the first match matters. Visit one form at a time: retaining all
+    // word tails takes quadratic space and comparing each to every previous
+    // tail can take cubic time. Repeated forms have the same answer.
     for c in pieces.iter().map(|p| norm(p)) {
-        let mut forms = vec![argv_card_form(&c)];
-        // From each later word on, so a label before the card in one quoted
-        // token (`share a ms12...`) does not hide it.
-        for (i, ch) in c.char_indices() {
-            if !ch.is_whitespace() && c[..i].ends_with(char::is_whitespace) {
-                forms.push(argv_card_form(&c[i..]));
+        if let Some(found) = check(&c) {
+            return Some(found);
+        }
+        let card = argv_card_form(&c);
+        if card != c {
+            if let Some(found) = check(&card) {
+                return Some(found);
             }
         }
-        forms.insert(0, c);
-        for s in forms {
-            if !v.contains(&s) {
-                v.push(s);
+        for (i, ch) in c.char_indices() {
+            if !ch.is_whitespace() && c[..i].ends_with(char::is_whitespace) {
+                if let Some(found) = check(&argv_card_form(&c[i..])) {
+                    return Some(found);
+                }
             }
         }
     }
-    v
+    None
 }
 
 /// Is this argv asking for `--allow-argv-secret`, **on a surface that declares
@@ -1532,7 +1535,6 @@ fn argv_word_run_trims_folds_and_extends() {
     assert_eq!(argv_word_run(&words[..ARGV_PHRASE_RUN]), None);
 }
 
-
 /// Twelve or more consecutive words of one BIP-39 list other than English
 /// (architect-me90-i1-1208 Q2, MBG-W12), as the toolkit's and `ms`'s guards
 /// read them: each argument after `me`'s leading subcommand words, lowercased
@@ -1760,19 +1762,16 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
                 argv_forbidden_what(as_written),
             ));
         }
-        let cands = argv_candidates(token);
         let subject =
             format!("argument {i} on ARGV (arguments count from 0, and 0 is `me` itself) is");
         // A BIP-39 phrase is left to `argv_phrase_cover`, which reads every
         // letter run of the token: a phrase after a `:` or `=` may be one half
         // of a longer phrase with a word wrong elsewhere.
-        if let Some(class) = cands
-            .iter()
-            .map(|c| mnemonic_engrave::sysw::classify(c))
-            .find(|c| {
-                c.is_argv_forbidden() && *c != mnemonic_engrave::sysw::record::Class::Mnemonic
-            })
-        {
+        if let Some(class) = argv_candidates(token, |c| {
+            let class = mnemonic_engrave::sysw::classify(c);
+            (class.is_argv_forbidden() && class != mnemonic_engrave::sysw::record::Class::Mnemonic)
+                .then_some(class)
+        }) {
             return Some(argv_refusal_unplaced(
                 argv,
                 &subject,
@@ -1802,9 +1801,10 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
         // (`argv_refusal` or MBG-W3). A card glued to a word or split by marks
         // is found only by its checksum and gets MBG-W2, whose claim holds for
         // it as written (architect-me-argv-residue-1208 Q2).
-        if cands
-            .iter()
-            .any(|c| argv_ms1_shaped(c) || argv_ms1_inside(c))
+        if argv_candidates(token, |c| {
+            (argv_ms1_shaped(c) || argv_ms1_inside(c)).then_some(())
+        })
+        .is_some()
         {
             return Some(argv_refusal_ms1_shaped(argv, i));
         }
