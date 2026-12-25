@@ -264,7 +264,7 @@ enum Command {
         iterations: u32,
     },
 
-    /// Re-derive the public-data hash for a payload made with me seal.
+    /// Re-derive the §6.6 public-data hash from your own cards.
     ///
     /// No passphrase, no seal operation, no original file — so the expected
     /// value can be regenerated months later and compared against what the
