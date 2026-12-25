@@ -2776,6 +2776,9 @@ Test values chosen to fail plausible mutants: V2-B's password is not checksum-va
 `pw_form` 12); V2-A mixes a 16-byte and a 32-byte ms1 and a root title (kills a letter check applied to
 `KEEP; DO NOT LOAD`: `P`'s letter is P, the title has none); N-letter's off-by-one letter (C for B) kills a check
 comparing against the next record; N-hot-letter kills a check that matches only `SEED <L>` and ignores `HOT SEED <L>`.
+V2-D must accept the root, device and hot-seed titles together. N-device-letter must reject device title C
+on record B even when the device suffix is present. N-id distinguishes a valid-looking string with an unknown
+identifier from a supported secret. Rust rejects that record before the device letter check.
 
 ### 14.11 Reversals and scope changes (architect §6a, this repo)
 
