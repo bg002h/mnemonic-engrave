@@ -14,7 +14,7 @@ const TEXT: &str = "text:48656c6c6f2c20576f726c6421";
 // == 0x5ec9b, the clean control for the R2/R6 chunk-set-id warning.
 // `MK1_A`/`MK1_B` themselves (already in scope file-wide, Rust top-level
 // items are order-independent) are a LEGACY pin: declared 0x16a2b,
-// content-derives 0x96167 (measured -- same two strings `seal_cli.rs` uses).
+// content-derives 0x96167 (measured).
 const MK1_CLEAN_A: &str = "mk1pptmympqpcqes5vwzw4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3knadnkezxfd4yeqw";
 const MK1_CLEAN_B: &str =
     "mk1pptmymppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg83a0vn07ta736lheuk5380";
@@ -3142,7 +3142,7 @@ fn sysw_pack_prints_mr_sentences() {
     let warned: Vec<(&str, String)> = vec![
         ("kit-text", format!("record 2, as given {R} is not an md1, mk1 or mr1 string (it is: free text), so this payload is not a kit.")),
         ("kit-mk1-alone", format!("record 2, as given {R} is an md1 or mk1 string whose card does not decode: it is incomplete or damaged.")),
-        ("kit-mk1-split", format!("The mk1 card that begins mk1pp8dt is split: record 3, as given {R} sits between its strings but is not part of it. Keep each card's strings together.")),
+        ("kit-mk1-split", format!("The mk1 card that begins mk1pp02l is split: record 3, as given {R} sits between its strings but is not part of it. Keep each card's strings together.")),
     ];
     for (name, sentence) in &warned {
         let (code, err) = pack_in(&mr_vector("kit_vectors", name));

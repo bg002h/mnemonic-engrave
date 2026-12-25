@@ -467,6 +467,65 @@ fn me_refuses_ties_that_no_card_can_have() {
     }
 }
 
+/// The payload vectors that other programs copy hold true ties: every key card names
+/// the wallet that md works out from the set's keys, and no verb warns or refuses.
+#[test]
+fn me_vectors_hold_true_ties() {
+    let json = |text: &str| -> serde_json::Value { serde_json::from_str(text).unwrap() };
+    let seal = json(include_str!("../testdata/seal_vectors.json"));
+    let mr = json(include_str!(
+        "../../../design/vectors/sysw_mr_v1_vectors.json"
+    ));
+    let named = |all: &serde_json::Value, name: &str| -> serde_json::Value {
+        let mut rows = all.as_array().unwrap().iter();
+        rows.find(|v| v["name"] == name).unwrap().clone()
+    };
+    let mut wrong = Vec::new();
+    let mut check = |name: &str, records: Vec<&serde_json::Value>, tie: &str, cards: usize| {
+        let strings: Vec<&str> = records
+            .iter()
+            .flat_map(|list| list.as_array().unwrap())
+            .map(|s| s.as_str().unwrap())
+            .filter(|s| s.starts_with("md1") || s.starts_with("mk1"))
+            .collect();
+        let mut mk1: Vec<&str> = strings
+            .iter()
+            .copied()
+            .filter(|s| s.starts_with("mk1"))
+            .collect();
+        mk1.dedup();
+        let tie_bytes: Vec<u8> = (0..4)
+            .map(|i| u8::from_str_radix(&tie[2 * i..2 * i + 2], 16).unwrap())
+            .collect();
+        // Each card of these sets has two strings, side by side.
+        assert_eq!(mk1.len() / 2, cards, "{name}");
+        for card in mk1.chunks(2) {
+            let ties = mk_codec::decode(card).unwrap().wallet_ties;
+            if ties.len() != 1 || ties[0][..] != tie_bytes[..] {
+                wrong.push(format!("{name}: a card names {ties:02x?}, not {tie}"));
+            }
+        }
+        let got = me(&["bundle"], &strings);
+        let other = got.stderr.contains("another wallet") || got.stderr.contains("do not restore");
+        if got.code != 0 || other {
+            wrong.push(format!("{name}: exit {} {}", got.code, got.stderr));
+        }
+    };
+    for (name, tie, cards) in [
+        ("C", "260e16cb", 1),
+        ("D", "260e16cb", 1),
+        ("E", "260e16cb", 1),
+        ("F", "e707204c", 3),
+        ("G", "e707204c", 3),
+    ] {
+        let v = named(&seal["vectors"], name);
+        check(name, vec![&v["public"], &v["secret"]], tie, cards);
+    }
+    let kit = named(&mr["kit_vectors"], "kit-2of3");
+    check("kit-2of3", vec![&kit["records"]], "d19e5867", 4);
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
 /// Where no card names the wallet, no line says that anything was compared.
 #[test]
 fn me_no_checked_word_for_untied() {

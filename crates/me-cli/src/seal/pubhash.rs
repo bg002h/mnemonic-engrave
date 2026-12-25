@@ -37,7 +37,7 @@ pub fn public_data_hash(records: &[&str], sealed: bool) -> [u8; 16] {
     out
 }
 
-/// `9deb feee 4b3f 57aa 2c6f 922f 030d 6af3` — grouped so a human can compare it.
+/// `384e 09cf ba04 4db5 7c4a 95b5 885a 6504` — grouped so a human can compare it.
 pub fn format_hash(h: &[u8; 16]) -> String {
     let hex: String = h.iter().fold(String::new(), |mut acc, b| {
         let _ = write!(acc, "{b:02x}");
@@ -55,8 +55,8 @@ mod tests {
 
     fn public() -> Vec<&'static str> {
         vec![
-            "mk1ppz63tpqpcq3dg4m5wdx5fvqqvzg3vs7mpf0rz2j43zpzpxk0rtjkqkhwreqp6hm7qnp3a8wdvtz6t2k4uxu6ykwxcp9vj5r839n6g7v4zw0",
-            "mk1ppz63tppkeg9pdvqz5744004gvzecsknw6tu25yv3exfhkl6w5zm9e4t2ktpvu2p5pqc6e6vk8s6f",
+            "mk1ppz63tpqpcqjvrskewdx5fvqqvzg3vs7mpf0rz2j43zpzpxk0rtjkqkhwreqp6hm7qnp3a8wdvtz6t2k4uxu6ykwxcp9vdpxd7sdwux59575",
+            "mk1ppz63tppkeg9pdvqz5744004gvzecsknw6tu25yv3exfhkl6w5zm9e4t2h36myj6e4qn5gsqw9m3r",
             "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq",
             "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu",
             "md1pesneqsgq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4g26xfap6qtaefe",
@@ -76,12 +76,12 @@ mod tests {
     fn matches_the_pinned_literals() {
         assert_eq!(
             hex(&public_data_hash(&public(), true)),
-            "9debfeee4b3f57aa2c6f922f030d6af3",
+            "384e09cfba044db57c4a95b5885a6504",
             "vector D (sealed)"
         );
         assert_eq!(
             hex(&public_data_hash(&public(), false)),
-            "18e3bf4b8bd4ad222ebd09cf40c70b01",
+            "9330b0ae4f508154ac4cbb3ed66524b9",
             "vector E (unsealed)"
         );
     }
@@ -139,7 +139,7 @@ mod tests {
     fn formats_in_groups_of_four() {
         assert_eq!(
             format_hash(&public_data_hash(&public(), false)),
-            "18e3 bf4b 8bd4 ad22 2ebd 09cf 40c7 0b01"
+            "9330 b0ae 4f50 8154 ac4c bb3e d665 24b9"
         );
     }
 }
