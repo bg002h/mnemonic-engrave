@@ -45,7 +45,7 @@ import subprocess
 import sys
 
 W = os.path.dirname(os.path.abspath(__file__))
-MD = "/scratch/code/shibboleth/descriptor-mnemonic/target/debug/md"
+MD = os.environ.get("JOURNEY_ROOT", "/scratch/code/shibboleth") + "/descriptor-mnemonic/target/debug/md"
 
 
 def die(msg):

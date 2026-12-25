@@ -14,7 +14,7 @@
 set -u
 
 W="$(cd "$(dirname "$0")" && pwd)"
-C=/scratch/code/shibboleth
+C="${JOURNEY_ROOT:-/scratch/code/shibboleth}"
 MD=$C/descriptor-mnemonic/target/release/md
 IN="$W/inputs-walletpolicy"
 OUT="$W/out"

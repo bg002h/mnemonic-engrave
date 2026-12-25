@@ -37,7 +37,7 @@
 set -u
 
 W="$(cd "$(dirname "$0")" && pwd)"
-C=/scratch/code/shibboleth
+C="${JOURNEY_ROOT:-/scratch/code/shibboleth}"
 MD="${MD:-$C/descriptor-mnemonic/target/release/md}"
 MK="${MK:-$HOME/.cargo/bin/mk}"
 MS="${MS:-$HOME/.cargo/bin/ms}"

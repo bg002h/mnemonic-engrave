@@ -9,7 +9,7 @@
 set -uo pipefail
 
 W="$(cd "$(dirname "$0")" && pwd)"
-C=/scratch/code/shibboleth
+C="${JOURNEY_ROOT:-/scratch/code/shibboleth}"
 MS="${MS:-$C/mnemonic-secret/target/release/ms}"
 MD="${MD:-$C/descriptor-mnemonic/target/debug/md}"
 MK="${MK:-$C/mnemonic-key/target/debug/mk}"
@@ -112,7 +112,7 @@ The four-tier table above reads like the source of this wallet. It is not. The
 arrow runs the other way, and the provenance is short enough to print:
 TXT
 echo
-E=/scratch/code/shibboleth/mnemonic-engrave
+E="$C/mnemonic-engrave"
 run git -C "$E" log --oneline --diff-filter=A -- design/journeys/inputs-hashvault/wallet-policy-hashvault.txt
 run git -C "$E" log --oneline --diff-filter=A -- design/fixtures/reasonably-complex-wallet/tr.policy
 echo "And this journey's copy is that fixture with one path substitution:"
@@ -395,7 +395,7 @@ cat <<'TXT'
 formats. Run against BOTH concrete descriptors, every format, nothing hidden:
 TXT
 echo
-TK=/scratch/code/shibboleth/mnemonic-toolkit/target/debug/mnemonic
+TK="$C/mnemonic-toolkit/target/debug/mnemonic"
 EXP="$OUT/exports"; rm -rf "$EXP"; mkdir -p "$EXP"
 printf '  %-5s %-14s %-12s %s\n' wrap format result detail
 NEMIT=0

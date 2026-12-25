@@ -36,7 +36,7 @@
 set -uo pipefail
 
 W="$(cd "$(dirname "$0")" && pwd)"
-MS="${MS:-/scratch/code/shibboleth/mnemonic-secret/target/release/ms}"
+MS="${MS:-${JOURNEY_ROOT:-/scratch/code/shibboleth}/mnemonic-secret/target/release/ms}"
 KEYS="$W/inputs-pathological/keys"
 SEEDS="$W/inputs-pathological/seeds"
 CHECK=0
