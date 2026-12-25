@@ -59,7 +59,7 @@ run_case() { # name expect_rc use_real_sha
   local name=$1 want=$2 real=$3 d=$T/$1
   mkdir -p "$d" && git init -q --bare "$d/o.git" && git init -q -b master "$d/w" || { bad "$name" setup; return; }
   ( cd "$d/w" && git config user.email t@example.invalid && git config user.name t \
-    && git remote add origin "$d/o.git" && mkdir scripts && cp "$S" scripts/ \
+    && git remote add origin "$d/o.git" && mkdir scripts && cp "$S" scripts/push-via-staging.sh \
     && git add -A && git commit -qm base && git push -q origin master && git commit -q --allow-empty -m tip ) || { bad "$name" setup; return; }
   local tip; tip=$(git -C "$d/w" rev-parse HEAD)
   local sha=$tip; [ "$real" = 1 ] || sha=0000000000000000000000000000000000000000
