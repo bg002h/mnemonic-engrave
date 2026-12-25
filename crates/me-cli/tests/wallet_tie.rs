@@ -41,6 +41,12 @@ struct Run {
     stderr: String,
 }
 
+/// Key A on a card without a fingerprint that names no wallet.
+const A0_NAMELESS: [&str; 2] = [
+    "mk1ppy5c6pqpq2sgdv8e7avzjper48ma0wevls67u2vpxta8r70vu94e6wnq8qygzaucwm2yr4hwgwqx45w58ekq5v3dmgmvskhs4uezf0dn3cu",
+    "mk1ppy5c6ppjrpeuy4guurq8v5qh5cvuhegru533f2nvw4z2vd9scgkc6tqnw27gk2",
+];
+
 fn me(args: &[&str], lines: &[&str]) -> Run {
     let o = Command::cargo_bin("me")
         .unwrap()
@@ -275,6 +281,18 @@ fn me_seat_four_cards_sorted() {
     );
     // Two cards with one key that name a wallet in common are a fault of their own.
     let got = me(&["bundle"], &cards(&["one", "A", "A_both", "B", "C"]));
+    assert_eq!(got.code, 8);
+    assert!(
+        got.stderr
+            .contains(" hold the same key. Nothing was written."),
+        "{}",
+        got.stderr
+    );
+    // So are two that both name none, here one card made twice: with a fingerprint and,
+    // by `mk encode --privacy-preserving --untied`, without.
+    let mut input = cards(&["one", "A0", "B0", "C0"]);
+    input.extend(A0_NAMELESS);
+    let got = me(&["bundle"], &input);
     assert_eq!(got.code, 8);
     assert!(
         got.stderr
