@@ -375,6 +375,7 @@ fn md_verdict<T>(r: Result<T, md_codec::Error>) -> Option<Unconfirmed> {
 /// (the frozen vectors in `sysw/vectors.rs`). `sysw::expect::check`
 /// (`--expect`) comes before `report_unconfirmed` in one run, so it takes
 /// [`mdmk_unconfirmed_why_quiet`].
+/// The sealing explanation uses [`mdmk_unconfirmed_quiet`] for the same reason.
 pub fn mdmk_unconfirmed_why(records: &[String]) -> Vec<(usize, Unconfirmed)> {
     mdmk_walk(records, true)
 }

@@ -177,6 +177,13 @@ when that shows the same key at the same path, because another path is another
 wallet. `me bundle` also refuses mk1 cards of both networks in one set, and no
 flag lifts that.
 
+If the device says a key is for the wrong network, check the intended wallet
+network and path. Export the key again from its signer on that network, at
+the path the wallet has for that key (its coin type is `0'` on mainnet and `1'`
+on a test network, unless the wallet was made otherwise). For a device-made plate, use Multisig Build with the original
+seed and path. Verify the replacement against the wallet before retiring
+the old plate.
+
 `me bundle` calls only a set that `md` seats a backup: every key of a key-less md1
 has its mk1 card with the same path and, where the md1 names a fingerprint, the
 same fingerprint, and no card stays over. An md1 that carries all its keys needs

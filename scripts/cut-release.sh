@@ -787,6 +787,7 @@ edit_manifest_version() {
 }
 
 local_phase() {
+  DETACHED_CHECKS=()
   local i X N crate manifest bumped=() lockcrates=() F
   LOCAL_ACTIVE=1
   # 1. versions
@@ -829,6 +830,17 @@ local_phase() {
     touch_file "$readme"
     sed -i -E "s/(--tag ms-cli-v)$xe( ms-cli)\$/\\1$N\\2/" "$readme"
     say "== README: $readme --tag ms-cli-v$X -> ms-cli-v$N"
+  done
+  # 2c. GUI pins also move when the manifest was bumped in advance.
+  for i in "${!TAGS[@]}"; do
+    [ "${T_PREFIX[$i]}" = mnemonic-gui-v ] || continue
+    N=${T_N[$i]}
+    touch_file README.md
+    sed -i -E \
+      -e 's/(--tag mnemonic-gui-v)[0-9]+\.[0-9]+\.[0-9]+( mnemonic-gui)$/\1'"$N"'\2/' \
+      -e 's/^(Latest release: `mnemonic-gui-v)[0-9]+\.[0-9]+\.[0-9]+` \([0-9-]+\)/\1'"$N"'` ('"$CR_DATE"')/' README.md
+    grep -Fq -- "--tag mnemonic-gui-v$N mnemonic-gui" README.md || refuse 3 "missing GUI README install pin"
+    say "== README: mnemonic-gui-v$N"
   done
   # 3. CHANGELOG
   for i in "${!TAGS[@]}"; do
@@ -882,6 +894,7 @@ local_phase() {
         err "$dl was out of date before this release; bring it up to date in its own commit on $DEFAULT (cargo update --workspace --offline --manifest-path $dd/Cargo.toml), then run this again"
         local_fail
       fi
+      DETACHED_CHECKS+=("$dl ${#named[@]} version line(s)")
     done < <(git ls-files '*/Cargo.lock')
   else
     LOCK_K=0
@@ -1203,6 +1216,7 @@ EOF
 
 local_checks_text() {
   local s="cargo build --locked --workspace OK; Cargo.lock $LOCK_K version line(s)" c
+  for c in ${DETACHED_CHECKS[@]+"${DETACHED_CHECKS[@]}"}; do s+="; $c"; done
   for c in ${VERSION_CLAUSES[@]+"${VERSION_CLAUSES[@]}"}; do s+="; $c"; done
   printf '%s' "$s"
 }

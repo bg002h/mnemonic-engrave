@@ -4,6 +4,18 @@ All notable changes to mnemonic-io-lib are documented here. Earlier versions are
 
 ## [Unreleased]
 
+### Added
+
+- `write::write_private_nonterminal` and `write::TerminalOutput`: `write_private` that refuses a terminal, asked of the
+  open handle.
+- `write::names_stdio_stream` is public.
+
+### Changed
+
+- On non-Unix systems the writers print a warning to stderr: owner-only permissions cannot be set there.
+- An output name that ends in `/` or `/.` fails at the open, before a temp file is made.
+- A standard-stream alias reached through a symlink is used only where the kernel lets this user follow that link.
+
 ### Fixed
 
 - `same_file` asks the descriptor, not the path, what `/dev/stdin`, `/dev/stdout`, `/dev/stderr` or `/dev/fd/N` is open on. On macOS a stat of such a name finds a device, so an output spelled `/dev/stdout` and redirected onto an input was not recognised as the same file. Tested on Linux with the macOS answer simulated; not yet run on a Mac.

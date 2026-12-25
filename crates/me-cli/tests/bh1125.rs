@@ -47,6 +47,10 @@ fn bh1125_e1_unknown_hrp_never_echoes_the_input() {
             format!("{MANGLED_MS1} plate 1\n{MD1}\n"),
         ),
         ("mnemonic", format!("{MNEMONIC}\n{MD1}\n")),
+        (
+            "mnemonic-with-separator",
+            format!("{MNEMONIC} plate 1\n{MD1}\n"),
+        ),
         ("seed-note", format!("seed: {MNEMONIC} (12 words)\n{MD1}\n")),
     ];
     for (label, text) in &cases {
@@ -56,10 +60,14 @@ fn bh1125_e1_unknown_hrp_never_echoes_the_input() {
         let out = me().arg("--in").arg(&path).arg("--hex").output().unwrap();
         assert!(!out.status.success(), "{label}: converter accepted it");
         assert_no_secret(&format!("me --in ({label})"), &out);
+        assert_eq!(out.status.code(), Some(2));
+        assert!(String::from_utf8_lossy(&out.stderr).contains("possible SECRET"));
 
         let out = me().args(["bundle", "--in"]).arg(&path).output().unwrap();
         assert!(!out.status.success(), "{label}: bundle accepted it");
         assert_no_secret(&format!("me bundle ({label})"), &out);
+        assert_eq!(out.status.code(), Some(2));
+        assert!(String::from_utf8_lossy(&out.stderr).contains("possible SECRET"));
     }
 
     // `me seal`: a record whose HRP is unknown (a hex private key here, whose
@@ -113,7 +121,14 @@ fn bh1125_x7_md1_strings_never_returns_a_card_the_decoder_refuses() {
         md_codec::use_site_path::UseSitePath::standard_multipath(),
     )]);
     assert!(
-        md1::strings(&bad).is_err(),
+        matches!(
+            md1::strings(&bad),
+            Err(md1::BuildError::Authoring(
+                md_codec::authoring::AuthoringError::Codec(
+                    md_codec::Error::BaselineUseSiteOverride { idx: 0 }
+                )
+            ))
+        ),
         "md-codec minted a card its own decoder refuses"
     );
 }
@@ -161,6 +176,10 @@ fn bh1125_e5_a_set_that_is_not_the_balanced_split_is_not_confirmed() {
             encode_5bit_to_string(&syms).unwrap()
         })
         .collect();
+    assert!(matches!(
+        mt_codec::decode(&recut),
+        Err(mt_codec::Error::ChunkLengthMismatch { .. })
+    ));
     assert!(
         decode_confirmed(&recut).is_none(),
         "me confirmed an mt1 set that is not §3b's balanced split"
@@ -193,6 +212,11 @@ fn bh1125_e4_sealing_line_names_unconfirmed_records_as_not_sealed() {
         "D6: an unconfirmed md1 warns, never refuses"
     );
     let err = String::from_utf8_lossy(&res.stderr);
+    // Read as printed: flattened text hides an escape that was printed as such.
+    assert!(
+        err.contains("cannot confirm.\n      The device may") && !err.contains('\\'),
+        "{err}"
+    );
     let flat = err.split_whitespace().collect::<Vec<_>>().join(" ");
     let sealing = flat
         .split("sealing:")
@@ -207,11 +231,11 @@ fn bh1125_e4_sealing_line_names_unconfirmed_records_as_not_sealed() {
         "the sealing line still says nothing is secret: {flat}"
     );
     assert!(
-        sealing.contains("records 0 and 1"),
+        sealing.contains("records 0 and 1 are md1/mk1 records"),
         "the sealing line does not name the unconfirmed records: {flat}"
     );
     assert!(
-        sealing.contains("will treat as SECRET") && sealing.contains("not encrypted"),
+        sealing.contains("may classify this data as SECRET") && sealing.contains("not encrypted"),
         "the sealing line does not say the unconfirmed records stay unsealed: {flat}"
     );
 }
@@ -235,7 +259,7 @@ fn bh1125_e4_a_confirmed_md1_keeps_the_no_secret_line() {
         flat.contains("NOT SEALED — no record in this payload is secret material"),
         "{flat}"
     );
-    assert!(!flat.contains("will treat as SECRET"), "{flat}");
+    assert!(!flat.contains("may classify this data as SECRET"), "{flat}");
 }
 
 /// E4, with secret material alongside: the sealed and the `--no-passphrase`
@@ -270,7 +294,7 @@ fn bh1125_e4_sealed_and_no_passphrase_lines_name_unconfirmed_records() {
             .join(" ");
         assert!(flat.contains(verdict), "{extra:?}: {flat}");
         assert!(
-            flat.contains("will treat as SECRET; they are not encrypted"),
+            flat.contains("may classify this data as SECRET. They are not encrypted"),
             "{flat}"
         );
     }

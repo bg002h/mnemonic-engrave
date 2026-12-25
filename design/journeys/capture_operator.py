@@ -179,7 +179,7 @@ def main():
         for c in res["captions"]:
             print(f"  {c['name']}: {c['caption']}")
 
-    print(f"captured {len(res.get('taken', []))} shot(s); final screen: {res.get('screen','')[:90]!r}")
+    print(f"captured {len(res.get('taken', []))} shot(s); final screen: {res.get('screen', '')[:90]!r}")
     if missing:
         sys.exit("INCOMPLETE -- missing or empty: " + ", ".join(missing))
     print(f"all {len(EXPECTED)} expected shots present")

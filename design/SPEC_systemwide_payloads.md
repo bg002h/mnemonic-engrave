@@ -2048,7 +2048,13 @@ of the set's or card's first record in payload order; `{k}` is the card's kind;
 | `SET_ID` | The mr1 card that begins {B} does not match its own chunk-set id: its chunks come from different cards, or one was altered. |
 | `CARD_SPLIT` | The {k} card that begins {B} is split: {r} sits between its strings but is not part of it. Keep each card's strings together. |
 | `KIT_OTHER_RECORD` | {R} is not an md1, mk1 or mr1 string (it is: {class}), so this payload is not a kit. |
+| `MR_MANY_SETS` | too many different strings have the set id {id} to check them: give the strings of one card at a time |
 | `KIT_UNCONFIRMED_MDMK` | {R} is an md1 or mk1 string whose card does not decode: it is incomplete or damaged. |
+
+`{id}` is the set id in five lower-case hexadecimal digits. For
+`KIT_UNCONFIRMED_MDMK` the table gives the fallback when there is no
+specific fault. A many-sets or whole-list fault is shown verbatim, without
+a record number. Other faults read `{R}: {fault}`.
 
 `{v}` is the version, as a number. When the strings of a set say version 1 and their content says another, the sentence is: {R}: mr1: the strings say version 1 and their content says version {v}
 

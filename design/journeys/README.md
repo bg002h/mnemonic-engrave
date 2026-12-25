@@ -23,6 +23,12 @@ emulator draws from the driver's step stream.
 | `SeedHammer-II-tr-pathological-journey.pdf` | the **taproot pathological wallet** — the four-tier degrading vault as a depth-3 taproot tree, 11 cosigners across 3 masters | host CLI + emulator, 24 md1 chunks over NFC |
 | `SeedHammer-II-composer-journey.pdf` | a wallet **built on the device** — the Wallet Policy composer: paths, a wait, a hashlock, keys seated from a systemwide payload, proved and engraved; plus the key-less template plate | host CLI + emulator, a `key:`/`hash:`/`now:`/seed payload |
 
+For **Backup Wallet → 12 WORDS**, see [the typed-word screen on page 14](SeedHammer-II-pathological-wallet-journey.pdf#page=14). The operator journey selects M*1 STRING instead. Both routes start at the same picker.
+
+Set `JOURNEY_ROOT` to the parent of your sibling repository checkouts to
+run the host scripts against those builds. The default is
+`/scratch/code/shibboleth`. Explicit per-tool overrides still take precedence.
+
 Each has a matching `transcript*.sh` (regenerates every CLI block),
 `build_pdf*.py` (regenerates the PDF from the artifacts) and `inputs*/` (the
 files the operator supplies).

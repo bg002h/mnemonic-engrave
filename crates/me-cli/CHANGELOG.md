@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Refused now that passed before
+
+- `me sysw pack`: an mk1 card whose path does not fit its key is refused (exit 8) also when one of its lines is given
+  twice; it was packed.
+- `me sysw pack --out` and `me sysw wipe --out`: a terminal (`/dev/tty`) is refused (exit 8), as a terminal on stdout was.
+
+### Changed
+
+- On the command line `--allow-argv-secret` no longer lifts two quoted 12-word halves that also read as one 24-word
+  phrase (exit 8), and an ms1 string typed in groups gets the secret refusal (exit 8), not the usage or placing error.
+- The refusal of a secret on the command line prints a command that takes that record: `me seal` for a seed given to
+  `me seal`, else `me sysw pack`, with `--pack-preimage` for a hashlock preimage.
+- An address or a record with a prefix (`key:`, `text:`, `tx:` ...) where a card is expected is named by its prefix only.
+- The sealing line of `me sysw pack` says that the device may classify an unconfirmed md1 or mk1 record as secret.
+- `me gui-schema` offers `random`, `zeros` and `ones` for `sysw wipe --fill`.
+
 ## [0.17.0] - 2026-12-24
 
 ### Refused now that passed before
@@ -226,6 +242,14 @@ Each is described below. Exit 8 unless another code is given.
   per-type tests (R13) and `tests/exit_digits.rs`.
 
 ### Fixed
+
+- An unrecognized card prefix no longer echoes the input. The sealing summary
+  marks unconfirmed md1 and mk1 records as unsealed.
+- `--as md1` refuses an extended key whose origin contradicts its depth or
+  child number (previously accepted, now exit 2 under the table above).
+  The md-codec update also checks that its own output decodes before
+  returning a card. The mt-codec update stops confirming mt1 sets whose
+  chunk sizes do not follow the balanced split rule.
 
 - **A write the destination refused is no longer reported as success** (bughunt-1119 bh-me-I4, Important;
   ruling T6). `me sysw pack` and the converter's `--stdout` exited 0, with the pack card and its digest, when

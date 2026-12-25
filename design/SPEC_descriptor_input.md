@@ -776,10 +776,9 @@ conjunction, and §7's row list is derivable from it:
 7. **Use-site path (R0 r2's NEW-C1/NEW-I1):** each key's children expression
    is one of **`{absent, /*, /i/*, <i;i+1>, <i;i+1>/*}`** — a closed set, like
    the shapes. The measured-broken classes it excludes: a HARDENED use-site
-   component (`*h`, `i'`) — the device silently derives the UNhardened child
-   and displays addresses for a wallet that cannot exist (hardened derivation
-   from an xpub is impossible; `md` refuses it, the device does not — measured,
-   the `*h` address is byte-identical to the non-hardened one); a
+   component (`*h`, `i'`) is impossible from an xpub. Both md and the
+   device now refuse it (UseSitesOK at scan, errUnsupported at address
+   derivation). Older builds silently derived the unhardened child. A
    NON-CONSECUTIVE multipath (`<a;b>` with `b ≠ a+1`) — the device parses it,
    `address.Receive` errors `unsupported range path element` while
    `address.Supported` still returns true, conjunct 5's class again.

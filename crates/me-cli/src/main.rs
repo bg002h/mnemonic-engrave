@@ -1,4 +1,4 @@
-//! `me` — convert a single md1/mk1 string to an NDEF payload (refuses ms1).
+//! `me` — convert a single md1/mk1/mt1 string to an NDEF payload (refuses ms1).
 
 use mnemonic_engrave::seating::{Judged, Verdict};
 use std::fmt::Write as _;
@@ -32,6 +32,21 @@ macro_rules! eprintln {
 mod gui_schema;
 mod stdout_out;
 mod zero_free;
+
+/// Diagnostic only on public-input surfaces. Do not reproduce a rejected
+/// line or retain a lowercase copy of a possible seed.
+fn possible_secret(line: &str) -> bool {
+    let line = line.trim();
+    let head = line.split_ascii_whitespace().next().unwrap_or_default();
+    (head.len() >= 45
+        && head.as_bytes()[..2].eq_ignore_ascii_case(b"ms")
+        && head.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'?'))
+        || argv_word_window(line)
+}
+
+fn warn_possible_secret() {
+    eprintln!("me: possible SECRET seed or share. Only public card strings belong here. Keep this input private.");
+}
 
 /// An `ms1` keeps its own refusal; the card faults are not asked about it.
 fn is_ms(s: &str) -> bool {
@@ -75,7 +90,7 @@ struct Cli {
     /// Print the NDEF bytes as base64 on stdout.
     #[arg(long, conflicts_with_all = ["hex"])]
     base64: bool,
-    /// On success, echo the validated md1/mk1 string to stderr (for pasting
+    /// On success, echo the validated md1/mk1/mt1 string to stderr (for pasting
     /// into a phone NFC-writer app). Off by default.
     #[arg(long)]
     echo: bool,
@@ -148,7 +163,7 @@ enum Command {
         /// Print the NDEF bytes as base64 on stdout.
         #[arg(long, conflicts_with_all = ["hex", "out"])]
         base64: bool,
-        /// On success, echo the validated md1/mk1 string to stderr (for pasting
+        /// On success, echo the validated md1/mk1/mt1 string to stderr (for pasting
         /// into a phone NFC-writer app). Off by default.
         #[arg(long)]
         echo: bool,
@@ -350,8 +365,8 @@ enum SyswCmd {
     /// that derives its preimage — `hardened` or `sha256` — cut on the FIRST
     /// comma, so a space after the comma is part of the phrase and derives a
     /// different preimage. It is SECRET and BEARER: it is admitted only with
-    /// `--pack-preimage`, and only through `--in` or stdin, because the argv
-    /// guard refuses it on the command line. No verb emits one, so this help is
+    /// `--pack-preimage`. Use `--in` or stdin. The argv guard refuses this
+    /// record on the command line unless you pass `--allow-argv-secret`. No verb emits one, so this help is
     /// the producer.
     ///
     /// mt1 strings (from `mt encode`) feed its transaction TEXT plates; pack
@@ -891,9 +906,10 @@ fn argv_word_window(token: &str) -> bool {
         .split(|c: char| !c.is_ascii_alphabetic())
         .filter(|w| !w.is_empty())
     {
-        if bip39::Language::English
-            .find_word(&w.to_ascii_lowercase())
-            .is_some()
+        if w.len() <= 8
+            && bip39::Language::English
+                .find_word(&Zeroizing::new(w.to_ascii_lowercase()))
+                .is_some()
         {
             run += 1;
             if run >= ARGV_PHRASE_RUN {
@@ -1061,7 +1077,7 @@ fn argv_rows(argv: &[String], overridden: bool) -> Vec<bool> {
 /// [`argv_segments`] segment that holds `last`, one space apart, so a word of
 /// the phrase the holder typed beside the positions counts, as it does inside
 /// one token. A flag's value written as the next token (`--out
-/// /home/me/p.bin`) is left out when one of its runs is off the list: it is a
+/// /home/me/p.bin`) is left out for a single output filename preceding the rows or when one of its runs is off the list: it is a
 /// path or a name, not words of the phrase. With the text, the first and last
 /// positions to name: `first..=last` widened to every argument of the text
 /// holding a list word (Q2).
@@ -1075,7 +1091,10 @@ fn argv_judged(
         i > 0
             && argv[i - 1].starts_with('-')
             && !argv[i - 1].contains('=')
-            && argv_letter_runs(&argv[i]).1.contains(&false)
+            && (argv_letter_runs(&argv[i]).1.contains(&false)
+                || (i < last
+                    && argv_option_slot(argv, i).as_deref() == Some("--out")
+                    && !argv[i].contains(char::is_whitespace)))
     };
     let mut segment = argv_segments(argv, lifted)
         .into_iter()
@@ -1084,6 +1103,12 @@ fn argv_judged(
     segment.retain(|(i, _)| !value(*i));
     let listed = |w: &str| bip39::Language::English.find_word(w).is_some();
     let named = segment.iter().filter(|(_, w)| listed(w)).map(|(i, _)| *i);
+    // Do not widen the reported span back over a path excluded above.
+    let first = if value(first) {
+        segment.first().map_or(first, |(i, _)| *i)
+    } else {
+        first
+    };
     let lo = named.clone().min().map_or(first, |i| i.min(first));
     let hi = named.max().map_or(last, |i| i.max(last));
     let text = if segment.is_empty() {
@@ -1129,7 +1154,7 @@ fn argv_card_form(cand: &str) -> String {
 /// cannot miss a shape. Each piece also gets its [`argv_card_form`], and so
 /// does its tail from each later word on, so a grouped, punctuated or labelled
 /// card reaches `classify` and [`argv_ms1_shaped`] whole.
-fn argv_candidates(token: &str) -> Vec<String> {
+fn argv_candidates<T>(token: &str, mut check: impl FnMut(&str) -> Option<T>) -> Option<T> {
     let norm = |s: &str| s.trim().to_ascii_lowercase();
     let mut pieces = vec![token];
     if token.contains('=') {
@@ -1142,25 +1167,28 @@ fn argv_candidates(token: &str) -> Vec<String> {
             pieces.extend(more);
         }
     }
-    let mut v: Vec<String> = Vec::new();
-    // A phrase is read by `argv_phrase_cover` on the whole token, not here.
+    // Only the first match matters. Visit one form at a time: retaining all
+    // word tails takes quadratic space and comparing each to every previous
+    // tail can take cubic time. Repeated forms have the same answer.
     for c in pieces.iter().map(|p| norm(p)) {
-        let mut forms = vec![argv_card_form(&c)];
-        // From each later word on, so a label before the card in one quoted
-        // token (`share a ms12...`) does not hide it.
-        for (i, ch) in c.char_indices() {
-            if !ch.is_whitespace() && c[..i].ends_with(char::is_whitespace) {
-                forms.push(argv_card_form(&c[i..]));
+        if let Some(found) = check(&c) {
+            return Some(found);
+        }
+        let card = argv_card_form(&c);
+        if card != c {
+            if let Some(found) = check(&card) {
+                return Some(found);
             }
         }
-        forms.insert(0, c);
-        for s in forms {
-            if !v.contains(&s) {
-                v.push(s);
+        for (i, ch) in c.char_indices() {
+            if !ch.is_whitespace() && c[..i].ends_with(char::is_whitespace) {
+                if let Some(found) = check(&argv_card_form(&c[i..])) {
+                    return Some(found);
+                }
             }
         }
     }
-    v
+    None
 }
 
 /// Is this argv asking for `--allow-argv-secret`, **on a surface that declares
@@ -1222,13 +1250,38 @@ fn argv_option_slot(argv: &[String], i: usize) -> Option<String> {
     Some(format!("--{declared}"))
 }
 
+/// The command that takes a record of `class` from a file. `me seal` places
+/// only an ms1 seed and a BIP-39 phrase; every other class goes into a `me sysw
+/// pack` payload, whichever verb was typed, and a hashlock preimage only with
+/// its flag. So the printed command runs as printed.
+fn private_record_command(
+    argv: &[String],
+    class: mnemonic_engrave::sysw::record::Class,
+) -> &'static str {
+    use mnemonic_engrave::sysw::record::Class as C;
+    match class {
+        C::Preimage | C::Phrase => "me sysw pack --pack-preimage --in records.txt --out p.bin",
+        C::Mnemonic | C::Codex32Secret if argv.get(1).is_some_and(|v| v == "seal") => {
+            "me seal --seal-secret --in records.txt --out sealed.uf2"
+        }
+        _ => "me sysw pack --in records.txt --out p.bin",
+    }
+}
+
 /// The refusal for a record `classify` places as written, given as an option's
 /// value on a surface that declares `--allow-argv-secret` (MBG-W5,
 /// architect-me-flag-slot-1208 Q1), with or without the override. The override
 /// lifts only a record given on its own: lifted, the value reached a reader or
 /// clap, which echoed it, or named a file after it; and `argv_refusal`'s
 /// "proceeds" would not hold for it. `flag` is the declared name, never argv.
-fn argv_refusal_option_value(argv: &[String], subject: &str, what: &str, flag: &str) -> String {
+fn argv_refusal_option_value(
+    argv: &[String],
+    subject: &str,
+    class: mnemonic_engrave::sysw::record::Class,
+    flag: &str,
+) -> String {
+    let what = argv_forbidden_what(class);
+    let command = private_record_command(argv, class);
     let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
     format!(
         "{subject} {what}.\n      \
@@ -1241,7 +1294,7 @@ fn argv_refusal_option_value(argv: &[String], subject: &str, what: &str, flag: &
          only a record given on its own, never an option's value, so it does not \
          lift this refusal. Write the record alone on a line of a file and pass \
          the file:\n      \
-         \x20   me sysw pack --in records.txt --out p.bin\n\n      \
+         \x20   {command}\n\n      \
          {purge}"
     )
 }
@@ -1282,8 +1335,23 @@ fn argv_surface(argv: &[String]) -> String {
 
 /// The refusal text, shared by the single-token and the unquoted-run shapes.
 /// `subject` names the position(s) and ends in the verb; `what` names the material.
-fn argv_refusal(argv: &[String], subject: &str, what: &str) -> String {
+fn argv_refusal(
+    argv: &[String],
+    subject: &str,
+    class: mnemonic_engrave::sysw::record::Class,
+) -> String {
+    use mnemonic_engrave::sysw::record::Class as C;
+    let what = argv_forbidden_what(class);
+    let command = private_record_command(argv, class);
     let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
+    let seal = argv.get(1).is_some_and(|v| v == "seal");
+    let pack = argv.get(1).is_some_and(|v| v == "sysw") && argv.get(2).is_some_and(|v| v == "pack");
+    let override_note = match class {
+        _ if !seal && !pack => "No `--allow-argv-secret` override is available here. That flag is declared on `sysw pack` and `seal` alone.",
+        C::Preimage | C::Phrase => "Only on a private test system, `me sysw pack --pack-preimage --allow-argv-secret` proceeds.",
+        C::Mnemonic | C::Codex32Secret if seal => "Only on a private test system, `me seal --seal-secret --allow-argv-secret` proceeds.",
+        _ => "Only on a private test system, `me sysw pack --allow-argv-secret` proceeds.",
+    };
     format!(
         "{subject} {what}.\n      \
          Refused BEFORE the command line was parsed; nothing was read and \
@@ -1292,12 +1360,9 @@ fn argv_refusal(argv: &[String], subject: &str, what: &str) -> String {
          copy, so the argument parser must not be allowed to echo it \
          back in an error message.\n      \
          Use a private channel instead:\n      \
-         \x20   me sysw pack --in records.txt --out p.bin\n\n      \
+         \x20   {command}\n\n      \
          {purge}\n      \
-         If argv is safe where you are -- a single-user air-gapped box, \
-         an amnesic Tails session -- `me sysw pack --allow-argv-secret` \
-         proceeds. That flag is declared on `sysw pack` and `seal` alone, so it \
-         does not buy past this refusal anywhere else."
+         {override_note}"
     )
 }
 
@@ -1332,8 +1397,21 @@ fn argv_refusal_ms1_shaped(argv: &[String], i: usize) -> String {
 /// `sysw pack` stores a record exactly as given and reads `--in` lines the same way, so
 /// `argv_refusal`'s remedies fail as printed for it, and `--allow-argv-secret`
 /// does not lift it. `subject` names the position(s) and ends in the verb.
-fn argv_refusal_unplaced(argv: &[String], subject: &str, what: &str) -> String {
+fn argv_refusal_unplaced(
+    argv: &[String],
+    subject: &str,
+    class: mnemonic_engrave::sysw::record::Class,
+) -> String {
+    let what = argv_forbidden_what(class);
+    let command = private_record_command(argv, class);
     let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
+    let scope = if argv.get(1).is_some_and(|v| v == "seal")
+        || (argv.get(1).is_some_and(|v| v == "sysw") && argv.get(2).is_some_and(|v| v == "pack"))
+    {
+        ""
+    } else {
+        "This command has no override. The following advice applies to sysw pack only. "
+    };
     format!(
         "{subject} {what}.\n      \
          Refused BEFORE the command line was parsed; nothing was read and \
@@ -1341,12 +1419,12 @@ fn argv_refusal_unplaced(argv: &[String], subject: &str, what: &str) -> String {
          argv is public: /proc, `ps` and your shell history all keep a \
          copy, so the argument parser must not be allowed to echo it \
          back in an error message.\n      \
-         As written it is not a record `me sysw pack` takes, so `--allow-argv-secret` \
+         {scope}As written it is not a record `me sysw pack` takes, so `--allow-argv-secret` \
          does not lift this refusal. Write the record alone on a line of a \
-         file, in lowercase, with nothing added around it (no label, quotes \
+         file, in lowercase, with nothing added around it (keep a record prefix such as `tx:` or `phrase:`, but add no label, quotes \
          or punctuation) and no spaces or hyphens inside it (a BIP-39 phrase \
          is its words alone, one space apart), and pass the file:\n      \
-         \x20   me sysw pack --in records.txt --out p.bin\n\n      \
+         \x20   {command}\n\n      \
          {purge}"
     )
 }
@@ -1385,6 +1463,7 @@ fn argv_refusal_not_a_phrase(argv: &[String], subject: &str) -> String {
 /// so the refusal gives the remedy for each. `--allow-argv-secret` does not
 /// lift it. `subject` names the position(s) and ends in the verb.
 fn argv_refusal_phrases(argv: &[String], subject: &str) -> String {
+    let command = private_record_command(argv, mnemonic_engrave::sysw::record::Class::Mnemonic);
     let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
     format!(
         "{subject} SECRET key material -- BIP-39 words that hold two or more \
@@ -1398,7 +1477,7 @@ fn argv_refusal_phrases(argv: &[String], subject: &str) -> String {
          If they are separate phrases, write each alone on its own line of a \
          file, in lowercase, with nothing added around it (a BIP-39 phrase is \
          its words alone, one space apart), and pass the file:\n      \
-         \x20   me sysw pack --in records.txt --out p.bin\n      \
+         \x20   {command}\n      \
          If they are one longer phrase, a word is wrong: check the words against \
          your backup. `--allow-argv-secret` does not lift this refusal.\n\n      \
          {purge}"
@@ -1414,6 +1493,7 @@ fn argv_refusal_phrases(argv: &[String], subject: &str) -> String {
 /// runs for both. `--allow-argv-secret` does not lift it. `subject` names the
 /// position(s) and ends in the verb.
 fn argv_refusal_one_or_two(argv: &[String], subject: &str) -> String {
+    let command = private_record_command(argv, mnemonic_engrave::sysw::record::Class::Mnemonic);
     let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
     format!(
         "{subject} SECRET key material -- 24 BIP-39 words that read two ways, and \
@@ -1431,7 +1511,7 @@ fn argv_refusal_one_or_two(argv: &[String], subject: &str) -> String {
          the next. Write them in lowercase, with nothing added around them (no \
          label, quotes or punctuation; a BIP-39 phrase is its words alone, one \
          space apart), and pass the file:\n      \
-         \x20   me sysw pack --in records.txt --out p.bin\n      \
+         \x20   {command}\n      \
          `--allow-argv-secret` does not lift this refusal.\n\n      \
          {purge}"
     )
@@ -1521,6 +1601,15 @@ fn argv_word_run(argv: &[String]) -> Option<(usize, usize)> {
         }
     }
     None
+}
+
+#[test]
+fn argv_word_run_trims_folds_and_extends() {
+    let mut words = vec!["me".to_owned()];
+    words.extend(vec!["  AbAnDoN ".to_owned(); ARGV_PHRASE_RUN + 2]);
+    words.push("--out".to_owned());
+    assert_eq!(argv_word_run(&words), Some((1, ARGV_PHRASE_RUN + 2)));
+    assert_eq!(argv_word_run(&words[..ARGV_PHRASE_RUN]), None);
 }
 
 /// Twelve or more consecutive words of one BIP-39 list other than English
@@ -1662,6 +1751,33 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
     // reader echoes it from a flag's slot (architect-me-bip93-r1-1208 Q1,
     // r2-1208 Q1, me-argv-residue-1208 Q3).
     let overridden = argv_override_applies(argv);
+    // A card grouped in fives can span several shell arguments. Check only
+    // a bounded prefix and never include the card in the diagnostic.
+    for (offset, group) in argv.get(1..).unwrap_or_default().windows(9).enumerate() {
+        if group[0]
+            .get(..3)
+            .is_some_and(|p| p.eq_ignore_ascii_case("ms1"))
+            && group
+                .iter()
+                .all(|g| g.len() == 5 && g.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'?'))
+        {
+            let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
+            return Some(format!("argument {} on ARGV starts a possible grouped ms1 SECRET. Refused BEFORE the command line was parsed; nothing was read and nothing was written. Keep it off argv.\n{purge}",offset+1));
+        }
+    }
+    if overridden {
+        for (i, pair) in argv.windows(2).enumerate().skip(1) {
+            if pair.iter().all(|t| {
+                t.split_ascii_whitespace().count() == 12
+                    && mnemonic_engrave::sysw::classify(t).is_argv_forbidden()
+            }) && matches!(
+                argv_phrase_cover(&Zeroizing::new(pair.join(" "))),
+                ArgvPhrases::OneOrTwo
+            ) {
+                return Some(argv_refusal_one_or_two(argv,&format!("arguments {i} through {} on ARGV (arguments count from 0, and 0 is `me` itself) are",i+1)));
+            }
+        }
+    }
     // A row of a phrase typed as quoted rows is judged with its segment, never
     // alone, and is no record (`argv_rows`, architect-me90-i1-1208 Q1).
     let rows = argv_rows(argv, overridden);
@@ -1692,11 +1808,7 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
              `me` itself) are"
         );
         return Some(match argv_phrase_cover(&text) {
-            ArgvPhrases::One(_) => argv_refusal_unplaced(
-                argv,
-                &subject,
-                "SECRET key material. It can spend everything derived from it, forever",
-            ),
+            ArgvPhrases::One(class) => argv_refusal_unplaced(argv, &subject, class),
             ArgvPhrases::Several => argv_refusal_phrases(argv, &subject),
             ArgvPhrases::OneOrTwo => argv_refusal_one_or_two(argv, &subject),
             ArgvPhrases::None => argv_refusal_not_a_phrase(argv, &subject),
@@ -1725,7 +1837,7 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
                     &format!(
                         "argument {i} on ARGV (arguments count from 0, and 0 is `me` itself) is"
                     ),
-                    argv_forbidden_what(as_written),
+                    as_written,
                     &flag,
                 ));
             }
@@ -1747,27 +1859,20 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
             return Some(argv_refusal(
                 argv,
                 &format!("argument {i} on ARGV (arguments count from 0, and 0 is `me` itself) is"),
-                argv_forbidden_what(as_written),
+                as_written,
             ));
         }
-        let cands = argv_candidates(token);
         let subject =
             format!("argument {i} on ARGV (arguments count from 0, and 0 is `me` itself) is");
         // A BIP-39 phrase is left to `argv_phrase_cover`, which reads every
         // letter run of the token: a phrase after a `:` or `=` may be one half
         // of a longer phrase with a word wrong elsewhere.
-        if let Some(class) = cands
-            .iter()
-            .map(|c| mnemonic_engrave::sysw::classify(c))
-            .find(|c| {
-                c.is_argv_forbidden() && *c != mnemonic_engrave::sysw::record::Class::Mnemonic
-            })
-        {
-            return Some(argv_refusal_unplaced(
-                argv,
-                &subject,
-                argv_forbidden_what(class),
-            ));
+        if let Some(class) = argv_candidates(token, |c| {
+            let class = mnemonic_engrave::sysw::classify(c);
+            (class.is_argv_forbidden() && class != mnemonic_engrave::sysw::record::Class::Mnemonic)
+                .then_some(class)
+        }) {
+            return Some(argv_refusal_unplaced(argv, &subject, class));
         }
         // A phrase in the token, read on all its letter runs; a row's are read
         // with its segment's, after this loop.
@@ -1776,13 +1881,7 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
         } else {
             argv_phrase_cover(token)
         } {
-            ArgvPhrases::One(class) => {
-                return Some(argv_refusal_unplaced(
-                    argv,
-                    &subject,
-                    argv_forbidden_what(class),
-                ))
-            }
+            ArgvPhrases::One(class) => return Some(argv_refusal_unplaced(argv, &subject, class)),
             ArgvPhrases::Several => return Some(argv_refusal_phrases(argv, &subject)),
             ArgvPhrases::OneOrTwo => return Some(argv_refusal_one_or_two(argv, &subject)),
             ArgvPhrases::None => {}
@@ -1792,9 +1891,10 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
         // (`argv_refusal` or MBG-W3). A card glued to a word or split by marks
         // is found only by its checksum and gets MBG-W2, whose claim holds for
         // it as written (architect-me-argv-residue-1208 Q2).
-        if cands
-            .iter()
-            .any(|c| argv_ms1_shaped(c) || argv_ms1_inside(c))
+        if argv_candidates(token, |c| {
+            (argv_ms1_shaped(c) || argv_ms1_inside(c)).then_some(())
+        })
+        .is_some()
         {
             return Some(argv_refusal_ms1_shaped(argv, i));
         }
@@ -1825,19 +1925,18 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
             )
         };
         match argv_phrase_cover(&text) {
-            ArgvPhrases::One(class) => {
-                return Some(argv_refusal_unplaced(
-                    argv,
-                    &subject,
-                    argv_forbidden_what(class),
-                ))
-            }
+            ArgvPhrases::One(class) => return Some(argv_refusal_unplaced(argv, &subject, class)),
             ArgvPhrases::Several => return Some(argv_refusal_phrases(argv, &subject)),
             ArgvPhrases::OneOrTwo => return Some(argv_refusal_one_or_two(argv, &subject)),
             ArgvPhrases::None => {}
         }
         if argv_word_window(&text) {
             return Some(argv_refusal_not_a_phrase(argv, &subject));
+        }
+        // A complete foreign word can contain a four-letter English
+        // fragment. Prefer the exact list match over a guess about typos.
+        if argv_foreign_run(argv, lifted) == Some((first, last)) {
+            return Some(argv_refusal_foreign_phrase(argv, &subject));
         }
         return Some(argv_refusal_near_phrase(argv, &subject));
     }
@@ -2289,15 +2388,12 @@ fn argv_position(
     // (`me sysw show c.bin c.bin`): of the matching tokens, name the first
     // one at which the command line, cut just after it, fails with this kind.
     let pick = |c: Vec<usize>| -> Option<usize> {
-        c.iter()
-            .copied()
-            .find(|&i| {
-                Cli::command()
-                    .try_get_matches_from(&argv[..=i])
-                    .err()
-                    .is_some_and(|e| e.kind() == kind)
-            })
-            .or_else(|| c.first().copied())
+        c.iter().copied().find(|&i| {
+            Cli::command()
+                .try_get_matches_from(&argv[..=i])
+                .err()
+                .is_some_and(|e| e.kind() == kind)
+        })
     };
     let long = flag.and_then(|f| f.split_whitespace().next());
     let after_flag = long.and_then(|f| {
@@ -2637,7 +2733,7 @@ fn run() -> i32 {
     // has since moved to `mt encode --qr`; the agreement is with the
     // remaining verbs, and it still has to hold.)
     if input.trim().is_empty() {
-        eprintln!("me: no input given (pipe an md1/mk1 string in, or --in FILE)");
+        eprintln!("me: no input given (pipe an md1/mk1/mt1 string in, or --in FILE)");
         return EXIT_INVALID;
     }
 
@@ -2664,7 +2760,7 @@ fn run() -> i32 {
     let result = convert(&input);
 
     // Build the --echo line ONLY on the success path, where the input is a
-    // verified PUBLIC md1/mk1 string. Building it before convert() (or on the
+    // verified PUBLIC md1/mk1/mt1 string. Building it before convert() (or on the
     // refusal path) would copy an ms1 secret into a heap String that escapes
     // the Zeroizing scrub of `input` — so the allocation must be unreachable
     // for ms1. We still wrap it in Zeroizing as belt-and-suspenders against any
@@ -2683,6 +2779,7 @@ fn run() -> i32 {
         None
     };
 
+    let suspect = result.is_err() && input.lines().any(possible_secret);
     drop(input); // Zeroizing scrubs the input buffer here
 
     let bytes = match result {
@@ -2692,6 +2789,9 @@ fn run() -> i32 {
             return i32::from(ConvertError::RefusedSecret.exit_code());
         }
         Err(e) => {
+            if suspect {
+                warn_possible_secret();
+            }
             eprintln!("me: {e}");
             // F-421 — THE CONVERTER'S REFERRAL. `me` owns a top-level
             // `--in FILE` (this, the NDEF converter), so the operator's natural
@@ -2806,6 +2906,9 @@ fn run_bundle_cli(
     let mut manifest = match mnemonic_engrave::bundle::run_bundle(&input) {
         Ok(m) => m,
         Err(e) => {
+            if input.lines().any(possible_secret) {
+                warn_possible_secret();
+            }
             eprintln!("me: {e}");
             return i32::from(e.exit_code());
         }
@@ -3440,8 +3543,23 @@ fn out_state(path: &std::path::Path) -> OutState {
 /// sentence is said only when a second look confirms it. The file is named by
 /// `flag`, never by the path typed (MBG-W8, architect-me-clap-echo-1208 Q1).
 fn write_out(path: &std::path::Path, flag: &str, bytes: &[u8]) -> Result<(), i32> {
+    write_out_checked(path, flag, bytes, None)
+}
+
+fn write_out_checked(
+    path: &std::path::Path,
+    flag: &str,
+    bytes: &[u8],
+    payload: Option<PayloadKind>,
+) -> Result<(), i32> {
+    use mnemonic_engrave::io::write::{write_private_nonterminal, TerminalOutput};
     let before = out_state(path);
-    let Err(e) = write_private(path, bytes) else {
+    let result = if payload.is_some() {
+        write_private_nonterminal(path, bytes)
+    } else {
+        write_private(path, bytes)
+    };
+    let Err(e) = result else {
         // FIX_stdio_contract D7 (§6j J8): replacing an existing regular file is
         // said, right after the write and before any line printed after it.
         if matches!(before, OutState::Regular(..)) {
@@ -3449,6 +3567,14 @@ fn write_out(path: &std::path::Path, flag: &str, bytes: &[u8]) -> Result<(), i32
         }
         return Ok(());
     };
+    if let Some(kind) = payload {
+        if e.get_ref()
+            .is_some_and(|cause| cause.is::<TerminalOutput>())
+        {
+            refuse_terminal_destination(bytes.len(), kind);
+            return Err(EXIT_REFUSED);
+        }
+    }
     let after = out_state(path);
     let tail = match (&before, &after) {
         (OutState::Regular(..), OutState::Regular(..)) if before == after => {
@@ -4147,7 +4273,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             // nobody has. What §2.4 forbids is deciding SILENTLY.
             let sealing = decide_sealing(&recs, *no_passphrase, *passphrase_ask, *passphrase_words);
             // H6 §8.2.4 — AFTER the sealing line, because its own wording refers
-            // to it. `decide_sealing` itself is BYTE-UNCHANGED: classification
+            // to it. The sealing decision is unchanged: classification
             // is unconditional, so the strict classifier it calls already sees
             // both new classes, `is_secret()` is true for each, and the payload
             // seals by default with no second call site to keep in step.
@@ -5010,6 +5136,12 @@ fn print_classified_line(
             );
         }
         C::FreeText | C::Mr | C::Tx | C::Address | C::Unknown => {
+            if class == C::Unknown {
+                if let Some(reason) = mnemonic_engrave::seal::record::ms1_unread(r) {
+                    outln!("public record {i}: ms1 — {reason}");
+                    return;
+                }
+            }
             outln!("public record {i}: {}{fault}", class_name(class));
         }
     }
@@ -5104,13 +5236,13 @@ fn decide_sealing(
     // chunk-set-id warning there, once.
     let unconfirmed: Vec<usize> = sysw::record::mdmk_unconfirmed_quiet(records);
     let unconfirmed_note = (!unconfirmed.is_empty()).then(|| {
-        let (noun, verb, pron) = match unconfirmed.len() {
-            1 => ("record", "is", "it is"),
-            _ => ("records", "are", "they are"),
+        let (noun, kind, pron) = match unconfirmed.len() {
+            1 => ("record", "is an md1/mk1 record", "It is"),
+            _ => ("records", "are md1/mk1 records", "They are"),
         };
         format!(
-            "{noun} {} {verb} an md1/mk1 this tool cannot confirm, which \n      \
-             the device will treat as SECRET; {pron} not encrypted",
+            "{noun} {} {kind} this tool cannot confirm.\n      \
+             The device may classify this data as SECRET. {pron} not encrypted",
             index_list(&unconfirmed)
         )
     });
@@ -5146,7 +5278,7 @@ fn decide_sealing(
              SECRET MATERIAL ({}). It will sit in flash in cleartext.{}",
             secret.join(", "),
             match &unconfirmed_note {
-                Some(note) => format!(" Also, {note}."),
+                Some(note) => format!("\n      Also, {note}."),
                 None => String::new(),
             }
         );
@@ -5162,7 +5294,7 @@ fn decide_sealing(
             None => " below".into(),
         },
         match &unconfirmed_note {
-            Some(note) => format!(" Not sealed: {note}."),
+            Some(note) => format!("\n      Not sealed: {note}."),
             None => String::new(),
         }
     );
@@ -5978,7 +6110,7 @@ fn emit(
         return code;
     }
     match out {
-        Some(p) => match write_out(p, "--out", bytes) {
+        Some(p) => match write_out_checked(p, "--out", bytes, Some(kind)) {
             Ok(()) => EXIT_OK,
             // A write that failed is the environment, not the artifact: a
             // read-only directory or a full disk. IO, exit 32 (R8).
@@ -6895,6 +7027,19 @@ mod tests {
     }
 }
 
+#[cfg(test)]
+mod zero_free_declared_tests {
+    #[test]
+    fn zf_main_declares_the_global_allocator() {
+        let _: &super::zero_free::ZeroFree<std::alloc::System> = &super::ALLOC;
+        let attr = concat!(
+            "#[global_",
+            "allocator]\nstatic ALLOC: zero_free::ZeroFree<std::alloc::System>"
+        );
+        assert!(include_str!("main.rs").contains(attr));
+    }
+}
+
 /// The binary's allocator row (architect T2 for me, architect-secmn-stops-me-gui-1206):
 /// this test binary is built from this file, so a plain `Vec` goes through the
 /// installed global allocator. The freed block is read back through
@@ -6923,5 +7068,40 @@ mod zero_free_main_tests {
         drop(guard);
         let left = buf[32..].iter().filter(|&&b| b == MARK).count();
         assert_eq!(left, 0, "freed block keeps {left} marker bytes");
+    }
+}
+
+#[test]
+fn argv_position_does_not_blame_an_accepted_token() {
+    let argv = ["me", "sysw", "show", "c.bin"].map(String::from);
+    let kind = clap::error::ErrorKind::UnknownArgument;
+    assert_eq!(argv_position(&argv, None, "c.bin", None, kind), None);
+    let mut repeated = argv.to_vec();
+    repeated.push("c.bin".into());
+    assert_eq!(argv_position(&repeated, None, "c.bin", None, kind), Some(4));
+}
+
+#[test]
+fn phrase_subject_excludes_omitted_output_path() {
+    let argv = [
+        "me",
+        "sysw",
+        "pack",
+        "--out",
+        "/scratch/wallet/x.bin",
+        "abandon,",
+        "ability,",
+    ]
+    .map(String::from);
+    let (lo, hi, _) = argv_judged(&argv, |_| false, 4, 6);
+    assert_eq!((lo, hi), (5, 6));
+}
+
+#[test]
+fn phrase_subject_excludes_word_filename() {
+    for name in ["bundle.bin", "abandon"] {
+        let argv = ["me", "sysw", "pack", "--out", name, "abandon,", "ability,"].map(String::from);
+        let (lo, hi, _) = argv_judged(&argv, |_| false, 4, 6);
+        assert_eq!((lo, hi), (5, 6));
     }
 }

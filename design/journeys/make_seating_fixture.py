@@ -16,7 +16,7 @@ import subprocess
 import sys
 
 W = os.path.dirname(os.path.abspath(__file__))
-C = "/scratch/code/shibboleth"
+C = os.environ.get("JOURNEY_ROOT", "/scratch/code/shibboleth")
 MD = f"{C}/descriptor-mnemonic/target/release/md"
 MK = f"{C}/mnemonic-key/target/release/mk"
 V = f"{C}/seedhammer/md/testdata/vectors"

@@ -17,6 +17,8 @@ arbitrary-file-write primitive. Two things are load-bearing:
   * CORS is pinned to one origin. The original version sent
     `Access-Control-Allow-Origin: *` and answered the preflight, so any site the
     operator happened to be browsing could drive this server while it ran.
+    Local clients can supply their own Origin. Use a trusted machine and a
+    private output directory under a trusted parent for disposable frames.
 """
 
 import base64
@@ -26,6 +28,7 @@ import json
 import os
 import re
 import socketserver
+import secrets
 import sys
 
 OUT = os.path.realpath(sys.argv[1])
@@ -45,9 +48,26 @@ def safe_path(name):
     path = os.path.realpath(os.path.join(OUT, name))
     # Re-check after resolution: catches symlinks planted in OUT, which the
     # regex cannot see.
-    if os.path.dirname(path) != OUT:
+    if os.path.dirname(path) != OUT or path != os.path.join(OUT, name):
         raise ValueError(f"escapes {OUT}: {name!r}")
     return path
+
+
+def write_frame(path, raw):
+    # Replace a directory entry without opening the previous destination.
+    directory = os.open(OUT, os.O_DIRECTORY | os.O_RDONLY | os.O_NOFOLLOW)
+    try:
+        tmp = ".frame-" + secrets.token_hex(16)
+        fd = os.open(tmp, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600, dir_fd=directory)
+        try:
+            with os.fdopen(fd, "wb") as f:
+                f.write(raw)
+            os.replace(tmp, os.path.basename(path), src_dir_fd=directory, dst_dir_fd=directory)
+        except BaseException:
+            os.unlink(tmp, dir_fd=directory)
+            raise
+    finally:
+        os.close(directory)
 
 
 class H(http.server.BaseHTTPRequestHandler):
@@ -85,14 +105,20 @@ class H(http.server.BaseHTTPRequestHandler):
             return self._fail(413, f"content-length {n}")
         try:
             body = json.loads(self.rfile.read(n))
+            if not isinstance(body, dict):
+                raise ValueError("expected an object")
             path = safe_path(body.get("name"))
             data = body["png"]
+            if not isinstance(data, str) or "," not in data:
+                raise ValueError("expected a data URL")
             raw = base64.b64decode(data.split(",", 1)[1], validate=True)
         except (ValueError, KeyError, TypeError, binascii.Error) as e:
             return self._fail(400, str(e))
 
-        with open(path, "wb") as f:
-            f.write(raw)
+        try:
+            write_frame(path, raw)
+        except OSError:
+            return self._fail(500, "cannot save frame")
         print(f"{os.path.basename(path)}: {len(raw)} bytes", flush=True)
         self.send_response(200)
         self._cors()

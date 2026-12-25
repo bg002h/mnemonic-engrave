@@ -695,6 +695,7 @@ fn a_record_placed_only_after_normalising_gets_its_own_remedy() {
             let err = stderr_of(&o);
             if !is_guard_refusal(&o)
                 || !err.contains(what)
+                || !err.contains(&format!("argument {} on ARGV", args.len()))
                 || !err.contains(MBG_W3)
                 || err.contains("proceeds")
                 || err.contains("cj9sxraq")
@@ -2453,7 +2454,11 @@ fn a_24_word_text_that_is_also_two_12_word_phrases_gets_both_readings() {
         if !is_guard_refusal(&o)
             || !err.contains(MBG_W11_WHAT)
             || !err.contains(MBG_W11)
-            || !err.contains("    me sysw pack --in records.txt --out p.bin\n")
+            || !err.contains(if args.first() == Some(&"seal") {
+                "    me seal --seal-secret --in records.txt --out sealed.uf2\n"
+            } else {
+                "    me sysw pack --in records.txt --out p.bin\n"
+            })
             || err.contains(MBG_W3)
             || err.contains(MBG_W10_WHAT)
             || err.contains(MBG_W4_WHAT)
@@ -2948,19 +2953,20 @@ fn a_verifying_row_and_the_rest_of_its_phrase_are_one_phrase() {
 /// A word of each BIP-39 list other than English, as the list holds it (NFKD)
 /// and, where that differs, as typed precomposed (NFC), with the separator
 /// the holder types between words.
-const FOREIGN_WORDS: [(&str, &str); 12] = [
-    ("a\u{301}baco", " "),                             // spanish
-    ("acci\u{f3}n", " "),                              // spanish, NFC
-    ("abaisser", " "),                                 // french
-    ("abaco", " "),                                    // italian
-    ("abdikace", " "),                                 // czech
-    ("abacate", " "),                                  // portuguese
-    ("\u{3042}\u{3044}\u{305f}\u{3099}", "\u{3000}"),  // japanese
-    ("\u{3042}\u{3044}\u{3060}", "\u{3000}"),          // japanese, NFC
+const FOREIGN_WORDS: [(&str, &str); 13] = [
+    ("ábaco", " "),        // NFC Spanish, with an ASCII fragment resembling English
+    ("a\u{301}baco", " "), // spanish
+    ("acci\u{f3}n", " "),  // spanish, NFC
+    ("abaisser", " "),     // french
+    ("abaco", " "),        // italian
+    ("abdikace", " "),     // czech
+    ("abacate", " "),      // portuguese
+    ("\u{3042}\u{3044}\u{305f}\u{3099}", "\u{3000}"), // japanese
+    ("\u{3042}\u{3044}\u{3060}", "\u{3000}"), // japanese, NFC
     ("\u{1100}\u{1161}\u{1100}\u{1167}\u{11a8}", " "), // korean
-    ("\u{ac00}\u{aca9}", " "),                         // korean, NFC
-    ("\u{7684}", " "),                                 // chinese
-    ("\u{7684}", "\u{3000}"),                          // chinese
+    ("\u{ac00}\u{aca9}", " "), // korean, NFC
+    ("\u{7684}", " "),     // chinese
+    ("\u{7684}", "\u{3000}"), // chinese
 ];
 
 /// review-build-me90-s1 SM-1 (architect-me90-i1-1208 Q2): twelve words of a
@@ -3062,4 +3068,98 @@ fn an_equals_flag_value_with_a_list_word_does_not_defeat_the_override() {
         let o = run_in_a_tempdir(&["sysw", "pack", "--allow-argv-secret", out, MNEMONIC]);
         assert!(!is_guard_refusal(&o), "{out}: {}", stderr_of(&o));
     }
+}
+
+#[test]
+fn b48_grouped_card_keeps_purge_warning() {
+    let groups: Vec<_> = MS1
+        .as_bytes()
+        .chunks(5)
+        .map(|c| std::str::from_utf8(c).unwrap())
+        .collect();
+    let o = run(&groups);
+    assert!(is_guard_refusal(&o), "{:?}", o.status);
+    assert!(!stderr_of(&o).contains(groups[0]));
+}
+
+#[test]
+fn b48_ambiguous_pair_needs_explicit_lines() {
+    let (a, b) = twelve_and_twelve_that_verify_as_24();
+    let o = run_in_a_tempdir(&[
+        "sysw",
+        "pack",
+        "--allow-argv-secret",
+        "--out",
+        "p.bin",
+        &a,
+        &b,
+    ]);
+    assert!(
+        is_guard_refusal(&o) && stderr_of(&o).contains(MBG_W11_WHAT),
+        "{:?}",
+        o.status
+    );
+}
+
+#[test]
+fn b48_private_remedy_matches_verb() {
+    for verb in ["seal", "bundle", "ndef"] {
+        let o = run(&[verb, MNEMONIC]);
+        let err = stderr_of(&o);
+        assert!(is_guard_refusal(&o));
+        if verb == "seal" {
+            assert!(err.contains("me seal --seal-secret --in records.txt --out sealed.uf2"));
+            assert!(!err.contains("me sysw pack --in"));
+        } else {
+            assert!(!err.contains("proceeds"));
+        }
+    }
+}
+
+/// The command a refusal prints takes the very record it refused: run as
+/// printed, for every class the guard names, on each verb that declares the
+/// override. So is the override it says proceeds.
+#[test]
+fn the_printed_private_command_and_override_run_for_every_class() {
+    const PREIMAGE: &str =
+        "ms10hashsqw46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46kzv2ncy60u7z9c";
+    let mut bad = Vec::new();
+    for lead in [&["seal"][..], &["sysw", "pack"][..]] {
+        for rec in [MNEMONIC, MS1, PASS, TX, MT1, PREIMAGE] {
+            let mut args = lead.to_vec();
+            args.push(rec);
+            let o = run_in_a_tempdir(&args);
+            let err = stderr_of(&o);
+            assert!(is_guard_refusal(&o), "{lead:?}: {err}");
+            let printed = err
+                .lines()
+                .map(str::trim)
+                .find_map(|l| {
+                    l.strip_prefix("me ")
+                        .filter(|l| l.contains("--in records.txt"))
+                })
+                .unwrap_or_else(|| panic!("{lead:?}: no command: {err}"));
+            let over = err
+                .split("test system, `me ")
+                .nth(1)
+                .and_then(|t| t.split('`').next())
+                .unwrap_or_else(|| panic!("{lead:?}: no override: {err}"));
+            let dir = tempfile::tempdir().unwrap();
+            std::fs::write(dir.path().join("records.txt"), format!("{rec}\n")).unwrap();
+            let mut with: Vec<&str> = over.split(' ').collect();
+            with.extend(["--out", "over.bin", rec]);
+            for argv in [printed.split(' ').collect::<Vec<_>>(), with] {
+                let o = Command::new(me())
+                    .args(&argv)
+                    .current_dir(dir.path())
+                    .stdin(std::process::Stdio::null())
+                    .output()
+                    .unwrap();
+                if !o.status.success() {
+                    bad.push(format!("{lead:?} {:.12}: {:?}", rec, o.status.code()));
+                }
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{bad:#?}");
 }

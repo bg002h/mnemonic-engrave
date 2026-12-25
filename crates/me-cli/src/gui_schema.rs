@@ -161,7 +161,12 @@ fn flag_to_json(flat: &str, arg: &Arg, is_global: bool) -> Value {
         (None, Some(short)) => format!("-{short}"),
         (None, None) => arg.get_id().as_str().to_owned(),
     };
-    let (kind, choices) = classify_kind(arg);
+    // Preserve the CLI refusal path for invalid fills instead of having clap echo input.
+    let (kind, choices) = if flat == "sysw-wipe" && arg.get_id() == "fill" {
+        ("dropdown", serde_json::json!(["random", "zeros", "ones"]))
+    } else {
+        classify_kind(arg)
+    };
     let mut obj = Map::new();
     obj.insert("name".into(), Value::String(name));
     obj.insert("required".into(), Value::Bool(arg.is_required_set()));
@@ -483,5 +488,34 @@ mod tests {
         let v = build_schema(&root);
         assert_eq!(v["subcommands"].as_array().unwrap().len(), 1, "{v}");
         assert_eq!(v["subcommands"][0]["name"], "p");
+    }
+}
+
+#[test]
+fn schema_policy_names_resolve_in_clap() {
+    use clap::CommandFactory;
+    let root = crate::Cli::command();
+    let resolve = |flat: &str| {
+        flat.split('-').fold(&root, |cmd, part| {
+            cmd.find_subcommand(part)
+                .unwrap_or_else(|| panic!("missing verb {flat}"))
+        })
+    };
+    for &verb in STDIN_SECRET_VERBS {
+        resolve(verb);
+    }
+    for (pairs, positional) in [
+        (SECRET_POSITIONALS, true),
+        (CLI_ONLY_FLAGS, false),
+        (SECRET_FLAGS, false),
+    ] {
+        for &(verb, id) in pairs {
+            assert!(
+                resolve(verb)
+                    .get_arguments()
+                    .any(|arg| arg.get_id() == id && arg.is_positional() == positional),
+                "{verb} {id}"
+            );
+        }
     }
 }

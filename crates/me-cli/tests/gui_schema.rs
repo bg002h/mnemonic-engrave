@@ -236,7 +236,11 @@ fn gui_schema_flags_carry_kind_default_and_required() {
         100_000
     );
     let fill = flag(sub(&v, "sysw-wipe"), "--fill").unwrap();
-    assert_eq!(fill["kind"], "text");
+    assert_eq!(fill["kind"], "dropdown");
+    assert_eq!(
+        fill["choices"],
+        serde_json::json!(["random", "zeros", "ones"])
+    );
     assert_eq!(fill["default_value"], "random");
     let out = flag(sub(&v, "ndef"), "--out").unwrap();
     assert_eq!(out["kind"], "path");

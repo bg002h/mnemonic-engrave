@@ -1854,7 +1854,8 @@ written to stdout (--out - is stdout and does not count)`), refuses `--out -` wi
   as an input (after following links) is refused with exit 8 before reading
   (exit-codes §3 test 5); `--out -` is never the same file as an input.
   Standard input is not compared with the output, except where a verb's spec
-  says so. `ms decode` and `ms combine` refuse an `--out` that is the same
+  says so. `ms` (encode, split, repair, hashlock, decode and combine) and
+  `mnemonic repair --ms1` (Unix) refuse an `--out` that is the same
   file as the standard input they read, with exit 8, with or without
   `--replace` (SPEC_daybreak_ms1 §1.1 DP5), and `mt repair`
   keeps refusing an `--out` that is the same file as the stdin it reads (`-`,
@@ -1881,7 +1882,15 @@ written to stdout (--out - is stdout and does not count)`), refuses `--out -` wi
   add --replace to overwrite them)`. With `--replace` they are replaced, and
   one stderr line says `<tool>: replaced 1 file in <path>` for one file or
   `<tool>: replaced <n> files in <path>` for more than one. Other files in
-  DIR are left alone, and the modes of these public files are unchanged.
+  DIR are left alone. `<name>` is the first conflicting basename in
+  bytewise ascending order. Check all planned names before writing: an
+  entry that cannot be written as a regular output (for example, a
+  directory at a planned filename) takes precedence over collisions
+  with regular files. Report the write failure (32) before writing any
+  file, even with `--replace`. A later I/O failure can still leave
+  partial output. Keep the existing public-file creation policy (including
+  the caller's umask) and preserve permission bits on replacement.
+  This rule does not turn public output into secret-mode output.
   `<n>` counts the files that existed before the run. When `<n>` is 0, no
   `replaced` line is printed. On `gen-man` and `vectors` the `--replace` help
   is `Permit replacing files in DIR that have the names this command writes.
@@ -1928,8 +1937,9 @@ written to stdout (--out - is stdout and does not count)`), refuses `--out -` wi
   (today rc 64); `ms encode --phrase - --replace --out n.txt < p.txt
   2>&1 >/dev/null | grep -c replaced` prints 0, and `head -c 3 n.txt` prints
   `ms1` (today: rc 64, no such flag, and no `n.txt`);
-  `ms encode --phrase - --replace --out /dev/null < p.txt 2>&1 >/dev/null |
-  grep -c replaced` prints 0 (today 0: rc 64); `mk vectors --replace 2>&1
+  `ms encode --phrase - --replace --out /dev/null < p.txt 2>notice.txt`
+  must exit 0 and `grep -c replaced notice.txt` must print 0 (the count
+  alone also passes when the command exits 64); `mk vectors --replace 2>&1
   >/dev/null | grep -c -- '--replace requires --out DIR'` prints 1 (today 0:
   rc 64, `unexpected argument`).
 - **J9. An error names a file by its flag and never prints file contents.**

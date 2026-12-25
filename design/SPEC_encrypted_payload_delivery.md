@@ -1653,14 +1653,14 @@ this scope note exists to answer.
 | Condition | Timer | Rationale |
 | --- | --- | --- |
 | **any** secret record resident, not actively engraving | **3 min**, 30 s warning | The operator has just typed twelve words; they are standing there. Reuses the existing `idleTimeout` value (`gui/gui.go`). |
-| actively engraving, any plate | **paused** | Never wipe mid-plate, needle down. A plate is ~21 min of untouched screen and that is not idleness. |
+| actively engraving, any plate | **paused** | Only the running state pauses the timer. A stop request restarts it immediately. A plate is ~21 min of untouched screen and that is not idleness. |
 | **no** secret record resident **and no passphrase in flight** | **none** | Public data only. Nothing to protect. |
 | **4. a passphrase is being typed** — §10.2 step 5's keyboard, before any unlock | **3 min**, 30 s warning | An in-flight passphrase derives the key that opens everything, so it is **seed-equivalent** (operator ruling 2026-08-09). Twelve words on a touch keyboard is the longest manual step in the flow and the likeliest place to be interrupted — with the sealed blob in flash beside them. |
 | **5. a key derivation is running** — §10.2 step 7 | **paused** | Row 2's rule, same reason: an operation the machine is performing is not idleness, and the operator cannot shorten it. Strictly weaker than row 2 — bounded by §6.2's ceiling (≤ 4:28 at the measured 7,463 it/s wall) and self-terminating, where a cut is ~21 min and needs the operator. |
 
-*(Amended 2026-08-09.)* **"Paused" restarts the window.** When a cut ends —
-completion, stop, or failure — the timer re-arms with a fresh 3:00 measured from
-the cut's end. And **"actively engraving" means the engrave JOB is running**, not
+*(Amended 2026-08-09.)* **"Paused" restarts the window.** Completion or failure starts a
+fresh 3:00. On a stop, measure from the stop request (Running to Stopping).
+Reaching Stopped does not restart the clock a second time. And **"actively engraving" means the engrave JOB is running**, not
 that the engrave screen is visible: the hold-to-start and plate-done screens are
 **armed**, because they are walk-away states with secrets still held.
 
@@ -2370,7 +2370,7 @@ authentication, and it needs no key.
   inside the three-minute row of §10.2.4. §10.2.4's bound on the upper range (above about 1,343,284 iterations) is
   unchanged and is not touched here.
 
-The Rust `Header` gains two fields, `version: u8` and `pw_form: u8`; `encode` writes both. For a v1 header `pw_form`
+Go exposes `Header.Version` and `Header.PwForm`. The Rust `Header` gains two fields, `version: u8` and `pw_form: u8`; `encode` writes both. For a v1 header `pw_form`
 is 0 and encodes as the reserved byte, so every v1 vector (A-G) encodes byte-identically.
 
 ### 14.3 Who writes v2, and the record budget
@@ -2418,7 +2418,7 @@ title <T> LF            (one line per seed record, in section order; at least on
   title is one of the 48 forms `SEED <L>`, `SEED <L>: DEVICE`, `HOT SEED <L>`; its letter is `<L>`. The `ROOT` titles
   and `KEEP; DO NOT LOAD` are not lettered and are not letter-checked (check 10).
 - In a v1 payload, and in the public section of any payload, a `text:` record is not a titles record: it is refused
-  as today (v1 encrypted section: §10.2.1's allow-list; public section: `unrecognised record: unrecognized HRP (expected md, mk, ms, or mt; the text before the first '1' is not shown, because it may be secret)` (the exact text for N-public-titles is in §14.9)). *Amended 2026-11-25
+  as today (v1 encrypted section: §10.2.1's allow-list; public section: `unrecognised record: expected a card string, got a text: record` (the exact text for N-public-titles is in §14.9)). *Amended 2026-11-25
   (bug hunt E1):* the refusal no longer prints the record's opening characters, which may be secret (here, hex of
   free text); before the amendment it read `unrecognized HRP '<the record's opening characters>' (expected md, mk,
   ms, or mt)`, measured with `seal_public_only` at `aa1bc2db`. Only a known public HRP that `me` does not take
@@ -2585,6 +2585,28 @@ The letter check (§14.4 checks 8 and 10) calls `codex32.DecodeMS1` (check 8 nee
   the free heap before and after each unlock is logged, and nothing restarts. This is the configuration F-79 says
   was never driven.
 
+For H-v2 only, use a dedicated test device with no backups in the target region.
+From the repository root, with no existing `v2-b.bin`, extract the committed test vector.
+Stop on any error. The last command writes flash and is a separate manual step in BOOTSEL mode.
+
+```sh
+python3 - <<'PYTHON'
+import hashlib, json
+from pathlib import Path
+data = json.loads(Path("crates/me-cli/testdata/seal_v2_vectors.json").read_text())
+vector, = (v for v in data["vectors"] if v["name"] == "V2-B")
+blob = bytes.fromhex(vector["blob_hex"])
+if hashlib.sha256(blob).hexdigest() != vector["blob_sha256"]:
+    raise SystemExit("V2-B checksum mismatch")
+with Path("v2-b.bin").open("xb") as out:
+    out.write(blob)
+PYTHON
+```
+
+```sh
+picotool load --verify v2-b.bin -t bin -o 0x10E00000
+```
+
 ### 14.9 Vectors — NORMATIVE
 
 Generated by the independent Python script `scripts/gen-mnemblob-v2-vectors.py` (no shared code with the Rust it
@@ -2616,9 +2638,9 @@ Inputs. The ms1 strings are `ms encode --hex -` (ms 0.20.4) of test entropies: `
 | N-not-hex | `beef` × 6 (6) | — | `A16`, then the record `text:zz` | `NotHex`: `the titles record is not text: followed by lower-case hex of UTF-8`, T-1 |
 | N-mnemonic | `beef` × 6 (6) | — | the BIP-39 mnemonic `abandon` × 11 `about`, titles `SEED A` | `NonMs1Secret(0)`: `titles apply only to ms1 entr records; secret record 0 (records count from 0) is not one`, T-1 (a mnemonic is a secret record, so it is a seed record, but it is not an ms1 entr record: check 8) |
 | N-v1-text | `beef` × 12 (v1) | — | `A16`, titles `SEED A` | `Record { index: 1, .. }` (a v1 `text:` record is a record, §14.4) |
-| N-public-titles | `beef` × 6 (6) | titles `SEED A` | `A16` | `Public(..)`, before any KDF: `record 0 (records count from 0) in the public section: unrecognised record: unrecognized HRP (expected md, mk, ms, or mt; the text before the first '1' is not shown, because it may be secret)` (amended 2026-11-25, bug hunt E1: no longer echoes the record's opening characters); device `Payload unreadable.` |
+| N-public-titles | `beef` × 6 (6) | titles `SEED A` | `A16` | `Public(..)`, before any KDF: `record 0 (records count from 0) in the public section: unrecognised record: expected a card string, got a text: record` (amended 2026-11-25, bug hunt E1: no longer echoes the record's opening characters); device `Payload unreadable.` |
 | N-device-letter | `beef` × 6 (6) | — | `B`, titles `SEED C: DEVICE` | `Letter { index: 0, title: "SEED C: DEVICE", letter: 'B' }`, T-2 |
-| N-id | `beef` × 6 (6) | — | `ms10testsqqqqqqqqqqqqqqqqqqqqqqqqqqqqpep4hndkvqa6p`, titles `SEED A` | device (Go): `NonMs1Secret(0)`, T-1. The Rust `open` refuses it earlier, as `Record { index: 0, .. }` (ms-codec: `unknown tag "test"`) |
+| N-id | `beef` × 6 (6) | — | `ms10testsqqqqqqqqqqqqqqqqqqqqqqqqqqqqpep4hndkvqa6p`, titles `SEED A` | device (Go): `NonMs1Secret(0)`, T-1. The Rust `open` refuses it earlier, as `Record { index: 0, .. }` (ms-codec: `unknown tag "test"`). Assert the variant and index only, without pinning the Display wording. |
 
 Salts and IVs: V2-A `feed`×8 / `face`×6; V2-B `deaf`×8 / `fade`×6; V2-C `dead`×8 / `beef`×6; V2-D `d00d`×8 / `cafe`×6; every N vector salt
 `0bad`×8 (N-floor-599999: `0bee`×8), IV `0c01`×6 … `0c0a`×6, N-v1-text `0c0b`×6 (N-floor-599999: `0c0c`×6) N-share `0c0d`×6, N-not-hex `0c0e`×6, N-mnemonic `0c0f`×6, N-device-letter `0c10`×6 and N-id `0c11`×6. Every
@@ -2765,7 +2787,7 @@ TRACE rows: the Rule cell is binding. Every row names the plausible wrong implem
 | `v2_pw_form_0_keeps_the_checksum` | ME `seal/mod.rs` | `open(V2-C, "zoo" × 12)`: `Passphrase` before any KDF; `open(V2-B, "zoo" × 12)` opens | checksum applied by version, not by `pw_form` | RED (absent) |
 | `v2_wrong_password_fails_authentication` | ME `seal/mod.rs` | `open(V2-A, "beef beef beef beef beef bacon")`: `Authentication`, `wrong password, or this payload has been altered` | partial plaintext on failure | RED (absent) |
 | `v2_titles_refusals` | ME `seal/mod.rs` | each N vector: the variant and Display of §14.9's last column, and `Opened` never returned. Plan leg (owed row `s1br3-nothex-nonms1-vectors`, S1b r3 I-2): N-not-hex gives `NotHex`, `the titles record is not text: followed by lower-case hex of UTF-8`, T-1; N-mnemonic gives `NonMs1Secret(0)`, `titles apply only to ms1 entr records; secret record 0 (records count from 0) is not one`, T-1 | dropping any one of checks 1-10 (one mutant per check; each N vector kills one) | RED (absent) |
-| `v1_open_treats_text_records_as_records` | ME `seal/mod.rs` | `open(N-v1-text, "beef" × 12)`: `Record { index: 1, .. }`, `record 1 (records count from 0) in the secret section: unrecognised record: unrecognized HRP (expected md, mk, ms, or mt; the text before the first '1' is not shown, because it may be secret)` (amended 2026-11-25, bug hunt E1: no longer echoes the record's opening characters); `open(C, "beef" × 12)` opens with `titles: None` | titles parsing applied to v1 | RED (absent) |
+| `v1_open_treats_text_records_as_records` | ME `seal/mod.rs` | `open(N-v1-text, "beef" × 12)`: `Record { index: 1, .. }`, `record 1 (records count from 0) in the secret section: unrecognised record: expected a card string, got a text: record` (amended 2026-11-25, bug hunt E1: no longer echoes the record's opening characters); `open(C, "beef" × 12)` opens with `titles: None` | titles parsing applied to v1 | RED (absent) |
 | `seal_v2_refuses_what_open_refuses` | ME `seal/mod.rs` | `seal_v2` with N-count's, N-letter's and N-hot-letter's inputs: `SealError::Titles(..)` with the same inner variant; nothing returned | a writer that emits a payload the reader refuses | RED (absent) |
 | `me_seal_still_writes_version_1` | ME `tests/` (CLI) | `me seal --seal-secret --in <file holding A16 and a newline> --out <tmp>.uf2` exits 0; the first UF2 block's payload (block bytes 32..) has byte 8 = `0x01`, byte 11 = `0x00` | `me seal` switched to v2 | GREEN today; must stay |
 | Go parity rows | fork `seal/` | the Go port (`errors.Is(err, ErrIterations)` for N-floor-599999 included) passes every vector and refusal above from the vendored `seal_v2_vectors.json` with a provenance pin (ME commit) | Go leading Rust | planned in S2 |
@@ -2776,6 +2798,9 @@ Test values chosen to fail plausible mutants: V2-B's password is not checksum-va
 `pw_form` 12); V2-A mixes a 16-byte and a 32-byte ms1 and a root title (kills a letter check applied to
 `KEEP; DO NOT LOAD`: `P`'s letter is P, the title has none); N-letter's off-by-one letter (C for B) kills a check
 comparing against the next record; N-hot-letter kills a check that matches only `SEED <L>` and ignores `HOT SEED <L>`.
+V2-D must accept the root, device and hot-seed titles together. N-device-letter must reject device title C
+on record B even when the device suffix is present. N-id distinguishes a valid-looking string with an unknown
+identifier from a supported secret. Rust rejects that record before the device letter check.
 
 ### 14.11 Reversals and scope changes (architect §6a, this repo)
 

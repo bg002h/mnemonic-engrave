@@ -11,7 +11,7 @@
 set -u
 
 W="$(cd "$(dirname "$0")" && pwd)"
-C=/scratch/code/shibboleth
+C="${JOURNEY_ROOT:-/scratch/code/shibboleth}"
 ME=$C/mnemonic-engrave/target/release/me
 FORK=$C/seedhammer
 OUT="$W/out"

@@ -136,8 +136,8 @@ GREEN (0.1.3); 15 at RED-1 (W1-W11, W17, the 2 existing, `child`), 4 failing.
   UNCHANGED (spec section 9, me: call sites compile unchanged). They run in the whole-workspace nextest of
   gate `green`. If one fails, STOP and report: the spec orders no edit of them.
 - `crates/mnemonic-io-lib/tests/fish_history_purge.rs`: unrelated, unchanged.
-- No golden is re-blessed. Consumer-side changes (tk `tests/p3_declined_crate_items.rs` and
-  `tests/p3_io_lib_pin.rs`, ms `ci/repro/vendor-git-sources.txt`, ms `man-release.yml`, the manual lines of
+- No golden is re-blessed. Consumer-side changes (tk `crates/mnemonic-toolkit/tests/p3_declined_crate_items.rs` and
+  `crates/mnemonic-toolkit/tests/p3_io_lib_pin.rs`, ms `ci/repro/vendor-git-sources.txt`, ms `man-release.yml`, the manual lines of
   spec section 9) belong to the consumer steps below.
 
 ## Test seams

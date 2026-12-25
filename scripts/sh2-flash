@@ -273,7 +273,7 @@ case "$IMAGE" in
     *.signed.uf2)
         hdr "Sign"
         SIGNED="$IMAGE"
-        info "already signed; flashing as-is rather than producing a .signed.signed.uf2"
+        info "already signed; checking the supplied image before flashing"
         ;;
     *)
         hdr "Sign"
@@ -285,6 +285,9 @@ esac
 
 if [ "$DRY" = 0 ]; then
     [ -f "$SIGNED" ] || die "signing reported success but $SIGNED does not exist"
+    # Check both paths, including a pre-signed image supplied directly.
+    devshell bash "$SH2_ENGRAVE/scripts/check-fork-image.sh" "$SIGNED" \
+        || die "firmware image safety check failed or unavailable; refusing to flash"
     # Asserted rather than assumed: whatever path got us here, the thing about to
     # be flashed must carry a signature picotool itself will vouch for.
     # F-695: capture, then grep -- a pipe into grep -q can SIGPIPE picotool under

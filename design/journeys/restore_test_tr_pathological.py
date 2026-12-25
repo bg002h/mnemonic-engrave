@@ -34,7 +34,7 @@ import subprocess
 import sys
 
 W = os.path.dirname(os.path.abspath(__file__))
-C = "/scratch/code/shibboleth"
+C = os.environ.get("JOURNEY_ROOT", "/scratch/code/shibboleth")
 MD = C + "/descriptor-mnemonic/target/release/md"
 MS = C + "/mnemonic-secret/target/release/ms"
 IN = os.path.join(W, "inputs-pathological")

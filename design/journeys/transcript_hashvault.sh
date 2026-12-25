@@ -11,7 +11,7 @@
 set -u
 
 W="$(cd "$(dirname "$0")" && pwd)"
-C=/scratch/code/shibboleth
+C="${JOURNEY_ROOT:-/scratch/code/shibboleth}"
 MD="${MD:-$C/descriptor-mnemonic/target/release/md}"
 MK="${MK:-$C/mnemonic-key/target/release/mk}"
 ME="${ME:-$C/mnemonic-engrave/target/release/me}"

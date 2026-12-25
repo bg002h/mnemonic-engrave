@@ -266,24 +266,56 @@ pub fn of_records(records: &[String]) -> Vec<Finding> {
     }
     let groups = crate::sysw::record::mdmk_cards(records);
     let has_md1 = groups.iter().any(|g| g.hrp != 'k');
-    for group in groups {
-        if group.hrp != 'k' {
-            continue;
+    // Preserve the ordinary checks, including repeated whole cards. Also
+    // inspect a view without duplicate mk1 chunks, which otherwise can
+    // displace a required index. Never rewrite the actual payload.
+    let mut check = |records: &[String],
+                     groups: Vec<crate::sysw::record::MdMkCard>,
+                     positions: &[usize],
+                     deduplicated: bool| {
+        for group in groups {
+            if group.hrp != 'k' {
+                continue;
+            }
+            let strings: Vec<&str> = group
+                .members
+                .iter()
+                .map(|&(i, _)| records[i].as_str())
+                .collect();
+            if let Some(f) = Card::read(&strings).and_then(|c| {
+                c.own_path(if has_md1 {
+                    Source::BundleCard
+                } else {
+                    Source::Card
+                })
+            }) {
+                if !deduplicated || !found.iter().any(|(_, prior)| *prior == f) {
+                    found.push((positions[group.members[0].0], f));
+                }
+            }
         }
-        let strings: Vec<&str> = group
-            .members
-            .iter()
-            .map(|&(i, _)| records[i].as_str())
-            .collect();
-        if let Some(f) = Card::read(&strings).and_then(|c| {
-            c.own_path(if has_md1 {
-                Source::BundleCard
-            } else {
-                Source::Card
-            })
-        }) {
-            found.push((group.members[0].0, f));
+    };
+    let mut positions: Vec<_> = (0..records.len()).collect();
+    check(records, groups, &positions, false);
+    let mut seen = std::collections::HashSet::new();
+    let mut repeated = false;
+    positions.retain(|&i| {
+        let r = &records[i];
+        if !r.get(..3).is_some_and(|p| p.eq_ignore_ascii_case("mk1")) {
+            return false;
         }
+        let fresh = seen.insert(r.to_ascii_lowercase());
+        repeated |= !fresh;
+        fresh
+    });
+    if repeated {
+        let unique: Vec<_> = positions.iter().map(|&i| records[i].clone()).collect();
+        check(
+            &unique,
+            crate::sysw::record::mdmk_cards(&unique),
+            &positions,
+            true,
+        );
     }
     found.sort_by_key(|(i, _)| *i);
     found.into_iter().map(|(_, f)| f).collect()

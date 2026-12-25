@@ -20,6 +20,9 @@ pub enum ContainerError {
         index: usize,
         len: usize,
     },
+    StoredCr {
+        index: usize,
+    },
     EmbeddedSeparator {
         index: usize,
         ch: char,
@@ -39,6 +42,7 @@ impl std::fmt::Display for ContainerError {
                 f,
                 "record {index} is {len} bytes; must be 1..={MAX_RECORD_LEN}"
             ),
+            ContainerError::StoredCr { index } => write!(f, "record {index} contains a carriage return (CR); a stored section cannot contain CR"),
             ContainerError::EmbeddedSeparator { index, ch: '\r' } => write!(
                 f,
                 "record {index} contains a carriage return (CR); only one CR directly before a line end is removed"
@@ -117,11 +121,8 @@ pub fn decode_section(bytes: &[u8]) -> Result<Vec<String>, ContainerError> {
     let text = std::str::from_utf8(bytes).map_err(|_| ContainerError::NotUtf8)?;
     let records: Vec<String> = text.split('\n').map(str::to_string).collect();
     for (i, r) in records.iter().enumerate() {
-        if let Some(pos) = r.find('\r') {
-            return Err(ContainerError::EmbeddedSeparator {
-                index: i,
-                ch: r[pos..].chars().next().unwrap(),
-            });
+        if r.contains('\r') {
+            return Err(ContainerError::StoredCr { index: i });
         }
         if r.is_empty() || r.len() > MAX_RECORD_LEN {
             return Err(ContainerError::RecordTooLong {
@@ -131,6 +132,15 @@ pub fn decode_section(bytes: &[u8]) -> Result<Vec<String>, ContainerError> {
         }
     }
     Ok(records)
+}
+
+#[test]
+fn container_cr_never_claims_input_normalization() {
+    let e = decode_section(b"first\nsecond\r").unwrap_err();
+    assert_eq!(
+        e.to_string(),
+        "record 1 contains a carriage return (CR); a stored section cannot contain CR"
+    );
 }
 
 #[cfg(test)]
