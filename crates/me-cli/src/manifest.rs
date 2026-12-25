@@ -123,6 +123,10 @@ pub struct Manifest {
     pub ms1_required: bool,
     pub sets: Vec<SetEntry>,
     pub plates: Vec<PlateEntry>,
+    /// Which keys have no key card, one line per md1 policy (`crate::seating`):
+    /// the checklist's first words then, in place of "backup needs".
+    #[serde(skip)]
+    pub incomplete: Option<String>,
 }
 
 /// Render a 20-bit chunk_set_id as the canonical `0x%05x` string.
@@ -158,6 +162,16 @@ impl Manifest {
                  me: {public} public plate{s} for these key cards (the missing md1 is not \
                  counted), plus one ms1 plate per seed you hold:\n"
             )
+        } else if let Some(lines) = &self.incomplete {
+            let mut out = String::new();
+            for l in lines.lines() {
+                out.push_str(&format!("me: {l}\n"));
+            }
+            out.push_str(&format!(
+                "me: {public} public plate{s} for these cards (what is missing is not counted), \
+                 plus one ms1 plate per seed you hold:\n"
+            ));
+            out
         } else {
             format!(
                 "me: backup needs {public} public plate{s}, plus one ms1 plate per seed you hold:\n"
@@ -169,7 +183,8 @@ impl Manifest {
         // "backup needs 2 plates" -- cut those two and the wallet is gone.
         // Given the same md1 PLUS nine mk1 cards it said 32, so the first
         // number was never a floor; it was stated as the answer.
-        if self.keyless_template {
+        // With mk1 cards the lines above name the keys that have none.
+        if self.keyless_template && self.incomplete.is_some() && !has(PlateKind::Mk1Chunk) {
             out.push_str(&format!(
                 "me: NOTE — this md1 is a TEMPLATE: it carries the policy and NONE of the \
                  cosigner keys. The plate{} above cannot restore this wallet alone. You also \
@@ -223,8 +238,7 @@ impl Manifest {
             };
             out.push_str(&format!(
                 "me: NOTE — the md1 policy on {plates} carries the {xpub} of key {slot} {} \
-                 only. It does NOT carry {clause} `me bundle` does not check whether other \
-                 md1 or mk1 cards supply those keys.\n",
+                 only. It does NOT carry {clause}\n",
                 present.join(", ")
             ));
         }
@@ -439,8 +453,9 @@ mod tests {
             ms1_required: true,
             sets: Vec::new(),
             plates: Vec::new(),
+            incomplete: None,
         };
-        let want = "me: NOTE — the md1 policy on plate 2 carries the xpub of key slot @0 only. It does NOT carry the xpub of key slot @1, and the wallet cannot be restored without it: keep an mk1 card or another md1 card that carries it (or the seed). `me bundle` does not check whether other md1 or mk1 cards supply those keys.\n";
+        let want = "me: NOTE — the md1 policy on plate 2 carries the xpub of key slot @0 only. It does NOT carry the xpub of key slot @1, and the wallet cannot be restored without it: keep an mk1 card or another md1 card that carries it (or the seed).\n";
         let c = m.checklist();
         assert!(c.contains(want), "partial-keys line missing:\n{c}");
     }
@@ -500,6 +515,7 @@ mod tests {
                     preview: None,
                 },
             ],
+            incomplete: None,
         };
         let c = m.checklist();
         // F-580 moved these numbers, and the movement IS the fix. The three
@@ -544,6 +560,7 @@ mod tests {
             ms1_required: true,
             sets: Vec::new(),
             plates: Vec::new(),
+            incomplete: None,
         };
         let c = m.checklist();
         assert!(

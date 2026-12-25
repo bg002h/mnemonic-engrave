@@ -39,6 +39,15 @@ fn strings(v: &serde_json::Value) -> Vec<String> {
     all.map(|s| s.as_str().unwrap().to_string()).collect()
 }
 
+/// md refuses the row only because key cards are missing: none is left over.
+fn only_lacks(r: &serde_json::Value) -> bool {
+    r["seats"] == false
+        && r["md_says"]
+            .as_str()
+            .unwrap()
+            .contains(" 0 card(s) left over")
+}
+
 /// The strings of a row, md1 first.
 fn set(name: &str) -> Vec<String> {
     let rows = rows();
@@ -51,6 +60,7 @@ fn set(name: &str) -> Vec<String> {
 fn me_bundle_paths_not_compared() {
     let rows = rows();
     assert!(rows.len() > 150, "{}", rows.len());
+    assert!(rows.iter().filter(|r| only_lacks(r)).count() > 15);
     let mut wrong = Vec::new();
     for r in &rows {
         let input = [strings(&r["md1"]), strings(&r["mk1"])].concat();
@@ -60,6 +70,13 @@ fn me_bundle_paths_not_compared() {
             let backup = got.stderr.contains("me: backup needs ");
             let ok = if seats {
                 got.code == Some(0) && backup && got.stdout.contains("wallet_plates")
+            } else if only_lacks(r) {
+                got.code == Some(0)
+                    && !backup
+                    && got
+                        .stderr
+                        .contains("the wallet cannot be restored from these plates alone")
+                    && got.stdout.contains("wallet_plates")
             } else {
                 got.code == Some(8) && !backup && got.stdout.is_empty()
             };
@@ -124,13 +141,27 @@ fn me_bundle_md1_nofp_coin_type() {
     );
 }
 
-/// A cosigner's card is not there; one card too many.
+/// One card too many. A cosigner's card that is not there stops only the run that
+/// claims the whole wallet.
 #[test]
 fn me_bundle_missing_and_extra_cards() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("p");
+    let out = out.to_str().unwrap();
     refused(
-        &["bundle"],
+        &[
+            "sysw",
+            "pack",
+            "--no-now",
+            "--out",
+            out,
+            "--expect",
+            "descriptor,cosigner",
+        ],
         &set("mainnet-2of3-own-path-one-missing"),
-        &format!("{TOGETHER}: no mk1 card fits key @2 (fingerprint 28645006 at m/48h/0h/2h/2h)"),
+        &format!(
+            "{TOGETHER}: no mk1 card is given for key @2 (fingerprint 28645006 at m/48h/0h/2h/2h)"
+        ),
         ADD,
     );
     refused(
@@ -221,10 +252,125 @@ fn me_pack_expect_paths_not_compared() {
         wrong.len(),
         wrong.join("\n")
     );
-    // Without the claim, or with half of it, the payload is only its records.
+    // Without the claim, or with half of it, the payload is only its records: a
+    // conflict is named once, missing cards are not.
     for extra in [&[][..], &["--expect", "descriptor"][..]] {
-        let (got, written) = pack("signet-single-path-differs", extra);
-        assert_eq!(got.code, Some(0), "{}", got.stderr);
-        assert!(written);
+        for (name, warnings) in [
+            ("signet-single-path-differs", 1),
+            ("signet-2of3-own-path-one-missing", 0),
+            ("signet-2of3-own-path", 0),
+        ] {
+            let (got, written) = pack(name, extra);
+            assert_eq!(got.code, Some(0), "{}", got.stderr);
+            assert!(written);
+            let told = format!("warning: {TOGETHER}: the md1 card has key @0 ");
+            assert_eq!(
+                got.stderr.matches(&told).count(),
+                warnings,
+                "{}",
+                got.stderr
+            );
+            assert_eq!(got.stderr.matches("restore a wallet").count(), warnings);
+            assert!(
+                !got.stderr.contains("Nothing was written"),
+                "{}",
+                got.stderr
+            );
+        }
     }
+}
+
+fn incomplete(name: &str) -> Vec<String> {
+    let v: serde_json::Value =
+        serde_json::from_str(include_str!("vectors/bundle_incomplete.json")).unwrap();
+    let all = strings(&v["sets"][name]);
+    assert!(!all.is_empty(), "{name}");
+    all
+}
+
+/// Exit 0 with a plan, and these lines in place of "backup needs".
+fn planned(lines: &[String], plates: usize, warnings: &[&str]) -> Run {
+    let got = me(&["bundle"], lines);
+    assert_eq!(got.code, Some(0), "{}", got.stderr);
+    assert!(got.stdout.contains("wallet_plates"));
+    assert!(!got.stderr.contains("backup needs"), "{}", got.stderr);
+    let mut want = String::new();
+    for w in warnings {
+        want.push_str(&format!("me: WARNING — {w}\n"));
+    }
+    let want = format!("{want}me: {plates} public plates for these cards (what is missing is not counted), plus one ms1 plate per seed you hold:\n");
+    assert!(
+        got.stderr.starts_with(&want),
+        "want:\n{want}\ngot:\n{}",
+        got.stderr
+    );
+    got
+}
+
+const ALONE: &str = "so the wallet cannot be restored from these plates alone.";
+const WHOLE: &str =
+    "To plan the whole backup, add the mk1 card of each such key and run `me bundle` again.";
+const PARTIAL: &str = "For the whole backup, make the md1 card again with the keys of all its signers; or make it with no keys, and then an mk1 card of every key for the new md1.";
+
+/// A co-signer's own card beside the wallet card: a plan, never a backup.
+#[test]
+fn me_bundle_names_the_keys_without_a_card() {
+    let got = planned(
+        &set("mainnet-2of3-own-path-one-missing"),
+        6,
+        &[&format!("no mk1 card is given for key @2 (fingerprint 28645006 at m/48h/0h/2h/2h), {ALONE} {WHOLE}")],
+    );
+    assert!(!got.stderr.contains("TEMPLATE"), "{}", got.stderr);
+    // B's card can be the card of @1 or @2, so neither is said to be the one.
+    planned(
+        &incomplete("one-of-two"),
+        5,
+        &[&format!("no mk1 card is given for 1 of the keys @1 (no fingerprint at m/48h/1h/0h/2h), @2 (no fingerprint at m/48h/1h/0h/2h), {ALONE} {WHOLE}")],
+    );
+    planned(
+        &incomplete("order-known"),
+        5,
+        &[&format!(
+            "no mk1 card is given for key @0 (no fingerprint at m/48h/1h/0h/2h), {ALONE} {WHOLE}"
+        )],
+    );
+    // With the third card md would still refuse this one.
+    refused(
+        &["bundle"],
+        &incomplete("order-unknown"),
+        &format!("{TOGETHER}: the md1 card names no fingerprint for the keys @0, @1, @2, so an mk1 card fits more than one of them, and another order of the keys can be another wallet"),
+        "Make the md1 card again with the fingerprint of every key (md encode --fingerprint), and then every mk1 card for the new md1, each with its fingerprint.",
+    );
+}
+
+/// Two policies over the same keys: a card whose stub names one serves both.
+#[test]
+fn me_bundle_one_card_serves_two_policies() {
+    let got = me(&["bundle"], &incomplete("two-policies-shared-cards"));
+    assert_eq!(got.code, Some(0), "{}", got.stderr);
+    assert!(
+        got.stderr.starts_with("me: backup needs 6 "),
+        "{}",
+        got.stderr
+    );
+    let lacks = |n: u8| {
+        format!("no mk1 card is given for key @1 (fingerprint b8688df1 at m/48h/1h/0h/2h) of md1 card {n} of 2, {ALONE} {WHOLE}")
+    };
+    planned(
+        &incomplete("two-policies-one-lacks"),
+        4,
+        &[&lacks(1), &lacks(2)],
+    );
+}
+
+/// An md1 with some of its keys: md seats no card into it.
+#[test]
+fn me_bundle_partly_keyed_md1_is_no_backup() {
+    planned(
+        &incomplete("partial-with-the-other-card"),
+        5,
+        &[&format!("the md1 card has some of its keys but not key @1 (fingerprint b8688df1 at m/48h/1h/0h/2h), and md puts no mk1 card into such an md1, {ALONE} {PARTIAL}")],
+    );
+    let got = me(&["bundle"], &incomplete("partial-foreign-card"));
+    assert_eq!(got.code, Some(8), "{}", got.stderr);
 }

@@ -333,7 +333,7 @@ pub fn both_networks(manifest: &Manifest) -> Option<String> {
 }
 
 /// A bundle: each mk1 card's own path. The md1 slots are compared with the cards
-/// by [`crate::seating::conflict`], which the caller asks first.
+/// by [`crate::seating::judge_set`], which the caller asks first.
 pub fn of_manifest(manifest: &Manifest) -> Vec<Finding> {
     let groups = card_strings(manifest);
     let cards = mk1_cards(&groups);
@@ -350,13 +350,12 @@ pub fn of_manifest(manifest: &Manifest) -> Vec<Finding> {
         .collect()
 }
 
-/// Why the md1 and mk1 cards of a bundle do not make a backup, without the tool's
-/// prefix. No flag lifts it.
-pub fn seating_conflict(manifest: &Manifest) -> Result<Option<String>, md_codec::Error> {
+/// Do the md1 and mk1 cards of a bundle make a backup? No flag changes it.
+pub fn seating(manifest: &Manifest) -> Result<crate::seating::Verdict, md_codec::Error> {
     let (md1, mk1): (Vec<_>, Vec<_>) = card_strings(manifest)
         .into_iter()
         .partition(|(kind, ..)| *kind == PlateKind::Md1);
-    crate::seating::conflict(
+    crate::seating::judge_set(
         &md1.into_iter().map(|c| c.2).collect::<Vec<_>>(),
         &mk1.into_iter().map(|c| c.2).collect::<Vec<_>>(),
     )

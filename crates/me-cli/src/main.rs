@@ -1,5 +1,6 @@
 //! `me` — convert a single md1/mk1 string to an NDEF payload (refuses ms1).
 
+use mnemonic_engrave::seating::Verdict;
 use std::fmt::Write as _;
 use std::io::Read;
 use std::path::PathBuf;
@@ -95,9 +96,13 @@ struct Cli {
 const HELP_ACCEPT_COIN_TYPE: &str = "Go on when an origin path's coin type (0h or 1h) disagrees \
 with its key or the network; the output is for the run's network, every path is kept as written, \
 and a warning is printed each time";
+const HELP_ACCEPT_COIN_TYPE_BUNDLE: &str = "Go on when the coin type (0h or 1h) of an mk1 card's \
+path disagrees with its key; every path is kept as written, and a warning is printed each time. It \
+does not lift the refusal of cards that do not restore a wallet together, such as an md1 card and \
+an mk1 card with different coin types";
 const EXIT_BUNDLE: &str = "Exit status: 0 = done. 64 = bad command line. 101 = internal error. \
 Otherwise the sum of: 2 an input is invalid; 8 refused (a network mismatch, md1 and \
-mk1 cards that do not restore a wallet together, unsafe output, manifest over a plate preview, a preview directory already holding plates); 32 a file, stdout or \
+mk1 cards that conflict, unsafe output, manifest over a plate preview, a preview directory already holding plates); 32 a file, stdout or \
 the preview sidecar failed. Full legend: me --help.";
 const EXIT_SEAL: &str = "Exit status: 0 = done. 64 = bad command line. 101 = internal error. \
 Otherwise the sum of: 2 an input is invalid; 8 refused (a secret on the command line, seed \
@@ -179,7 +184,7 @@ enum Command {
         /// With --preview, render PNG instead of SVG.
         #[arg(long, requires = "preview")]
         png: bool,
-        #[arg(long, help = HELP_ACCEPT_COIN_TYPE)]
+        #[arg(long, help = HELP_ACCEPT_COIN_TYPE_BUNDLE)]
         accept_coin_type_mismatch: bool,
     },
 
@@ -2808,10 +2813,11 @@ fn run_bundle_cli(
         return EXIT_REFUSED;
     }
     // A set that md does not seat is no backup. No flag lifts this either.
-    match mnemonic_engrave::coin_type::seating_conflict(&manifest) {
-        Ok(None) => {}
-        Ok(Some(refusal)) => {
-            eprintln!("me: {refusal}");
+    // One that only lacks key cards goes on; `Manifest::checklist` says so.
+    match mnemonic_engrave::coin_type::seating(&manifest) {
+        Ok(Verdict::Whole | Verdict::Incomplete(_)) => {}
+        Ok(Verdict::Conflict(why)) => {
+            eprintln!("me: {}", why.refusal);
             return EXIT_REFUSED;
         }
         Err(e) => {
@@ -3873,15 +3879,17 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                 }
                 // A wallet with its key cards was claimed, so the cards must be
                 // one: the rule and the exit code of `me bundle`.
-                match sysw::expect::seating_conflict(&recs, kinds) {
-                    Ok(None) => {}
-                    Ok(Some(refusal)) => {
-                        eprintln!("me: {refusal}");
-                        return EXIT_REFUSED;
-                    }
-                    Err(e) => {
-                        eprintln!("me: {e}");
-                        return EXIT_INVALID;
+                if sysw::expect::wants_wallet(kinds) {
+                    match sysw::expect::seating(&recs) {
+                        Ok(Verdict::Whole) => {}
+                        Ok(Verdict::Incomplete(why) | Verdict::Conflict(why)) => {
+                            eprintln!("me: {}", why.refusal);
+                            return EXIT_REFUSED;
+                        }
+                        Err(e) => {
+                            eprintln!("me: {e}");
+                            return EXIT_INVALID;
+                        }
                     }
                 }
             }
@@ -4078,6 +4086,11 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             coin_types.extend(mnemonic_engrave::coin_type::of_records(&recs));
             if let Some(code) = judge_coin_types(&coin_types, *accept_coin_type_mismatch) {
                 return code;
+            }
+            // Without `--expect` a payload claims no wallet, so cards that conflict
+            // are only named. Cards that are missing are no news here.
+            if let Ok(Verdict::Conflict(why)) = sysw::expect::seating(&recs) {
+                eprintln!("warning: {}", why.warning);
             }
             // G-P3.6 / SPEC §2.4 — SEALING IS DECIDED BY CONTENT.
             //

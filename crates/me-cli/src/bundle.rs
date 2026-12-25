@@ -588,7 +588,7 @@ pub fn run_bundle(input: &str) -> Result<Manifest, BundleError> {
         p.of = total_plates;
     }
 
-    Ok(Manifest {
+    let mut manifest = Manifest {
         tool: "me",
         version: env!("CARGO_PKG_VERSION"),
         hashlock_kinds: {
@@ -603,7 +603,12 @@ pub fn run_bundle(input: &str) -> Result<Manifest, BundleError> {
         ms1_required: true,
         sets,
         plates,
-    })
+        incomplete: None,
+    };
+    if let Ok(crate::seating::Verdict::Incomplete(why)) = crate::coin_type::seating(&manifest) {
+        manifest.incomplete = Some(why.warning);
+    }
+    Ok(manifest)
 }
 
 /// bh-me-C1: record the key slots of one md1 policy whose card carries no

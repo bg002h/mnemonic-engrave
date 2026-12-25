@@ -583,7 +583,17 @@ fn no_coin_type_control() {
 
 #[test]
 fn help_names_the_flag_and_the_refusal() {
-    for args in [&["sysw", "pack", "--help"][..], &["bundle", "--help"][..]] {
+    let pack = "Go on when an origin path's coin type (0h or 1h) disagrees with its key or the \
+                network; the output is for the run's network, every path is kept as written, and \
+                a warning is printed each time";
+    let bundle = "Go on when the coin type (0h or 1h) of an mk1 card's path disagrees with its \
+                  key; every path is kept as written, and a warning is printed each time. It does \
+                  not lift the refusal of cards that do not restore a wallet together, such as an \
+                  md1 card and an mk1 card with different coin types";
+    for (args, says) in [
+        (&["sysw", "pack", "--help"][..], pack),
+        (&["bundle", "--help"][..], bundle),
+    ] {
         let o = Command::cargo_bin("me")
             .unwrap()
             .args(args)
@@ -594,14 +604,7 @@ fn help_names_the_flag_and_the_refusal() {
             .split_whitespace()
             .collect::<Vec<_>>()
             .join(" ");
-        assert!(
-            text.contains(
-                "Go on when an origin path's coin type (0h or 1h) disagrees with its key or the \
-                 network; the output is for the run's network, every path is kept as written, and \
-                 a warning is printed each time"
-            ),
-            "{text}"
-        );
+        assert!(text.contains(says), "{text}");
         assert!(text.contains("a network mismatch,"), "{text}");
     }
 }

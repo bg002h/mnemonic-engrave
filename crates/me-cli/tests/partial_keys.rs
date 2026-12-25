@@ -98,9 +98,11 @@ fn run_case(case: &str, inputs: &[&[&str]]) -> String {
 #[test]
 fn partial_keys_one_of_three_names_two_missing_slots() {
     let stderr = run_case("k1", &[K1]);
+    assert!(!stderr.contains("backup needs"), "{stderr}");
     assert_eq!(
-        stderr.lines().next().unwrap(),
-        "me: backup needs 3 public plates, plus one ms1 plate per seed you hold:"
+        stderr.lines().nth(1).unwrap(),
+        "me: 3 public plates for these cards (what is missing is not counted), plus one ms1 \
+         plate per seed you hold:"
     );
 }
 

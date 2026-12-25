@@ -9,11 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **`me bundle` refuses md1 and mk1 cards that `md` does not seat** (exit 8, nothing written, no flag): a card whose path or
-  fingerprint differs from its key in the md1, a key without its card, a card too many, one key on two cards, and keys that the
-  cards fit in more than one way. Before, such a set was called a backup. An md1 that carries its keys may come with cards that hold
-  the same keys at the same paths. `me sysw pack --expect descriptor,cosigner` holds the same rule. The coin-type lines for an md1
-  slot against its mk1 card are gone with it, so `--accept-coin-type-mismatch` no longer writes such a set.
+- **`me bundle` refuses md1 and mk1 cards that conflict** (exit 8, nothing written, no flag): a card whose path or fingerprint
+  differs from its key in the md1, a card too many, one key on two cards, and keys that the cards fit in more than one way. Before,
+  such a set was called a backup. The coin-type lines for an md1 slot against its mk1 card are gone with it, so
+  `--accept-coin-type-mismatch` no longer writes such a set.
+- **`me bundle` no longer calls a set that lacks keys a backup.** An md1 with no or some of its keys, and not an mk1 card for each
+  key, is still planned (exit 0), but the first line names each key without a card, in place of `backup needs`.
+- **`me sysw pack --expect descriptor,cosigner` refuses both kinds of set** (exit 8). Without that claim `me sysw pack` prints one
+  warning for cards that conflict; its exit code is unchanged.
 - **A `pass:` record of `me sysw pack` holds 1 to 100 printable ASCII characters** (0x20 to 0x7e), as the SeedHammer's passphrase
   screen and the toolkit do. Any other (a line break at the end, a tab, an accented letter, an empty one) is refused with exit 8,
   before a passphrase is made; no flag lifts it. The line names an unseen character and its place and does not show the passphrase.

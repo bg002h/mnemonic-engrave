@@ -13,6 +13,11 @@
 //! An md1 that carries keys restores without the cards, and md takes no mk1 cards
 //! with it. There each card must still fit a slot of its own and, where the md1
 //! has the slot's key, hold that key.
+//!
+//! A set that only lacks key cards conflicts with nothing: a co-signer engraves
+//! the wallet card and their own key card. It is [`Verdict::Incomplete`], never a
+//! backup. An md1 with some of its keys is incomplete whatever cards are given,
+//! because md puts no mk1 card into it.
 
 use crate::coin_type::written;
 use crate::descriptor::cascade::HARDENED;
@@ -97,6 +102,24 @@ impl Card {
         })
     }
 
+    /// A stand-in for the card that `slot` has not got, with a key of its own.
+    fn blank(slot: &Slot, test: bool) -> Self {
+        use bitcoin::secp256k1::{PublicKey, Secp256k1, SecretKey};
+        let secret = SecretKey::from_slice(&[slot.index + 1; 32]).expect("inside the group order");
+        let mut key = [slot.index + 1; 65];
+        key[32..]
+            .copy_from_slice(&PublicKey::from_secret_key(&Secp256k1::new(), &secret).serialize());
+        Card {
+            set: String::new(),
+            // A card without one would fit the keys of other signers too.
+            fingerprint: slot.fingerprint.or(Some([0xff, 0xff, 0xff, slot.index])),
+            path: slot.path.clone(),
+            key,
+            test,
+            stubs: Vec::new(),
+        }
+    }
+
     fn origin(&self) -> String {
         origin(self.fingerprint, &self.path)
     }
@@ -106,12 +129,43 @@ impl Card {
     }
 }
 
-/// Why the cards do not make a backup, without the tool's prefix; `None` where
-/// they do, or where there are not both kinds of card. Each item is the strings of
-/// one card.
-pub fn conflict(md1: &[Vec<&str>], mk1: &[Vec<&str>]) -> Result<Option<String>, md_codec::Error> {
-    if md1.is_empty() || mk1.is_empty() {
-        return Ok(None);
+/// What the cards are together. No text has the tool's prefix.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Verdict {
+    /// They restore each wallet, or there is no md1 card to judge by.
+    Whole,
+    /// Nothing conflicts, but keys are missing.
+    Incomplete(Words),
+    /// A card cannot sit where it belongs, or md seats no such set.
+    Conflict(Words),
+}
+
+/// The two ways to say it: one for a run that stops, one for a run that goes on.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Words {
+    pub refusal: String,
+    pub warning: String,
+}
+
+/// One md1 card with the mk1 cards that belong to it.
+enum Seating {
+    Whole,
+    Lacks(Gap),
+    Conflict(Why),
+}
+
+/// The keys that an md1 card and its mk1 cards do not have.
+struct Gap {
+    /// `key @2 (fingerprint 28645006 at m/48h/0h/2h/2h)`.
+    keys: String,
+    /// The md1 card has some of its keys.
+    partial: bool,
+}
+
+/// Judge a set. Each item is the strings of one card.
+pub fn judge_set(md1: &[Vec<&str>], mk1: &[Vec<&str>]) -> Result<Verdict, md_codec::Error> {
+    if md1.is_empty() {
+        return Ok(Verdict::Whole);
     }
     // A second copy of a card is the same card, as md reads it.
     let mut whole: Vec<&Vec<&str>> = Vec::new();
@@ -135,7 +189,11 @@ pub fn conflict(md1: &[Vec<&str>], mk1: &[Vec<&str>]) -> Result<Option<String>, 
     }
     if let [(d, slots)] = &policies[..] {
         let all: Vec<&Card> = cards.iter().collect();
-        return Ok(judge(d, slots, &all)?.map(|why| refusal("the md1 card", &why)));
+        return Ok(match judge(d, slots, &all)? {
+            Seating::Whole => Verdict::Whole,
+            Seating::Lacks(gap) => lacks("the md1 card", vec![("the md1 card".to_string(), gap)]),
+            Seating::Conflict(why) => Verdict::Conflict(words("the md1 card", &why)),
+        });
     }
 
     // More than one policy: a card belongs to those that its stubs name; one that
@@ -166,16 +224,99 @@ pub fn conflict(md1: &[Vec<&str>], mk1: &[Vec<&str>]) -> Result<Option<String>, 
                 facts: vec![format!("no md1 card has a key for {}", card.name())],
                 remedies: vec![OTHER_WALLET],
             };
-            return Ok(Some(refusal("the md1 cards", &why)));
+            return Ok(Verdict::Conflict(words("the md1 cards", &why)));
         }
     }
+    let mut gaps = Vec::new();
     for (p, (d, slots)) in policies.iter().enumerate() {
-        if let Some(why) = judge(d, slots, &own[p])? {
-            let name = format!("md1 card {} of {}", p + 1, policies.len());
-            return Ok(Some(refusal(&name, &why)));
+        let name = format!("md1 card {} of {}", p + 1, policies.len());
+        let mut seating = judge(d, slots, &own[p])?;
+        // A card made for another of these md1 cards can hold this one's key too.
+        for card in &cards {
+            if !matches!(seating, Seating::Lacks(_)) {
+                break;
+            }
+            if own[p].iter().any(|c| std::ptr::eq(*c, card)) {
+                continue;
+            }
+            own[p].push(card);
+            match judge(d, slots, &own[p])? {
+                Seating::Conflict(_) => {
+                    own[p].pop();
+                }
+                with => seating = with,
+            }
+        }
+        match seating {
+            Seating::Whole => {}
+            Seating::Conflict(why) => return Ok(Verdict::Conflict(words(&name, &why))),
+            // Another md1 card has the same wallet with all its keys.
+            Seating::Lacks(_)
+                if policies
+                    .iter()
+                    .zip(&ids)
+                    .any(|((_, all), id)| id[0] == ids[p][0] && has_all_of(all, slots)) => {}
+            Seating::Lacks(gap) => gaps.push((name, gap)),
         }
     }
-    Ok(None)
+    if gaps.is_empty() {
+        return Ok(Verdict::Whole);
+    }
+    Ok(lacks("the md1 cards", gaps))
+}
+
+/// Every slot of `all` has its key, and each is the same key as in `some`.
+fn has_all_of(all: &[Slot], some: &[Slot]) -> bool {
+    all.len() == some.len()
+        && all.iter().zip(some).all(|(a, s)| {
+            a.key.is_some()
+                && a.path == s.path
+                && match s.key {
+                    Some(_) => a.key == s.key,
+                    None => s.fingerprint.is_some() && a.fingerprint == s.fingerprint,
+                }
+        })
+}
+
+fn lacks(md1: &str, gaps: Vec<(String, Gap)>) -> Verdict {
+    let one = gaps.len() == 1;
+    let mut why = Why {
+        facts: Vec::new(),
+        remedies: Vec::new(),
+    };
+    let mut warning = String::new();
+    for (name, gap) in gaps {
+        let (fact, remedy, add) = if gap.partial {
+            (
+                format!(
+                    "{name} has some of its keys but not {}, and md puts no mk1 card into such an \
+                     md1",
+                    gap.keys
+                ),
+                PARTIAL,
+                PARTIAL,
+            )
+        } else if one && name == md1 {
+            (format!("no mk1 card is given for {}", gap.keys), ADD, WHOLE)
+        } else {
+            (
+                format!("no mk1 card is given for {} of {name}", gap.keys),
+                ADD,
+                WHOLE,
+            )
+        };
+        warning.push_str(&format!(
+            "WARNING — {fact}, so the wallet cannot be restored from these plates alone. {add}\n"
+        ));
+        why.facts.push(fact);
+        if !why.remedies.contains(&remedy) {
+            why.remedies.push(remedy);
+        }
+    }
+    Verdict::Incomplete(Words {
+        refusal: words(md1, &why).refusal,
+        warning,
+    })
 }
 
 /// What is wrong, and what to do.
@@ -199,17 +340,26 @@ const MISMATCH: &str = "Look up the fingerprint and the path of each key named h
     make that mk1 card again from it, with its fingerprint and path. If an mk1 card is of another \
     wallet, give this wallet's card.";
 const ADD: &str = "Add this wallet's mk1 card for each key that has none, and run this again.";
+const WHOLE: &str = "To plan the whole backup, add the mk1 card of each such key and run \
+    `me bundle` again.";
+const PARTIAL: &str = "For the whole backup, make the md1 card again with the keys of all its \
+    signers; or make it with no keys, and then an mk1 card of every key for the new md1.";
 const OTHER_WALLET: &str = "Leave out a card of another wallet: run this once for each wallet, \
     with its own md1 and mk1 cards.";
 
-fn refusal(md1: &str, why: &Why) -> String {
-    format!(
-        "{md1} and the mk1 cards do not restore a wallet together: {}. Nothing was written. {} {} \
-         does not lift this.",
-        why.facts.join("; "),
-        why.remedies.join(" "),
-        crate::coin_type::FLAG,
-    )
+fn words(md1: &str, why: &Why) -> Words {
+    let what = format!(
+        "{md1} and the mk1 cards do not restore a wallet together: {}.",
+        why.facts.join("; ")
+    );
+    let todo = why.remedies.join(" ");
+    Words {
+        refusal: format!(
+            "{what} Nothing was written. {todo} {} does not lift this.",
+            crate::coin_type::FLAG
+        ),
+        warning: format!("{what} {todo}"),
+    }
 }
 
 fn top4(id: &[u8; 16]) -> [u8; 4] {
@@ -257,20 +407,39 @@ fn slots(d: &Descriptor, test: bool) -> Result<Vec<Slot>, md_codec::Error> {
 }
 
 /// md's checks, in md's order.
-fn judge(d: &Descriptor, slots: &[Slot], cards: &[&Card]) -> Result<Option<Why>, md_codec::Error> {
-    let keyed = d.is_wallet_policy();
+fn judge(d: &Descriptor, slots: &[Slot], cards: &[&Card]) -> Result<Seating, md_codec::Error> {
+    let keyed = slots.iter().any(|s| s.key.is_some());
+    if cards.is_empty() {
+        let empty: Vec<&Slot> = slots.iter().filter(|s| s.key.is_none()).collect();
+        return Ok(match empty.len() {
+            0 => Seating::Whole,
+            n => Seating::Lacks(Gap {
+                keys: name_keys(&empty, n),
+                partial: keyed,
+            }),
+        });
+    }
     let first = if keyed { None } else { repeated_key(d, slots) };
     if let Some(why) = first
         .or_else(|| networks(cards))
         .or_else(|| card_pair(cards))
     {
-        return Ok(Some(why));
+        return Ok(Seating::Conflict(why));
     }
+    // A card with a key that the md1 has is that key's card and no other's.
+    let known = |card: &Card| slots.iter().any(|s| s.key == Some(card.key));
     let fits: Vec<Vec<usize>> = slots
         .iter()
-        .map(|s| (0..cards.len()).filter(|c| s.fits(cards[*c])).collect())
+        .map(|s| {
+            let mine = |c: &usize| s.fits(cards[*c]) && (s.key.is_some() || !known(cards[*c]));
+            (0..cards.len()).filter(mine).collect()
+        })
         .collect();
-    let seats = most_seats(&fits, cards.len());
+    // The slots that fewest cards fit come first, so that one left empty is one
+    // that any card still to come can fill.
+    let mut order: Vec<usize> = (0..slots.len()).collect();
+    order.sort_by_key(|s| slots[*s].fingerprint.is_none());
+    let seats = most_seats(&fits, &order, cards.len());
     let empty: Vec<&Slot> = slots
         .iter()
         .zip(&seats)
@@ -281,14 +450,76 @@ fn judge(d: &Descriptor, slots: &[Slot], cards: &[&Card]) -> Result<Option<Why>,
         .filter(|c| !seats.contains(&Some(*c)))
         .map(|c| cards[c])
         .collect();
-    // A keyed md1 needs no card for a slot.
-    if !over.is_empty() || (!keyed && !empty.is_empty()) {
-        return Ok(Some(no_place(empty, over, keyed)));
+    if !over.is_empty() {
+        return Ok(Seating::Conflict(no_place(empty, over, keyed)));
     }
     if keyed {
-        return Ok(None);
+        // md takes no card with it: only the md1's own keys count.
+        let none: Vec<&Slot> = slots.iter().filter(|s| s.key.is_none()).collect();
+        return Ok(match none.len() {
+            0 => Seating::Whole,
+            n => Seating::Lacks(Gap {
+                keys: name_keys(&none, n),
+                partial: true,
+            }),
+        });
     }
-    one_wallet(d, slots, cards, &fits)
+    if empty.is_empty() {
+        return Ok(match one_wallet(d, slots, cards, &fits)? {
+            None => Seating::Whole,
+            Some(why) => Seating::Conflict(why),
+        });
+    }
+    // Would md seat the set once a card is there for each key without one? Else
+    // more cards do not help, and the md1 must be made again.
+    let blanks: Vec<Card> = empty
+        .iter()
+        .map(|s| Card::blank(s, cards[0].test))
+        .collect();
+    let full: Vec<&Card> = cards.iter().copied().chain(&blanks).collect();
+    let fits: Vec<Vec<usize>> = slots
+        .iter()
+        .map(|s| (0..full.len()).filter(|c| s.fits(full[*c])).collect())
+        .collect();
+    if let Some(why) = one_wallet(d, slots, &full, &fits)? {
+        return Ok(Seating::Conflict(why));
+    }
+    // Where a card fits more than one slot, any of those can be the one without. A
+    // slot whose fingerprint a card has is that card's, though.
+    let mut can = vec![false; slots.len()];
+    for named in [true, false] {
+        let mut seen = vec![false; slots.len()];
+        let start = |s: &usize| seats[*s].is_none() && slots[*s].fingerprint.is_some() == named;
+        let mut next: Vec<usize> = (0..slots.len()).filter(start).collect();
+        while let Some(slot) = next.pop() {
+            if std::mem::replace(&mut seen[slot], true) {
+                continue;
+            }
+            can[slot] |= slots[slot].fingerprint.is_some() == named;
+            let taken = |s: &usize| seats[*s].is_some_and(|c| slots[slot].fits(cards[c]));
+            next.extend((0..slots.len()).filter(taken));
+        }
+    }
+    let can: Vec<&Slot> = slots.iter().zip(can).filter(|x| x.1).map(|x| x.0).collect();
+    Ok(Seating::Lacks(Gap {
+        keys: name_keys(&can, empty.len()),
+        partial: false,
+    }))
+}
+
+/// `key @0 (...)`, `keys @0 (...), @1 (...)`, or `1 of the keys @0 (...), @1 (...)`
+/// where nobody can tell which `missing` of them.
+fn name_keys(slots: &[&Slot], missing: usize) -> String {
+    let list: Vec<String> = slots
+        .iter()
+        .map(|s| format!("@{} ({})", s.index, s.origin()))
+        .collect();
+    let list = list.join(", ");
+    match (missing, slots.len()) {
+        (1, 1) => format!("key {list}"),
+        (m, n) if m == n => format!("keys {list}"),
+        (m, _) => format!("{m} of the keys {list}"),
+    }
 }
 
 /// A policy that no set of cards fills: one placeholder in two places, or two
@@ -447,16 +678,8 @@ fn no_place(mut empty: Vec<&Slot>, mut over: Vec<&Card>, keyed: bool) -> Why {
         why.remedies.push(OTHER_WALLET);
     }
     if missing {
-        let key = if empty.len() == 1 { "key" } else { "keys" };
-        let list: Vec<String> = empty
-            .iter()
-            .map(|s| format!("@{} ({})", s.index, s.origin()))
-            .collect();
-        why.facts
-            .push(format!("no mk1 card fits {key} {}", list.join(", ")));
-        if over.is_empty() {
-            why.remedies.push(ADD);
-        }
+        let keys = name_keys(&empty, empty.len());
+        why.facts.push(format!("no mk1 card fits {keys}"));
     }
     for card in over {
         why.facts
@@ -466,7 +689,7 @@ fn no_place(mut empty: Vec<&Slot>, mut over: Vec<&Card>, keyed: bool) -> Why {
 }
 
 /// The largest number of slots that get a card each: the card of each slot.
-fn most_seats(fits: &[Vec<usize>], cards: usize) -> Vec<Option<usize>> {
+fn most_seats(fits: &[Vec<usize>], order: &[usize], cards: usize) -> Vec<Option<usize>> {
     fn seat(
         fits: &[Vec<usize>],
         slot: usize,
@@ -485,7 +708,7 @@ fn most_seats(fits: &[Vec<usize>], cards: usize) -> Vec<Option<usize>> {
         false
     }
     let mut holder = vec![None; cards];
-    for slot in 0..fits.len() {
+    for &slot in order {
         seat(fits, slot, &mut vec![false; cards], &mut holder);
     }
     (0..fits.len())
@@ -546,8 +769,8 @@ fn one_wallet(
             .collect();
         return Ok(Some(Why::one(
             format!(
-                "more than one mk1 card fits each of the keys {}, because the md1 card names no \
-                 fingerprint for them, and another order of the keys can be another wallet",
+                "the md1 card names no fingerprint for the keys {}, so an mk1 card fits more than \
+                 one of them, and another order of the keys can be another wallet",
                 alike.join(", ")
             ),
             "Make the md1 card again with the fingerprint of every key (md encode --fingerprint), \

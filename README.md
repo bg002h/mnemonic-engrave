@@ -177,12 +177,21 @@ when that shows the same key at the same path, because another path is another
 wallet. `me bundle` also refuses mk1 cards of both networks in one set, and no
 flag lifts that.
 
-`me bundle` calls only a set that `md` seats a backup. Where it gets md1 and mk1
-cards, every key of a key-less md1 needs its mk1 card with the same path and,
-where the md1 names a fingerprint, the same fingerprint, and no card may stay
-over. An md1 that carries its keys needs no mk1 card, but each one given must hold
-one of those keys at its path. Else it refuses (exit 8), names the card and both
-paths, and writes nothing; no flag lifts that. `me sysw pack --expect descriptor,cosigner` holds the same rule.
+`me bundle` calls only a set that `md` seats a backup: every key of a key-less md1
+has its mk1 card with the same path and, where the md1 names a fingerprint, the
+same fingerprint, and no card stays over. An md1 that carries all its keys needs
+no mk1 card, but each one given must hold one of those keys at its path.
+
+- Cards that conflict (a wrong path or fingerprint, a card of another wallet, two
+  for one key) are refused (exit 8): it names the card and both paths, and writes
+  nothing; no flag lifts that. So is an md1 whose keys' order no card can tell.
+- Cards that only lack others, such as the wallet card with one co-signer's own
+  key card, are planned (exit 0). The first line then names each key without a
+  card and says that these plates alone cannot restore the wallet. An md1 with
+  only some of its keys is such a set too, whatever mk1 cards are with it.
+
+`me sysw pack --expect descriptor,cosigner` refuses both kinds. Without that
+claim, `me sysw pack` prints one warning for cards that conflict, and packs.
 
 - **`me bundle`** reads a wallet backup's public `md1`/`mk1` strings (stdin or
   `--in`), validates every one, and prints a plate manifest (JSON, stdout or
