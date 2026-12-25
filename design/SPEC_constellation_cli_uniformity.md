@@ -1881,7 +1881,15 @@ written to stdout (--out - is stdout and does not count)`), refuses `--out -` wi
   add --replace to overwrite them)`. With `--replace` they are replaced, and
   one stderr line says `<tool>: replaced 1 file in <path>` for one file or
   `<tool>: replaced <n> files in <path>` for more than one. Other files in
-  DIR are left alone, and the modes of these public files are unchanged.
+  DIR are left alone. `<name>` is the first conflicting basename in
+  bytewise ascending order. Check all planned names before writing: an
+  entry that cannot be written as a regular output (for example, a
+  directory at a planned filename) takes precedence over collisions
+  with regular files. Report the write failure (32) before writing any
+  file, even with `--replace`. A later I/O failure can still leave
+  partial output. Keep the existing public-file creation policy (including
+  the caller's umask) and preserve permission bits on replacement.
+  This rule does not turn public output into secret-mode output.
   `<n>` counts the files that existed before the run. When `<n>` is 0, no
   `replaced` line is printed. On `gen-man` and `vectors` the `--replace` help
   is `Permit replacing files in DIR that have the names this command writes.
