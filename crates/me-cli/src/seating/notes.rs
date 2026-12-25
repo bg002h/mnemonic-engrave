@@ -1,6 +1,6 @@
 //! What md 0.27.0 prints about the cards of a set that it seats, in md's words and
 //! order. md-cli is a program, so its lines stand here a second time; the tables of
-//! `tests/bundle_notes.rs` hold md's own.
+//! `tests/bundle_notes.rs` hold md's own. [`no_key`] says where `me` differs.
 //!
 //! Not here: the lines that are not about the cards (the network of `--network`,
 //! and that stdout is watch-only), and the chunk-set-id warning, which
@@ -125,13 +125,16 @@ pub fn of_seated(
              (@N/PATH/<0;1>/*): this policy card seats a key card at {path} only."
         ));
     }
-    out.extend(no_key::warning(&wallet));
+    out.extend(no_key::warnings(&wallet));
     Ok(out)
 }
 
 /// The lines for an md1 card with all its keys, which md reads without mk1 cards.
 pub fn of_keyed(d: &Descriptor) -> Vec<String> {
-    no_origin(d).into_iter().chain(no_key::warning(d)).collect()
+    no_origin(d)
+        .into_iter()
+        .chain(no_key::warnings(d))
+        .collect()
 }
 
 /// md's warning for keys whose path is not on the md1 card.

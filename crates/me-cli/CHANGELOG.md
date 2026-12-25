@@ -40,7 +40,8 @@ Each is described below. Exit 8 unless another code is given.
 - **`me bundle` and `me sysw pack --expect descriptor,cosigner` print what md says about the cards of a backup**, on stderr, each
   line once: the ids of the wallet and of its shape; the cards whose stub matches the wallet, and those whose stub matches only the
   shape (a card of another wallet of that shape looks the same); a warning for each card whose stub matches neither, which can be a
-  card of another wallet; address 0, to compare with the wallet software; a path that the md1 card leaves out; and a spend path that needs no key. The verdict and
+  card of another wallet; address 0, to compare with the wallet software; a path that the md1 card leaves out; and a spend path that needs no key. Where md is silent or names a
+  wrong wait, `me` says that it could not check a path, and gives the wait that the chain enforces for `older()`. The verdict and
   the exit code are unchanged. They come before `backup needs`, which is no longer the first line.
 - **`me sysw pack --expect descriptor,cosigner` refuses both kinds of set** (exit 8). Without that claim `me sysw pack` prints one
   warning for cards that conflict; its exit code is unchanged. With `--expect`, and for a card given twice, the chunk-set-id

@@ -216,3 +216,34 @@ fn me_warns_once_of_a_card_given_twice() {
         assert_eq!(stderr.matches(STAMP).count(), want, "{stderr}");
     }
 }
+
+/// Cards that md does not mint but reads: `me` names each way to spend without a key
+/// that it finds, says when it cannot check one, and gives the wait that the chain
+/// enforces. There it differs from md on purpose.
+#[test]
+fn me_warns_of_a_keyless_path_in_its_own_words() {
+    let v: serde_json::Value =
+        serde_json::from_str(include_str!("vectors/bundle_own_words.json")).unwrap();
+    let mut wrong = Vec::new();
+    for r in v["rows"].as_array().unwrap() {
+        let strings = |v: &serde_json::Value| -> Vec<String> {
+            let all = v.as_array().unwrap().iter();
+            all.map(|s| s.as_str().unwrap().to_string()).collect()
+        };
+        let lines = [strings(&r["md1"]), strings(&r["mk1"])].concat();
+        let (code, stderr) = me(&["bundle"], &lines);
+        let ok = if r["me_warns"].is_null() {
+            code == Some(2) && said(&stderr).is_empty()
+        } else {
+            let got = said(&stderr);
+            let warned: Vec<_> = got.iter().filter(|l| l.starts_with("warning: ")).collect();
+            code == Some(0)
+                && warned == strings(&r["me_warns"]).iter().collect::<Vec<_>>()
+                && stderr.contains("me: backup needs ")
+        };
+        if !ok {
+            wrong.push(format!("{}: exit {code:?} {stderr}", r["name"]));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}

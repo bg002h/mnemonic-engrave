@@ -196,7 +196,8 @@ no mk1 card, but each one given must hold one of those keys at its path.
 For a backup it prints on stderr what `md address --from-mk1` says about the cards:
 the wallet and shape ids, which cards match the wallet or only its shape (a card of
 another wallet of that shape looks the same), which match neither, address 0 to
-compare with the wallet software, and a spend path that needs no key.
+compare with the wallet software, and a spend path that needs no key or could not be
+checked.
 
 `me sysw pack --expect descriptor,cosigner` has the same rules, and refuses cards
 that lack others too. Without that claim, `me sysw pack` prints one warning for cards

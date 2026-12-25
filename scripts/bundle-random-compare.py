@@ -25,6 +25,11 @@ What the answer must be:
 - An md1 with keys: md takes no mk1 card with it, so this script says whether each
   card is that of a slot. With all keys the lines are those of `md address MD1`.
 
+Explained differences: the cards of crates/me-cli/tests/vectors/bundle_own_words.json.
+md refuses to mint them but reads them, and there `me` says on purpose what md does
+not. Each run checks both sides and lists them; a changed line of either is a
+difference.
+
 It takes the helpers of `bundle-seating-table.py` (md, mk and mnemonic). The keys are
 of published test words and of entropies of one repeated byte. Not covered: chunk-set
 ids that collide, and coin types that do not fit the key.
@@ -419,6 +424,26 @@ def compare_several(d):
     return ["several"], bad
 
 
+def explained():
+    """(how many cards differ as explained, what is not as written)."""
+    file = HERE.parent / "crates/me-cli/tests/vectors/bundle_own_words.json"
+    count, bad = 0, []
+    for r in json.loads(file.read_text())["rows"]:
+        cards = [r["mk1"][i:i + 2] for i in range(0, len(r["mk1"]), 2)]
+        rc, said = md_notes(r["md1"], cards, "mainnet")
+        code, err = me(["bundle"], r["md1"], cards)
+        md_side = (rc, [l for l in said if l.startswith("warning: ")])
+        me_side = [l for l in answer(code, err)[1] if l.startswith("warning: ")]
+        if md_side != (r["md_exit"], r["md_warns"]):
+            bad.append(f"{r['name']}: md is not as written: {md_side}")
+        if me_side != (r["me_warns"] or []) or code != (2 if r["me_warns"] is None else 0):
+            bad.append(f"{r['name']}: me is not as written: {code} {me_side}")
+        if r["me_warns"] is not None and r["me_warns"] != r["md_warns"]:
+            count += 1
+            print(f"explained: {r['name']}: md {rc} {r['md_warns']}\n    me {r['me_warns']}")
+    return count, bad
+
+
 # ---- runs ----
 
 def one(job):
@@ -515,10 +540,12 @@ def main():
     for what, n in sorted(features.items()):
         print(f"{n:6} {what}")
     print(f"\n{len(jobs)} sets, {redrawn} drawn again (md or mk refuses to make the cards)")
-    print("DIFFERENCES", len(wrong))
+    count, changed = explained()
+    print(f"{count} explained differences\n" + "\n".join(changed))
+    print("DIFFERENCES", len(wrong) + len(changed))
     if a.save:
         a.save.write_text(json.dumps(wrong[:40], indent=1) + "\n")
-    sys.exit(bool(wrong))
+    sys.exit(bool(wrong or changed))
 
 
 main()
