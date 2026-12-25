@@ -10,6 +10,9 @@ use zeroize::Zeroizing;
 
 // Diagnostics are best effort. A reader closing stderr must not change the
 // command's status. Keep stdout on its separate, checked output path.
+// One exception: a passphrase `me` made is no diagnostic (`show_passphrase`).
+// If it cannot be written, `me sysw pack` and `me seal` exit 32; `sysw pack`
+// writes no payload, `seal` has already written its UF2.
 macro_rules! eprint {
     ($($arg:tt)*) => {{
         use std::io::Write as _;
