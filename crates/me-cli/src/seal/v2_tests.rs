@@ -17,7 +17,7 @@ const SPEC: &str = concat!(
 );
 const V2_VECTORS_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/testdata/seal_v2_vectors.json");
 const V1_VECTORS_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/testdata/seal_vectors.json");
-const EMIT_CMD: &str = "ME_EMIT_VECTORS=1 cargo test -p mnemonic-engrave --lib \
+const EMIT_CMD: &str = "ME_EMIT_VECTORS=1 cargo test --locked -p mnemonic-engrave --lib \
                         seal::v2_tests::v2_vectors_match_the_independent_generator";
 
 // ── inputs (S1b §14.9) ──────────────────────────────────────────────────────
