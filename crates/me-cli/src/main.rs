@@ -3065,9 +3065,9 @@ fn run_seal_cli(
     }
     if let Some(p) = &sealed.passphrase {
         eprintln!();
-        eprintln!("passphrase — write this down and store it APART from the machine:");
-        eprintln!();
-        eprintln!("    {}", **p);
+        if let Err(code) = show_passphrase(p) {
+            return code;
+        }
     }
     eprintln!();
     eprintln!(
@@ -4099,11 +4099,11 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                 match sysw::passphrase::generate(n) {
                     Ok(p) => {
                         generated = p;
-                        eprintln!(
-                            "passphrase — write this down and store it APART from the machine:"
-                        );
-                        eprintln!();
-                        eprintln!("    {}", *generated);
+                        // Before the write: with no passphrase shown there is
+                        // no payload.
+                        if let Err(code) = show_passphrase(&generated) {
+                            return code;
+                        }
                         eprintln!();
                         Some(container_passphrase(&generated))
                     }
@@ -5437,6 +5437,19 @@ fn report_sealed_preimage(records: &[String]) {
 /// A record CLASS, for an operator. Names the class, never the record.
 fn class_name(c: mnemonic_engrave::sysw::record::Class) -> &'static str {
     c.name()
+}
+
+/// Show a passphrase `me` made. It is no diagnostic: this is its only copy, so a
+/// failed write is the command's failure and not best effort.
+fn show_passphrase(p: &str) -> Result<(), i32> {
+    use std::io::Write as _;
+    let text = Zeroizing::new(format!(
+        "passphrase — write this down and store it APART from the machine:\n\n    {p}\n"
+    ));
+    std::io::stderr()
+        .lock()
+        .write_all(text.as_bytes())
+        .map_err(|_| EXIT_IO)
 }
 
 fn report_strength(passphrase: Option<&str>, records: &[String]) {

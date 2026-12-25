@@ -38,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A passphrase `me` made that cannot be shown is a failure** (`me seal`, `me sysw pack`): exit 32, and `sysw pack` writes no file.
 - **`me sysw pack --as md1` no longer writes a derivation path nobody gave without a word.** A key with no `[…]` origin gets a path
   from its script (or, for a single key, its version), and the md1 card states it: each such path is now named on stderr, with what to
   do if it is wrong. A test-network key given a mainnet path this way is refused (exit 2); write the path before the key as

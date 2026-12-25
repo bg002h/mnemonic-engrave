@@ -52,6 +52,27 @@ fn sh(dir: &Path, script: &str) -> Run {
     }
 }
 
+/// The passphrase `me` makes is shown on stderr only. When that write fails, the
+/// command fails: no exit 0 for a payload nobody can open.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_passphrase_that_cannot_be_shown_is_a_failure() {
+    let dir = tempfile::tempdir().unwrap();
+    let ms = "ms10entrsqqg5y2z9pzs3gg5y2z9pzs3gg5y2z9pzs3gg5y2z9pzs3gg5y2z9q5f042qmrw90mw\n";
+    fs::write(dir.path().join("ms"), ms).unwrap();
+    let pack = sh(
+        dir.path(),
+        "\"$ME\" sysw pack --in ms --out p.bin 2>/dev/full",
+    );
+    assert_eq!(pack.rc, Some(32), "{}", pack.dump());
+    assert!(!dir.path().join("p.bin").exists());
+    let seal = sh(
+        dir.path(),
+        "\"$ME\" seal --seal-secret --in ms --out p.uf2 2>/dev/full",
+    );
+    assert_eq!(seal.rc, Some(32), "{}", seal.dump());
+}
+
 fn fixture() -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
     fs::write(dir.path().join("m.txt"), format!("{MD1}\n")).unwrap();
