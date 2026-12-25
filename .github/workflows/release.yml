@@ -601,15 +601,18 @@ jobs:
           CC_x86_64_unknown_linux_musl: musl-gcc
         run: cargo build --release --target ${{ matrix.target }} -p mnemonic-engrave
 
-      # A musl archive is only worth shipping if `me` runs and is static.
+      # Inspect both architectures. Only execute the native binary.
       - name: Smoke-test the static musl binary
-        if: matrix.musl_native && steps.docs.outputs.docs_only != 'true'
+        if: endsWith(matrix.target, '-linux-musl') && steps.docs.outputs.docs_only != 'true'
         shell: bash
         run: |
           set -euo pipefail
           BIN="target/${{ matrix.target }}/release/me"
-          "$BIN" --version
-          if readelf -lW "$BIN" | grep -q 'Requesting program interpreter'; then
+          if [[ "${{ matrix.target }}" == x86_64-unknown-linux-musl ]]; then
+            "$BIN" --version
+          fi
+          headers="$(LC_ALL=C readelf -lW "$BIN")"
+          if grep -qE '^[[:space:]]*INTERP[[:space:]]' <<<"$headers"; then
             echo "::error::$BIN has a program interpreter; the musl build is not static"
             exit 1
           fi
