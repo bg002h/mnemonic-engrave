@@ -5028,6 +5028,12 @@ fn print_classified_line(
             );
         }
         C::FreeText | C::Mr | C::Tx | C::Address | C::Unknown => {
+            if class == C::Unknown {
+                if let Some(reason) = mnemonic_engrave::seal::record::ms1_unread(r) {
+                    outln!("public record {i}: ms1 — {reason}");
+                    return;
+                }
+            }
             outln!("public record {i}: {}{fault}", class_name(class));
         }
     }
