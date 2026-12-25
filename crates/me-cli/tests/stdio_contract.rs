@@ -228,6 +228,16 @@ fn stream_alias_is_not_reported_as_a_saved_file() {
         assert!(r.status.success());
         assert!(!r.stdout.is_empty());
         assert!(!String::from_utf8_lossy(&r.stderr).contains("NDEF bytes to"));
+        let r = Command::new(assert_cmd::cargo::cargo_bin("me"))
+            .args(["bundle", "--in"])
+            .arg(&input)
+            .arg("--manifest")
+            .arg(output)
+            .output()
+            .unwrap();
+        assert!(r.status.success());
+        assert!(!r.stdout.is_empty());
+        assert!(!String::from_utf8_lossy(&r.stderr).contains("wrote manifest to"));
     }
 }
 

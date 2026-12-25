@@ -80,12 +80,12 @@ printf 'text:6364\n' | "$ME" --in given sysw pack --no-passphrase --out a1.bin 2
 
 # A5 bh_me_i3_root_converter_option_refused_by_sysw_pack (STOP-1 recommendation)
 "$ME" --hex sysw pack --no-passphrase --out a5.bin text:6162 2>a5.err; rc=$?
-[ $rc = 64 ] && [ "$(cat a5.err)" = "me: --hex is a converter option (me with no subcommand); 'sysw pack' does not take it" ] && ! exists a5.bin \
+[ $rc = 64 ] && [ "$(cat a5.err)" = "me: --hex is a converter option (me ndef, or bare me); 'sysw pack' does not take it" ] && ! exists a5.bin \
     && ok A5 || { bad "A5: exit $rc"; head -2 a5.err | sed 's/^/    got: /'; }
 
 # A5b bh_me_i3_first_misplaced_option_is_named (STOP-1 recommendation)
 "$ME" --echo --in given bundle --in other >/dev/null 2>a5b.err; rc=$?
-[ $rc = 64 ] && [ "$(cat a5b.err)" = "me: --echo is a converter option (me with no subcommand); 'bundle' does not take it" ] \
+[ $rc = 64 ] && [ "$(cat a5b.err)" = "me: --echo is a converter option (me ndef, or bare me); 'bundle' does not take it" ] \
     && ok A5b || { bad "A5b: exit $rc"; head -2 a5b.err | sed 's/^/    got: /'; }
 
 # A5c bh_me_i3_first_misplaced_option_is_named (P-2: command-line order, a conflict before a not-taken option)
@@ -95,7 +95,7 @@ printf 'text:6364\n' | "$ME" --in given sysw pack --no-passphrase --out a1.bin 2
 
 # A5d bh_me_i3_misplaced_option_after_valued_option_is_named (review I1: a value-taking root option does not end the scan)
 "$ME" --in given --hex sysw pack --no-passphrase --out a5d.bin >/dev/null 2>a5d.err; rc=$?
-[ $rc = 64 ] && [ "$(cat a5d.err)" = "me: --hex is a converter option (me with no subcommand); 'sysw pack' does not take it" ] && ! exists a5d.bin \
+[ $rc = 64 ] && [ "$(cat a5d.err)" = "me: --hex is a converter option (me ndef, or bare me); 'sysw pack' does not take it" ] && ! exists a5d.bin \
     && ok A5d || { bad "A5d: exit $rc"; head -2 a5d.err | sed 's/^/    got: /'; }
 
 # A6 bh_me_i3_root_out_honoured_by_seal

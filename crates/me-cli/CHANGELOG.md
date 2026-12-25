@@ -17,6 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   key, or a `1h` path with a mainnet key: exit 8, nothing written. `--accept-coin-type-mismatch` keeps the key and path as written
   and prints a warning for each.
 - **`me bundle` refuses mk1 cards of both networks** (exit 8, no flag).
+- **`me bundle --manifest -` writes the JSON to stdout**, as without the flag; before, it made a file named `-`. Use `./-` for that name.
+- **`--out -` before a verb counts as no `--out`** for every verb; before, a verb that takes no `--out` refused it (exit 64), and a
+  real `--out` after the verb clashed with it.
+- `me sysw show` says only `confirmed` or `unconfirmed` of an md1 or mk1 record; the words about the legend stay for mt1.
+- `me --out` and `me bundle --manifest` no longer say "wrote ... to" for a stream such as `/dev/stdout`.
 - **`me-preview render --out FILE` never replaces.** A file or a link at `FILE` is refused with exit 1, before the input is read.
 - **`me seal` refuses an md1 or mk1 card that lacks a string** (exit 2) and names the missing strings, before a passphrase is made; the
   library's `seal_v2` refuses it too. The machine labels the strings it gets as the whole card.

@@ -142,13 +142,13 @@ fn s_key(who: &str, path: &str, path_test: bool, fp: Option<&str>, from: From) -
             "make the mk1 card again from that key, with that path",
         ),
         From::BundleCard => (
-            "use the key and path it shows. If the md1 changes, remake every mk1 card for the new md1",
+            "make the cards again with the key and the path it shows: the md1 if it has the wrong path too, and then every mk1 card for the new md1; else only this mk1 card",
             ", and make the mk1 card again from that key",
             "make the md1 with that path and all its mk1 cards for that md1",
         ),
     };
     let again = if matches!(from, From::Record) {
-        "use the key and path it shows. For a test wallet, make md1 and mk1 cards with md encode and mk encode and pack those cards instead of a key: record"
+        "use the key and the path it shows: for a mainnet wallet, rerun with them, without the flag; for a test wallet, make md1 and mk1 cards with them, as said below"
     } else {
         again
     };
@@ -183,7 +183,7 @@ fn s_bundle_two_paths(path: &str, path_test: bool, card_path: &str) -> String {
         "me: network mismatch (coin type): the md1 card's path {path} for key @0 is a {path_class} \
          path (coin type {c}h), but the mk1 card 73c5da0a for it is a {key_class} key ({pfx}) at \
          {card_path}. Nothing was written. The two cards name different paths, so they do not \
-         restore a wallet together. Check the key and path in the wallet software or, for a new wallet, on the signer. If the md1 changes, remake every mk1 card for that md1. Otherwise correct the mismatched mk1 card. {FLAG} permits output but does not reconcile paths.\n"
+         restore a wallet together. Check the key and path in the wallet software or, for a new wallet, on the signer. If the md1 card is wrong, make it again, and then every mk1 card for the new md1. If the mk1 card is wrong, make it again with that key and path. {FLAG} writes the output all the same, but the cards still do not restore a wallet together.\n"
     )
 }
 
@@ -191,7 +191,7 @@ fn s_bundle_two_paths(path: &str, path_test: bool, card_path: &str) -> String {
 fn s_ok_two_paths(path: &str, path_test: bool, card_path: &str) -> String {
     format!(
         "warning: network mismatch (coin type) accepted with {FLAG}: the md1 card's path {path} \
-         for key @0 is a {} path, but the mk1 card 73c5da0a is at {card_path}. Check both paths before using these cards. The flag does not reconcile them.\n",
+         for key @0 is a {} path, but the mk1 card 73c5da0a is at {card_path}. These two cards name different paths and do not restore a wallet together: check both before you engrave them.\n",
         class(path_test).0
     )
 }
@@ -633,7 +633,7 @@ fn pack_of_md1_and_mk1_mentions_all_affected_cards() {
     let r = pack(&format!("{MD_84_1}{MK_X_84_1}"), &[]);
     assert_eq!(r.code, Some(8), "{}", r.stderr);
     let both =
-        "use the key and path it shows. If the md1 changes, remake every mk1 card for the new md1";
+        "make the cards again with the key and the path it shows: the md1 if it has the wrong path too, and then every mk1 card for the new md1; else only this mk1 card";
     assert!(r.stderr.contains(both), "{}", r.stderr);
 }
 
@@ -643,10 +643,32 @@ fn differing_slot_paths_do_not_recommend_the_override_as_a_fix() {
     assert_eq!(r.code, Some(8));
     assert!(!r.stderr.contains("change neither"), "{}", r.stderr);
     assert!(
-        r.stderr.contains("does not reconcile paths"),
+        r.stderr.contains("still do not restore a wallet together"),
         "{}",
         r.stderr
     );
+}
+
+/// Slot @0's card has another path than its slot; slot @1's card agrees with its
+/// slot and keeps its own remedy.
+#[test]
+fn a_conflict_in_one_slot_leaves_the_other_cosigners_line_alone() {
+    let cards = "md1pq2tvywz2sqrqsuy9p0prnchdq4hp5gmug688td5aruz0sr
+mk1qpw334pqqsq6458qupeutks2q5zg3vs7htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4v5nxkpttpy90q746
+mk1qpw334pp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4f6xxh6w8s4u52mf8ry0a
+mk1qp453wpqqsq6458quzux3r03z5zg3vs7htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vmhg02x27ljguzmt
+mk1qp453wpp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr42kj9cyvr8vsdxgdhrlts\n";
+    let r = bundle(cards, &[]);
+    let other = s_key(
+        "the mk1 card b8688df1",
+        "m/48h/1h/0h/2h",
+        true,
+        Some("b8688df1"),
+        From::BundleCard,
+    );
+    let slot = s_bundle_two_paths("m/48h/1h/0h/2h", true, "m/48h/0h/0h/2h");
+    assert_eq!(r.code, Some(8), "{}", r.stderr);
+    assert_eq!(r.stderr, format!("{other}{slot}"));
 }
 
 #[test]

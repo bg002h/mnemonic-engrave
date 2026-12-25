@@ -2861,7 +2861,10 @@ fn run_bundle_cli(
         if let Err(code) = write_out(path, "--manifest", json.as_bytes()) {
             return code;
         }
-        eprintln!("me: wrote manifest to {}", path.display());
+        use mnemonic_engrave::io::write::{existing, Existing};
+        if !matches!(existing(path), Ok(Existing::Stream)) {
+            eprintln!("me: wrote manifest to {}", path.display());
+        }
     } else {
         outln!("{json}");
     }
@@ -4748,9 +4751,10 @@ fn print_records(s: &str) {
         }
     }
     print_mt_sets(&records);
-    // A fault with no record to name has no line above.
+    // A fault with no record to name has no line above. `show` reads a finished
+    // payload, so the advice of `card_refusal` has nobody to follow it.
     for f in faults.iter().filter(|f| f.record.is_none()) {
-        eprintln!("{}", card_refusal(f, 0));
+        eprintln!("me: {}", f.sentence);
     }
 }
 
@@ -5892,7 +5896,7 @@ fn mr_record(i: usize) -> String {
 
 /// The line of a card refusal. `first` is where the second list starts, for a
 /// command that counts its two lists apart. A fault with no record to name is
-/// its sentence alone.
+/// its sentence and what to do.
 fn card_refusal(f: &mnemonic_engrave::card_fault::Fault, first: usize) -> String {
     match f.record {
         Some(r) => format!(

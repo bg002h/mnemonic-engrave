@@ -1094,7 +1094,7 @@ fn versioning_me_fault_with_no_string_refuses() {
     std::fs::write(&file, old_payload(&records)).unwrap();
     let (code, out, err) = me(&["sysw", "show", file_arg], "");
     assert_eq!(code, 0, "{err}");
-    assert!(err.ends_with(&line), "show: {err}");
+    assert!(err.ends_with(&format!("me: {sentence}\n")), "show: {err}");
     assert!(
         !out.contains(&sentence),
         "a good card's line is blamed: {out}"
