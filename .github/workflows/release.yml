@@ -537,7 +537,7 @@ jobs:
 
   # ---------------------------------------------------------------------------
   # me (Rust): 3-runner matrix. ubuntu builds native x86_64 + cross aarch64,
-  # for both glibc and static musl (native x86_64 musl, cross aarch64 musl);
+  # for both glibc and static musl (native x86_64 musl, cross 0.2.5 for aarch64 musl);
   # macos builds both apple targets via `rustup target add`; windows builds msvc.
   # windows/arm64 is omitted (no GitHub-hosted runner) — documented in README.
   # ---------------------------------------------------------------------------
