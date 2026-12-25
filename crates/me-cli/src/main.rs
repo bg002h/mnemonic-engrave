@@ -1231,6 +1231,14 @@ fn argv_option_slot(argv: &[String], i: usize) -> Option<String> {
     Some(format!("--{declared}"))
 }
 
+fn private_record_command(argv: &[String]) -> &'static str {
+    if argv.get(1).is_some_and(|v| v == "seal") {
+        "me seal --seal-secret --in records.txt --out sealed.uf2"
+    } else {
+        "me sysw pack --in records.txt --out p.bin"
+    }
+}
+
 /// The refusal for a record `classify` places as written, given as an option's
 /// value on a surface that declares `--allow-argv-secret` (MBG-W5,
 /// architect-me-flag-slot-1208 Q1), with or without the override. The override
@@ -1238,6 +1246,7 @@ fn argv_option_slot(argv: &[String], i: usize) -> Option<String> {
 /// clap, which echoed it, or named a file after it; and `argv_refusal`'s
 /// "proceeds" would not hold for it. `flag` is the declared name, never argv.
 fn argv_refusal_option_value(argv: &[String], subject: &str, what: &str, flag: &str) -> String {
+    let command = private_record_command(argv);
     let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
     format!(
         "{subject} {what}.\n      \
@@ -1250,7 +1259,7 @@ fn argv_refusal_option_value(argv: &[String], subject: &str, what: &str, flag: &
          only a record given on its own, never an option's value, so it does not \
          lift this refusal. Write the record alone on a line of a file and pass \
          the file:\n      \
-         \x20   me sysw pack --in records.txt --out p.bin\n\n      \
+         \x20   {command}\n\n      \
          {purge}"
     )
 }
@@ -1292,7 +1301,15 @@ fn argv_surface(argv: &[String]) -> String {
 /// The refusal text, shared by the single-token and the unquoted-run shapes.
 /// `subject` names the position(s) and ends in the verb; `what` names the material.
 fn argv_refusal(argv: &[String], subject: &str, what: &str) -> String {
+    let command = private_record_command(argv);
     let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
+    let override_note = match argv.get(1).map(String::as_str) {
+        Some("seal") => "Only on a private test system, `me seal --allow-argv-secret` proceeds.",
+        Some("sysw") if argv.get(2).is_some_and(|v| v == "pack") => {
+            "Only on a private test system, `me sysw pack --allow-argv-secret` proceeds."
+        }
+        _ => "No `--allow-argv-secret` override is available here. That flag is declared on `sysw pack` and `seal` alone.",
+    };
     format!(
         "{subject} {what}.\n      \
          Refused BEFORE the command line was parsed; nothing was read and \
@@ -1301,12 +1318,9 @@ fn argv_refusal(argv: &[String], subject: &str, what: &str) -> String {
          copy, so the argument parser must not be allowed to echo it \
          back in an error message.\n      \
          Use a private channel instead:\n      \
-         \x20   me sysw pack --in records.txt --out p.bin\n\n      \
+         \x20   {command}\n\n      \
          {purge}\n      \
-         If argv is safe where you are -- a single-user air-gapped box, \
-         an amnesic Tails session -- `me sysw pack --allow-argv-secret` \
-         proceeds. That flag is declared on `sysw pack` and `seal` alone, so it \
-         does not buy past this refusal anywhere else."
+         {override_note}"
     )
 }
 
@@ -1342,7 +1356,15 @@ fn argv_refusal_ms1_shaped(argv: &[String], i: usize) -> String {
 /// `argv_refusal`'s remedies fail as printed for it, and `--allow-argv-secret`
 /// does not lift it. `subject` names the position(s) and ends in the verb.
 fn argv_refusal_unplaced(argv: &[String], subject: &str, what: &str) -> String {
+    let command = private_record_command(argv);
     let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
+    let scope = if argv.get(1).is_some_and(|v| v == "seal")
+        || (argv.get(1).is_some_and(|v| v == "sysw") && argv.get(2).is_some_and(|v| v == "pack"))
+    {
+        ""
+    } else {
+        "This command has no override. The following advice applies to sysw pack only. "
+    };
     format!(
         "{subject} {what}.\n      \
          Refused BEFORE the command line was parsed; nothing was read and \
@@ -1350,12 +1372,12 @@ fn argv_refusal_unplaced(argv: &[String], subject: &str, what: &str) -> String {
          argv is public: /proc, `ps` and your shell history all keep a \
          copy, so the argument parser must not be allowed to echo it \
          back in an error message.\n      \
-         As written it is not a record `me sysw pack` takes, so `--allow-argv-secret` \
+         {scope}As written it is not a record `me sysw pack` takes, so `--allow-argv-secret` \
          does not lift this refusal. Write the record alone on a line of a \
          file, in lowercase, with nothing added around it (keep a record prefix such as `tx:` or `phrase:`, but add no label, quotes \
          or punctuation) and no spaces or hyphens inside it (a BIP-39 phrase \
          is its words alone, one space apart), and pass the file:\n      \
-         \x20   me sysw pack --in records.txt --out p.bin\n\n      \
+         \x20   {command}\n\n      \
          {purge}"
     )
 }
@@ -1394,6 +1416,7 @@ fn argv_refusal_not_a_phrase(argv: &[String], subject: &str) -> String {
 /// so the refusal gives the remedy for each. `--allow-argv-secret` does not
 /// lift it. `subject` names the position(s) and ends in the verb.
 fn argv_refusal_phrases(argv: &[String], subject: &str) -> String {
+    let command = private_record_command(argv);
     let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
     format!(
         "{subject} SECRET key material -- BIP-39 words that hold two or more \
@@ -1407,7 +1430,7 @@ fn argv_refusal_phrases(argv: &[String], subject: &str) -> String {
          If they are separate phrases, write each alone on its own line of a \
          file, in lowercase, with nothing added around it (a BIP-39 phrase is \
          its words alone, one space apart), and pass the file:\n      \
-         \x20   me sysw pack --in records.txt --out p.bin\n      \
+         \x20   {command}\n      \
          If they are one longer phrase, a word is wrong: check the words against \
          your backup. `--allow-argv-secret` does not lift this refusal.\n\n      \
          {purge}"
@@ -1423,6 +1446,7 @@ fn argv_refusal_phrases(argv: &[String], subject: &str) -> String {
 /// runs for both. `--allow-argv-secret` does not lift it. `subject` names the
 /// position(s) and ends in the verb.
 fn argv_refusal_one_or_two(argv: &[String], subject: &str) -> String {
+    let command = private_record_command(argv);
     let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
     format!(
         "{subject} SECRET key material -- 24 BIP-39 words that read two ways, and \
@@ -1440,7 +1464,7 @@ fn argv_refusal_one_or_two(argv: &[String], subject: &str) -> String {
          the next. Write them in lowercase, with nothing added around them (no \
          label, quotes or punctuation; a BIP-39 phrase is its words alone, one \
          space apart), and pass the file:\n      \
-         \x20   me sysw pack --in records.txt --out p.bin\n      \
+         \x20   {command}\n      \
          `--allow-argv-secret` does not lift this refusal.\n\n      \
          {purge}"
     )
@@ -1680,6 +1704,33 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
     // reader echoes it from a flag's slot (architect-me-bip93-r1-1208 Q1,
     // r2-1208 Q1, me-argv-residue-1208 Q3).
     let overridden = argv_override_applies(argv);
+    // A card grouped in fives can span several shell arguments. Check only
+    // a bounded prefix and never include the card in the diagnostic.
+    for (offset, group) in argv.get(1..).unwrap_or_default().windows(9).enumerate() {
+        if group[0]
+            .get(..3)
+            .is_some_and(|p| p.eq_ignore_ascii_case("ms1"))
+            && group
+                .iter()
+                .all(|g| g.len() == 5 && g.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'?'))
+        {
+            let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
+            return Some(format!("argument {} on ARGV starts a possible grouped ms1 SECRET. Refused BEFORE the command line was parsed; nothing was read and nothing was written. Keep it off argv.\n{purge}",offset+1));
+        }
+    }
+    if overridden {
+        for (i, pair) in argv.windows(2).enumerate().skip(1) {
+            if pair.iter().all(|t| {
+                t.split_ascii_whitespace().count() == 12
+                    && mnemonic_engrave::sysw::classify(t).is_argv_forbidden()
+            }) && matches!(
+                argv_phrase_cover(&Zeroizing::new(pair.join(" "))),
+                ArgvPhrases::OneOrTwo
+            ) {
+                return Some(argv_refusal_one_or_two(argv,&format!("arguments {i} through {} on ARGV (arguments count from 0, and 0 is `me` itself) are",i+1)));
+            }
+        }
+    }
     // A row of a phrase typed as quoted rows is judged with its segment, never
     // alone, and is no record (`argv_rows`, architect-me90-i1-1208 Q1).
     let rows = argv_rows(argv, overridden);

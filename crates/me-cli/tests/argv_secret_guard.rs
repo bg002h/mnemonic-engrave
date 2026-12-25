@@ -2454,7 +2454,11 @@ fn a_24_word_text_that_is_also_two_12_word_phrases_gets_both_readings() {
         if !is_guard_refusal(&o)
             || !err.contains(MBG_W11_WHAT)
             || !err.contains(MBG_W11)
-            || !err.contains("    me sysw pack --in records.txt --out p.bin\n")
+            || !err.contains(if args.first() == Some(&"seal") {
+                "    me seal --seal-secret --in records.txt --out sealed.uf2\n"
+            } else {
+                "    me sysw pack --in records.txt --out p.bin\n"
+            })
             || err.contains(MBG_W3)
             || err.contains(MBG_W10_WHAT)
             || err.contains(MBG_W4_WHAT)
@@ -3063,5 +3067,51 @@ fn an_equals_flag_value_with_a_list_word_does_not_defeat_the_override() {
     for out in ["--out=bundle.bin", "--out=legal.bin"] {
         let o = run_in_a_tempdir(&["sysw", "pack", "--allow-argv-secret", out, MNEMONIC]);
         assert!(!is_guard_refusal(&o), "{out}: {}", stderr_of(&o));
+    }
+}
+
+#[test]
+fn b48_grouped_card_keeps_purge_warning() {
+    let groups: Vec<_> = MS1
+        .as_bytes()
+        .chunks(5)
+        .map(|c| std::str::from_utf8(c).unwrap())
+        .collect();
+    let o = run(&groups);
+    assert!(is_guard_refusal(&o), "{:?}", o.status);
+    assert!(!stderr_of(&o).contains(groups[0]));
+}
+
+#[test]
+fn b48_ambiguous_pair_needs_explicit_lines() {
+    let (a, b) = twelve_and_twelve_that_verify_as_24();
+    let o = run_in_a_tempdir(&[
+        "sysw",
+        "pack",
+        "--allow-argv-secret",
+        "--out",
+        "p.bin",
+        &a,
+        &b,
+    ]);
+    assert!(
+        is_guard_refusal(&o) && stderr_of(&o).contains(MBG_W11_WHAT),
+        "{:?}",
+        o.status
+    );
+}
+
+#[test]
+fn b48_private_remedy_matches_verb() {
+    for verb in ["seal", "bundle", "ndef"] {
+        let o = run(&[verb, MNEMONIC]);
+        let err = stderr_of(&o);
+        assert!(is_guard_refusal(&o));
+        if verb == "seal" {
+            assert!(err.contains("me seal --seal-secret --in records.txt --out sealed.uf2"));
+            assert!(!err.contains("me sysw pack --in"));
+        } else {
+            assert!(!err.contains("proceeds"));
+        }
     }
 }
