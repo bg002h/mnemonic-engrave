@@ -216,6 +216,15 @@ def main():
         test_origin_pinning(ns)
         test_flat_filenames(ns)
         test_resolved_path_recheck(ns)
+        for payload in (b"[]", b"null", b'{"name":"test.png","png":42}', b'{"name":"test.png","png":"bad"}'):
+            assert _invoke(ns, "do_POST", args.origin, payload)[0] == 400
+        original = pathlib.Path(tmp) / "original.png"
+        original.write_bytes(b"old")
+        frame = pathlib.Path(tmp) / "again.png"
+        os.link(original, frame)
+        payload = json.dumps({"name": frame.name, "png": _data_url(b"new")}).encode()
+        assert _invoke(ns, "do_POST", args.origin, payload)[0] == 200
+        assert original.read_bytes() == b"old" and frame.read_bytes() == b"new"
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print("ALL PASS")
