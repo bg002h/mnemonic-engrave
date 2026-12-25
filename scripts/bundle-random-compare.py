@@ -4,7 +4,7 @@ random sets of an md1 card and mk1 cards: the verdict, the cards warned about an
 every note. Then sets of several md1 cards, which must always be refused.
 
     ME=<me> MD=<md 0.27.0> scripts/bundle-random-compare.py [--sets N]
-        [--several N] [--seed S] [--jobs J] [--save FILE]
+        [--several N] [--odd N] [--seed S] [--jobs J] [--save FILE]
     MD=<md 0.27.0> scripts/bundle-random-compare.py --table [OUT]
 
 Exit 1 at a difference; `--save` keeps the first ones with their cards. `--table`
@@ -31,8 +31,17 @@ not. Each run checks both sides and lists them; a changed line of either is a
 difference.
 
 It takes the helpers of `bundle-seating-table.py` (md, mk and mnemonic). The keys are
-of published test words and of entropies of one repeated byte. Not covered: chunk-set
-ids that collide, and coin types that do not fit the key.
+of published test words and of entropies of one repeated byte.
+
+`--odd N` draws sets whose strings or paths are odd (`odd`): the md1 given twice or
+split in another way, two cards with one chunk-set id, in order and mixed, a string
+damaged, cut or left out, coin types that do not fit the network, other use-site
+paths, and one wallet written with and without its keys.
+
+Not covered: policies that md refuses, but for the cards of
+crates/me-cli/tests/vectors/bundle_not_valid.json, which each run gives to both; bare sh() and tr() with several leaves, hashes other than sha256, mk1 cards with stubs
+of three or more wallets, `key:` and descriptor records, strings in capitals or in
+groups, and what a refusal or an "incomplete" says (only that it is one).
 """
 import argparse, collections, itertools, json, os, pathlib, random, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -44,6 +53,7 @@ exec((HERE / "bundle-seating-table.py").read_text().split('W = "wpkh(')[0])
 ME = os.environ.get("ME", "me")
 CLAIM = ["sysw", "pack", "--no-now", "--out", "/dev/null", "--expect", "descriptor,cosigner"]
 PLAIN = CLAIM[:5]
+COIN = "--accept-coin-type-mismatch"
 STAMP = "warning: this key card's stamped chunk-set id "
 SIGNERS = list("ABCDEFGHIJ")
 STAND_INS = [f"stand-in {i}" for i in range(15)]
@@ -121,6 +131,17 @@ def policy(rng, net, n):
                 bare=rng.choice([0] * 5 + [.3]), stamped=rng.choice([0] * 5 + [.3]))
 
 
+def by_md(d, md, cards, net):
+    """md's answer; it is told to accept the coin types of a set drawn with odd ones."""
+    if not d.get("coin"):
+        return md_notes(md, cards, net)
+    a = [MD, "address", *md, "--network", net, COIN]
+    for c in cards:
+        a += ["--from-mk1", *c]
+    rc, _, err = run(a)
+    return rc, [l for l in err.splitlines() if l and not l.startswith(NOT_OF_CARDS)]
+
+
 def no_key(pol):
     return pol["text"].startswith("wsh(or_i(multi(")
 
@@ -139,6 +160,7 @@ def key_card(rng, pol, slot, others=None, fingerprint=None):
     net, every = pol["net"], range(len(pol["slots"]))
     fp, xpub = key(*slot, net)
     a = [MK, "encode", "--xpub", xpub, "--origin-path", slot[1], "--group-size", "0"]
+    a += [COIN] if pol.get("coin") else []
     stub = rng.choice(["shape"] * 6 + ["wallet", "wallet", "other", "made up", "both"])
     if stub in ("shape", "both"):
         a += [x for s in cards_of(pol, keys=[]) for x in ("--from-md1", s)]
@@ -155,11 +177,14 @@ def key_card(rng, pol, slot, others=None, fingerprint=None):
     return [l for l in must(a).split() if l.startswith("mk1")]
 
 
-def draw(rng):
-    """One md1 card with mk1 cards, or None where md refuses the policy."""
+def draw(rng, change=None):
+    """One md1 card with mk1 cards, or None where md refuses the policy. `change`
+    alters the policy before a card is made."""
     net = rng.choice(["mainnet", "signet"])
     n = rng.choice([1, 1, 1, 2, 2, 3, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15])
     pol = policy(rng, net, n)
+    if change:
+        change(pol)
     slots, c = pol["slots"], 1 if net == "signet" else 0
     try:
         md = cards_of(pol)
@@ -239,6 +264,16 @@ def matchings(ok, slots, cards):
                 yield {first: s, **rest}
 
 
+def stand_in(d, who, path, net, fingerprint):
+    if not d.get("coin"):
+        return mk1(who, path, d["md1"], net, True, fingerprint)
+    fp, xpub = key(who, path, net)
+    a = [MK, "encode", "--xpub", xpub, "--origin-path", path, "--group-size", "0", COIN,
+         "--origin-fingerprint", fingerprint or fp]
+    a += [x for s in d["md1"] for x in ("--from-md1", s)]
+    return [l for l in must(a).split() if l.startswith("mk1")]
+
+
 def completes(d, cards, have):
     """Does md seat the set once each slot without a card has a stand-in's?"""
     n, net = len(d["slots"]), d["net"]
@@ -256,8 +291,8 @@ def completes(d, cards, have):
         if len(empties) == 12:
             break
     for empty in empties:
-        more = [mk1(STAND_INS[i], want[i][0], d["md1"], net, True, want[i][1]) for i in empty]
-        if md_notes(d["md1"], cards + more, net)[0] == 0:
+        more = [stand_in(d, STAND_INS[i], want[i][0], net, want[i][1]) for i in empty]
+        if by_md(d, d["md1"], cards + more, net)[0] == 0:
             return True
     return False
 
@@ -307,10 +342,10 @@ def wanted(d):
             return "refused", []
         if len(d["keys"]) < len(slots):
             return "incomplete", []
-        rc, said = md_notes(d["md1"], [], keys_net)
+        rc, said = by_md(d, d["md1"], [], keys_net)
         return ("backup", stamps(cards) + said) if rc == 0 else (f"md exit {rc}", said)
     if cards:
-        rc, said = md_notes(d["md1"], cards, net)
+        rc, said = by_md(d, d["md1"], cards, net)
         if rc == 0:
             stamped = sorted(l for l in said if l.startswith(STAMP))
             return "backup", stamped + [l for l in said if l not in stamped]
@@ -424,6 +459,143 @@ def compare_several(d):
     return ["several"], bad
 
 
+def other_use(rng):
+    use = rng.choice(["/*", "/<2;3>/*", "/<5;9>/*", "/<0;1;2>/*"])
+    return lambda pol: pol.update(text=pol["text"].replace("/<0;1>/*", use))
+
+
+def other_coin(pol):
+    """Every path with the coin type of the other network."""
+    a, b = ("/1'/", "/0'/") if pol["net"] == "signet" else ("/0'/", "/1'/")
+    turn = lambda text: text.replace("48'" + a, "48'" + b)
+    pol.update(text=turn(pol["text"]), coin=True,
+               slots=[(w, turn(p)) for w, p in pol["slots"]])
+
+
+def one_id(card, number):
+    """The same card with this chunk-set id."""
+    got = json.loads(must([MK, "decode", *card, "--json"]))
+    a = [MK, "encode", "--xpub", got["xpub"], "--origin-path", got["origin_path"],
+         "--group-size", "0", "--chunk-set-id", number]
+    for stub in got["policy_id_stubs"]:
+        a += ["--policy-id-stub", stub]
+    fp = got.get("origin_fingerprint")
+    a += ["--origin-fingerprint", fp] if fp else ["--privacy-preserving"]
+    return [l for l in must(a).split() if l.startswith("mk1")]
+
+
+ODD = ["md1 twice", "md1 split another way", "one id for two cards", "one id, mixed",
+       "damaged", "cut", "left out", "coin type", "coin type", "use-site path",
+       "use-site path", "with and without keys"]
+
+
+def odd(rng):
+    """A set with its strings as given, and (exit, verdict) for bundle and --expect;
+    None stands for the answer of `wanted`."""
+    how = rng.choice(ODD)
+    d = draw(rng, {"coin type": other_coin, "use-site path": other_use(rng)}.get(how))
+    if not d or any(d["mk1"].count(card) > 1 for card in d["mk1"]):
+        return None
+    md, mk, plain = list(d["md1"]), [list(c) for c in d["mk1"]], (None, None)
+    d = dict(d, base=d["act"], act="odd: " + how, how=how)
+    try:
+        if how == "coin type":
+            if "48'" not in d["text"] or d["base"] == "other network":
+                return None
+        elif how == "md1 twice":
+            plain = (None if len(md) == 1 else 2, None)
+            md = md * 2
+        elif how == "md1 split another way":
+            if len(md) > 1:
+                return None
+            new = md1(d["text"], d["net"], [(i, key(*d["slots"][i], d["net"])[0]) for i in d["fps"]],
+                      [(i, key(*d["slots"][i], d["net"])[1]) for i in d["keys"]],
+                      more=["--force-chunked"] + (["--experimental"] if no_key(d) else []))
+            if new == md:
+                return None
+            md = md + new
+        elif how.startswith("one id"):
+            if len(mk) < 2:
+                return None
+            number = f"{rng.getrandbits(20):05x}"
+            mk[:2] = [one_id(mk[0], number), one_id(mk[1], number)]
+            if len(mk[0]) < 2 or len(mk[1]) < 2 or mk[0] == mk[1]:
+                return None
+            d["mk1"] = [list(c) for c in mk]
+            plain = (2, None)
+            if how == "one id, mixed":
+                a, b = mk[:2]
+                mk[:2] = [[a[0], b[0], *a[1:], *b[1:]]]
+                plain = (2, 1)
+        elif how in ("damaged", "cut", "left out"):
+            cards = [md, *mk]
+            card = rng.choice([c for c in cards if how != "left out" or len(c) > 1] or [None])
+            if card is None:
+                return None
+            i = rng.randrange(len(card))
+            at = rng.randrange(12, len(card[i]))
+            if how == "left out":
+                del card[i]
+            elif how == "cut":
+                card[i] = card[i][:-rng.randint(1, 9)]
+            else:
+                card[i] = card[i][:at] + ("q" if card[i][at] != "q" else "p") + card[i][at + 1:]
+            md, plain = cards[0], (2, 1)
+        elif how == "with and without keys":
+            every = range(len(d["slots"]))
+            new = cards_of(d, keys=[] if d["keys"] else every)
+            md, plain = md + new, ("several", "several")
+    except SystemExit:
+        return None
+    return dict(d, given=[*md, *[s for c in mk for s in c]], plain=plain)
+
+
+def how_ids_tie(d, code, want, said, got):
+    """Of several seatings that are one wallet, md and `me` take the first by the cards'
+    chunk-set ids. Where two cards carry one id, each may take another, and only the
+    composed wallet id shows it: every other line, address 0 too, must be the same."""
+    rest = lambda lines: [l.split(" · ")[-1] if l.startswith("note: composed ") else l
+                          for l in lines]
+    return d["how"] == "one id for two cards" and want == "backup" and code == 0 \
+        and rest(got[1]) == rest(said)
+
+
+def compare_odd(d):
+    want, said = wanted(d)
+    # md also notes that two cards carry one id; `me` names both cards by it instead.
+    said = [l for l in said if "coin type" not in l
+            and "distinct pieces (chunks) carrying one stamped chunk-set id" not in l]
+    seen, bad = [want if d["plain"][1] is None else str(d["plain"][1])], []
+    for args, plain in ((["bundle"], d["plain"][0]), (CLAIM, d["plain"][1])):
+        if args == CLAIM and not d["mk1"]:
+            continue
+        code, _, err = run([ME, *args], "\n".join(d["given"]) + "\n")
+        got = answer(code, err)
+        if d.get("coin") and want != "refused":
+            # Only a key card shows the network, and --expect names a missing card first.
+            # Refused until the holder says that the coin types are meant.
+            if want == "backup" and d["mk1"] and (code != 8 or COIN not in err or got[0] == "backup"):
+                bad.append(f"{args[0]}: exit {code} without {COIN}: {err}")
+            code, _, err = run([ME, *args, COIN], "\n".join(d["given"]) + "\n")
+            got = answer(code, err)
+        got = got[0], [l for l in got[1] if "coin type" not in l]
+        if isinstance(plain, int):
+            fine = code == plain and "backup needs" not in err
+        elif plain:
+            # Cards of both networks are named first.
+            fine = code == 8 and (got == (plain, []) or args != CLAIM
+                                  and "me: network mismatch: " in err)
+        elif args == CLAIM:
+            fine = (code, got[1]) == (0 if want == "backup" else 8, said)
+        else:
+            fine = got == (want, said)
+        if not fine and how_ids_tie(d, code, want, said, got):
+            seen.append("two cards of one id: another composed wallet id than md's")
+        elif not fine:
+            bad.append(f"{args[0]}: want {plain or want} {said}, got exit {code} {err}")
+    return seen, bad
+
+
 def explained():
     """(how many cards differ as explained, what is not as written)."""
     file = HERE.parent / "crates/me-cli/tests/vectors/bundle_own_words.json"
@@ -436,11 +608,20 @@ def explained():
         me_side = [l for l in answer(code, err)[1] if l.startswith("warning: ")]
         if md_side != (r["md_exit"], r["md_warns"]):
             bad.append(f"{r['name']}: md is not as written: {md_side}")
-        if me_side != (r["me_warns"] or []) or code != (2 if r["me_warns"] is None else 0):
+        if me_side != r["me_warns"] or code != 0:
             bad.append(f"{r['name']}: me is not as written: {code} {me_side}")
-        if r["me_warns"] is not None and r["me_warns"] != r["md_warns"]:
+        if r["me_warns"] != r["md_warns"]:
             count += 1
             print(f"explained: {r['name']}: md {rc} {r['md_warns']}\n    me {r['me_warns']}")
+    # Policies that md refuses: `me` must refuse them too, with its own words.
+    for r in json.loads(file.with_name("bundle_not_valid.json").read_text())["rows"]:
+        cards = [r["mk1"][i:i + 2] for i in range(0, len(r["mk1"]), 2)]
+        rc, _ = md_notes(r["md1"], cards, "mainnet")
+        code, err = me(["bundle"], r["md1"], cards)
+        if rc != r["md_exit"] or rc == 0:
+            bad.append(f"{r['name']}: md is not as written: {rc}")
+        if code != 8 or f"md restores no wallet from it: {r['why']}." not in err:
+            bad.append(f"{r['name']}: me is not as written: {code} {err}")
     return count, bad
 
 
@@ -451,7 +632,7 @@ def one(job):
     rng = random.Random(f"{seed}-{how}-{i}")
     tries = 0
     while True:
-        d = several(rng) if how == "several" else draw(rng)
+        d = {"several": several, "odd": odd, "one": draw}[how](rng)
         if d:
             return d, tries
         tries += 1
@@ -496,6 +677,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sets", type=int, default=5000)
     ap.add_argument("--several", type=int, default=300)
+    ap.add_argument("--odd", type=int, default=1000)
     ap.add_argument("--seed", default="1")
     ap.add_argument("--jobs", type=int, default=20)
     ap.add_argument("--save", type=pathlib.Path)
@@ -507,11 +689,12 @@ def main():
     if must([MD, "--version"]).strip() != WANT_MD:
         sys.exit(f"want {WANT_MD}")
     jobs = [(a.seed, i, "one") for i in range(a.sets)] \
-        + [(a.seed, i, "several") for i in range(a.several)]
+        + [(a.seed, i, "several") for i in range(a.several)] \
+        + [(a.seed, i, "odd") for i in range(a.odd)]
 
     def work(job):
         d, tries = one(job)
-        seen, bad = (compare_several if job[2] == "several" else compare)(d)
+        seen, bad = {"several": compare_several, "odd": compare_odd, "one": compare}[job[2]](d)
         return d, tries, seen, bad
 
     count, features, wrong, redrawn = (collections.Counter(), collections.Counter(), [], 0)

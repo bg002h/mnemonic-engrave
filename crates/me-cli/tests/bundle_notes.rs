@@ -217,6 +217,50 @@ fn me_warns_once_of_a_card_given_twice() {
     }
 }
 
+/// An md1 whose policy is not valid, or that gives no address, is no backup, whatever
+/// cards stand beside it: refused in one sentence with the reason, and never a crash.
+#[test]
+fn me_calls_no_policy_a_backup_that_md_refuses() {
+    let v: serde_json::Value =
+        serde_json::from_str(include_str!("vectors/bundle_not_valid.json")).unwrap();
+    let strings = |v: &serde_json::Value| -> Vec<String> {
+        let all = v.as_array().unwrap().iter();
+        all.map(|s| s.as_str().unwrap().to_string()).collect()
+    };
+    let mut wrong = Vec::new();
+    for r in v["rows"].as_array().unwrap() {
+        let (md1, mk1) = (strings(&r["md1"]), strings(&r["mk1"]));
+        let lines = [md1.clone(), mk1.clone()].concat();
+        let why = format!(
+            "this md1 card is no backup, because md restores no wallet from it: {}. ",
+            r["why"].as_str().unwrap()
+        );
+        assert_ne!(r["md_exit"], 0, "{}", r["name"]);
+        let mut runs = vec![(&["bundle"][..], &lines, 8), (&PACK[..], &lines, 0)];
+        if mk1.is_empty() {
+            // `--expect` needs an mk1 card, and this one is the card of no key.
+            let card = strings(&v["other_mk1"]);
+            let more = [md1, card].concat();
+            let (code, stderr) = me(&EXPECT, &more);
+            if code != Some(8) || !stderr.contains(&why) {
+                wrong.push(format!("{} --expect: exit {code:?} {stderr}", r["name"]));
+            }
+        } else {
+            runs.push((&EXPECT[..], &lines, 8));
+        }
+        for (args, lines, want) in runs {
+            let (code, stderr) = me(args, lines);
+            if code != Some(want)
+                || stderr.matches(&why).count() != 1
+                || stderr.contains("backup needs")
+            {
+                wrong.push(format!("{} {args:?}: exit {code:?} {stderr}", r["name"]));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
 /// Cards that md does not mint but reads: `me` names each way to spend without a key
 /// that it finds, says when it cannot check one, and gives the wait that the chain
 /// enforces. There it differs from md on purpose.
@@ -232,15 +276,11 @@ fn me_warns_of_a_keyless_path_in_its_own_words() {
         };
         let lines = [strings(&r["md1"]), strings(&r["mk1"])].concat();
         let (code, stderr) = me(&["bundle"], &lines);
-        let ok = if r["me_warns"].is_null() {
-            code == Some(2) && said(&stderr).is_empty()
-        } else {
-            let got = said(&stderr);
-            let warned: Vec<_> = got.iter().filter(|l| l.starts_with("warning: ")).collect();
-            code == Some(0)
-                && warned == strings(&r["me_warns"]).iter().collect::<Vec<_>>()
-                && stderr.contains("me: backup needs ")
-        };
+        let got = said(&stderr);
+        let warned: Vec<_> = got.iter().filter(|l| l.starts_with("warning: ")).collect();
+        let ok = code == Some(0)
+            && warned == strings(&r["me_warns"]).iter().collect::<Vec<_>>()
+            && stderr.contains("me: backup needs ");
         if !ok {
             wrong.push(format!("{}: exit {code:?} {stderr}", r["name"]));
         }

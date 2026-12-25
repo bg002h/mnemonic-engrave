@@ -102,7 +102,7 @@ does not lift the refusal of cards that do not restore a wallet together, such a
 an mk1 card with different coin types";
 const EXIT_BUNDLE: &str = "Exit status: 0 = done. 64 = bad command line. 101 = internal error. \
 Otherwise the sum of: 2 an input is invalid; 8 refused (a network mismatch, md1 and \
-mk1 cards that conflict, more than one md1 card, unsafe output, manifest over a plate preview, a preview directory already holding plates); 32 a file, stdout or \
+mk1 cards that conflict, more than one md1 card, an md1 card that md restores no wallet from, unsafe output, manifest over a plate preview, a preview directory already holding plates); 32 a file, stdout or \
 the preview sidecar failed. Full legend: me --help.";
 const EXIT_SEAL: &str = "Exit status: 0 = done. 64 = bad command line. 101 = internal error. \
 Otherwise the sum of: 2 an input is invalid; 8 refused (a secret on the command line, seed \
@@ -113,7 +113,7 @@ const EXIT_PACK: &str = "Exit status: 0 = done. 64 = bad command line. 101 = int
 Otherwise the sum of: 1 --expect said no; 2 an input is invalid; 8 refused (a secret or bearer \
 record on the command line, unsafe output, --as not given, a network mismatch, \
 --expect descriptor,cosigner with cards that do not restore a wallet together or with more than \
-one md1 card, an unsigned \
+one md1 card or with one that md restores no wallet from, an unsigned \
 transaction, a preimage, a digest-shaped phrase, a pass: record with a space at an end or outside \
 1 to 100 printable ASCII characters); 32 a file, stdout or the prompt failed. Full \
 legend: me --help.";

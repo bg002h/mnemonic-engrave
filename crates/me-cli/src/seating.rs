@@ -19,6 +19,9 @@
 //! with it. There each card must still fit a slot of its own and, where the md1
 //! has the slot's key, hold that key.
 //!
+//! Before all that, a policy that md refuses, or a keyed md1 that gives no address,
+//! is no backup, whatever cards are given.
+//!
 //! A set that only lacks key cards conflicts with nothing: a co-signer engraves
 //! the wallet card and their own key card. It is [`Verdict::Incomplete`], never a
 //! backup. An md1 with some of its keys is incomplete whatever cards are given,
@@ -152,7 +155,8 @@ pub enum Verdict {
     Whole,
     /// Nothing conflicts, but keys are missing.
     Incomplete(Words),
-    /// A card cannot sit where it belongs, or md seats no such set.
+    /// A card cannot sit where it belongs, md seats no such set, or md restores no
+    /// wallet from the md1 card at all.
     Conflict(Words),
     /// Two or more different md1 cards: not judged.
     Several(Words),
@@ -336,8 +340,43 @@ fn slots(d: &Descriptor, test: bool, no_card: bool) -> Result<Vec<Slot>, md_code
         .collect())
 }
 
+/// The words for an md1 card that md restores no wallet from, whatever cards are
+/// given: its policy fails md's rules, or it has all its keys and gives no address.
+fn no_wallet(d: &Descriptor) -> Result<Option<Words>, md_codec::Error> {
+    // This comes first: md-codec stops the program when it derives from some of the
+    // policies that fail here.
+    let why = if !md_codec::policy_shape::policy_type_checks(d) {
+        "it fails a miniscript type, timelock or size rule, or has a taproot leaf that can never \
+         be satisfied"
+            .to_string()
+    } else {
+        let keys = md_codec::canonicalize::expand_per_at_n(d)?;
+        let has = |i: u8| d.tlv.pubkeys.iter().flatten().any(|(j, _)| *j == i);
+        // The answer does not depend on the network, and the md1 does not name one.
+        let first = || d.derive_address(0, 0, bitcoin::Network::Bitcoin);
+        match keys.iter().all(|k| has(k.idx)).then(first) {
+            Some(Err(e)) => format!("no address can be derived from its keys ({e})"),
+            _ => return Ok(None),
+        }
+    };
+    let what = format!("this md1 card is no backup, because md restores no wallet from it: {why}.");
+    let todo = "Send no money to this wallet; if it holds some, keep this card and every seed. \
+                For a wallet that can be restored, write the policy without this fault, and make \
+                a new md1 card and then every mk1 card for it.";
+    Ok(Some(Words {
+        refusal: format!(
+            "{what} Nothing was written. {todo} {} does not lift this.",
+            crate::coin_type::FLAG
+        ),
+        warning: format!("{what} {todo}"),
+    }))
+}
+
 /// md's checks, in md's order.
 fn judge(d: &Descriptor, cards: &[Card]) -> Result<Judged, md_codec::Error> {
+    if let Some(words) = no_wallet(d)? {
+        return Ok(Verdict::Conflict(words).into());
+    }
     let test = cards.iter().any(|c| c.test);
     let slots = &slots(d, test, cards.is_empty())?[..];
     let cards = &cards.iter().collect::<Vec<_>>()[..];

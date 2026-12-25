@@ -1,5 +1,5 @@
 {
- "about": "Policies that md 0.27.0 does not mint: height and time locks in one spend path, and older() numbers that are not the wait. md-codec writes and reads these cards. `me` warns in its own words where md is silent or names a wrong wait; me_warns null: the card is refused, exit 2. Signer abandon .. about, mainnet.",
+ "about": "Policies that md 0.27.0 does not mint: height and time locks in one spend path, and older() numbers that are not the wait, and after() at the bound of heights and times. md-codec writes and reads these cards. `me` warns in its own words where md is silent or names a wrong wait. Signer abandon .. about, mainnet.",
  "md": "md 0.27.0",
  "rows": [
   {
@@ -126,20 +126,6 @@
    ]
   },
   {
-   "name": "keyed-older-0",
-   "md1": [
-    "md1p492gssqyq802gggqpsfj2wqqqqqqq25zz22ws2kgdemj2cd8zwjgzrvhjt44gru6m",
-    "md1p492gss9gtpr98q8s808l6szjkxjt6r83rk2jg0cqns0f30mtxzdc0th2qplqrzw5g",
-    "md1p492gssf2dk8vwpj7gx74hwqxqdp083jehp5tdrfa0n5zdfkqqsueja4lllyv5e"
-   ],
-   "mk1": [],
-   "md_exit": 8,
-   "md_warns": [],
-   "me_warns": [
-    "warning: me could not check whether every way to spend needs a signature. Check each spend path before you fund this wallet."
-   ]
-  },
-  {
    "name": "mixed-both",
    "md1": [
     "md1pluvgsqqyq802gggqpsfj2v5e4cqqqqzg8qqgqqfquqqqq8uqquup478hugrtpq"
@@ -241,30 +227,38 @@
    ]
   },
   {
-   "name": "older-0",
+   "name": "after-499999999",
    "md1": [
-    "md1pk9fesqqyq802gggqpsfj2wqqqqqqqv8wqvxehqrsfm"
+    "md1p4fs5qqqyqfdsssj5qqcye9xcae4j07z6qu79mg9qqxfxztukq9fv0v"
    ],
    "mk1": [
-    "mk1qpuuenpqqsqk56dnz3eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qht05ugag6scmcyl",
-    "mk1qpuuenpp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6n0nnx07pc9y0d6e2z2kh2"
+    "mk1qpqqj8pqqsqjlm0493eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp57n0knl52udxknez",
+    "mk1qpqqj8pp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9yqzglypan6j436qn3rn2"
    ],
-   "md_exit": 2,
-   "md_warns": [],
-   "me_warns": null
+   "md_exit": 0,
+   "md_warns": [
+    "warning: this card can be spent with NO key when: after(499999999). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. after(499999999) is block height 499999999, not 499999999 blocks from now; md cannot see the chain, so if the chain is already past height 499999999, that path is open today. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
+   ],
+   "me_warns": [
+    "warning: this card can be spent with NO key when: after(499999999). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. after(499999999) is block height 499999999, not 499999999 blocks from now; md cannot see the chain, so if the chain is already past height 499999999, that path is open today. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
+   ]
   },
   {
-   "name": "older-bit31",
+   "name": "after-500000000",
    "md1": [
-    "md1pm4deqqqyq802gggqpsfj2wgqqqqjq92778h6uzkte5"
+    "md1pjccfsqqyqfdsssj5qqcye9xcae4jsqz6qu79mg9qq2q8p5sftvyxkp"
    ],
    "mk1": [
-    "mk1qpey0epqqsq6gjnsn9eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qpp3m63xuz33n8ll",
-    "mk1qpey0epp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6n0y3l8ssa8ug7wst4q78k"
+    "mk1qppfqrpqqsq6l8qqdeeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5rccytz7cwjcrqjz",
+    "mk1qppfqrpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9y9yq0vyjd0rk8rnsu6nf"
    ],
-   "md_exit": 2,
-   "md_warns": [],
-   "me_warns": null
+   "md_exit": 0,
+   "md_warns": [
+    "warning: this card can be spent with NO key when: after(500000000). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. after(500000000) is Unix time 500000000; once the chain's median time passes it, that path is open. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
+   ],
+   "me_warns": [
+    "warning: this card can be spent with NO key when: after(500000000). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. after(500000000) is Unix time 500000000; once the chain's median time passes it, that path is open. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
+   ]
   }
  ]
 }
