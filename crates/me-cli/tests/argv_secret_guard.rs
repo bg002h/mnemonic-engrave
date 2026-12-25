@@ -2949,19 +2949,20 @@ fn a_verifying_row_and_the_rest_of_its_phrase_are_one_phrase() {
 /// A word of each BIP-39 list other than English, as the list holds it (NFKD)
 /// and, where that differs, as typed precomposed (NFC), with the separator
 /// the holder types between words.
-const FOREIGN_WORDS: [(&str, &str); 12] = [
-    ("a\u{301}baco", " "),                             // spanish
-    ("acci\u{f3}n", " "),                              // spanish, NFC
-    ("abaisser", " "),                                 // french
-    ("abaco", " "),                                    // italian
-    ("abdikace", " "),                                 // czech
-    ("abacate", " "),                                  // portuguese
-    ("\u{3042}\u{3044}\u{305f}\u{3099}", "\u{3000}"),  // japanese
-    ("\u{3042}\u{3044}\u{3060}", "\u{3000}"),          // japanese, NFC
+const FOREIGN_WORDS: [(&str, &str); 13] = [
+    ("ábaco", " "),        // NFC Spanish, with an ASCII fragment resembling English
+    ("a\u{301}baco", " "), // spanish
+    ("acci\u{f3}n", " "),  // spanish, NFC
+    ("abaisser", " "),     // french
+    ("abaco", " "),        // italian
+    ("abdikace", " "),     // czech
+    ("abacate", " "),      // portuguese
+    ("\u{3042}\u{3044}\u{305f}\u{3099}", "\u{3000}"), // japanese
+    ("\u{3042}\u{3044}\u{3060}", "\u{3000}"), // japanese, NFC
     ("\u{1100}\u{1161}\u{1100}\u{1167}\u{11a8}", " "), // korean
-    ("\u{ac00}\u{aca9}", " "),                         // korean, NFC
-    ("\u{7684}", " "),                                 // chinese
-    ("\u{7684}", "\u{3000}"),                          // chinese
+    ("\u{ac00}\u{aca9}", " "), // korean, NFC
+    ("\u{7684}", " "),     // chinese
+    ("\u{7684}", "\u{3000}"), // chinese
 ];
 
 /// review-build-me90-s1 SM-1 (architect-me90-i1-1208 Q2): twelve words of a

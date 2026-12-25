@@ -1849,6 +1849,11 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
         if argv_word_window(&text) {
             return Some(argv_refusal_not_a_phrase(argv, &subject));
         }
+        // A complete foreign word can contain a four-letter English
+        // fragment. Prefer the exact list match over a guess about typos.
+        if argv_foreign_run(argv, lifted) == Some((first, last)) {
+            return Some(argv_refusal_foreign_phrase(argv, &subject));
+        }
         return Some(argv_refusal_near_phrase(argv, &subject));
     }
     // Last: a phrase in another BIP-39 list (MBG-W12, architect-me90-i1-1208
