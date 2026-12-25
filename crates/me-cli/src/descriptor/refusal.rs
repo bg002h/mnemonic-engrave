@@ -1219,6 +1219,21 @@ pub fn filled_path_warning(i: usize, k: &Key, promoted: bool) -> Option<String> 
     ))
 }
 
+/// SPEC_descriptor_input §4.2: the descriptor record writes no `[…]` for a zero
+/// fingerprint, so the origin path the input gave such a key is not in it.
+pub fn dropped_origin_warning(i: usize, k: &Key) -> Option<String> {
+    if k.fingerprint != 0 || !k.origin_explicit {
+        return None;
+    }
+    Some(format!(
+        "warning: key {}: the origin path `m{}` you supplied is not carried by the engraved \
+         record (zero fingerprint = unknown master); addresses are unaffected, restore metadata \
+         is.",
+        key_name(i, k),
+        super::cascade::path_encode(&k.origin)
+    ))
+}
+
 /// The line for every key that named no path and got `/<0;1>/*` written after
 /// it. `None` when no key did.
 pub fn added_path_note(d: &Parsed, form: Form) -> Option<String> {

@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `me seal`, else `me sysw pack`, with `--pack-preimage` for a hashlock preimage.
 - An address or a record with a prefix (`key:`, `text:`, `tx:` ...) where a card is expected is named by its prefix only.
 - The sealing line of `me sysw pack` says that the device may classify an unconfirmed md1 or mk1 record as secret.
+- `me sysw pack --as descriptor` warns, once per key, when the input gives a key an origin path with fingerprint
+  `00000000`, which the record does not carry, and then no longer says "Nothing else is lost.".
 - `me gui-schema` offers `random`, `zeros` and `ones` for `sysw wipe --fill`.
 - **`me sysw pack` of a descriptor shows the first two receive addresses** (`address 0:` and `address 1:`) and asks for
   both to be compared; before, it showed address 0 alone, and `wsh(multi(…))` and `wsh(sortedmulti(…))` of the same keys
