@@ -27,6 +27,8 @@ name: release
 # For a `push` event GitHub reads the workflow from THE REF BEING PUSHED, so
 # this trigger takes effect for the very commit that introduces it.
 on:
+  pull_request:
+    branches: [master]
   push:
     tags:
       - 'v*'
