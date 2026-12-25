@@ -48,10 +48,9 @@ same as the ones on this machine:
 
 - **`md` blocks work on the published `md-cli` 0.13.0** (`cargo install md-cli`)
   — checked, byte-identical output and the same exit code.
-- **The `ms` block needs git HEAD.** Published `ms-cli` 0.14.0 has no `--in` on
-  `split`; it can only take a seed as a command-line argument. So the install
-  line points at git, and the page says why — teaching argv-secret habits to a
-  self-custody audience would be worse than teaching nothing.
+- **The `ms` block needs `ms split --in`.** The ms-cli 0.25.0 tag supports
+  this input. Check `ms split --help` for `--in` before rehearsing. Keep seed
+  words out of command-line arguments.
 
 Re-check both after any release, with the *installed* binary, not this tree's.
 
