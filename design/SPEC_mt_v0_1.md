@@ -2855,7 +2855,7 @@ exactly as permanent, as a machine-engraved one.
    on its own, after this normalisation: every whitespace character, every
    Unicode format character (zero-width space and joiners, the byte-order
    mark, the soft hyphen, the direction marks) and every dash (`-`, U+2010 to
-   U+2015, U+2212) removed, then a leading or trailing run of quotes,
+   U+2015, U+2212, U+FE63 and U+FF0D) removed, then a leading or trailing run of quotes,
    backticks, brackets, `.`, `,`, `;` and `:` trimmed. This is wider than what
    `read_strings` strips (§1.1e strips whitespace only, not `-`) on purpose:
    the guard has to catch what an operator copies off a plate, a note or a
@@ -2863,7 +2863,7 @@ exactly as permanent, as a machine-engraved one.
    folded for the `mt1` arms. So:
 
    - a **PSBT** is an argument beginning `cHNidP`, and a **raw transaction**
-     is 100 or more hex digits of either parity (one character lost in the
+     is 100 or more hex digits of either parity after stripping an optional leading `0x` (one character lost in the
      copy leaves it the transaction);
    - a **grouped** string, as `encode --group-size` prints it, quoted as one
      argument (`mt repair "mt1p 9h8j qq9q …"`), with spaces, tabs or dashes,
