@@ -582,6 +582,7 @@ fn alias_fd(p: &Path) -> Option<i32> {
         None => {
             let (who, n) = s.strip_prefix("/proc/")?.rsplit_once("/fd/")?;
             let who = match who.split_once("/task/") {
+                // Defence in depth for task paths even when procfs normalizes the alias.
                 Some((w, t)) if digits(t) && w != "thread-self" => w,
                 Some(_) => return None,
                 None => who,
@@ -589,6 +590,7 @@ fn alias_fd(p: &Path) -> Option<i32> {
             // This process's pid as THIS /proc numbers it: getpid() differs in a
             // pid namespace that kept its parent's /proc.
             let me = fs::read_link("/proc/self").ok()?;
+            // Keep literal self aliases covered independently of canonical PID paths.
             if who != "self" && who != "thread-self" && Path::new(who) != me {
                 return None;
             }
@@ -701,6 +703,7 @@ fn resolve_final(path: &Path) -> Option<PathBuf> {
                 } else {
                     p.parent()?.join(link)
                 };
+                // Defence in depth: a later hop can name a stream even if the first did not.
                 if is_stdio_alias(&p) {
                     return None;
                 }
@@ -716,6 +719,7 @@ fn resolve_final(path: &Path) -> Option<PathBuf> {
 
 /// Steps 1 to 3. `Some((final name, replace))` is ATOMIC; `None` is DIRECT.
 fn classify(path: &Path) -> Option<(PathBuf, bool)> {
+    // Keep streams out of atomic replacement even for callers bypassing write_private.
     if is_stdio_alias(path) {
         return None;
     }
