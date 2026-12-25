@@ -5128,13 +5128,13 @@ fn decide_sealing(
     // chunk-set-id warning there, once.
     let unconfirmed: Vec<usize> = sysw::record::mdmk_unconfirmed_quiet(records);
     let unconfirmed_note = (!unconfirmed.is_empty()).then(|| {
-        let (noun, verb, pron) = match unconfirmed.len() {
-            1 => ("record", "is", "it is"),
-            _ => ("records", "are", "they are"),
+        let (noun, kind, pron) = match unconfirmed.len() {
+            1 => ("record", "is an md1/mk1 record", "It is"),
+            _ => ("records", "are md1/mk1 records", "They are"),
         };
         format!(
-            "{noun} {} {verb} an md1/mk1 this tool cannot confirm, which \n      \
-             the device will treat as SECRET; {pron} not encrypted",
+            "{noun} {} {kind} this tool cannot confirm.\\n      \\
+             The device may classify this data as SECRET. {pron} not encrypted",
             index_list(&unconfirmed)
         )
     });
@@ -5170,7 +5170,7 @@ fn decide_sealing(
              SECRET MATERIAL ({}). It will sit in flash in cleartext.{}",
             secret.join(", "),
             match &unconfirmed_note {
-                Some(note) => format!(" Also, {note}."),
+                Some(note) => format!("\n      Also, {note}."),
                 None => String::new(),
             }
         );
@@ -5186,7 +5186,7 @@ fn decide_sealing(
             None => " below".into(),
         },
         match &unconfirmed_note {
-            Some(note) => format!(" Not sealed: {note}."),
+            Some(note) => format!("\n      Not sealed: {note}."),
             None => String::new(),
         }
     );

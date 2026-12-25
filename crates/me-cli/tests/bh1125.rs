@@ -222,11 +222,11 @@ fn bh1125_e4_sealing_line_names_unconfirmed_records_as_not_sealed() {
         "the sealing line still says nothing is secret: {flat}"
     );
     assert!(
-        sealing.contains("records 0 and 1"),
+        sealing.contains("records 0 and 1 are md1/mk1 records"),
         "the sealing line does not name the unconfirmed records: {flat}"
     );
     assert!(
-        sealing.contains("will treat as SECRET") && sealing.contains("not encrypted"),
+        sealing.contains("may classify this data as SECRET") && sealing.contains("not encrypted"),
         "the sealing line does not say the unconfirmed records stay unsealed: {flat}"
     );
 }
@@ -250,7 +250,7 @@ fn bh1125_e4_a_confirmed_md1_keeps_the_no_secret_line() {
         flat.contains("NOT SEALED — no record in this payload is secret material"),
         "{flat}"
     );
-    assert!(!flat.contains("will treat as SECRET"), "{flat}");
+    assert!(!flat.contains("may classify this data as SECRET"), "{flat}");
 }
 
 /// E4, with secret material alongside: the sealed and the `--no-passphrase`
@@ -285,7 +285,7 @@ fn bh1125_e4_sealed_and_no_passphrase_lines_name_unconfirmed_records() {
             .join(" ");
         assert!(flat.contains(verdict), "{extra:?}: {flat}");
         assert!(
-            flat.contains("will treat as SECRET; they are not encrypted"),
+            flat.contains("may classify this data as SECRET. They are not encrypted"),
             "{flat}"
         );
     }
