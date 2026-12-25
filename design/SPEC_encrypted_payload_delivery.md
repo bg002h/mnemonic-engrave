@@ -2370,7 +2370,7 @@ authentication, and it needs no key.
   inside the three-minute row of §10.2.4. §10.2.4's bound on the upper range (above about 1,343,284 iterations) is
   unchanged and is not touched here.
 
-The Rust `Header` gains two fields, `version: u8` and `pw_form: u8`; `encode` writes both. For a v1 header `pw_form`
+Go exposes `Header.Version` and `Header.PwForm`. The Rust `Header` gains two fields, `version: u8` and `pw_form: u8`; `encode` writes both. For a v1 header `pw_form`
 is 0 and encodes as the reserved byte, so every v1 vector (A-G) encodes byte-identically.
 
 ### 14.3 Who writes v2, and the record budget
