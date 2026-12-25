@@ -787,6 +787,7 @@ edit_manifest_version() {
 }
 
 local_phase() {
+  DETACHED_CHECKS=()
   local i X N crate manifest bumped=() lockcrates=() F
   LOCAL_ACTIVE=1
   # 1. versions
@@ -893,6 +894,7 @@ local_phase() {
         err "$dl was out of date before this release; bring it up to date in its own commit on $DEFAULT (cargo update --workspace --offline --manifest-path $dd/Cargo.toml), then run this again"
         local_fail
       fi
+      DETACHED_CHECKS+=("$dl ${#named[@]} version line(s)")
     done < <(git ls-files '*/Cargo.lock')
   else
     LOCK_K=0
@@ -1214,6 +1216,7 @@ EOF
 
 local_checks_text() {
   local s="cargo build --locked --workspace OK; Cargo.lock $LOCK_K version line(s)" c
+  for c in ${DETACHED_CHECKS[@]+"${DETACHED_CHECKS[@]}"}; do s+="; $c"; done
   for c in ${VERSION_CLAUSES[@]+"${VERSION_CLAUSES[@]}"}; do s+="; $c"; done
   printf '%s' "$s"
 }
