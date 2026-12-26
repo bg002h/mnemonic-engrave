@@ -52,7 +52,7 @@ class SelfTest(unittest.TestCase):
     def test_selftest_vendored_corpus_passes(self):
         r = run("--self-test")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("ok   mk corpus: 40/40 verify (19 regular, 21 long)", r.stdout)
+        self.assertIn("ok   mk corpus: 44/44 verify (21 regular, 23 long)", r.stdout)
         self.assertIn("ok   HRP separation", r.stdout)
         self.assertIn("SELF-TEST PASSED", r.stdout)
 
@@ -70,17 +70,17 @@ class SelfTest(unittest.TestCase):
 
     def test_selftest_regular_only_corpus_fails(self):
         strs = regular(corpus_strings())
-        self.assertEqual(len(strs), 19, "fixture split")
+        self.assertEqual(len(strs), 21, "fixture split")
         with tempfile.TemporaryDirectory() as d:
             r = run("--self-test", "--mk-vectors", str(write_corpus(d, strs)))
         self.assertEqual(r.returncode, 1, "self-test passed on a regular-only corpus:\n" + r.stdout)
-        self.assertIn("FAIL mk corpus: 19/19 verify (19 regular, 0 long)", r.stdout)
+        self.assertIn("FAIL mk corpus: 21/21 verify (21 regular, 0 long)", r.stdout)
 
     def test_selftest_extra_string_fails(self):
         strs = corpus_strings()
         with tempfile.TemporaryDirectory() as d:
             r = run("--self-test", "--mk-vectors", str(write_corpus(d, strs + strs[:1])))
-        self.assertEqual(r.returncode, 1, "self-test passed on a 41-string corpus:\n" + r.stdout)
+        self.assertEqual(r.returncode, 1, "self-test passed on a 45-string corpus:\n" + r.stdout)
         self.assertNotIn("SELF-TEST PASSED", r.stdout)
 
 

@@ -458,9 +458,10 @@ follow-up with the measurement behind it.</p>
     flag's own help) said otherwise. <b>Fixed 2026-08-21</b>: the encoder caught
     up to its documentation and now chunks on overflow. Output is byte-identical
     either way, so the cards in this document are unchanged.</td></tr>
-<tr><td>F-127<br>F-128</td><td>the key-card stub comes from the md1</td>
+<tr><td>F-127<br>F-128</td><td>the key card reads the md1</td>
     <td>Since 2026-08-21, <code>--from-md1</code> accepts the complete chunk set.
-    For this template <code>mk</code> uses the <b>template-id</b> prefix.</td></tr>
+    Since mk1 version 1 the set must hold every key, and the card names the
+    wallet by its tie.</td></tr>
 <tr><td>F-137</td><td>—</td>
     <td>Encoder has no depth guard where the decoder does, so an
     encodable-but-undecodable card may be expressible. <b>Unconfirmed</b>; carried

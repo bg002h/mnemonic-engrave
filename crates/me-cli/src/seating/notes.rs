@@ -1,18 +1,14 @@
-//! What md 0.27.0 prints about the cards of a set that it seats, in md's words and
+//! What md 0.28.0 prints about the cards of a set that it seats, in md's words and
 //! order. md-cli is a program, so its lines stand here a second time; the tables of
-//! `tests/bundle_notes.rs` hold md's own. [`no_key`] says where `me` differs.
+//! `tests/bundle_notes.rs` hold md's own. [`ties`] has the ones on the wallet.
 //!
 //! Not here: the lines that are not about the cards (the network of `--network`,
 //! and that stdout is watch-only), and the chunk-set-id warning, which
 //! `crate::csid_warn` prints for every run.
 
-use super::{at_list, network, no_key, seated, Card};
+use super::{at_list, network, no_key, seated, ties, Card, Why};
 use md_codec::origin_path::{OriginPath, PathDeclPaths};
 use md_codec::Descriptor;
-
-fn top4(id: &[u8; 16]) -> [u8; 4] {
-    [id[0], id[1], id[2], id[3]]
-}
 
 /// The wallet md composes: the keys in their slots, and each path that the md1
 /// card leaves out written as the script's standard one. With the slots that got
@@ -52,62 +48,29 @@ fn compose(d: &Descriptor, cards: &[&Card], way: &[usize]) -> (Descriptor, Vec<u
     (out, filled)
 }
 
-/// The lines for the seating `way`, each `note: ...` or `warning: ...`.
+/// The lines for the seating `way`, each `note: ...` or `warning: ...`; or why md does
+/// not take it.
 pub fn of_seated(
     d: &Descriptor,
     cards: &[&Card],
     way: &[usize],
-) -> Result<Vec<String>, md_codec::Error> {
+) -> Result<Result<Vec<String>, Why>, md_codec::Error> {
     let (wallet, filled) = compose(d, cards, way);
-    let id = top4(md_codec::compute_wallet_policy_id(&wallet)?.as_bytes());
-    let shape = top4(md_codec::compute_wallet_descriptor_template_id(d)?.as_bytes());
-    let mut cards = cards.to_vec();
-    cards.sort_by(|a, b| a.set.cmp(&b.set));
-    let (confirmed, rest): (Vec<&Card>, Vec<_>) = cards.iter().partition(|c| c.stubs.contains(&id));
-    let (shaped, strange): (Vec<&Card>, Vec<_>) =
-        rest.into_iter().partition(|c| c.stubs.contains(&shape));
-    let sets = |cards: &[&Card]| {
-        let sets: Vec<&str> = cards.iter().map(|c| c.set.as_str()).collect();
-        sets.join(", ")
+    let said = match ties::verdict(&wallet, cards)? {
+        Ok(said) => said,
+        Err(why) => return Ok(Err(why)),
     };
-    let hex = |id: [u8; 4]| format!("{:08x}", u32::from_be_bytes(id));
     let mut out: Vec<String> = no_origin(&wallet).into_iter().collect();
-    out.push(format!(
-        "note: composed wallet id {} · policy shape id {}",
-        hex(id),
-        hex(shape)
-    ));
-    if !confirmed.is_empty() {
+    out.extend(said.lines);
+    for index in 0..said.addresses {
         out.push(format!(
-            "note: {} card(s) WALLET-CONFIRMED — stub matches this exact composed wallet: {}",
-            confirmed.len(),
-            sets(&confirmed)
+            "note: address {index} (chain 0, index {index}) is {} — compare against your wallet \
+             software before trusting.",
+            wallet
+                .derive_address(0, index, network(cards))?
+                .assume_checked()
         ));
     }
-    if !shaped.is_empty() {
-        out.push(format!(
-            "note: {} card(s) SHAPE-CONFIRMED — stub matches this policy's shape, not this \
-             composed wallet; a card minted for a different wallet of the same shape would look \
-             identical here: {}",
-            shaped.len(),
-            sets(&shaped)
-        ));
-    }
-    out.extend(strange.iter().map(|card| {
-        format!(
-            "warning: card {}'s stub matches neither this policy's shape id nor the composed \
-             wallet id — minted under different origin metadata (legitimate), or a different \
-             wallet; verify address 0 before trusting.",
-            card.set
-        )
-    }));
-    out.push(format!(
-        "note: address 0 (chain 0, index 0) is {} — compare against your wallet software before \
-         trusting.",
-        wallet
-            .derive_address(0, 0, network(&cards))?
-            .assume_checked()
-    ));
     if let Some(first) = filled.first() {
         let path = match &wallet.path_decl.paths {
             PathDeclPaths::Shared(p) => p,
@@ -126,15 +89,18 @@ pub fn of_seated(
         ));
     }
     out.extend(no_key::warnings(&wallet));
-    Ok(out)
+    Ok(Ok(out))
 }
 
-/// The lines for an md1 card with all its keys, which md reads without mk1 cards.
-pub fn of_keyed(d: &Descriptor) -> Vec<String> {
-    no_origin(d)
+/// The lines for an md1 card with all its keys, which md reads without mk1 cards. The
+/// cards have the md1's own keys, and what they say of the wallet stands with that.
+pub fn of_keyed(d: &Descriptor, cards: &[&Card]) -> Result<Vec<String>, md_codec::Error> {
+    let tie = md_codec::compute_wallet_tie(d)?;
+    Ok(no_origin(d)
         .into_iter()
+        .chain(ties::others(tie, cards))
         .chain(no_key::warnings(d))
-        .collect()
+        .collect())
 }
 
 /// md's warning for keys whose path is not on the md1 card.

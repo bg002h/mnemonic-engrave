@@ -46,8 +46,7 @@ runcap() {
   # I-2 (exec review): a ZERO-MATCH capture used to be swallowed by `|| true`,
   # leaving an empty file. Seven of eight consumers then fail loudly, but
   # `transcript_pathological.sh`'s template-id step printed BLANK at [exit 0].
-  # That step no longer feeds a hardcoded --policy-id-stub (F-127 let the cards
-  # derive their own binding), but it still CROSS-CHECKS the stub mk chose, and
+  # The step that CROSS-CHECKS the tie on the key cards reads captures too, and
   # a blank capture would silently retire the check rather than fail it.
   # An empty capture is a capture FAILURE, so say so and delete the file: a
   # later read then dies with "no such file" instead of reading nothing.
@@ -102,7 +101,7 @@ echo "########## 3. so it is chunked -- WITH the origin the warning asked for"
 # would flatten all eleven onto one shared value -- which is what this journey
 # used to engrave, and what its own restore test measured as recovering 3 of 11
 # keys. Costs one extra chunk (4 vs 3) and changes nothing else: the template-id
-# is identical, so the mk1 key plates' stubs still bind.
+# is identical.
 # F-227: DECLARE THE FINGERPRINTS IN THE KEYLESS TEMPLATE.
 #
 # Without them this engraved set cannot be RESTORED, only verified. The
@@ -116,7 +115,7 @@ echo "########## 3. so it is chunked -- WITH the origin the warning asked for"
 # All eleven (fingerprint, path) pairs ARE unique across the three masters, so
 # declaring the fingerprints closes it outright. Same shape as the origin fix
 # above and the same price: about one extra chunk, and the template-id does not
-# move, so every address, wallet id and mk1 stub below is unchanged.
+# move, so every address and wallet id below is unchanged.
 #
 # Slot assignment comes from each key file's own @N marker -- the same source
 # the keyed card's arguments use, rather than a second hand-maintained list.
@@ -143,72 +142,54 @@ MD1S=$(tr '\n' ' ' < "$W/out/pathological/md1.txt")
 echo "########## 4. the chunk set decodes back to the same 11-key policy"
 run "$MD" inspect $MD1S
 
-echo "########## 5. mk derives the stub from the CHUNKED md1 itself"
-# This section used to be headed "OBSTACLE 1 -- mk cannot derive the stub from
-# a CHUNKED md1", and everything below it existed to work around that: the
-# stub was pulled out of `md inspect` by hand and passed as --policy-id-stub to
-# all eleven encodes.
-#
-# F-127 closed the obstacle, and it was two defects, not one. mk vendored
-# md-codec 0.34.0, which predates the v9 chunk wire series and refused every
-# chunk with "wire-format version mismatch: got 9, expected 4"; and mk decoded
-# each --from-md1 value INDEPENDENTLY, so even on a current codec a four-chunk
-# card was four incomplete sets. Both are fixed: values are now grouped by the
-# 20-bit chunk-set id in their wire header, and each GROUP yields one stub.
-#
-# Worth stating because it sets the scale of what was hidden: a keyed wallet
-# policy is 246 data symbols and the codex32 regular code caps a single md1
-# string at 80, so EVERY keyed card in the constellation is chunked. The
-# capability was not degraded for large wallets -- it was absent for all of
-# them, and only ever worked on templates small enough to fit one string.
+echo "########## 5. mk works the wallet tie out from the md1 that holds the keys"
+# A key card names its WALLET, and the engraved template says no wallet: it holds
+# no keys. So mk is given the same policy with its keys. A keyed md1 is always
+# chunked, and mk takes the whole chunk set, one --from-md1 per string.
+KEYARGS=()
+for f in "$W"/inputs-pathological/keys/key-*.xpub; do
+  ki=$(basename "$f" .xpub | sed 's/key-0*//'); [ -z "$ki" ] && ki=0
+  KEYARGS+=(--key "@$ki=$(grep '^xpub' "$f")")
+done
+# The engraved artifact stays the KEYLESS template above; this is the same wallet
+# with its keys supplied, for the key cards here and the addresses in section 9b.
+# NO --path: it would put all eleven keys at one origin, and mk refuses a key
+# whose origin is not the one that the policy gives it.
+FULL=$("$MD" encode --group-size 0 --force-chunked "${FPARGS[@]}" "${KEYARGS[@]}" "$T" 2>/dev/null | grep '^md1')
+if [ -z "$FULL" ]; then
+  echo "FATAL: could not build the keyed policy" >&2
+  exit 1
+fi
 XPUB=$(grep '^xpub' "$W/inputs-pathological/keys/key-00.xpub")
 # Origin read from the key file rather than typed in, so it cannot drift from
 # the key it describes.
 K0FP=$(sed -n 's/.*origin \[\([0-9a-f]*\)\/.*/\1/p' "$W/inputs-pathological/keys/key-00.xpub" | head -1)
 K0PATH=$(sed -n 's/.*origin \[[0-9a-f]*\/\([^]]*\)\].*/\1/p' "$W/inputs-pathological/keys/key-00.xpub" | head -1)
-mapfile -t MD1_CHUNKS < <(grep '^md1' "$W/out/pathological/md1.txt")
-if [ "${#MD1_CHUNKS[@]}" -lt 2 ]; then
-  echo "FATAL: expected a CHUNKED md1; got ${#MD1_CHUNKS[@]} chunk(s)" >&2
-  exit 1
-fi
-FROM_MD1=(); for c in "${MD1_CHUNKS[@]}"; do FROM_MD1+=(--from-md1 "$c"); done
+FROM_MD1=(); for c in $FULL; do FROM_MD1+=(--from-md1 "$c"); done
 run "$MK" encode --xpub "$XPUB" --origin-fingerprint "$K0FP" \
   --origin-path "m/$K0PATH" "${FROM_MD1[@]}" --group-size 0
 
-echo "########## 6. the stub mk chose, cross-checked against the template id"
-# The hand-derivation that used to live here is now a CHECK rather than a
-# workaround, and it is worth keeping in that form: it is the only thing in
-# this journey that would notice if mk's form-aware dispatch silently switched
-# to the WalletPolicyId. This card is a keyless template
-# (`wallet-policy-mode: false`), so the stub must be the top 4 bytes of the
-# key-stable WalletDescriptorTemplateId, NOT the key-dependent WalletPolicyId.
-run bash -c "$MD inspect $MD1S 2>/dev/null | grep -E 'wallet-policy-mode|template-id|wallet-policy-id:'"
+echo "########## 6. the tie on the card, checked against md's own"
+run bash -c "$MD inspect $(echo $FULL) 2>/dev/null | grep -E 'wallet-policy-mode|wallet-tie'"
 
-STUB=$("$MD" inspect $MD1S 2>/dev/null \
-        | sed -n 's/^wallet-descriptor-template-id: //p' | cut -c1-8)
-if [ -z "$STUB" ]; then
-  echo "FATAL: could not derive the policy-id stub from the template id" >&2
+TIE=$("$MD" inspect $FULL 2>/dev/null | sed -n 's/^wallet-tie: *//p')
+if [ -z "$TIE" ]; then
+  echo "FATAL: md inspect gives no wallet tie for the keyed policy" >&2
   exit 1
 fi
-POLICY_STUB=$("$MD" inspect $MD1S 2>/dev/null \
-        | sed -n 's/^wallet-policy-id: //p' | cut -c1-8)
-# Read the stub back OUT of the card mk just built, rather than trusting that
+# Read the tie back OUT of the card mk just built, rather than trusting that
 # it used the one we expect. `mk decode` is a different code path from the
 # derivation under test.
-MK_STUB=$("$MK" encode --xpub "$XPUB" --origin-fingerprint "$K0FP" \
+MK_TIE=$("$MK" encode --xpub "$XPUB" --origin-fingerprint "$K0FP" \
         --origin-path "m/$K0PATH" "${FROM_MD1[@]}" --group-size 0 2>/dev/null \
         | grep '^mk1' | tr '\n' ' ' \
         | xargs "$MK" decode 2>/dev/null \
-        | sed -n 's/^policy_id_stubs: *//p' | head -1)
-if [ "$MK_STUB" != "$STUB" ]; then
-  echo "FATAL: mk embedded stub '$MK_STUB' but the template id says '$STUB'" >&2
+        | sed -n 's/^wallet_ties: *//p' | head -1)
+if [ "$MK_TIE" != "$TIE" ]; then
+  echo "FATAL: the key card names wallet '$MK_TIE' but md says '$TIE'" >&2
   exit 1
 fi
-if [ -n "$POLICY_STUB" ] && [ "$MK_STUB" = "$POLICY_STUB" ]; then
-  echo "FATAL: mk used the WalletPolicyId stub for a KEYLESS template" >&2
-  exit 1
-fi
-echo "mk --from-md1 embedded $MK_STUB == template-id prefix $STUB (and != policy-id $POLICY_STUB)"
+echo "the key card names wallet $MK_TIE, as md does"
 echo
 
 echo "########## 7. the eleven key cards — ALL of them, in ONE command"
@@ -334,7 +315,7 @@ echo "########## 8. me bundle: validates, and prints the plate checklist"
 rm -rf "$W/out/pathological/plates" && mkdir -p "$W/out/pathological/plates"
 run "$ME" bundle --in "$W/out/pathological/backup-strings.txt" --preview "$W/out/pathological/plates" --png --manifest "$W/out/pathological/manifest.json"
 
-echo "########## 9. the ids, and which one mk actually uses for the stub"
+echo "########## 9. the ids of the engraved template"
 run bash -c "$MD inspect $MD1S 2>/dev/null | grep -E 'policy-id|template-id'"
 
 echo "########## 9b. THE ADDRESSES — the check this wallet could never do before"
@@ -348,19 +329,6 @@ echo "This is the FUNCTIONAL half of a round trip: the structural half proves"
 echo "the bytes survived, and this proves they mean the wallet we intended."
 echo "Compare these against your coordinator before engraving anything."
 echo
-KEYARGS=()
-for f in "$W"/inputs-pathological/keys/key-*.xpub; do
-  ki=$(basename "$f" .xpub | sed 's/key-0*//'); [ -z "$ki" ] && ki=0
-  KEYARGS+=(--key "@$ki=$(grep '^xpub' "$f")")
-done
-# A full-policy md1 (keys embedded) is what carries the origin into the
-# derivation. The engraved artifact stays the KEYLESS template above; this is
-# the same wallet with its keys supplied, purely to check the addresses.
-FULL=$("$MD" encode --group-size 0 --force-chunked --path bip48 "${KEYARGS[@]}" "$T" 2>/dev/null | grep '^md1')
-if [ -z "$FULL" ]; then
-  echo "FATAL: could not build the keyed policy for address derivation" >&2
-  exit 1
-fi
 run "$MD" address $FULL --chain 0 --count 3
 run "$MD" address $FULL --chain 1 --count 3
 

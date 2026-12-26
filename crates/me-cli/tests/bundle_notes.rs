@@ -1,6 +1,6 @@
 //! What md prints about the cards of a set, `me bundle` and `me sysw pack
 //! --expect descriptor,cosigner` print too: the same notes and warnings, each
-//! once. `vectors/bundle_notes.json` holds md 0.27.0's lines for chosen sets
+//! once. `vectors/bundle_notes.json` holds md 0.28.0's lines for chosen sets
 //! (`scripts/bundle-notes-table.py`), `vectors/bundle_random.json` its lines and
 //! verdicts for random ones (`scripts/bundle-random-compare.py`). Published test
 //! words only.
@@ -40,7 +40,7 @@ struct Row {
 
 fn rows(json: &str) -> Vec<Row> {
     let v: serde_json::Value = serde_json::from_str(json).unwrap();
-    assert_eq!(v["md"], "md 0.27.0");
+    assert_eq!(v["md"], "md 0.28.0");
     let strings = |v: &serde_json::Value| -> Vec<String> {
         let all = v.as_array().unwrap().iter();
         all.map(|s| s.as_str().unwrap().to_string()).collect()
@@ -65,9 +65,9 @@ fn chosen() -> Vec<Row> {
 fn random() -> Vec<Row> {
     let rows = rows(include_str!("vectors/bundle_random.json"));
     for (verdict, least) in [
-        ("backup", 40),
-        ("incomplete", 15),
-        ("refused", 25),
+        ("backup", 90),
+        ("incomplete", 30),
+        ("refused", 65),
         ("several", 15),
     ] {
         let n = rows.iter().filter(|r| r.verdict == verdict).count();
@@ -109,8 +109,28 @@ fn verdict(code: Option<i32>, stderr: &str) -> &'static str {
 }
 
 fn check(rows: Vec<Row>) {
+    // Sets of many keys at one path take seconds, so the rows are shared out.
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let take = || rows.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
+    let wrong: Vec<String> = std::thread::scope(|s| {
+        let work = || {
+            std::iter::from_fn(take)
+                .flat_map(check_row)
+                .collect::<Vec<_>>()
+        };
+        let threads: Vec<_> = (0..8).map(|_| s.spawn(work)).collect();
+        threads
+            .into_iter()
+            .flat_map(|t| t.join().unwrap())
+            .collect()
+    });
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// What is wrong with the answers of both verbs to one row.
+fn check_row(r: &Row) -> Vec<String> {
     let mut wrong = Vec::new();
-    for r in rows {
+    {
         let said = match r.verdict.as_str() {
             "backup" => said_of_a_backup,
             _ => said,
@@ -123,7 +143,7 @@ fn check(rows: Vec<Row>) {
             ));
         }
         if !r.has_mk1 {
-            continue;
+            return wrong;
         }
         let (code, stderr) = me(&EXPECT, &r.lines);
         let want = if r.verdict == "backup" { 0 } else { 8 };
@@ -134,7 +154,7 @@ fn check(rows: Vec<Row>) {
             ));
         }
     }
-    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    wrong
 }
 
 #[test]
@@ -154,7 +174,7 @@ fn me_names_the_cards_of_a_note() {
     let rows = chosen();
     let row = rows
         .iter()
-        .find(|r| r.name == "mainnet-sortedmulti-mixed-stubs");
+        .find(|r| r.name == "mainnet-sortedmulti-mixed-ties");
     let (_, stderr) = me(&["bundle"], &row.unwrap().lines);
     let line = |start: &str| {
         let mut all = stderr.lines().filter(|l| l.starts_with(start));
@@ -162,18 +182,13 @@ fn me_names_the_cards_of_a_note() {
         assert!(all.next().is_none(), "{start}: {stderr}");
         one.to_string()
     };
-    let shaped = line("me: note: 1 card(s) SHAPE-CONFIRMED");
+    let right = line("me: note: the keys make wallet ");
     assert!(
-        shaped.contains(
-            "a card minted for a different wallet of the same shape would look identical here: 0x"
-        ),
-        "{shaped}"
+        right.contains(", and 1 of 3 key cards name it: 0x"),
+        "{right}"
     );
-    assert_eq!(
-        stderr.matches("me: warning: card 0x").count(),
-        2,
-        "{stderr}"
-    );
+    line("me: note: key card 0x");
+    line("me: warning: key card 0x");
 }
 
 /// Without the claim no wallet is judged, and nothing is said.
@@ -192,7 +207,7 @@ fn me_bundle_no_note_for_a_set_that_is_no_backup() {
     let rows = chosen();
     let row = rows
         .iter()
-        .find(|r| r.name == "mainnet-sortedmulti-all-made-up")
+        .find(|r| r.name == "mainnet-sortedmulti-all-tied")
         .unwrap();
     // One key card short: the md1 and two cards of two strings each.
     let (code, stderr) = me(&["bundle"], &row.lines[..row.lines.len() - 2]);
@@ -236,6 +251,44 @@ fn me_calls_no_policy_a_backup_that_md_refuses() {
             r["why"].as_str().unwrap()
         );
         assert_ne!(r["md_exit"], 0, "{}", r["name"]);
+        // A card that md-codec does not read at all: every verb gives the codec's reason.
+        // `me sysw pack` also says that the card is no backup and to send no money, and
+        // packs its strings as ones that it cannot decode.
+        if let Some(reason) = r["codec"].as_str() {
+            let why = format!(
+                "this md1 card is no backup, because md restores no wallet from it: {reason}. "
+            );
+            let (code, stderr) = me(&["bundle"], &lines);
+            if code != Some(2)
+                || stderr.matches(&why).count() != 1
+                || stderr.matches("Send no money to this wallet").count() != 1
+                || stderr.contains("incomplete/inconsistent")
+            {
+                wrong.push(format!("{} bundle: exit {code:?} {stderr}", r["name"]));
+            }
+            // `--expect descriptor,cosigner` needs an mk1 card, and a keyed md1 has none.
+            let with_key = [lines.clone(), strings(&v["other_mk1"])].concat();
+            // A second copy of the card is the same card.
+            let twice = [md1.clone(), lines.clone()].concat();
+            let alone = [&PACK[..], &["--expect", "descriptor"]].concat();
+            for (args, lines, want) in [
+                (&PACK[..], &lines, 0),
+                (&PACK[..], &twice, 0),
+                (&alone[..], &lines, 1),
+                (&EXPECT[..], &with_key, 1),
+            ] {
+                let (code, stderr) = me(args, lines);
+                if code != Some(want)
+                    || stderr.matches(&why).count() != 1
+                    || stderr.matches("Send no money to this wallet").count() != 1
+                    || stderr.contains("does not reassemble")
+                    || stderr.contains("backup needs")
+                {
+                    wrong.push(format!("{} {args:?}: exit {code:?} {stderr}", r["name"]));
+                }
+            }
+            continue;
+        }
         let mut runs = vec![(&["bundle"][..], &lines, 8), (&PACK[..], &lines, 0)];
         if mk1.is_empty() {
             // `--expect` needs an mk1 card, and this one is the card of no key.
@@ -263,7 +316,7 @@ fn me_calls_no_policy_a_backup_that_md_refuses() {
 
 /// Cards that md does not mint but reads: `me` names each way to spend without a key
 /// that it finds, says when it cannot check one, and gives the wait that the chain
-/// enforces. There it differs from md on purpose.
+/// enforces. md says the same, under its own name.
 #[test]
 fn me_warns_of_a_keyless_path_in_its_own_words() {
     let v: serde_json::Value =
@@ -276,6 +329,11 @@ fn me_warns_of_a_keyless_path_in_its_own_words() {
         };
         let lines = [strings(&r["md1"]), strings(&r["mk1"])].concat();
         let (code, stderr) = me(&["bundle"], &lines);
+        let same: Vec<String> = strings(&r["md_warns"])
+            .iter()
+            .map(|l| l.replace("warning: md ", "warning: me "))
+            .collect();
+        assert_eq!(same, strings(&r["me_warns"]), "{}", r["name"]);
         let got = said(&stderr);
         let warned: Vec<_> = got.iter().filter(|l| l.starts_with("warning: ")).collect();
         let ok = code == Some(0)

@@ -486,7 +486,9 @@ fn e3_origin_mismatch_has_no_md1_id() {
         let err = String::from_utf8_lossy(&out.stderr);
         assert_eq!(out.status.code(), Some(code), "{err}");
         assert!(err.contains("wallet-id: none"), "{err}");
+        assert!(err.contains("by addresses 0 and 1."), "{err}");
         assert!(err.contains("address 0:"), "{err}");
+        assert!(err.contains("address 1:"), "{err}");
         if args.is_empty() {
             assert!(err.contains("the HAND-COPYABLE plate"), "{err}");
             assert!(!err.contains("is unavailable for this input"), "{err}");

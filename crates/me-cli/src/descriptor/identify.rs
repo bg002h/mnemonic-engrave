@@ -2,7 +2,7 @@
 //!
 //! The block prints on EVERY successful whole-input parse, BEFORE whatever
 //! follows, in TWO tiers. It is what makes §5.1's no-fallback rule usable: the
-//! operator can SEE — and CHECK, by one address comparison — that the thing
+//! operator can SEE — and CHECK, by comparing addresses — that the thing
 //! they are about to engrave is the wallet they meant, even when this build's
 //! answer is a refusal.
 //!
@@ -15,7 +15,7 @@
 //! `admit(d, Path::Md1).is_ok()` — one call, not a re-derivation.
 //!
 //! A wallet NO path admits gets the PARTIAL block: the first three lines plus
-//! the watch-only line — no `wallet-id:`, no `address 0:`, no compare prompt.
+//! the watch-only line — no `wallet-id:`, no address lines, no compare prompt.
 //! Its class is the underivable, the unspendable, the anyone-can-spend and the
 //! unmeasured, and "compare before engraving" is a wrong instruction on every
 //! member. A conjunct-8 failure is PARTIAL for a sharper reason: its addresses
@@ -65,33 +65,45 @@ pub fn block(d: &Parsed, form: Option<Form>) -> String {
         } else {
             None
         };
+        let two = derive::proof_count(d) == 2;
         match id {
             Some(id) => out.push(format!("wallet-id: {id}")),
-            None => out.push(
+            None => out.push(format!(
                 "wallet-id: none -- this wallet has no md1 policy form; identify it by the \
-                 checksum in the descriptor line and by address 0."
-                    .to_string(),
-            ),
+                 checksum in the descriptor line and by {}.",
+                if two {
+                    "addresses 0 and 1"
+                } else {
+                    "address 0"
+                }
+            )),
         }
-        // 5: `address 0:` and the compare prompt — the executable check.
+        // 5: the address lines and the compare prompt — the executable check.
+        // Two addresses, because one does not tell `multi` from `sortedmulti`;
+        // one only for a wallet that has no second one.
         //
         // Derived KEY BY KEY (`super::derive`), which is what the device does.
         // The whole-descriptor route this used to take could not express a
         // wallet whose keys want different receive indices and printed a
         // sentence claiming the address did not exist; it does, and the device
         // derives it (IMPL-S1S3-adversarial-review I1).
-        match derive::address_0(d) {
-            Some(a) => {
-                out.push(format!("address 0: {a}"));
-                out.push(
-                    "compare against your wallet software's first receive address before \
-                     engraving."
-                        .to_string(),
-                );
+        match derive::proof_addresses(d) {
+            Some(addresses) => {
+                for (i, a) in addresses.iter().enumerate() {
+                    out.push(format!("address {i}: {a}"));
+                }
+                out.push(format!(
+                    "compare against your wallet software's first {} before engraving.",
+                    if two {
+                        "two receive addresses"
+                    } else {
+                        "receive address"
+                    }
+                ));
             }
             // Unreachable in the FULL tier, and that is ASSERTED rather than
-            // argued: `every_full_tier_wallet_has_an_address_0` runs the walk
-            // over every parsed vector row whose conjuncts 2–8 hold. Kept
+            // argued: `every_full_tier_wallet_has_an_address_0` runs the walk,
+            // at both indices, over every parsed vector row whose conjuncts 2–8 hold. Kept
             // because a panic on an operator path is never the right answer,
             // and worded to claim nothing about the WALLET — the previous text
             // made three claims about it and all three were false.

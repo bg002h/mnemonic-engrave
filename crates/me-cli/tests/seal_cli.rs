@@ -28,17 +28,17 @@ const MS1: &str = "ms10entrsqqg5y2z9pzs3gg5y2z9pzs3gg5y2z9pzs3gg5y2z9pzs3gg5y2z9
 
 // The pinned mk1 pair `mixed_payload_prints_the_sealed_hash_not_the_unsealed_one`
 // and `me_hash_reproduces_both_shapes` already reassemble below. Measured
-// (not assumed): declared chunk_set_id 0x16a2b, content-derives 0x7a06f -- a
+// (not assumed): declared chunk_set_id 0x16a2b, content-derives 0xe3ad9 -- a
 // genuine mismatch (same shape as `bundle.rs`'s MK1_A/MK1_B, a different
 // legacy-pinned card).
-const MK1_PINNED_A: &str = "mk1qpz63tpqqsq3dg4m5wdx5fvqqvzg3vs7mpf0rz2j43zpzpxk0rtjkqkhwreqp6hm7qnp3a8wdvtz6t2k4uxu6ykwxcp9vqugfjyx733cf59g";
+const MK1_PINNED_A: &str = "mk1ppz63tpqpcqjvrskewdx5fvqqvzg3vs7mpf0rz2j43zpzpxk0rtjkqkhwreqp6hm7qnp3a8wdvtz6t2k4uxu6ykwxcp9vdpxd7sdwux59575";
 const MK1_PINNED_B: &str =
-    "mk1qpz63tppkeg9pdvqz5744004gvzecsknw6tu25yv3exfhkl6w5zm9e4t24aqdah5585wn3e4xdut8";
+    "mk1ppz63tppkeg9pdvqz5744004gvzecsknw6tu25yv3exfhkl6w5zm9e4t2h36myj6e4qn5gsqw9m3r";
 // The corpus's CT1 twin (same key material as `bundle.rs`'s clean control):
-// declared == derived == 0x83bb2, the clean control for the R2/R6 warning.
-const MK1_CLEAN_A: &str = "mk1qpswajpqqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3k25gsrttm4zzk4z4";
+// declared == derived == 0x5ec9b, the clean control for the R2/R6 warning.
+const MK1_CLEAN_A: &str = "mk1pptmympqpcqes5vwzw4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3knadnkezxfd4yeqw";
 const MK1_CLEAN_B: &str =
-    "mk1qpswajppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dh520sknslwyt0";
+    "mk1pptmymppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg83a0vn07ta736lheuk5380";
 
 fn me() -> Command {
     Command::cargo_bin("me").unwrap()
@@ -262,7 +262,7 @@ fn seal_pinned_mk1_warns_chunk_set_id_mismatch_on_stderr() {
         1,
         "exactly one mismatch warning: {err}"
     );
-    let expected = mnemonic_engrave::csid_warn::chunk_set_id_mismatch_warning(0x16a2b, 0x7a06f);
+    let expected = mnemonic_engrave::csid_warn::chunk_set_id_mismatch_warning(0x16a2b, 0xe3ad9);
     assert!(
         err.contains(&expected),
         "stderr must carry the exact frozen R2/R6 warning text\nwant substring: {expected:?}\n\
@@ -447,8 +447,8 @@ fn refuses_a_record_carrying_a_cr() {
 /// (fixed in `4938bf0`) applies to any assertion whose two sides move together.
 #[test]
 fn mixed_payload_prints_the_sealed_hash_not_the_unsealed_one() {
-    let mk1 = "mk1qpz63tpqqsq3dg4m5wdx5fvqqvzg3vs7mpf0rz2j43zpzpxk0rtjkqkhwreqp6hm7qnp3a8wdvtz6t2k4uxu6ykwxcp9vqugfjyx733cf59g";
-    let mk2 = "mk1qpz63tppkeg9pdvqz5744004gvzecsknw6tu25yv3exfhkl6w5zm9e4t24aqdah5585wn3e4xdut8";
+    let mk1 = "mk1ppz63tpqpcqjvrskewdx5fvqqvzg3vs7mpf0rz2j43zpzpxk0rtjkqkhwreqp6hm7qnp3a8wdvtz6t2k4uxu6ykwxcp9vdpxd7sdwux59575";
+    let mk2 = "mk1ppz63tppkeg9pdvqz5744004gvzecsknw6tu25yv3exfhkl6w5zm9e4t2h36myj6e4qn5gsqw9m3r";
     let dir = tempfile::tempdir().unwrap();
     let out = dir.path().join("p.uf2");
 
@@ -490,14 +490,14 @@ fn mixed_payload_prints_the_sealed_hash_not_the_unsealed_one() {
     // Spec §11.4 vector D. The Go port (Plan B) binds to this exact value.
     assert_eq!(
         lines[i + 1].trim(),
-        "a8dd 3260 ee8e 1e1f b9cf a777 6d60 10fd",
+        "384e 09cf ba04 4db5 7c4a 95b5 885a 6504",
         "a mixed payload must print the SEALED digest"
     );
     // And explicitly NOT vector E's, which is what the downgrade-blind mutant
     // prints. Pinned separately so the failure names the actual confusion.
     assert_ne!(
         lines[i + 1].trim(),
-        "98f2 aa9a 8c3d 7049 7fff fc0f 0ccb 71be",
+        "9330 b0ae 4f50 8154 ac4c bb3e d665 24b9",
         "printing the UNSEALED digest for a sealed payload disarms §6.6"
     );
 
@@ -513,19 +513,19 @@ fn mixed_payload_prints_the_sealed_hash_not_the_unsealed_one() {
 
 #[test]
 fn me_hash_reproduces_both_shapes() {
-    let mk1 = "mk1qpz63tpqqsq3dg4m5wdx5fvqqvzg3vs7mpf0rz2j43zpzpxk0rtjkqkhwreqp6hm7qnp3a8wdvtz6t2k4uxu6ykwxcp9vqugfjyx733cf59g";
-    let mk2 = "mk1qpz63tppkeg9pdvqz5744004gvzecsknw6tu25yv3exfhkl6w5zm9e4t24aqdah5585wn3e4xdut8";
+    let mk1 = "mk1ppz63tpqpcqjvrskewdx5fvqqvzg3vs7mpf0rz2j43zpzpxk0rtjkqkhwreqp6hm7qnp3a8wdvtz6t2k4uxu6ykwxcp9vdpxd7sdwux59575";
+    let mk2 = "mk1ppz63tppkeg9pdvqz5744004gvzecsknw6tu25yv3exfhkl6w5zm9e4t2h36myj6e4qn5gsqw9m3r";
     me().args(["hash", "--unsealed", mk1, mk2, MD1, MD1B, MD1C])
         .assert()
         .success()
         .stdout(predicate::str::contains(
-            "98f2 aa9a 8c3d 7049 7fff fc0f 0ccb 71be",
+            "9330 b0ae 4f50 8154 ac4c bb3e d665 24b9",
         ));
     me().args(["hash", "--sealed", mk1, mk2, MD1, MD1B, MD1C])
         .assert()
         .success()
         .stdout(predicate::str::contains(
-            "a8dd 3260 ee8e 1e1f b9cf a777 6d60 10fd",
+            "384e 09cf ba04 4db5 7c4a 95b5 885a 6504",
         ));
 }
 

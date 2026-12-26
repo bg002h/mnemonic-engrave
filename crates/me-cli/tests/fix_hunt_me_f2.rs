@@ -8,6 +8,7 @@ use bitcoin::secp256k1::Secp256k1;
 const ZPUB: &str = "zpub6rFR7y4Q2AijBEqTUquhVz398htDFrtymD9xYYfG1m4wAcvPhXNfE3EfH1r1ADqtfSdVCToUG868RvUUkgDKf31mGDtKsAYz2oz2AGutZYs";
 const RECEIVE_0: &str = "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu";
 const CHANGE_0: &str = "bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el";
+const RECEIVE_1: &str = "bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g";
 
 const TAIL: &str = "/<0;1>/*";
 const ADDED: &str = "your input names no path after key";
@@ -134,6 +135,7 @@ fn hunt_f2_a_bare_key_gets_the_shown_path_written() {
             let again = pack(&p.record);
             assert_eq!(again.record, p.record);
             assert_eq!(again.shown("address 0:"), p.shown("address 0:"));
+            assert_eq!(again.shown("address 1:"), p.shown("address 1:"));
             assert!(!again.err.contains(ADDED), "{}", again.err);
         }
     }
@@ -159,6 +161,7 @@ fn hunt_f2_a_bluewallet_file_gets_the_path() {
 fn hunt_f2_the_bip84_key_gives_the_published_addresses() {
     let p = pack(ZPUB);
     assert_eq!(p.shown("address 0:"), RECEIVE_0);
+    assert_eq!(p.shown("address 1:"), RECEIVE_1);
     assert_eq!(p.shown("inferred wallet:"), p.record);
     let body = p.record.split('#').next().unwrap();
     assert_eq!(p.record, with_checksum(body));

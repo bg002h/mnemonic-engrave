@@ -25,12 +25,12 @@ const VECTORS: &[Vector] = &[
     },
     Vector {
         name: "mk1-short",
-        input: "mk1qpzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dpug2mmjtfel6x",
+        input: "mk1ppzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg83a0vn07txc3pmnyyd52jd",
         golden: include_bytes!("vectors/mk1-short.ndef"),
     },
     Vector {
         name: "mk1-chunk",
-        input: "mk1qpzg69pqqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3kx98j76m4mjlwphf",
+        input: "mk1ppzg69pqpcqes5vwzw4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3kpcs7kp2sgck9u5j",
         golden: include_bytes!("vectors/mk1-chunk.ndef"),
     },
 ];

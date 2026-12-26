@@ -43,8 +43,8 @@ const TR1: &[&str] = &[
     "md1pjj9aqs288n344aftlmumu660qstyg3lc4kdrws5g8cevk8y7m4qqfv5yauexdq03h",
 ];
 const MK1_SLOT1: &[&str] = &[
-    "mk1qp6sprpqqsq6j95aw6ux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pezm8y99wkx54fvt5p",
-    "mk1qp6sprppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6n2qy056ftrgp4z9pw7aw",
+    "mk1pplavwpqpcq6j95aw6ux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pezyyese3tyc6nedlg",
+    "mk1pplavwppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6nl43e45hgnksw3alyer4",
 ];
 
 const EV: &str = "../../design/evidence/fix-me-checklist-partial-keys";

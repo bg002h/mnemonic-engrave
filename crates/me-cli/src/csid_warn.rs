@@ -103,22 +103,23 @@ pub fn warn_chunk_set_id_mismatch(comparison: Option<(u32, u32)>) {
 mod tests {
     use super::*;
 
-    // A real 2-chunk mk1 set, chunk_set_id 0x12345 (mk-codec v0.1.json) --
+    // A real 2-chunk mk1 set, chunk_set_id 0x12345 (a key of mk-codec v0.1.json, with
+    // the tie of the wallet that the tests' `MD1_48` and this key make) --
     // `bundle.rs`'s own MK1_A/MK1_B fixture, a LEGACY-pinned card minted
     // before content-derivation existed. Measured (not assumed): declared
-    // 0x12345, content-derives 0x83bb2 -- a genuine mismatch.
-    const MK1_A: &str = "mk1qpzg69pqqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3kx98j76m4mjlwphf";
+    // 0x12345, content-derives 0x5ec9b -- a genuine mismatch.
+    const MK1_A: &str = "mk1ppzg69pqpcqes5vwzw4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3kpcs7kp2sgck9u5j";
     const MK1_B: &str =
-        "mk1qpzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dpug2mmjtfel6x";
+        "mk1ppzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg83a0vn07txc3pmnyyd52jd";
 
     // The corpus's CT1 twin (`mnemonic-key`
     // `crates/mk-codec/src/test_vectors/csid_ext_v0.1.json`,
-    // `CT1_twin_of_V1_bip48_mainnet_1_stub_with_fp`): same key material as
+    // `CT1_twin_of_V1_bip48_mainnet_1_tie_with_fp`): same key material as
     // MK1_A/MK1_B, minted WITHOUT a pinned id, so declared == derived ==
-    // 0x83bb2. The clean control.
-    const CLEAN_A: &str = "mk1qpswajpqqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3k25gsrttm4zzk4z4";
+    // 0x5ec9b. The clean control.
+    const CLEAN_A: &str = "mk1pptmympqpcqes5vwzw4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3knadnkezxfd4yeqw";
     const CLEAN_B: &str =
-        "mk1qpswajppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dh520sknslwyt0";
+        "mk1pptmymppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg83a0vn07ta736lheuk5380";
 
     const MD1_UNCHUNKED: &str = "md1pqqgqpsqw3qj3kpgceney";
 
@@ -171,7 +172,7 @@ mod tests {
         let card = mk_codec::decode(&refs).expect("decode");
         assert_eq!(
             chunk_set_id_comparison(&refs, &card),
-            Some((0x12345, 0x83bb2))
+            Some((0x12345, 0x5ec9b))
         );
     }
 
@@ -181,7 +182,7 @@ mod tests {
         let card = mk_codec::decode(&refs).expect("decode");
         let (declared, derived) = chunk_set_id_comparison(&refs, &card).expect("some comparison");
         assert_eq!(declared, derived, "the clean twin must not mismatch");
-        assert_eq!(declared, 0x83bb2);
+        assert_eq!(declared, 0x5ec9b);
     }
 
     /// `chunk_set_id_comparison` returns `None` when there is nothing to
@@ -222,7 +223,7 @@ mod tests {
         // -- this test exists so the no-op branches are at least exercised
         // (coverage), while the actual stderr assertion lives in the
         // process-level `assert_cmd` integration tests per surface.
-        warn_chunk_set_id_mismatch(Some((0x83bb2, 0x83bb2)));
+        warn_chunk_set_id_mismatch(Some((0x5ec9b, 0x5ec9b)));
         warn_chunk_set_id_mismatch(None);
     }
 }

@@ -1,6 +1,6 @@
 [package]
 name = "mnemonic-engrave"
-version = "0.17.0"
+version = "0.18.0"
 edition = "2021"
 description = "Prepare wallet backups and signed transactions for a SeedHammer II: `me sysw pack` builds the payload it engraves, from mt1 strings or a tx: record; bare `me` converts one md1/mk1/mt1 string to an NFC NDEF payload. Refuses secret ms1."
 license = "MIT OR Unlicense"
@@ -30,20 +30,20 @@ mnemonic-io-lib = { path = "../mnemonic-io-lib" }
 # SPEC_liana_unspendable_internal_key §9a). md-codec is unpublishable while it
 # depends on the rust-miniscript git patch below, so crates.io stopped at 0.42
 # -- which reads none of the cards this `me` reads.
-# e78bfdbb is the descriptor-mnemonic merge commit of the version rule's
-# stress-test fixes (md1 version 1; not yet a tagged release). It keeps the `authoring` checked
+# cac1b41d is md-codec-v0.55.0, the release of the key card tie
+# (`compute_wallet_tie`). It keeps the `authoring` checked
 # writers `me` mints md1 cards through. A rev, not a tag: a tag can be moved, a
 # rev cannot. Same shape as mnemonic-toolkit. The miniscript patch rev below is
 # descriptor-mnemonic's own at this rev (unchanged, ff4732e5).
 #
 # F-700 (Refugium plan phase E2): this rev must equal mnemonic-refugium's
 # workspace pin, so the Refugium app, which links both, holds ONE md-codec.
-# The same rev as mnemonic-refugium's versioning change. Otherwise md-codec
-# moves by tagged release.
+# mnemonic-refugium moves to it with step 8 of the key card tie. Otherwise
+# md-codec moves by tagged release.
 #
 # NEEDS the root `[patch.crates-io]` miniscript override: md-codec 0.47+ calls
 # APIs that exist only at that rev (`derive_at_index`, `Terminal::SortedMultiA`).
-md-codec = { git = "https://github.com/bg002h/descriptor-mnemonic", rev = "e78bfdbb50288506172292af3376ddee7e6c244b" }
+md-codec = { git = "https://github.com/bg002h/descriptor-mnemonic", rev = "cac1b41d7e904607e70e4c236f6bc24d9f83c30c" }
 # §5.4's `address 0:` line -- the executable check the operator makes before
 # anything is engraved. `md_codec::Descriptor::derive_address` is the derivation
 # (md-codec's `derive` feature is default-on and already in this tree), and its
@@ -58,7 +58,7 @@ md-codec = { git = "https://github.com/bg002h/descriptor-mnemonic", rev = "e78bf
 bitcoin = "0.32"
 # The one md-codec returns: the workspace's `[patch.crates-io]` pins its rev.
 miniscript = { version = "13.0.0", default-features = false, features = ["std"] }
-mk-codec = { git = "https://github.com/bg002h/mnemonic-key", rev = "d8c38089ee0d1557861a99926d1e7fec7e64c5ab" }
+mk-codec = { git = "https://github.com/bg002h/mnemonic-key", rev = "f91f77ecbe674a1fd39ccdc295d49d49d0559682" }
 clap = { version = "4", features = ["derive"], optional = true }
 zeroize = "1.8"
 serde = { version = "1", features = ["derive"] }

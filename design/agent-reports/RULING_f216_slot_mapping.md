@@ -3,6 +3,26 @@
 Operator-stand-in ruling, 2026-08-21. Facts taken as given from the dispatch
 brief; no code audited.
 
+**Amended 2026-12-25 (SPEC_mk1_optional_wallet_tie v0.4, G1 to G5). Layer 1 of §2 is
+gone.** A key card no longer holds a value of the template: it names its wallet by a
+tie that needs every key, or names none. So nothing can refuse a card at the scan, and
+where §§1 to 5 below say "stub", this holds instead:
+
+1. **Declaration match** (layer 2, unchanged) seats the cards. Two cards for one slot,
+   a card without a slot and an empty slot are refused as before; a tie never decides
+   between two cards for one slot.
+2. **The tie, after the seating and before an address.** The device computes the tie of
+   the wallet that the seated keys make. If a card names it, that card vouches for every
+   key, and a card that names only other wallets is named in a warning. If cards name
+   wallets and none names this one, the gather is refused and no address is shown. If no
+   card names a wallet, a line before the addresses says so and asks for two addresses
+   that the holder knows.
+
+What this costs: with a template that declares no fingerprints and only untied cards, a
+card of another master at the same origin is seated, and the line before the addresses is
+the only word on it. §2's "Elision costs nothing" and A0 are void; A4 (i) asserts the
+refusal after the seating.
+
 ## 1. RULING
 
 Build it. A gathered mk1 card is seated by **declaration match under stub

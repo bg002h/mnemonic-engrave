@@ -1,4 +1,5 @@
-//! **Per-key receive-address-0 derivation, for §5.4's `address 0:` line.**
+//! **Per-key receive-address derivation, for §5.4's `address 0:` and
+//! `address 1:` lines.**
 //!
 //! [`super::md1::derivation_twin`] derives through `md_codec`, which takes ONE
 //! `(chain, index)` pair for the whole descriptor. That is exact for every
@@ -26,6 +27,9 @@
 //! | `/i/*` | `/i/0` |
 //! | `<i;i+1>` | `/i` |
 //! | `<i;i+1>/*` | `/i/0` |
+//!
+//! Address 1 puts 1 in the place of the wildcard's 0. A key with no wildcard
+//! stays where it is, so a wallet in which no key has one has one address.
 //!
 //! # Why a second derivation is safe here
 //!
@@ -146,9 +150,39 @@ pub(crate) fn receive_path(k: &Key) -> Option<Vec<u32>> {
     })
 }
 
-/// Receive address 0 for `d`, derived key by key. `None` when the descriptor
-/// carries a use-site conjunct 7 refuses, or a key that will not derive.
+/// Whether the key's use-site ends in a wildcard, so that it has a next index.
+fn has_wildcard(k: &Key) -> bool {
+    matches!(
+        effective_children(k).last(),
+        Some(Derivation::Wildcard { .. })
+    )
+}
+
+/// The receive addresses that prove `d`: 0 and 1, or 0 alone for a wallet with
+/// no wildcard, which has only one. `None` when any of them cannot be derived:
+/// a wallet with two is never shown with one.
+pub(crate) fn proof_addresses(d: &Parsed) -> Option<Vec<String>> {
+    (0..proof_count(d)).map(|i| address(d, i)).collect()
+}
+
+/// How many addresses [`proof_addresses`] gives.
+pub(crate) fn proof_count(d: &Parsed) -> u32 {
+    if d.keys.iter().any(has_wildcard) {
+        2
+    } else {
+        1
+    }
+}
+
+/// Receive address 0 for `d`: [`address`] at index 0.
 pub fn address_0(d: &Parsed) -> Option<String> {
+    address(d, 0)
+}
+
+/// Receive address `index` for `d`, derived key by key. `None` when the
+/// descriptor carries a use-site conjunct 7 refuses, or a key that will not
+/// derive.
+pub fn address(d: &Parsed, index: u32) -> Option<String> {
     let secp = Secp256k1::verification_only();
     let net = match d.keys.first()?.network {
         super::cascade::Network::Testnet => NetworkKind::Test,
@@ -157,7 +191,11 @@ pub fn address_0(d: &Parsed) -> Option<String> {
 
     let mut pubkeys: Vec<PublicKey> = Vec::with_capacity(d.keys.len());
     for k in &d.keys {
-        let path: Vec<ChildNumber> = receive_path(k)?
+        let mut path = receive_path(k)?;
+        if has_wildcard(k) {
+            *path.last_mut()? = index;
+        }
+        let path: Vec<ChildNumber> = path
             .into_iter()
             // Hardened public derivation is impossible (BIP-32) and conjunct 7
             // refuses it upstream; `Normal` is the only shape that reaches here.

@@ -73,9 +73,9 @@ The preset arrives PRE-FILLED — `slots: 4`, `Path 1: 2-of-2 + 13140 blocks`,
 `Path 2: 1 key + 26280 blocks`, `Path 3: 1 key + block 1000000`. No numbers need
 typing, which is why this is 19 taps and not the digit-pad slog it looked like.
 
-Ends on: `Template-ID: ce79a8f37f2bfa5685de6c8aa20c0cce`, the mk1 stub, and the
-literal `mk encode --xpub <xpub> --origin-fingerprint <fp> --origin-path <path>
---policy-id-stub ce79a8f3` each cosigner must run. That command is the payoff.
+Ends on: `Template-ID: ce79a8f37f2bfa5685de6c8aa20c0cce`, `Wallet tie: needs every
+key`, and the literal `mk encode --xpub <xpub> --origin-fingerprint <fp>
+--origin-path <path> --untied` each cosigner must run. That command is the payoff.
 
 ## Mission: zen-hodl (taproot, 1 key, older=32768) — 42 taps
 

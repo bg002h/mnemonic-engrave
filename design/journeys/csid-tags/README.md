@@ -24,10 +24,10 @@ confirmed all four files reproduce byte-identically when run under bash):
 
 ```bash
 cd mnemonic-engrave
-./target/release/me --out design/journeys/csid-tags/tag1-pinned-chunk0-of-2.ndef --echo <<< 'mk1qpzg69pqqsqsqrrhvket9v4jq5zg3vs7zqsrq9dlh7lml0alh7lml0alh7lml0alh7lml0alh7lml0alh7lml0alhupawhtfl552clzu3rgv'
-./target/release/me --out design/journeys/csid-tags/tag2-pinned-chunk1-of-2.ndef --echo <<< 'mk1qpzg69ppjd334aa2pecfgwwagl7qqxkdpvrjwectvecw5552eq7tqynlfth397uhnqu3pd7wy4mw3'
-./target/release/me --out design/journeys/csid-tags/tag3-clean-chunk0-of-2.ndef --echo <<< 'mk1qpauf0pqqsqsqrrhvket9v4jq5zg3vs7zqsrq9dlh7lml0alh7lml0alh7lml0alh7lml0alh7lml0alh7lml0alhupawfmxpptqkekv2auu'
-./target/release/me --out design/journeys/csid-tags/tag4-clean-chunk1-of-2.ndef --echo <<< 'mk1qpauf0ppjd334aa2pecfgwwagl7qqxkdpvrjwectvecw5552eq7tqynlfth397uhuawskqx0yek8x'
+./target/release/me --out design/journeys/csid-tags/tag1-pinned-chunk0-of-2.ndef --echo <<< 'mk1ppzg69pqpcqsqq68pket9v4jq5zg3vs7zqsrq9dlh7lml0alh7lml0alh7lml0alh7lml0alh7lml0alh7lml0alhupawlj9spz9nvfpes55'
+./target/release/me --out design/journeys/csid-tags/tag2-pinned-chunk1-of-2.ndef --echo <<< 'mk1ppzg69ppjd334aa2pecfgwwagl7qqxkdpvrjwectvecw5552eq7tqynlfth397jmpgjn3c2xnlhau'
+./target/release/me --out design/journeys/csid-tags/tag3-clean-chunk0-of-2.ndef --echo <<< 'mk1ppauf0pqpcqsqq68pket9v4jq5zg3vs7zqsrq9dlh7lml0alh7lml0alh7lml0alh7lml0alh7lml0alh7lml0alhupawpz2w5a0a2a3zwqy'
+./target/release/me --out design/journeys/csid-tags/tag4-clean-chunk1-of-2.ndef --echo <<< 'mk1ppauf0ppjd334aa2pecfgwwagl7qqxkdpvrjwectvecw5552eq7tqynlfth397jmw4qjx4j8nn65t'
 ```
 
 (source strings copied verbatim from the corpus's `strings` arrays for

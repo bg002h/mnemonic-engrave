@@ -119,7 +119,7 @@ const (
 	md1PathLine1 = "md1fkl3czs9zjtvyyy5jmpprjjtvyy49ykcgfw2fdsssjjtvyyw2fdssj55jmpp9ef9kvs543f3zlncdz"
 	// mk1PathLine7 -- backup-strings.txt line 7, 111 chars, an exact hit on
 	// the "mk1-sized (111-char)" target this program measures.
-	mk1PathLine7 = "mk1qpd8cwpqqsq4kj90x4eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5av5muuc0cmfrjw2"
+	mk1PathLine7 = "mk1ppd8cwpqpcq4kj90x4eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp50yl4ladtp5aly9d"
 	// md1Chunk85 -- gui/md1_gather_test.go:17, wshSortedmultiChunks[0], 85
 	// chars. Cross-check fixture for the exact "85-char md1" figure.
 	md1Chunk85 = "md1f9k2szspqjtvyyy4qqxppcgsc97v95zqyudm486mm4xav6hqptc0rd7sr9mfc8yrzcx7sju0ra3jh8llnx"

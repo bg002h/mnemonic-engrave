@@ -14,11 +14,11 @@ from BIP-93 and `SPEC_mt_v0_1.md` §10.13(a2), in Python, slower and dumber than
 the crate on purpose. An independent derivation is the only kind that can
 disagree.
 
-VALIDATED BEFORE USE, and this is not optional: `--self-test` reproduces all 40
-of `mk-codec`'s committed vectors (19 regular-code, 21 long-code), from the
-copy in `scripts/test/fixtures/mk-codec-v0.1-vectors.json` (mnemonic-key 6faf8a60)
+VALIDATED BEFORE USE, and this is not optional: `--self-test` reproduces all 44
+of `mk-codec`'s committed vectors (21 regular-code, 23 long-code), from the
+copy in `scripts/test/fixtures/mk-codec-v0.1-vectors.json` (mnemonic-key f91f77ec)
 or the file `--mk-vectors` names. A missing corpus, or one that does not verify
-as exactly 19 regular and 21 long strings, fails the self-test. If this
+as exactly 21 regular and 23 long strings, fails the self-test. If this
 implementation were wrong, every vector it emits would be wrong and the whole
 defence would rest on a broken generator. Run it first.
 
@@ -55,8 +55,8 @@ GEN_LONG = [
     0x0C577EAECCF1990D13C, 0x1887F74F8DC71B10651,
 ]
 POLYMOD_INIT = 0x23181B3
-# The vendored mk corpus: 40 strings, 19 regular-code and 21 long-code.
-MK_CORPUS_COUNTS = (19, 21)
+# The vendored mk corpus: 44 strings, 21 regular-code and 23 long-code.
+MK_CORPUS_COUNTS = (21, 23)
 REGULAR = (GEN_REGULAR, 60, 0x0FFFFFFFFFFFFFFF, 13)
 LONG = (GEN_LONG, 70, 0x3FFFFFFFFFFFFFFFFF, 15)
 

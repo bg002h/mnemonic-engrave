@@ -50,12 +50,12 @@ fn versioning_vector_file_is_the_pinned_one() {
         });
     assert_eq!(
         digest,
-        "0830e6a6f93930ac661bfc46ba0cff49c79c06d3f3ad9f937d83aa4ca3879fed"
+        "c57066b2784f7f5e2d212a0816de55df3f4da6f681c06b0cf67db6ca0f58e34f"
     );
     for (format, rows) in [
         ("md1", 122),
         ("mr1", 114),
-        ("mk1", 109),
+        ("mk1", 120),
         ("mt1", 65),
         ("ms1", 57),
     ] {
@@ -93,8 +93,8 @@ fn versioning_me_kit_reasons() {
         "md1-field-4-single",
         "md1-field-4-set",
         "md1-content-version-2",
-        "mk1-version-1-set",
-        "mk1-content-version-1",
+        "mk1-version-0-set",
+        "mk1-content-version-0",
         "mr1-version-2-single",
     ] {
         let (strings, sentence) = row(id);
@@ -119,9 +119,11 @@ fn faults() -> Vec<(String, Vec<String>, String)> {
         "md1-field-4-single",
         "md1-field-4-set",
         "md1-content-version-2",
-        "mk1-version-1-set",
-        "mk1-content-version-1",
-        "mk1-content-reserved-1",
+        "mk1-version-0-set",
+        "mk1-content-version-0",
+        "mk1-content-reserved-0d",
+        "mk1-tie-count-0-tied",
+        "mk1-ties-descending",
         "mt1-version-2-set",
         "mr1-version-2-single",
         "mr1-version-2-set",
@@ -223,7 +225,7 @@ fn versioning_me_ndef_refuses() {
         .contains(&id.as_str())
         {
             cases.push((id, strings[0].clone(), sentence));
-        } else if ["mk1-version-1-set", "mk1-type-2", "mt1-version-2-set"].contains(&id.as_str()) {
+        } else if ["mk1-version-0-set", "mk1-type-2", "mt1-version-2-set"].contains(&id.as_str()) {
             cases.push((format!("{id}[0]"), strings[0].clone(), sentence));
         }
     }
@@ -380,7 +382,7 @@ fn versioning_me_damaged_keeps_today() {
          treat it as a SECRET\n"
     );
     // One chunk of a set cannot show the set's fault.
-    for id in ["mk1-content-version-1", "md1-field-4-set"] {
+    for id in ["mk1-content-version-0", "md1-field-4-set"] {
         let (strings, _) = row(id);
         let (code, err, written) = pack(&strings[..1]);
         assert!(err.contains(&unconfirmed), "{id}: {err}");
@@ -551,8 +553,8 @@ fn versioning_me_same_set_id_refuses() {
     );
     let mk = (
         owned("mk1-ok-set"),
-        with_mk1_ok_set_id(&owned("mk1-content-reserved-1")),
-        row("mk1-content-reserved-1").1,
+        with_mk1_ok_set_id(&owned("mk1-content-reserved-0d")),
+        row("mk1-content-reserved-0d").1,
     );
     for (id, (good, bad, sentence)) in [("md1", md), ("mk1", mk)] {
         let good_first = [good.clone(), bad.clone()].concat();
@@ -763,7 +765,7 @@ fn versioning_me_stray_is_named() {
     // One `mk1` chunk of another card with reserved bits set: no choice with it
     // passes the card's hash, so no fault is seen and the card is not blamed.
     let (mk, _) = owned("mk1-ok-set");
-    let (other, reserved) = owned("mk1-content-reserved-1");
+    let (other, reserved) = owned("mk1-content-reserved-0d");
     let other = with_mk1_ok_set_id(&other);
     for at in [0, 1, mk.len()] {
         for stray in &other {
@@ -850,7 +852,7 @@ fn set_id(chunk: &str) -> u32 {
 fn two_chunk_faults() -> Vec<(&'static str, Vec<String>, String)> {
     [
         "md1-field-4-set",
-        "mk1-content-reserved-1",
+        "mk1-content-reserved-0d",
         "mr1-content-version-2",
     ]
     .into_iter()

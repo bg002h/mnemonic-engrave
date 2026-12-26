@@ -367,11 +367,11 @@ is what a coordinator wants pasted in.</p>
 <section class="page">
 <h1>The six key cards</h1>
 
-<p>An <code>mk1</code> card binds a cosigner's key to the wallet. They bind to
-the <b>keyless template</b>, not the keyed set: the stub is form-aware, so a
-card minted against the keyed policy carries a different stub and is refused
-against the template. <b>One wallet, two stubs.</b></p>
-{code(section(tx, "11. The six mk1 key cards"), 22, must_show="stub mk embedded")}
+<p>An <code>mk1</code> card holds a cosigner's key and names the wallet by its
+<b>wallet tie</b>. The tie needs every key, so <code>mk encode</code> reads the
+keyed set (<code>--from-md1</code>); the template alone gives none. The template
+is still what is engraved, and the same cards belong to both.</p>
+{code(section(tx, "11. The six mk1 key cards"), 22, must_show="tie on the key cards")}
 </section>
 
 <section class="page">
@@ -411,7 +411,7 @@ preview at all.</p>
 <p>Every key sits at the <b>same path</b> from a <b>different seed</b>. So the
 keyless template's six origins are identical, and it carries no fingerprints —
 while the keyed card does. The engraved backup is the template plus the six mk1
-cards, and those bind to the same template with the same stub at the same
+cards, and those name the same wallet with the same tie at the same
 origin, so they add no signal either.</p>
 
 <p>Slot order is load-bearing. <code>multi_a</code> commits to key <em>order</em>,

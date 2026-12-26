@@ -182,9 +182,9 @@ echo
 
 echo "=== 11. The six mk1 key cards ==="
 echo
-# Bound to the KEYLESS TEMPLATE. The stub is form-aware, so a card minted
-# against the keyed policy carries a different stub and is refused against the
-# template -- one wallet, two stubs.
+# Each card names the WALLET by its tie, so mk needs the md1 that holds the
+# keys: the template alone says no wallet. The template is still what is
+# engraved, and the same cards belong to both.
 KEYFILE="$OUT/keys.txt"
 : > "$KEYFILE"
 for i in 0 1 2 3 4 5; do
@@ -194,16 +194,16 @@ for i in 0 1 2 3 4 5; do
   printf '[%s/%s]%s\n' "$fp" "$pa" "$(grep '^xpub' "$f")" >> "$KEYFILE"
 done
 run cat "$KEYFILE"
-FROM_MD1=(); for c in "${TMPL[@]}"; do FROM_MD1+=(--from-md1 "$c"); done
+FROM_MD1=(); for c in "${KEYED[@]}"; do FROM_MD1+=(--from-md1 "$c"); done
 if ! "$MK" encode --keys "$KEYFILE" "${FROM_MD1[@]}" --json > "$OUT/mk-encode.json" 2>"$OUT/mk.err"; then
   cat "$OUT/mk.err"; fatal "mk encode --keys failed"
 fi
 cat "$OUT/mk.err"; rm -f "$OUT/mk.err"
 run "$W/mk_cards_from_json.py" "$OUT/mk-encode.json" "$OUT/mk-encode-raw.txt"
-TID8=$(printf '%s' "$TID_T" | cut -c1-8)
-STUB=$("$MK" decode $(head -n "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["cards"][0]["chunk_count"])' "$OUT/mk-encode.json")" "$OUT/mk-encode-raw.txt" | tr '\n' ' ') 2>/dev/null | sed -n 's/^policy_id_stubs: *//p' | head -1)
-echo "template-id prefix: $TID8   stub mk embedded: $STUB"
-[ "$STUB" = "$TID8" ] || fatal "the key cards bind to $STUB, not the template id $TID8"
+TIE=$("$MD" inspect "${KEYED[@]}" 2>/dev/null | sed -n 's/^wallet-tie: *//p')
+NAMED=$("$MK" decode $(head -n "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["cards"][0]["chunk_count"])' "$OUT/mk-encode.json")" "$OUT/mk-encode-raw.txt" | tr '\n' ' ') 2>/dev/null | sed -n 's/^wallet_ties: *//p' | head -1)
+echo "wallet tie by md: $TIE   tie on the key cards: $NAMED"
+[ -n "$TIE" ] && [ "$NAMED" = "$TIE" ] || fatal "the key cards name wallet $NAMED, not $TIE"
 echo
 
 echo "=== 12. me bundle: the plate checklist ==="
@@ -261,7 +261,7 @@ echo
 # Every key sits at the SAME path from a DIFFERENT seed, so the keyless
 # template's six origins are identical and it carries no fingerprints. The
 # engraved backup is the template plus the mk1 cards -- and the mk1 cards all
-# bind to the same template with the same stub and the same origin too.
+# name the same wallet with the same tie and the same origin too.
 #
 # Slot order is load-bearing: multi_a commits to key ORDER, so a different
 # assignment is a different script, a different leaf, and a different address.

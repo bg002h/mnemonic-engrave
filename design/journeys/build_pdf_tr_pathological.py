@@ -251,11 +251,11 @@ not a backup on its own: it names eleven <code>@N</code> slots and gives a
 cosigner no way to prove which slot is theirs. The mk1 key cards are that other
 half.</p>
 
-<p>They bind to the <b>keyless template</b> card, not the keyed one. The stub is
-form-aware, so a card minted against the keyed policy carries a different stub
-and is refused against the template — <b>one wallet, two stubs</b>. The template
-is what gets engraved here, so the template is what the cards bind to, and the
-journey fails if they do not:</p>
+<p>Each card names the wallet by its <b>wallet tie</b>. The tie needs every
+key, so <code>mk encode</code> reads the keyed card set
+(<code>--from-md1</code>); the keyless template is what gets engraved here, and
+the same cards belong to both. The journey fails if a card names another
+wallet:</p>
 {code(section(tx, "9. The eleven key cards"), 22)}
 
 <h2>The plate checklist</h2>

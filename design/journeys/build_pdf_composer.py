@@ -5,7 +5,7 @@ Same rule as the sibling builders: every CLI block is transcript_composer.sh's
 real stdout+stderr with its actual exit code, and every screenshot is the
 emulator's own framebuffer, captured by capture_composer.py. The document's
 central claims are CHECKED BY THE CAPTURE, not by this script: the walk is
-handed the host's digest, ids, stubs, addresses and engraved strings and
+handed the host's digest, ids, wallet tie, addresses and engraved strings and
 throws if the device disagrees, so these pages cannot show agreement that did
 not happen.
 
@@ -174,7 +174,7 @@ P.append(f"""
 </div>
 <div class="row">
 {img("c05-hash-rule.png", cap="Choosing the payload's hashlock first shows the hash rule: a preimage must be a 32-byte value hashed once more; a hashed passphrase can never be spent.")}
-{img("c06-stub-p0.png", cap="The template screen: the key-independent Template-ID, the mk1 stub every key card must carry, and the mk encode line to mint one. As captured here the Template-ID's last hex digit sits under the Back button -- the S4 walk's W-3, fixed on the fork after this run.")}
+{img("c06-tie-p0.png", cap="The template screen before seating: the key-independent Template-ID. A wallet tie needs every key, so none is shown yet.")}
 </div>
 </section>
 """)
@@ -196,19 +196,19 @@ the proof that the two rules agree.</p>
 </section>
 """)
 consentA = shots_matching("c11-consent-p")
-stub2 = shots_matching("c10-stub2-p")
+tie2 = shots_matching("c10-tie2-p")
 mA = legA.get("matched", {})
 P.append(f"""
 <section class="page">
 <h2>5 · The proof, on the consent path</h2>
 <div class="row">
-{"".join(img(n, cap=f"template screen after seating, page {i + 1}: both ids and both stubs") for i, n in enumerate(stub2[:2]))}
+{"".join(img(n, cap=f"template screen after seating, page {i + 1}: both ids and the wallet's tie") for i, n in enumerate(tie2[:2]))}
 </div>
 <div class="row">
 {"".join(img(n, cap=f"consent, page {i + 1}") for i, n in enumerate(consentA))}
 </div>
-{kv([("Template-ID", str(mA.get("templateId", "—"))), ("mk1 stub (template)", str(mA.get("templateStub", "—"))),
-     ("Policy-ID", str(mA.get("policyId", "—"))), ("mk1 stub (policy)", str(mA.get("policyStub", "—"))),
+{kv([("Template-ID", str(mA.get("templateId", "—"))),
+     ("Policy-ID", str(mA.get("policyId", "—"))), ("wallet tie", str(mA.get("walletTie", "—"))),
      ("addresses matched", chr(10).join(mA.get("addresses", [])))])}
 <p>Both ids are <strong>named</strong> on the screen (the key-stable Template-ID
 and the key-dependent Policy-ID look identical as 16 bytes of hex), and the four
@@ -225,7 +225,7 @@ P.append(f"""
 <p>Every plate the emulator cut was read back from its toolpath and compared
 <strong>byte for byte</strong> with the host's strings: form A's {len(legA.get('engraved', []))} entries
 against <code>keyed.md1.txt</code>, form B's {len(legB.get('engraved', []))} against the fingerprinted
-template and the three host-minted cards (both stubs on each). Form A, as the host minted it:</p>
+template and the three host-minted cards (each naming the wallet by its tie). Form A, as the host minted it:</p>
 {code(chr(10).join(keyed_md1))}
 <p class="note">Both runs take <em>Watch-only</em>. 'Full (seed + keys)' would add a
 bearer plate of master B's seed, which an automated run must not cut.</p>
@@ -242,7 +242,7 @@ distinct-account origin for a key to be minted later.</p>
 <pre>{html.escape(keyless_template)}</pre>
 <div class="row">
 {img("k01-door.png", cap="'No keys loaded. This builds a key-less template.'")}
-{img("k02-stub-p1.png", cap="Each unseated slot 'expects a key at' its own account: 0', 1', 2' under 48'/0'/…/3'.")}
+{img("k02-tie-p1.png", cap="Each unseated slot 'expects a key at' its own account: 0', 1', 2' under 48'/0'/…/3'.")}
 </div>
 <div class="row">
 {img("k03-consent-p1.png", cap="Consent for a template: no addresses, verify off-device.")}
@@ -268,7 +268,7 @@ P.append(f"""
 <section class="page">
 <h2>8 · What this run actually established</h2>
 <p>The capture is a <strong>comparison, not a photo shoot</strong>.
-<code>shots_composer.js</code> is handed the host's digest, ids, stubs, addresses
+<code>shots_composer.js</code> is handed the host's digest, ids, wallet tie, addresses
 and engraved strings and throws if the device disagrees; the capture exits
 non-zero unless every leg matched and every shot arrived.</p>
 <div class="kv">{rows}</div>

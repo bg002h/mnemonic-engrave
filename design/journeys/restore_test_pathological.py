@@ -39,7 +39,7 @@ IN = os.path.join(W, "inputs-pathological")
 #   master. Kept as the counterfactual; it is why the card changed.
 #
 #   INLINE — what it engraves now: each slot states its own origin in the
-#   template. One extra chunk, identical template-id, same mk1 stubs.
+#   template. One extra chunk, identical template-id, same wallet tie on the mk1.
 FLATTENED_ACCOUNT = 0
 
 # The claims under test, held as DATA so a disagreement is a failing gate rather

@@ -1,52 +1,52 @@
-# transcript-generator-sha256: f8f5ecb599807362e32d296ce188b62bcf5377322d66bcd274d6079245382a45
+# transcript-generator-sha256: 14d3231febf52a74d5d69d9af3d480c2e1aadf16c2232eb3908e0e492af4a26f
 
 === 0. Versions ===
 
-$ /scratch/code/shibboleth/descriptor-mnemonic/target/debug/md --version
-md 0.25.0
+$ /scratch/cache/land-tie/jroot/descriptor-mnemonic/target/release/md --version
+md 0.28.0
 [exit 0]
 
-$ /scratch/code/shibboleth/mnemonic-key/target/debug/mk --version
-mk 0.21.0
+$ /scratch/cache/land-tie/jroot/mnemonic-key/target/release/mk --version
+mk 0.24.0
 [exit 0]
 
-$ /scratch/code/shibboleth/mnemonic-secret/target/debug/ms --version
-ms 0.26.1
+$ /scratch/cache/land-tie/jroot/mnemonic-secret/target/release/ms --version
+ms 0.28.0
 [exit 0]
 
-$ /scratch/code/shibboleth/mnemonic-engrave/target/debug/me --version
-me 0.16.0
+$ /scratch/cache/land-tie/jroot/mnemonic-engrave/target/release/me --version
+me 0.18.0
 [exit 0]
 
 === 1. The source material: six seeds, one per key ===
 
-$ cat /scratch/code/shibboleth/mnemonic-engrave/design/journeys/inputs-hashvault/seeds/key-0.seed
+$ cat /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/inputs-hashvault/seeds/key-0.seed
 abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon diesel
 [exit 0]
 
-$ cat /scratch/code/shibboleth/mnemonic-engrave/design/journeys/inputs-hashvault/seeds/key-1.seed
+$ cat /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/inputs-hashvault/seeds/key-1.seed
 abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon false
 [exit 0]
 
-$ cat /scratch/code/shibboleth/mnemonic-engrave/design/journeys/inputs-hashvault/seeds/key-2.seed
+$ cat /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/inputs-hashvault/seeds/key-2.seed
 abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon kite
 [exit 0]
 
-$ cat /scratch/code/shibboleth/mnemonic-engrave/design/journeys/inputs-hashvault/seeds/key-3.seed
+$ cat /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/inputs-hashvault/seeds/key-3.seed
 abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon organ
 [exit 0]
 
-$ cat /scratch/code/shibboleth/mnemonic-engrave/design/journeys/inputs-hashvault/seeds/key-4.seed
+$ cat /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/inputs-hashvault/seeds/key-4.seed
 abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon ready
 [exit 0]
 
-$ cat /scratch/code/shibboleth/mnemonic-engrave/design/journeys/inputs-hashvault/seeds/key-5.seed
+$ cat /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/inputs-hashvault/seeds/key-5.seed
 abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon surface
 [exit 0]
 
 === 2. The keys, derived at the constellation's own path ===
 
-$ /scratch/code/shibboleth/mnemonic-secret/target/debug/ms derive --phrase - --template bg002h-tr --account 0
+$ /scratch/cache/land-tie/jroot/mnemonic-secret/target/release/ms derive --phrase - --template bg002h-tr --account 0
 master_fingerprint:  39ec1b6e
 account_path:        m/270028'/0'/0'/0'
 account_xpub:        xpub6E6MpT6SMBy1Poaj5rEJ4DN5E73e58TWta6SVLs4eYpJ6hDNKqhwLxFcvMUtJnDSQJpdkThXEma9t23WiHhrYAJbK9GUu672njHHFenKt88
@@ -57,37 +57,37 @@ note: stdout is watch-only — public keys only, cannot spend
 
 The six key files this produced:
 
-$ cat /scratch/code/shibboleth/mnemonic-engrave/design/journeys/inputs-hashvault/keys/key-0.xpub
+$ cat /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/inputs-hashvault/keys/key-0.xpub
 # @0 — tier 1 — 3-of-3 with hash A, spendable at any time
 # seed entropy 0x0000000000000000000000000000000000000000000000000000000000000001 (TEST ONLY), origin [39ec1b6e/270028'/0'/0'/0']
 xpub6E6MpT6SMBy1Poaj5rEJ4DN5E73e58TWta6SVLs4eYpJ6hDNKqhwLxFcvMUtJnDSQJpdkThXEma9t23WiHhrYAJbK9GUu672njHHFenKt88
 [exit 0]
 
-$ cat /scratch/code/shibboleth/mnemonic-engrave/design/journeys/inputs-hashvault/keys/key-1.xpub
+$ cat /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/inputs-hashvault/keys/key-1.xpub
 # @1 — tier 1 — 3-of-3 with hash A, spendable at any time
 # seed entropy 0x0000000000000000000000000000000000000000000000000000000000000002 (TEST ONLY), origin [d02bcedf/270028'/0'/0'/0']
 xpub6F5JvRbobuuiwNQLy9ifRCK1HbewqyYk3PkMPNsrgkPcGGuDYXdYUDmHqMsQeBzq58tf8eRxLaTWJPaa1pcE9TmRZTAFVk7U61UxQtMUNFj
 [exit 0]
 
-$ cat /scratch/code/shibboleth/mnemonic-engrave/design/journeys/inputs-hashvault/keys/key-2.xpub
+$ cat /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/inputs-hashvault/keys/key-2.xpub
 # @2 — tier 1 — 3-of-3 with hash A, spendable at any time
 # seed entropy 0x0000000000000000000000000000000000000000000000000000000000000003 (TEST ONLY), origin [5fd78eb3/270028'/0'/0'/0']
 xpub6EaVZPPwamQQKVnw8V5wJjXHJHC4hqX3ET8wLc9cWnCMzUgNZ2Gx4B7u9PQHUE9KrPgrRVZnt2oXakKwFeQ3WuWKekiN1TKGzUat5vPAfkT
 [exit 0]
 
-$ cat /scratch/code/shibboleth/mnemonic-engrave/design/journeys/inputs-hashvault/keys/key-3.xpub
+$ cat /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/inputs-hashvault/keys/key-3.xpub
 # @3 — tier 2 — 2-of-2 with hash B, after older(32768) relative
 # seed entropy 0x0000000000000000000000000000000000000000000000000000000000000004 (TEST ONLY), origin [92c4c8b2/270028'/0'/0'/0']
 xpub6DkD3EFiJE6o9VL2wwc5x9aSkZG7GVQzEEYPdaJwCGUfYza5Rsr11xk25aG9J29cfHpyxEr6L39oH4mTmtJXVKK7KPVtVgT7HznajRzKepK
 [exit 0]
 
-$ cat /scratch/code/shibboleth/mnemonic-engrave/design/journeys/inputs-hashvault/keys/key-4.xpub
+$ cat /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/inputs-hashvault/keys/key-4.xpub
 # @4 — tier 2 — 2-of-2 with hash B, after older(32768) relative
 # seed entropy 0x0000000000000000000000000000000000000000000000000000000000000005 (TEST ONLY), origin [086c047e/270028'/0'/0'/0']
 xpub6EEvgwBtdaoGsFWY6pNAuYMyWFcYrPivnW1zLM7myyvjhrSgVxwgmqHFjBuY54o7tJbacmtFvT3UGWta9PZXPtbf575rfBAvdHS6FDGxkC1
 [exit 0]
 
-$ cat /scratch/code/shibboleth/mnemonic-engrave/design/journeys/inputs-hashvault/keys/key-5.xpub
+$ cat /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/inputs-hashvault/keys/key-5.xpub
 # @5 — tier 3 — sole key, after(1173520) absolute
 # seed entropy 0x0000000000000000000000000000000000000000000000000000000000000006 (TEST ONLY), origin [cef8224c/270028'/0'/0'/0']
 xpub6E6vdTn7c2KFho1tuTeb9SPYiHxmFPsxSZgLzphMMDBu6LHZjDSX8Huf6sy9cZb3Bwwib3ZY92P1RPqPhcR4X7thfAzzhHELKrSJqdGm2EL
@@ -95,9 +95,9 @@ xpub6E6vdTn7c2KFho1tuTeb9SPYiHxmFPsxSZgLzphMMDBu6LHZjDSX8Huf6sy9cZb3Bwwib3ZY92P1
 
 === 3. The three preimages, and the hashes the policy commits to ===
 
-$ cat /scratch/code/shibboleth/mnemonic-engrave/design/journeys/inputs-hashvault/preimages/preimage-0.txt
+$ cat /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/inputs-hashvault/preimages/preimage-0.txt
 correct horse battery staple vault alpha
-$ /scratch/code/shibboleth/mnemonic-secret/target/debug/ms hashlock --kind sha256 --hashlock-phrase-stdin < /scratch/code/shibboleth/mnemonic-engrave/design/journeys/inputs-hashvault/preimages/preimage-0.txt
+$ /scratch/cache/land-tie/jroot/mnemonic-secret/target/release/ms hashlock --kind sha256 --hashlock-phrase-stdin < /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/inputs-hashvault/preimages/preimage-0.txt
 hash:6de851a063c67e20d10424796a5bd421a8142558f8e68fb4b30298dd6a3b8188
 THIS CARD CARRIES THE PREIMAGE -- the secret. stdout carries only the public digest.
 digest:          6de851a063c67e20d10424796a5bd421a8142558f8e68fb4b30298dd6a3b8188
@@ -105,18 +105,19 @@ for md compose:  --wrapper wsh --path <your other paths> --path keyless,sha256=6
 preimage (ms1):  ms10h ashsq 0qxuw zmx52 h7zn7 spkwu wprvm 9jvwa cwkwu mccfg sc3ah 5n6dy hkpu0 7yyal r0cvm
 preimage (hex):  c06e385b35157f0a7e806cee382366cb263bb8759dcde30944311ede93d3497b
 method:          preimage = PBKDF2-HMAC-SHA256(password = phrase, salt = "ms-hashlock-v1", iterations = 100000, dkLen = 32)
-phrase:          40 characters -- write the method line AND the hash line (sha256) next to your phrase unless the phrase is cut on a HASHLOCK PHRASE plate, which carries both; if the method line is lost, try each method that shipped with the version named on this card (ms-cli 0.26.1), and if the hash line is lost, re-run with no --kind and match the digest against your descriptor
+phrase:          40 characters -- write the method line AND the hash line (sha256) next to your phrase unless the phrase is cut on a HASHLOCK PHRASE plate, which carries both; if the method line is lost, try each method that shipped with the version named on this card (ms-cli 0.28.0), and if the hash line is lost, re-run with no --kind and match the digest against your descriptor
 The preimage must be exactly 32 bytes (64 hex characters) for every kind: the script checks OP_SIZE 32 before OP_SHA256 (composer spec §8i, F-132).
 source:          phrase (stdin)
 One phrase per policy. Spending any path of a wsh wallet publishes this digest. Never use this phrase as a passphrase or a password anywhere else -- a spend publishes the preimage, and anyone can then test guesses at the phrase itself.
+WARNING: a phrase people make up can be guessed by anyone who prepares for it. To have one generated, run `ms hashlock --kind sha256 --random-phrase --out FILE`.
 [exit 0]
 
-$ xxd -r -p /scratch/code/shibboleth/mnemonic-engrave/design/journeys/inputs-hashvault/preimages/preimage-0.hex | sha256sum
+$ xxd -r -p /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/inputs-hashvault/preimages/preimage-0.hex | sha256sum
 6de851a063c67e20d10424796a5bd421a8142558f8e68fb4b30298dd6a3b8188
 
-$ cat /scratch/code/shibboleth/mnemonic-engrave/design/journeys/inputs-hashvault/preimages/preimage-1.txt
+$ cat /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/inputs-hashvault/preimages/preimage-1.txt
 seven bridges over a quiet river bravo
-$ /scratch/code/shibboleth/mnemonic-secret/target/debug/ms hashlock --kind sha256 --hashlock-phrase-stdin < /scratch/code/shibboleth/mnemonic-engrave/design/journeys/inputs-hashvault/preimages/preimage-1.txt
+$ /scratch/cache/land-tie/jroot/mnemonic-secret/target/release/ms hashlock --kind sha256 --hashlock-phrase-stdin < /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/inputs-hashvault/preimages/preimage-1.txt
 hash:88b3710ab9bbad177282eab1c5fd3331de9fdfa5fcf25141afa6bc692c9afff6
 THIS CARD CARRIES THE PREIMAGE -- the secret. stdout carries only the public digest.
 digest:          88b3710ab9bbad177282eab1c5fd3331de9fdfa5fcf25141afa6bc692c9afff6
@@ -124,18 +125,19 @@ for md compose:  --wrapper wsh --path <your other paths> --path keyless,sha256=8
 preimage (ms1):  ms10h ashsq vjzad wyxmm dq4wg w65cm xrs2t 9m6gp ugwh9 6pztc vesyg 359fq 7yls2 50t37 ckdxm
 preimage (hex):  242eb5c436f6d055c876a98d987052cbbd203c43ae5d044bc3330222342a41e2
 method:          preimage = PBKDF2-HMAC-SHA256(password = phrase, salt = "ms-hashlock-v1", iterations = 100000, dkLen = 32)
-phrase:          38 characters -- write the method line AND the hash line (sha256) next to your phrase unless the phrase is cut on a HASHLOCK PHRASE plate, which carries both; if the method line is lost, try each method that shipped with the version named on this card (ms-cli 0.26.1), and if the hash line is lost, re-run with no --kind and match the digest against your descriptor
+phrase:          38 characters -- write the method line AND the hash line (sha256) next to your phrase unless the phrase is cut on a HASHLOCK PHRASE plate, which carries both; if the method line is lost, try each method that shipped with the version named on this card (ms-cli 0.28.0), and if the hash line is lost, re-run with no --kind and match the digest against your descriptor
 The preimage must be exactly 32 bytes (64 hex characters) for every kind: the script checks OP_SIZE 32 before OP_SHA256 (composer spec §8i, F-132).
 source:          phrase (stdin)
 One phrase per policy. Spending any path of a wsh wallet publishes this digest. Never use this phrase as a passphrase or a password anywhere else -- a spend publishes the preimage, and anyone can then test guesses at the phrase itself.
+WARNING: a phrase people make up can be guessed by anyone who prepares for it. To have one generated, run `ms hashlock --kind sha256 --random-phrase --out FILE`.
 [exit 0]
 
-$ xxd -r -p /scratch/code/shibboleth/mnemonic-engrave/design/journeys/inputs-hashvault/preimages/preimage-1.hex | sha256sum
+$ xxd -r -p /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/inputs-hashvault/preimages/preimage-1.hex | sha256sum
 88b3710ab9bbad177282eab1c5fd3331de9fdfa5fcf25141afa6bc692c9afff6
 
-$ cat /scratch/code/shibboleth/mnemonic-engrave/design/journeys/inputs-hashvault/preimages/preimage-2.txt
+$ cat /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/inputs-hashvault/preimages/preimage-2.txt
 the last plate rings twice charlie
-$ /scratch/code/shibboleth/mnemonic-secret/target/debug/ms hashlock --kind sha256 --hashlock-phrase-stdin < /scratch/code/shibboleth/mnemonic-engrave/design/journeys/inputs-hashvault/preimages/preimage-2.txt
+$ /scratch/cache/land-tie/jroot/mnemonic-secret/target/release/ms hashlock --kind sha256 --hashlock-phrase-stdin < /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/inputs-hashvault/preimages/preimage-2.txt
 hash:1c46928e64ce03fb51475ae32f13a09d8b155251e0df97d2b50614827713c382
 THIS CARD CARRIES THE PREIMAGE -- the secret. stdout carries only the public digest.
 digest:          1c46928e64ce03fb51475ae32f13a09d8b155251e0df97d2b50614827713c382
@@ -143,18 +145,19 @@ for md compose:  --wrapper wsh --path <your other paths> --path keyless,sha256=1
 preimage (ms1):  ms10h ashsq 0295h d72sv 90308 lzcfd 35t9m vzkkn kpv9w 4l0k0 ntn2r u4f43 qkay8 6vcjt clwzc
 preimage (hex):  d45a5dbe541857c5e7f8b096c68b2ed82b5a760b0aeafdf67cd7350f954d620b
 method:          preimage = PBKDF2-HMAC-SHA256(password = phrase, salt = "ms-hashlock-v1", iterations = 100000, dkLen = 32)
-phrase:          34 characters -- write the method line AND the hash line (sha256) next to your phrase unless the phrase is cut on a HASHLOCK PHRASE plate, which carries both; if the method line is lost, try each method that shipped with the version named on this card (ms-cli 0.26.1), and if the hash line is lost, re-run with no --kind and match the digest against your descriptor
+phrase:          34 characters -- write the method line AND the hash line (sha256) next to your phrase unless the phrase is cut on a HASHLOCK PHRASE plate, which carries both; if the method line is lost, try each method that shipped with the version named on this card (ms-cli 0.28.0), and if the hash line is lost, re-run with no --kind and match the digest against your descriptor
 The preimage must be exactly 32 bytes (64 hex characters) for every kind: the script checks OP_SIZE 32 before OP_SHA256 (composer spec §8i, F-132).
 source:          phrase (stdin)
 One phrase per policy. Spending any path of a wsh wallet publishes this digest. Never use this phrase as a passphrase or a password anywhere else -- a spend publishes the preimage, and anyone can then test guesses at the phrase itself.
+WARNING: a phrase people make up can be guessed by anyone who prepares for it. To have one generated, run `ms hashlock --kind sha256 --random-phrase --out FILE`.
 [exit 0]
 
-$ xxd -r -p /scratch/code/shibboleth/mnemonic-engrave/design/journeys/inputs-hashvault/preimages/preimage-2.hex | sha256sum
+$ xxd -r -p /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/inputs-hashvault/preimages/preimage-2.hex | sha256sum
 1c46928e64ce03fb51475ae32f13a09d8b155251e0df97d2b50614827713c382
 
 === 4. The policy ===
 
-$ cat /scratch/code/shibboleth/mnemonic-engrave/design/journeys/inputs-hashvault/wallet-policy-hashvault.txt
+$ cat /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/inputs-hashvault/wallet-policy-hashvault.txt
 tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,{and_v(v:sha256(6de851a063c67e20d10424796a5bd421a8142558f8e68fb4b30298dd6a3b8188),multi_a(3,@0/270028'/0'/0'/0'/<0;1>/*,@1/270028'/0'/0'/0'/<0;1>/*,@2/270028'/0'/0'/0'/<0;1>/*)),{and_v(v:older(32768),and_v(v:sha256(88b3710ab9bbad177282eab1c5fd3331de9fdfa5fcf25141afa6bc692c9afff6),multi_a(2,@3/270028'/0'/0'/0'/<0;1>/*,@4/270028'/0'/0'/0'/<0;1>/*))),{and_v(v:after(1173520),pk(@5/270028'/0'/0'/0'/<0;1>/*)),and_v(v:after(1383520),sha256(1c46928e64ce03fb51475ae32f13a09d8b155251e0df97d2b50614827713c382))}}})
 [exit 0]
 
@@ -166,13 +169,13 @@ Four tiers, degrading:
 
 === 5. Tier 4 has no key, so the default parser refuses it ===
 
-$ /scratch/code/shibboleth/descriptor-mnemonic/target/debug/md encode tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,{and_v(v:sha256(6de851a063c67e20d10424796a5bd421a8142558f8e68fb4b30298dd6a3b8188),multi_a(3,@0/270028'/0'/0'/0'/<0;1>/*,@1/270028'/0'/0'/0'/<0;1>/*,@2/270028'/0'/0'/0'/<0;1>/*)),{and_v(v:older(32768),and_v(v:sha256(88b3710ab9bbad177282eab1c5fd3331de9fdfa5fcf25141afa6bc692c9afff6),multi_a(2,@3/270028'/0'/0'/0'/<0;1>/*,@4/270028'/0'/0'/0'/<0;1>/*))),{and_v(v:after(1173520),pk(@5/270028'/0'/0'/0'/<0;1>/*)),and_v(v:after(1383520),sha256(1c46928e64ce03fb51475ae32f13a09d8b155251e0df97d2b50614827713c382))}}}) --group-size 0
+$ /scratch/cache/land-tie/jroot/descriptor-mnemonic/target/release/md encode tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,{and_v(v:sha256(6de851a063c67e20d10424796a5bd421a8142558f8e68fb4b30298dd6a3b8188),multi_a(3,@0/270028'/0'/0'/0'/<0;1>/*,@1/270028'/0'/0'/0'/<0;1>/*,@2/270028'/0'/0'/0'/<0;1>/*)),{and_v(v:older(32768),and_v(v:sha256(88b3710ab9bbad177282eab1c5fd3331de9fdfa5fcf25141afa6bc692c9afff6),multi_a(2,@3/270028'/0'/0'/0'/<0;1>/*,@4/270028'/0'/0'/0'/<0;1>/*))),{and_v(v:after(1173520),pk(@5/270028'/0'/0'/0'/<0;1>/*)),and_v(v:after(1383520),sha256(1c46928e64ce03fb51475ae32f13a09d8b155251e0df97d2b50614827713c382))}}}) --group-size 0
 md: template parse error: miniscript parse failed: All spend paths must require a signature
 [exit 8]
 
 --- and with the flag ---
 
-$ /scratch/code/shibboleth/descriptor-mnemonic/target/debug/md encode tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,{and_v(v:sha256(6de851a063c67e20d10424796a5bd421a8142558f8e68fb4b30298dd6a3b8188),multi_a(3,@0/270028'/0'/0'/0'/<0;1>/*,@1/270028'/0'/0'/0'/<0;1>/*,@2/270028'/0'/0'/0'/<0;1>/*)),{and_v(v:older(32768),and_v(v:sha256(88b3710ab9bbad177282eab1c5fd3331de9fdfa5fcf25141afa6bc692c9afff6),multi_a(2,@3/270028'/0'/0'/0'/<0;1>/*,@4/270028'/0'/0'/0'/<0;1>/*))),{and_v(v:after(1173520),pk(@5/270028'/0'/0'/0'/<0;1>/*)),and_v(v:after(1383520),sha256(1c46928e64ce03fb51475ae32f13a09d8b155251e0df97d2b50614827713c382))}}}) --group-size 0 --experimental
+$ /scratch/cache/land-tie/jroot/descriptor-mnemonic/target/release/md encode tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,{and_v(v:sha256(6de851a063c67e20d10424796a5bd421a8142558f8e68fb4b30298dd6a3b8188),multi_a(3,@0/270028'/0'/0'/0'/<0;1>/*,@1/270028'/0'/0'/0'/<0;1>/*,@2/270028'/0'/0'/0'/<0;1>/*)),{and_v(v:older(32768),and_v(v:sha256(88b3710ab9bbad177282eab1c5fd3331de9fdfa5fcf25141afa6bc692c9afff6),multi_a(2,@3/270028'/0'/0'/0'/<0;1>/*,@4/270028'/0'/0'/0'/<0;1>/*))),{and_v(v:after(1173520),pk(@5/270028'/0'/0'/0'/<0;1>/*)),and_v(v:after(1383520),sha256(1c46928e64ce03fb51475ae32f13a09d8b155251e0df97d2b50614827713c382))}}}) --group-size 0 --experimental
 md1pc0njscqy9f74anyyyyyqqcrg4xdwkm6z35p3uvl3q6yzzg7t2t02zr2q5y4v03capluzllyqkzls
 md1pc0njsc950kjes9xxadgacrzpqggzs4xdwqqqyqqpxdwc3vm3p2umhtghw2pw4vvnay44jjz2d2hv
 md1pc0njsc29l5enrh5lm7jleuj3gxh6d0rf9jd0la3qy9c9fntvqpr6qs92nxkcqz567vvnek8sqef5
@@ -187,13 +190,13 @@ The engraved template set is 4 md1 chunk(s).
 
 === 6. The cards re-encode to the policy they came from ===
 
-$ /scratch/code/shibboleth/descriptor-mnemonic/target/debug/md verify --template tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,{and_v(v:sha256(6de851a063c67e20d10424796a5bd421a8142558f8e68fb4b30298dd6a3b8188),multi_a(3,@0/270028'/0'/0'/0'/<0;1>/*,@1/270028'/0'/0'/0'/<0;1>/*,@2/270028'/0'/0'/0'/<0;1>/*)),{and_v(v:older(32768),and_v(v:sha256(88b3710ab9bbad177282eab1c5fd3331de9fdfa5fcf25141afa6bc692c9afff6),multi_a(2,@3/270028'/0'/0'/0'/<0;1>/*,@4/270028'/0'/0'/0'/<0;1>/*))),{and_v(v:after(1173520),pk(@5/270028'/0'/0'/0'/<0;1>/*)),and_v(v:after(1383520),sha256(1c46928e64ce03fb51475ae32f13a09d8b155251e0df97d2b50614827713c382))}}}) md1pc0njscqy9f74anyyyyyqqcrg4xdwkm6z35p3uvl3q6yzzg7t2t02zr2q5y4v03capluzllyqkzls md1pc0njsc950kjes9xxadgacrzpqggzs4xdwqqqyqqpxdwc3vm3p2umhtghw2pw4vvnay44jjz2d2hv md1pc0njsc29l5enrh5lm7jleuj3gxh6d0rf9jd0la3qy9c9fntvqpr6qs92nxkcqz567vvnek8sqef5 md1pc0njscvwxqar3rf9rnyecplk528tt3j7yaqnk9325j3ur0e0544qc2gyacncwpq58lalwrdfc5ap --experimental
+$ /scratch/cache/land-tie/jroot/descriptor-mnemonic/target/release/md verify --template tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,{and_v(v:sha256(6de851a063c67e20d10424796a5bd421a8142558f8e68fb4b30298dd6a3b8188),multi_a(3,@0/270028'/0'/0'/0'/<0;1>/*,@1/270028'/0'/0'/0'/<0;1>/*,@2/270028'/0'/0'/0'/<0;1>/*)),{and_v(v:older(32768),and_v(v:sha256(88b3710ab9bbad177282eab1c5fd3331de9fdfa5fcf25141afa6bc692c9afff6),multi_a(2,@3/270028'/0'/0'/0'/<0;1>/*,@4/270028'/0'/0'/0'/<0;1>/*))),{and_v(v:after(1173520),pk(@5/270028'/0'/0'/0'/<0;1>/*)),and_v(v:after(1383520),sha256(1c46928e64ce03fb51475ae32f13a09d8b155251e0df97d2b50614827713c382))}}}) md1pc0njscqy9f74anyyyyyqqcrg4xdwkm6z35p3uvl3q6yzzg7t2t02zr2q5y4v03capluzllyqkzls md1pc0njsc950kjes9xxadgacrzpqggzs4xdwqqqyqqpxdwc3vm3p2umhtghw2pw4vvnay44jjz2d2hv md1pc0njsc29l5enrh5lm7jleuj3gxh6d0rf9jd0la3qy9c9fntvqpr6qs92nxkcqz567vvnek8sqef5 md1pc0njscvwxqar3rf9rnyecplk528tt3j7yaqnk9325j3ur0e0544qc2gyacncwpq58lalwrdfc5ap --experimental
 OK
 [exit 0]
 
 === 7. What the cards carry ===
 
-$ /scratch/code/shibboleth/descriptor-mnemonic/target/debug/md inspect md1pc0njscqy9f74anyyyyyqqcrg4xdwkm6z35p3uvl3q6yzzg7t2t02zr2q5y4v03capluzllyqkzls md1pc0njsc950kjes9xxadgacrzpqggzs4xdwqqqyqqpxdwc3vm3p2umhtghw2pw4vvnay44jjz2d2hv md1pc0njsc29l5enrh5lm7jleuj3gxh6d0rf9jd0la3qy9c9fntvqpr6qs92nxkcqz567vvnek8sqef5 md1pc0njscvwxqar3rf9rnyecplk528tt3j7yaqnk9325j3ur0e0544qc2gyacncwpq58lalwrdfc5ap
+$ /scratch/cache/land-tie/jroot/descriptor-mnemonic/target/release/md inspect md1pc0njscqy9f74anyyyyyqqcrg4xdwkm6z35p3uvl3q6yzzg7t2t02zr2q5y4v03capluzllyqkzls md1pc0njsc950kjes9xxadgacrzpqggzs4xdwqqqyqqpxdwc3vm3p2umhtghw2pw4vvnay44jjz2d2hv md1pc0njsc29l5enrh5lm7jleuj3gxh6d0rf9jd0la3qy9c9fntvqpr6qs92nxkcqz567vvnek8sqef5 md1pc0njscvwxqar3rf9rnyecplk528tt3j7yaqnk9325j3ur0e0544qc2gyacncwpq58lalwrdfc5ap
 template: tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,{and_v(v:sha256(6de851a063c67e20d10424796a5bd421a8142558f8e68fb4b30298dd6a3b8188),multi_a(3,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*)),{and_v(v:older(32768),and_v(v:sha256(88b3710ab9bbad177282eab1c5fd3331de9fdfa5fcf25141afa6bc692c9afff6),multi_a(2,@3/<0;1>/*,@4/<0;1>/*))),{and_v(v:after(1173520),pk(@5/<0;1>/*)),and_v(v:after(1383520),sha256(1c46928e64ce03fb51475ae32f13a09d8b155251e0df97d2b50614827713c382))}}})
 n: 6
 wallet-policy-mode: false
@@ -208,13 +211,14 @@ origins:
   @5: m/270028'/0'/0'/0'
 wallet-policy-id: 0dab14a912111faf2dbd63db412cb906
 wallet-policy-id-fingerprint: 0x0dab14a9
+wallet-tie: needs every key
 warning: this card can be spent with NO key when: and(after(1383520),sha256(1c46928e64ce03fb51475ae32f13a09d8b155251e0df97d2b50614827713c382)). Whoever learns a preimage named there can spend that path without a key once any timelock beside it is met. If such a preimage is engraved, THE PLATE IS BEARER ACCESS. after(1383520) is block height 1383520, not 1383520 blocks from now; md cannot see the chain, so if the chain is already past height 1383520, that path is open today. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself.
 note: stdout is a keyless descriptor template (no keys)
 [exit 0]
 
 === 8. The KEYED card set: the same wallet, with the keys inlined ===
 
-$ /scratch/code/shibboleth/descriptor-mnemonic/target/debug/md encode tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,{and_v(v:sha256(6de851a063c67e20d10424796a5bd421a8142558f8e68fb4b30298dd6a3b8188),multi_a(3,@0/270028'/0'/0'/0'/<0;1>/*,@1/270028'/0'/0'/0'/<0;1>/*,@2/270028'/0'/0'/0'/<0;1>/*)),{and_v(v:older(32768),and_v(v:sha256(88b3710ab9bbad177282eab1c5fd3331de9fdfa5fcf25141afa6bc692c9afff6),multi_a(2,@3/270028'/0'/0'/0'/<0;1>/*,@4/270028'/0'/0'/0'/<0;1>/*))),{and_v(v:after(1173520),pk(@5/270028'/0'/0'/0'/<0;1>/*)),and_v(v:after(1383520),sha256(1c46928e64ce03fb51475ae32f13a09d8b155251e0df97d2b50614827713c382))}}}) --key @0=xpub6E6MpT6SMBy1Poaj5rEJ4DN5E73e58TWta6SVLs4eYpJ6hDNKqhwLxFcvMUtJnDSQJpdkThXEma9t23WiHhrYAJbK9GUu672njHHFenKt88 --fingerprint @0=39ec1b6e --key @1=xpub6F5JvRbobuuiwNQLy9ifRCK1HbewqyYk3PkMPNsrgkPcGGuDYXdYUDmHqMsQeBzq58tf8eRxLaTWJPaa1pcE9TmRZTAFVk7U61UxQtMUNFj --fingerprint @1=d02bcedf --key @2=xpub6EaVZPPwamQQKVnw8V5wJjXHJHC4hqX3ET8wLc9cWnCMzUgNZ2Gx4B7u9PQHUE9KrPgrRVZnt2oXakKwFeQ3WuWKekiN1TKGzUat5vPAfkT --fingerprint @2=5fd78eb3 --key @3=xpub6DkD3EFiJE6o9VL2wwc5x9aSkZG7GVQzEEYPdaJwCGUfYza5Rsr11xk25aG9J29cfHpyxEr6L39oH4mTmtJXVKK7KPVtVgT7HznajRzKepK --fingerprint @3=92c4c8b2 --key @4=xpub6EEvgwBtdaoGsFWY6pNAuYMyWFcYrPivnW1zLM7myyvjhrSgVxwgmqHFjBuY54o7tJbacmtFvT3UGWta9PZXPtbf575rfBAvdHS6FDGxkC1 --fingerprint @4=086c047e --key @5=xpub6E6vdTn7c2KFho1tuTeb9SPYiHxmFPsxSZgLzphMMDBu6LHZjDSX8Huf6sy9cZb3Bwwib3ZY92P1RPqPhcR4X7thfAzzhHELKrSJqdGm2EL --fingerprint @5=cef8224c --group-size 0 --experimental
+$ /scratch/cache/land-tie/jroot/descriptor-mnemonic/target/release/md encode tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,{and_v(v:sha256(6de851a063c67e20d10424796a5bd421a8142558f8e68fb4b30298dd6a3b8188),multi_a(3,@0/270028'/0'/0'/0'/<0;1>/*,@1/270028'/0'/0'/0'/<0;1>/*,@2/270028'/0'/0'/0'/<0;1>/*)),{and_v(v:older(32768),and_v(v:sha256(88b3710ab9bbad177282eab1c5fd3331de9fdfa5fcf25141afa6bc692c9afff6),multi_a(2,@3/270028'/0'/0'/0'/<0;1>/*,@4/270028'/0'/0'/0'/<0;1>/*))),{and_v(v:after(1173520),pk(@5/270028'/0'/0'/0'/<0;1>/*)),and_v(v:after(1383520),sha256(1c46928e64ce03fb51475ae32f13a09d8b155251e0df97d2b50614827713c382))}}}) --key @0=xpub6E6MpT6SMBy1Poaj5rEJ4DN5E73e58TWta6SVLs4eYpJ6hDNKqhwLxFcvMUtJnDSQJpdkThXEma9t23WiHhrYAJbK9GUu672njHHFenKt88 --fingerprint @0=39ec1b6e --key @1=xpub6F5JvRbobuuiwNQLy9ifRCK1HbewqyYk3PkMPNsrgkPcGGuDYXdYUDmHqMsQeBzq58tf8eRxLaTWJPaa1pcE9TmRZTAFVk7U61UxQtMUNFj --fingerprint @1=d02bcedf --key @2=xpub6EaVZPPwamQQKVnw8V5wJjXHJHC4hqX3ET8wLc9cWnCMzUgNZ2Gx4B7u9PQHUE9KrPgrRVZnt2oXakKwFeQ3WuWKekiN1TKGzUat5vPAfkT --fingerprint @2=5fd78eb3 --key @3=xpub6DkD3EFiJE6o9VL2wwc5x9aSkZG7GVQzEEYPdaJwCGUfYza5Rsr11xk25aG9J29cfHpyxEr6L39oH4mTmtJXVKK7KPVtVgT7HznajRzKepK --fingerprint @3=92c4c8b2 --key @4=xpub6EEvgwBtdaoGsFWY6pNAuYMyWFcYrPivnW1zLM7myyvjhrSgVxwgmqHFjBuY54o7tJbacmtFvT3UGWta9PZXPtbf575rfBAvdHS6FDGxkC1 --fingerprint @4=086c047e --key @5=xpub6E6vdTn7c2KFho1tuTeb9SPYiHxmFPsxSZgLzphMMDBu6LHZjDSX8Huf6sy9cZb3Bwwib3ZY92P1RPqPhcR4X7thfAzzhHELKrSJqdGm2EL --fingerprint @5=cef8224c --group-size 0 --experimental
 md1ph048nsqy9f74anyyyyyqqcrg4xdwkm6z35p3uvl3q6yzzg7t2t02zr2q5y4v03e50kjc2qsdfm5y9yfjr
 md1ph048nsycznrwk5wup3qsyypg2nxhqqqzqqqnxhvgkdcs4wdm45th9qh2k8zl6ve3m60cw9npm44ep04em
 md1ph048ns2l5h70y52p47ntc6fvntllvgppwp2v6mqqg7syp25e4kqq4r3s8gug6fguexwqgxptqgtxfx8np
@@ -244,14 +248,14 @@ SAME WALLET.
 
 === 9. Addresses, derived FROM THE CARD ===
 
-$ /scratch/code/shibboleth/descriptor-mnemonic/target/debug/md address md1ph048nsqy9f74anyyyyyqqcrg4xdwkm6z35p3uvl3q6yzzg7t2t02zr2q5y4v03e50kjc2qsdfm5y9yfjr md1ph048nsycznrwk5wup3qsyypg2nxhqqqzqqqnxhvgkdcs4wdm45th9qh2k8zl6ve3m60cw9npm44ep04em md1ph048ns2l5h70y52p47ntc6fvntllvgppwp2v6mqqg7syp25e4kqq4r3s8gug6fguexwqgxptqgtxfx8np md1ph048nsv8763gadwxtcn5zwck92j28sdl97jk5rpfqnhz0pcyrrfqw0vrdhr5ptem05hchsfe2zgpa95ce md1ph048nsntcavmjtzv3v5ppkqgl4emuzynqkvgg9zydpjzsqgnxpaamga99hfm7sfey2dq9t04pg9zxcnd8 md1ph048ns4ww7vk5x53c8w0j3a5xnuupejg0utchdksgnsq43kus8fysw3cccwvllmnvwrs566w6xyy68z7a md1ph048nsmjy0zw3v7vkn5c3edd4dr8un6m5lfx7pw0fddr5cax24gv0zqqznn9lkms2u4chrx239mlmmj0r md1ph048ns7t6r5ph8h9mhw75arnm23p6j5qh0qavvdzzk05a7arfspnm54q8fkhqmc24fzg0chmg6hrh7la9 md1ph048n3p88nswccur4k05dxftnnfnhhrgcfy8rx26cp8pg2kxmt8efuczrh6vxdu4h7vqqscxdncx020um md1ph048n38ysknfkgvtrx2c0k5xku3pccwe2rsyxdrq5rp32dr25nhl82rsadumqnz889ggrscwrawythl0q md1ph048n3gaug5vwykvwxck0eun85n89ug3g9qs7gz8wr0zhg8hfr7q8dw46slmgefmhldce23r8jxnrumhc md1ph048n3v7a2zqpp98cxmj9a2yy7d4g5h5jle96955dtavxvr7yna4zxvapx9uy9ty3negckp53n7waztfp md1ph048n33wg4rzknrjlptpszc4ylx8rxpgv6lf03rxvvj59h3gl8ge9qjk97nuupd7v4ccrmxm367avst7g md1ph048n3k7sge44dgncfuqcrwccqjrkwutxj3qyt3aqudwvcqnjdxlvkx7w070scatqy5qerhrx9tmxuych md1ph048n3c352crvmj85y2d5s2lc9q5jq3fkl8eal0wrszd0gdt508r9jphq5kqkusfcyhkqm --chain 0 --count 2
+$ /scratch/cache/land-tie/jroot/descriptor-mnemonic/target/release/md address md1ph048nsqy9f74anyyyyyqqcrg4xdwkm6z35p3uvl3q6yzzg7t2t02zr2q5y4v03e50kjc2qsdfm5y9yfjr md1ph048nsycznrwk5wup3qsyypg2nxhqqqzqqqnxhvgkdcs4wdm45th9qh2k8zl6ve3m60cw9npm44ep04em md1ph048ns2l5h70y52p47ntc6fvntllvgppwp2v6mqqg7syp25e4kqq4r3s8gug6fguexwqgxptqgtxfx8np md1ph048nsv8763gadwxtcn5zwck92j28sdl97jk5rpfqnhz0pcyrrfqw0vrdhr5ptem05hchsfe2zgpa95ce md1ph048nsntcavmjtzv3v5ppkqgl4emuzynqkvgg9zydpjzsqgnxpaamga99hfm7sfey2dq9t04pg9zxcnd8 md1ph048ns4ww7vk5x53c8w0j3a5xnuupejg0utchdksgnsq43kus8fysw3cccwvllmnvwrs566w6xyy68z7a md1ph048nsmjy0zw3v7vkn5c3edd4dr8un6m5lfx7pw0fddr5cax24gv0zqqznn9lkms2u4chrx239mlmmj0r md1ph048ns7t6r5ph8h9mhw75arnm23p6j5qh0qavvdzzk05a7arfspnm54q8fkhqmc24fzg0chmg6hrh7la9 md1ph048n3p88nswccur4k05dxftnnfnhhrgcfy8rx26cp8pg2kxmt8efuczrh6vxdu4h7vqqscxdncx020um md1ph048n38ysknfkgvtrx2c0k5xku3pccwe2rsyxdrq5rp32dr25nhl82rsadumqnz889ggrscwrawythl0q md1ph048n3gaug5vwykvwxck0eun85n89ug3g9qs7gz8wr0zhg8hfr7q8dw46slmgefmhldce23r8jxnrumhc md1ph048n3v7a2zqpp98cxmj9a2yy7d4g5h5jle96955dtavxvr7yna4zxvapx9uy9ty3negckp53n7waztfp md1ph048n33wg4rzknrjlptpszc4ylx8rxpgv6lf03rxvvj59h3gl8ge9qjk97nuupd7v4ccrmxm367avst7g md1ph048n3k7sge44dgncfuqcrwccqjrkwutxj3qyt3aqudwvcqnjdxlvkx7w070scatqy5qerhrx9tmxuych md1ph048n3c352crvmj85y2d5s2lc9q5jq3fkl8eal0wrszd0gdt508r9jphq5kqkusfcyhkqm --chain 0 --count 2
 bc1plj26gnryqwh4y722ul355fxdpu5gga0gqgr54724jnf8k269jsnqeu0mc7
 bc1pf9dnzjwv54v52w2n0qgt9e8djwpqcf0tvfm2gfajvvdd8flna7ysrlfh82
 note: network mainnet (--network, default mainnet): an md1 card does not record its network
 warning: this card can be spent with NO key when: and(after(1383520),sha256(1c46928e64ce03fb51475ae32f13a09d8b155251e0df97d2b50614827713c382)). Whoever learns a preimage named there can spend that path without a key once any timelock beside it is met. If such a preimage is engraved, THE PLATE IS BEARER ACCESS. after(1383520) is block height 1383520, not 1383520 blocks from now; md cannot see the chain, so if the chain is already past height 1383520, that path is open today. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself.
 [exit 0]
 
-$ /scratch/code/shibboleth/descriptor-mnemonic/target/debug/md address md1ph048nsqy9f74anyyyyyqqcrg4xdwkm6z35p3uvl3q6yzzg7t2t02zr2q5y4v03e50kjc2qsdfm5y9yfjr md1ph048nsycznrwk5wup3qsyypg2nxhqqqzqqqnxhvgkdcs4wdm45th9qh2k8zl6ve3m60cw9npm44ep04em md1ph048ns2l5h70y52p47ntc6fvntllvgppwp2v6mqqg7syp25e4kqq4r3s8gug6fguexwqgxptqgtxfx8np md1ph048nsv8763gadwxtcn5zwck92j28sdl97jk5rpfqnhz0pcyrrfqw0vrdhr5ptem05hchsfe2zgpa95ce md1ph048nsntcavmjtzv3v5ppkqgl4emuzynqkvgg9zydpjzsqgnxpaamga99hfm7sfey2dq9t04pg9zxcnd8 md1ph048ns4ww7vk5x53c8w0j3a5xnuupejg0utchdksgnsq43kus8fysw3cccwvllmnvwrs566w6xyy68z7a md1ph048nsmjy0zw3v7vkn5c3edd4dr8un6m5lfx7pw0fddr5cax24gv0zqqznn9lkms2u4chrx239mlmmj0r md1ph048ns7t6r5ph8h9mhw75arnm23p6j5qh0qavvdzzk05a7arfspnm54q8fkhqmc24fzg0chmg6hrh7la9 md1ph048n3p88nswccur4k05dxftnnfnhhrgcfy8rx26cp8pg2kxmt8efuczrh6vxdu4h7vqqscxdncx020um md1ph048n38ysknfkgvtrx2c0k5xku3pccwe2rsyxdrq5rp32dr25nhl82rsadumqnz889ggrscwrawythl0q md1ph048n3gaug5vwykvwxck0eun85n89ug3g9qs7gz8wr0zhg8hfr7q8dw46slmgefmhldce23r8jxnrumhc md1ph048n3v7a2zqpp98cxmj9a2yy7d4g5h5jle96955dtavxvr7yna4zxvapx9uy9ty3negckp53n7waztfp md1ph048n33wg4rzknrjlptpszc4ylx8rxpgv6lf03rxvvj59h3gl8ge9qjk97nuupd7v4ccrmxm367avst7g md1ph048n3k7sge44dgncfuqcrwccqjrkwutxj3qyt3aqudwvcqnjdxlvkx7w070scatqy5qerhrx9tmxuych md1ph048n3c352crvmj85y2d5s2lc9q5jq3fkl8eal0wrszd0gdt508r9jphq5kqkusfcyhkqm --chain 1 --count 2
+$ /scratch/cache/land-tie/jroot/descriptor-mnemonic/target/release/md address md1ph048nsqy9f74anyyyyyqqcrg4xdwkm6z35p3uvl3q6yzzg7t2t02zr2q5y4v03e50kjc2qsdfm5y9yfjr md1ph048nsycznrwk5wup3qsyypg2nxhqqqzqqqnxhvgkdcs4wdm45th9qh2k8zl6ve3m60cw9npm44ep04em md1ph048ns2l5h70y52p47ntc6fvntllvgppwp2v6mqqg7syp25e4kqq4r3s8gug6fguexwqgxptqgtxfx8np md1ph048nsv8763gadwxtcn5zwck92j28sdl97jk5rpfqnhz0pcyrrfqw0vrdhr5ptem05hchsfe2zgpa95ce md1ph048nsntcavmjtzv3v5ppkqgl4emuzynqkvgg9zydpjzsqgnxpaamga99hfm7sfey2dq9t04pg9zxcnd8 md1ph048ns4ww7vk5x53c8w0j3a5xnuupejg0utchdksgnsq43kus8fysw3cccwvllmnvwrs566w6xyy68z7a md1ph048nsmjy0zw3v7vkn5c3edd4dr8un6m5lfx7pw0fddr5cax24gv0zqqznn9lkms2u4chrx239mlmmj0r md1ph048ns7t6r5ph8h9mhw75arnm23p6j5qh0qavvdzzk05a7arfspnm54q8fkhqmc24fzg0chmg6hrh7la9 md1ph048n3p88nswccur4k05dxftnnfnhhrgcfy8rx26cp8pg2kxmt8efuczrh6vxdu4h7vqqscxdncx020um md1ph048n38ysknfkgvtrx2c0k5xku3pccwe2rsyxdrq5rp32dr25nhl82rsadumqnz889ggrscwrawythl0q md1ph048n3gaug5vwykvwxck0eun85n89ug3g9qs7gz8wr0zhg8hfr7q8dw46slmgefmhldce23r8jxnrumhc md1ph048n3v7a2zqpp98cxmj9a2yy7d4g5h5jle96955dtavxvr7yna4zxvapx9uy9ty3negckp53n7waztfp md1ph048n33wg4rzknrjlptpszc4ylx8rxpgv6lf03rxvvj59h3gl8ge9qjk97nuupd7v4ccrmxm367avst7g md1ph048n3k7sge44dgncfuqcrwccqjrkwutxj3qyt3aqudwvcqnjdxlvkx7w070scatqy5qerhrx9tmxuych md1ph048n3c352crvmj85y2d5s2lc9q5jq3fkl8eal0wrszd0gdt508r9jphq5kqkusfcyhkqm --chain 1 --count 2
 bc1pkngcfgc9hpq032zwmhpp9ngx5zekncqz9r97dyy24hck94h2eqrsm8mz9t
 bc1p2q23a7szd7thyyp8rwpdd827l2m9nfg8el9q48v93ctycwkln9ssuu3ea4
 note: network mainnet (--network, default mainnet): an md1 card does not record its network
@@ -260,7 +264,7 @@ warning: this card can be spent with NO key when: and(after(1383520),sha256(1c46
 
 === 10. The CONCRETE descriptor — what goes on the QR plate ===
 
-$ /scratch/code/shibboleth/descriptor-mnemonic/target/debug/md descriptor md1ph048nsqy9f74anyyyyyqqcrg4xdwkm6z35p3uvl3q6yzzg7t2t02zr2q5y4v03e50kjc2qsdfm5y9yfjr md1ph048nsycznrwk5wup3qsyypg2nxhqqqzqqqnxhvgkdcs4wdm45th9qh2k8zl6ve3m60cw9npm44ep04em md1ph048ns2l5h70y52p47ntc6fvntllvgppwp2v6mqqg7syp25e4kqq4r3s8gug6fguexwqgxptqgtxfx8np md1ph048nsv8763gadwxtcn5zwck92j28sdl97jk5rpfqnhz0pcyrrfqw0vrdhr5ptem05hchsfe2zgpa95ce md1ph048nsntcavmjtzv3v5ppkqgl4emuzynqkvgg9zydpjzsqgnxpaamga99hfm7sfey2dq9t04pg9zxcnd8 md1ph048ns4ww7vk5x53c8w0j3a5xnuupejg0utchdksgnsq43kus8fysw3cccwvllmnvwrs566w6xyy68z7a md1ph048nsmjy0zw3v7vkn5c3edd4dr8un6m5lfx7pw0fddr5cax24gv0zqqznn9lkms2u4chrx239mlmmj0r md1ph048ns7t6r5ph8h9mhw75arnm23p6j5qh0qavvdzzk05a7arfspnm54q8fkhqmc24fzg0chmg6hrh7la9 md1ph048n3p88nswccur4k05dxftnnfnhhrgcfy8rx26cp8pg2kxmt8efuczrh6vxdu4h7vqqscxdncx020um md1ph048n38ysknfkgvtrx2c0k5xku3pccwe2rsyxdrq5rp32dr25nhl82rsadumqnz889ggrscwrawythl0q md1ph048n3gaug5vwykvwxck0eun85n89ug3g9qs7gz8wr0zhg8hfr7q8dw46slmgefmhldce23r8jxnrumhc md1ph048n3v7a2zqpp98cxmj9a2yy7d4g5h5jle96955dtavxvr7yna4zxvapx9uy9ty3negckp53n7waztfp md1ph048n33wg4rzknrjlptpszc4ylx8rxpgv6lf03rxvvj59h3gl8ge9qjk97nuupd7v4ccrmxm367avst7g md1ph048n3k7sge44dgncfuqcrwccqjrkwutxj3qyt3aqudwvcqnjdxlvkx7w070scatqy5qerhrx9tmxuych md1ph048n3c352crvmj85y2d5s2lc9q5jq3fkl8eal0wrszd0gdt508r9jphq5kqkusfcyhkqm
+$ /scratch/cache/land-tie/jroot/descriptor-mnemonic/target/release/md descriptor md1ph048nsqy9f74anyyyyyqqcrg4xdwkm6z35p3uvl3q6yzzg7t2t02zr2q5y4v03e50kjc2qsdfm5y9yfjr md1ph048nsycznrwk5wup3qsyypg2nxhqqqzqqqnxhvgkdcs4wdm45th9qh2k8zl6ve3m60cw9npm44ep04em md1ph048ns2l5h70y52p47ntc6fvntllvgppwp2v6mqqg7syp25e4kqq4r3s8gug6fguexwqgxptqgtxfx8np md1ph048nsv8763gadwxtcn5zwck92j28sdl97jk5rpfqnhz0pcyrrfqw0vrdhr5ptem05hchsfe2zgpa95ce md1ph048nsntcavmjtzv3v5ppkqgl4emuzynqkvgg9zydpjzsqgnxpaamga99hfm7sfey2dq9t04pg9zxcnd8 md1ph048ns4ww7vk5x53c8w0j3a5xnuupejg0utchdksgnsq43kus8fysw3cccwvllmnvwrs566w6xyy68z7a md1ph048nsmjy0zw3v7vkn5c3edd4dr8un6m5lfx7pw0fddr5cax24gv0zqqznn9lkms2u4chrx239mlmmj0r md1ph048ns7t6r5ph8h9mhw75arnm23p6j5qh0qavvdzzk05a7arfspnm54q8fkhqmc24fzg0chmg6hrh7la9 md1ph048n3p88nswccur4k05dxftnnfnhhrgcfy8rx26cp8pg2kxmt8efuczrh6vxdu4h7vqqscxdncx020um md1ph048n38ysknfkgvtrx2c0k5xku3pccwe2rsyxdrq5rp32dr25nhl82rsadumqnz889ggrscwrawythl0q md1ph048n3gaug5vwykvwxck0eun85n89ug3g9qs7gz8wr0zhg8hfr7q8dw46slmgefmhldce23r8jxnrumhc md1ph048n3v7a2zqpp98cxmj9a2yy7d4g5h5jle96955dtavxvr7yna4zxvapx9uy9ty3negckp53n7waztfp md1ph048n33wg4rzknrjlptpszc4ylx8rxpgv6lf03rxvvj59h3gl8ge9qjk97nuupd7v4ccrmxm367avst7g md1ph048n3k7sge44dgncfuqcrwccqjrkwutxj3qyt3aqudwvcqnjdxlvkx7w070scatqy5qerhrx9tmxuych md1ph048n3c352crvmj85y2d5s2lc9q5jq3fkl8eal0wrszd0gdt508r9jphq5kqkusfcyhkqm
 tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,{and_v(v:sha256(6de851a063c67e20d10424796a5bd421a8142558f8e68fb4b30298dd6a3b8188),multi_a(3,[39ec1b6e/270028'/0'/0'/0']xpub6DXuQW1Q2JpZri3wbR1AxCFJw8amvgAT6TjhyHLYAUwVCz93w2VE78pPR2hkYCrGLDrAHv9x6B74XumeLjtrbnBKrebZc798uY47DwCRxKc/<0;1>/*,[d02bcedf/270028'/0'/0'/0']xpub6DXuQW1Q2JpZrBpKwb1AhjF4XfKPjDB9XoUrcz4myjStGFkcTKDKJrEgYhhZSy9EaXF39NEFkjF8RPgZtYYevjCXdox7oporgtbMCMXnBgA/<0;1>/*,[5fd78eb3/270028'/0'/0'/0']xpub6DXuQW1Q2JpZsbZQv2ZXycFe7Fvzeyv3fP8idg8zzJjrmADiKdYBmECpoU1zUo8meMB4EdMiDvmjVxneKHw54zHxVQWDi5i6k6gjqVVVV81/<0;1>/*)),{and_v(v:older(32768),and_v(v:sha256(88b3710ab9bbad177282eab1c5fd3331de9fdfa5fcf25141afa6bc692c9afff6),multi_a(2,[92c4c8b2/270028'/0'/0'/0']xpub6DXuQW1Q2JpZrkQmgwv6B8Hb8oYfMmoRWQC71mKHjmmxUiDZq1goYwu98jWN9MqehNbW1eSfHZwh72r2nrUezZn7X8WkTb7muMMiuzHHQwG/<0;1>/*,[086c047e/270028'/0'/0'/0']xpub6DXuQW1Q2JpZsnTkVnvAu9Qrk8XLvZ5qGDXZ5Ts6dG4f5iridLDFCvA5kbxnYrkSm96DsjYcPL9is3vmH6BdA9nr4j8Lue4sCfp29cRA3zy/<0;1>/*))),{and_v(v:after(1173520),pk([cef8224c/270028'/0'/0'/0']xpub6DXuQW1Q2JpZrxY7DDaQtQ4sy5dHZRyrwRtDnYzyVP5FLVjrMUdGh7LsjX9Ed9ADWEnB2URRLWMxvnTx78q9oCQaiE8EpJU29G9cBbJkN6t/<0;1>/*)),and_v(v:after(1383520),sha256(1c46928e64ce03fb51475ae32f13a09d8b155251e0df97d2b50614827713c382))}}})#3v676ws9
 note: coordinators for this descriptor, multipath form (verified versions only; newer: unmeasured):
   Liana 8.0-15.0: refuses (a path with no key)
@@ -276,7 +280,7 @@ That descriptor is 1299 bytes.
 
 === 11. The six mk1 key cards ===
 
-$ cat /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/hashvault/keys.txt
+$ cat /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/hashvault/keys.txt
 [39ec1b6e/270028'/0'/0'/0']xpub6E6MpT6SMBy1Poaj5rEJ4DN5E73e58TWta6SVLs4eYpJ6hDNKqhwLxFcvMUtJnDSQJpdkThXEma9t23WiHhrYAJbK9GUu672njHHFenKt88
 [d02bcedf/270028'/0'/0'/0']xpub6F5JvRbobuuiwNQLy9ifRCK1HbewqyYk3PkMPNsrgkPcGGuDYXdYUDmHqMsQeBzq58tf8eRxLaTWJPaa1pcE9TmRZTAFVk7U61UxQtMUNFj
 [5fd78eb3/270028'/0'/0'/0']xpub6EaVZPPwamQQKVnw8V5wJjXHJHC4hqX3ET8wLc9cWnCMzUgNZ2Gx4B7u9PQHUE9KrPgrRVZnt2oXakKwFeQ3WuWKekiN1TKGzUat5vPAfkT
@@ -285,43 +289,45 @@ $ cat /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/hashvault/ke
 [cef8224c/270028'/0'/0'/0']xpub6E6vdTn7c2KFho1tuTeb9SPYiHxmFPsxSZgLzphMMDBu6LHZjDSX8Huf6sy9cZb3Bwwib3ZY92P1RPqPhcR4X7thfAzzhHELKrSJqdGm2EL
 [exit 0]
 
+note: the 6 key cards name wallet 7de3942c
 note: stdout is watch-only — public keys only, cannot spend
-$ /scratch/code/shibboleth/mnemonic-engrave/design/journeys/mk_cards_from_json.py /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/hashvault/mk-encode.json /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/hashvault/mk-encode-raw.txt
+$ /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/mk_cards_from_json.py /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/hashvault/mk-encode.json /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/hashvault/mk-encode-raw.txt
 6 key cards -> 18 mk1 chunks
 [exit 0]
 
-template-id prefix: 10c3dce1   stub mk embedded: 10c3dce1
+wallet tie by md: 7de3942c   tie on the key cards: 7de3942c
 
 === 12. me bundle: the plate checklist ===
 
 The engraved set: 4 md1 + 18 mk1 = 22 public strings.
-$ /scratch/code/shibboleth/mnemonic-engrave/target/debug/me bundle --in /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/hashvault/backup-strings.txt --preview /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/hashvault/plates --png --manifest /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/hashvault/manifest.json
-me: rendered plate 1 → /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-1.png
-me: rendered plate 2 → /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-2.png
-me: rendered plate 3 → /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-3.png
-me: rendered plate 4 → /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-4.png
-me: rendered plate 5 → /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-5.png
-me: rendered plate 6 → /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-6.png
-me: rendered plate 7 → /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-7.png
-me: rendered plate 8 → /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-8.png
-me: rendered plate 9 → /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-9.png
-me: rendered plate 10 → /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-10.png
-me: rendered plate 11 → /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-11.png
-me: rendered plate 12 → /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-12.png
-me: rendered plate 13 → /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-13.png
-me: rendered plate 14 → /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-14.png
-me: rendered plate 15 → /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-15.png
-me: rendered plate 16 → /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-16.png
-me: rendered plate 17 → /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-17.png
-me: rendered plate 18 → /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-18.png
-me: rendered plate 19 → /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-19.png
-me: rendered plate 20 → /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-20.png
-me: rendered plate 21 → /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-21.png
-me: rendered plate 22 → /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-22.png
-me: replaced /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/hashvault/manifest.json
-me: wrote manifest to /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/hashvault/manifest.json
+$ /scratch/cache/land-tie/jroot/mnemonic-engrave/target/release/me bundle --in /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/hashvault/backup-strings.txt --preview /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/hashvault/plates --png --manifest /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/hashvault/manifest.json
+me: note: the keys make wallet 7de3942c, and 6 of 6 key cards name it: 0x0cbcd, 0x416ed, 0x4f10a, 0x82969, 0xa3bd8, 0xee154
+me: note: address 0 (chain 0, index 0) is bc1plj26gnryqwh4y722ul355fxdpu5gga0gqgr54724jnf8k269jsnqeu0mc7 — compare against your wallet software before trusting.
+me: warning: this card can be spent with NO key when: and(after(1383520),sha256(1c46928e64ce03fb51475ae32f13a09d8b155251e0df97d2b50614827713c382)). Whoever learns a preimage named there can spend that path without a key once any timelock beside it is met. If such a preimage is engraved, THE PLATE IS BEARER ACCESS. after(1383520) is block height 1383520, not 1383520 blocks from now; md cannot see the chain, so if the chain is already past height 1383520, that path is open today. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself.
+me: rendered plate 1 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-1.png
+me: rendered plate 2 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-2.png
+me: rendered plate 3 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-3.png
+me: rendered plate 4 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-4.png
+me: rendered plate 5 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-5.png
+me: rendered plate 6 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-6.png
+me: rendered plate 7 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-7.png
+me: rendered plate 8 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-8.png
+me: rendered plate 9 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-9.png
+me: rendered plate 10 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-10.png
+me: rendered plate 11 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-11.png
+me: rendered plate 12 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-12.png
+me: rendered plate 13 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-13.png
+me: rendered plate 14 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-14.png
+me: rendered plate 15 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-15.png
+me: rendered plate 16 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-16.png
+me: rendered plate 17 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-17.png
+me: rendered plate 18 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-18.png
+me: rendered plate 19 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-19.png
+me: rendered plate 20 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-20.png
+me: rendered plate 21 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-21.png
+me: rendered plate 22 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/hashvault/plates/plate-22.png
+me: wrote manifest to /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/hashvault/manifest.json
 me: backup needs 22 public plates, plus one ms1 plate per seed you hold:
-me: NOTE — this md1 is a TEMPLATE: it carries the policy and NONE of the cosigner keys. The plates above cannot restore this wallet alone. You also need every cosigner's xpub — an mk1 card each, not counted here — or every seed.
 me: NOTE — this policy declares 6 key slots. `me bundle` cannot know how many of those seeds are yours, so ms1 plates are NOT counted above: hold all 6 and you need 6 of them.
 me: NOTE — this policy has a hashlock path (sha256). Its preimage is NOT one of these plates and is not counted above: keep the phrase or the preimage plate apart, or the hashed path cannot be spent.
   plate 1/22  md1 policy  → push via NFC & engrave
@@ -351,7 +357,7 @@ me: NOTE — this policy has a hashlock path (sha256). Its preimage is NOT one o
 
 === 13. The secrets: six seeds and three preimages ===
 
-$ /scratch/code/shibboleth/mnemonic-secret/target/debug/ms encode --in /scratch/code/shibboleth/mnemonic-engrave/design/journeys/inputs-hashvault/seeds/key-0.seed
+$ /scratch/cache/land-tie/jroot/mnemonic-secret/target/release/ms encode --in /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/inputs-hashvault/seeds/key-0.seed
 ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqzr3hcpkas7yqr8
 word count: 24
 language: english (BIP-39 checksum valid)
@@ -359,7 +365,7 @@ passphrase: not stored in ms1 (record separately if used)
 warning: stdout carries private key material (can spend) — encrypt it (e.g. '| age -e ...') or rerun with --out FILE, which writes it owner-only
 [exit 0]
 
-$ /scratch/code/shibboleth/mnemonic-engrave/target/debug/me --in /dev/fd/63 --hex
+$ /scratch/cache/land-tie/jroot/mnemonic-engrave/target/release/me --in /dev/fd/63 --hex
 me: refusing to emit ms1 over NFC: ms1 is secret seed entropy and must never be transmitted by radio (RF eavesdropping risk). Enter it by hand on the device: New > Input Seed > CODEX32.
 [exit 2]
 
@@ -376,7 +382,7 @@ The mk1 cards lose their QR to 5 characters: 111 against a 106-byte cap.
 Nothing is lost by it -- an mk1 is BCH-protected either way -- but it is
 the difference between scanning a plate and typing it.
 
-$ /scratch/code/shibboleth/mnemonic-engrave/design/journeys/split_descriptor_plates.py /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/hashvault/descriptor.txt /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/hashvault/descriptor-plates
+$ /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/split_descriptor_plates.py /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/hashvault/descriptor.txt /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/hashvault/descriptor-plates
 descriptor: 1298 bytes -> 5 TEXT plates (300-char budget, 16 for the header)
 sha256:     1f65cfb1e4111d457cff1f89adf5e11b927822ece60c91329ea677d6439003de
   NOTE: these plates carry NO checksum. md1 does; this does not.
@@ -447,7 +453,7 @@ NOTHING ELSE to tell the slots apart. `md encode` takes a repeatable
 --fingerprint, and the six masters have six distinct fingerprints, so the
 template can declare them without touching a path, a key or the policy.
 
-$ /scratch/code/shibboleth/descriptor-mnemonic/target/debug/md encode tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,{and_v(v:sha256(6de851a063c67e20d10424796a5bd421a8142558f8e68fb4b30298dd6a3b8188),multi_a(3,@0/270028'/0'/0'/0'/<0;1>/*,@1/270028'/0'/0'/0'/<0;1>/*,@2/270028'/0'/0'/0'/<0;1>/*)),{and_v(v:older(32768),and_v(v:sha256(88b3710ab9bbad177282eab1c5fd3331de9fdfa5fcf25141afa6bc692c9afff6),multi_a(2,@3/270028'/0'/0'/0'/<0;1>/*,@4/270028'/0'/0'/0'/<0;1>/*))),{and_v(v:after(1173520),pk(@5/270028'/0'/0'/0'/<0;1>/*)),and_v(v:after(1383520),sha256(1c46928e64ce03fb51475ae32f13a09d8b155251e0df97d2b50614827713c382))}}}) --group-size 0 --experimental --fingerprint @0=39ec1b6e --fingerprint @1=d02bcedf --fingerprint @2=5fd78eb3 --fingerprint @3=92c4c8b2 --fingerprint @4=086c047e --fingerprint @5=cef8224c
+$ /scratch/cache/land-tie/jroot/descriptor-mnemonic/target/release/md encode tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,{and_v(v:sha256(6de851a063c67e20d10424796a5bd421a8142558f8e68fb4b30298dd6a3b8188),multi_a(3,@0/270028'/0'/0'/0'/<0;1>/*,@1/270028'/0'/0'/0'/<0;1>/*,@2/270028'/0'/0'/0'/<0;1>/*)),{and_v(v:older(32768),and_v(v:sha256(88b3710ab9bbad177282eab1c5fd3331de9fdfa5fcf25141afa6bc692c9afff6),multi_a(2,@3/270028'/0'/0'/0'/<0;1>/*,@4/270028'/0'/0'/0'/<0;1>/*))),{and_v(v:after(1173520),pk(@5/270028'/0'/0'/0'/<0;1>/*)),and_v(v:after(1383520),sha256(1c46928e64ce03fb51475ae32f13a09d8b155251e0df97d2b50614827713c382))}}}) --group-size 0 --experimental --fingerprint @0=39ec1b6e --fingerprint @1=d02bcedf --fingerprint @2=5fd78eb3 --fingerprint @3=92c4c8b2 --fingerprint @4=086c047e --fingerprint @5=cef8224c
 md1pekqy3qqy9f74anyyyyyqqcrg4xdwkm6z35p3uvl3q6yzzg7t2t02zr2q5y4v0q55x6cg600p82
 md1pekqy3qx8x376txq5cm44rhqvgyppq2z5e4cqqqsqqye4mz9nwy9tnwadzaeg9xtgje5kynrqef
 md1pekqy3qt2k8zl6ve3m60alf0u7fg5rtaxh35jexhl7cszzuz5e4kqq3aqgz4fnmz6kr2hkydket
@@ -491,7 +497,7 @@ below is inverted -- it goes red if these plates ever restore cleanly,
 because that would mean the finding this journey documents has silently
 stopped being true and the narrative around it is now wrong.
 
-$ python3 /scratch/code/shibboleth/mnemonic-engrave/design/journeys/restore_from_plates.py hashvault
+$ python3 /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/restore_from_plates.py hashvault
 FAIL: the engraved plates rebuild a template whose slots cannot be told apart -- one mk1 card would match several, and seating must refuse
 hashvault: 23 plates in the manifest
 
@@ -515,24 +521,23 @@ template-id off the plates is RIGHT, so the QR, the rendering and the
 codec are all fine. What the plates cannot do is say which key is which.
 
 === Artifacts ===
-$ ls -la /scratch/code/shibboleth/mnemonic-engrave/design/journeys/out/hashvault
-total 272
-drwxr-xr-x 1 bcg bcg    396 Dec 24 10:10 .
-drwxr-xr-x 1 bcg bcg     24 Dec 24 10:05 ..
--rw-r--r-- 1 bcg bcg   1848 Dec 24 10:10 backup-strings.txt
--rw-r--r-- 1 bcg bcg    126 Dec 24 10:10 change.txt
-drwxr-xr-x 1 bcg bcg    260 Dec 24 10:01 descriptor-plates
--rw-r--r-- 1 bcg bcg   1299 Dec 24 10:10 descriptor.txt
--rw-r--r-- 1 bcg bcg 223295 Dec 24 10:09 hashvault-journey.html
--rw-r--r-- 1 bcg bcg    834 Dec 24 10:10 keys.txt
--rw------- 1 bcg bcg  11299 Dec 24 10:10 manifest.json
--rw-r--r-- 1 bcg bcg   1279 Dec 24 10:10 md1-keyed.txt
--rw-r--r-- 1 bcg bcg    394 Dec 24 10:10 md1-template-fp.txt
--rw-r--r-- 1 bcg bcg    324 Dec 24 10:10 md1-template.txt
--rw-r--r-- 1 bcg bcg   2332 Dec 24 10:10 mk-encode.json
--rw-r--r-- 1 bcg bcg   1524 Dec 24 10:10 mk-encode-raw.txt
-drwxr-xr-x 1 bcg bcg    510 Dec 24 10:10 plates
--rw-r--r-- 1 bcg bcg    126 Dec 24 10:10 receive.txt
+$ ls -la /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/hashvault
+total 52
+drwxr-xr-x 1 bcg bcg   352 Dec 26 03:57 .
+drwxr-xr-x 1 bcg bcg    42 Dec 26 03:56 ..
+-rw-r--r-- 1 bcg bcg  1848 Dec 26 03:57 backup-strings.txt
+-rw-r--r-- 1 bcg bcg   126 Dec 26 03:57 change.txt
+drwxr-xr-x 1 bcg bcg   260 Dec 26 03:56 descriptor-plates
+-rw-r--r-- 1 bcg bcg  1299 Dec 26 03:57 descriptor.txt
+-rw-r--r-- 1 bcg bcg   834 Dec 26 03:57 keys.txt
+-rw------- 1 bcg bcg 11409 Dec 26 03:57 manifest.json
+-rw-r--r-- 1 bcg bcg  1279 Dec 26 03:57 md1-keyed.txt
+-rw-r--r-- 1 bcg bcg   394 Dec 26 03:57 md1-template-fp.txt
+-rw-r--r-- 1 bcg bcg   324 Dec 26 03:57 md1-template.txt
+-rw-r--r-- 1 bcg bcg  2338 Dec 26 03:57 mk-encode.json
+-rw-r--r-- 1 bcg bcg  1524 Dec 26 03:57 mk-encode-raw.txt
+drwxr-xr-x 1 bcg bcg   510 Dec 26 03:57 plates
+-rw-r--r-- 1 bcg bcg   126 Dec 26 03:57 receive.txt
 [exit 0]
 
 All gates green.

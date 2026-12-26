@@ -20,17 +20,22 @@ fn multi_indices(n: &mut md_codec::tree::Node) -> Option<&mut Vec<u8>> {
     }
 }
 
-/// MD-01 shape: a policy that fails the miniscript type check (a 21-key
-/// `sortedmulti`; consensus allows 20). The raw writer mints it at exit 0, the
-/// checked writer refuses. The control line pins that the raw writer still
+/// MD-01 shape: a policy that no script can hold (a 21-key
+/// `sortedmulti`; consensus allows 20). The unadmitted writer mints it at exit 0, the
+/// checked writer refuses. The control line pins that the unadmitted writer still
 /// mints, so the refusal below is the adoption's and not an unrelated change.
 #[test]
 fn me_a_policy_failing_the_type_check_is_not_minted() {
     let mut b = built(&format!("wsh(sortedmulti(1,{K1}))"));
     *multi_indices(&mut b.descriptor.tree).expect("a sortedmulti body") = vec![0; 21];
-    md_codec::split(&b.descriptor).expect("control: the raw writer mints it");
+    md_codec::chunk::split_unadmitted(&b.descriptor)
+        .expect("control: the unadmitted writer mints it");
     let e = md1::strings(&b).expect_err("a policy failing the type check must not be minted");
-    assert!(e.to_string().contains("miniscript type check"), "{e}");
+    assert!(
+        e.to_string()
+            .contains("a multisig of 21 keys is too many for this script (at most 20)"),
+        "{e}"
+    );
 }
 
 /// Control: an ordinary admitted card still mints and decodes.

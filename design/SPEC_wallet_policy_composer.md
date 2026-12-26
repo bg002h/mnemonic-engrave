@@ -57,7 +57,7 @@ tapping, and the Rust-first definition of what that tapping produces.
 | C6 | front door = "Build" inside Wallet Policy; the door becomes a choice in every state | §6a, §7a |
 | C7 | Multisig Build deprecated by COMMENT only, no enforcement | §8e, §9 |
 | C8 | seating is payload-first (NFC later): slot-directed pick list of the payload's keys | §7d |
-| C9 | teach the mk1 stub after authoring, unconditionally; both stubs after seating | §7c |
+| C9 | teach how to cut a key card after authoring, unconditionally; the wallet tie after seating | §7c |
 | C10 | engraved FORM is the operator's choice: concrete policy (text / QR / keyed md1) or template + key cards | §7f |
 | C11 | timelock UI respects the very different ranges of the lock kinds | §6b |
 | C12 | seeds (BIP-39 words or ms1) are a key source, via the unsealed payload or the keyboard | §6a, §7d |
@@ -85,7 +85,7 @@ tapping, and the Rust-first definition of what that tapping produces.
 | Emit Script for fragments | all but `andor`, `pk_h` | `md/script_emit.go` cases; `grep -c tagAndOr` = 0, `grep -c tagPkH` = 0 |
 | Tap leaves via the same emitter | shipped (F-214) | `md/tapleaves.go:188` |
 | Device derives use-sites | `<a;a+1>/*` and bare `*` only | `gui/md1_expand.go:149` |
-| Form-aware wallet id and stub | shipped | `md/template_id.go:122,163` |
+| Form-aware wallet id | shipped | `md/template_id.go:122,163` |
 | Re-mint an mk1 card | exists | `mk/encode.go:39` `Encode` (deterministic) |
 | Seed entry: payload words / typed words | shipped; ms1 legs exist elsewhere | `gui/derive_xpub.go:104`, `gui/gui.go:1262`, `gui/gui.go:2856` |
 | Multisig Build: per-slot accounts by ordinal, passphrase per seed, Full/Watch-only mode labels | shipped | `gui/multisig_build.go:594-601`, `:738`, `gui/multisig_build_census.go:475` (the Full label) |
@@ -152,7 +152,7 @@ the same spend conditions as `mnemonic build-descriptor`'s goldens but NOT
 byte-identical to them (brainstorm record section 3.7). **This generalises:** the
 lowering is ONE fixed spelling, so any policy the operator also holds elsewhere in
 another spelling (the reference wallet's `tr.policy` spells tier 1 hash-first) is a
-DIFFERENT wallet with a different id and different addresses. The stub screen says
+DIFFERENT wallet with a different id and different addresses. The wallet tie screen says
 so (§8d).
 
 ### 4e. Structural refusals (before lowering)
@@ -444,51 +444,53 @@ EXPERIMENTAL confirms fire here: §8a once per keyless path when it is added, §
 once per key set where sorted was legal and the operator chose unsorted; both are
 confirm-to-proceed, neither is dismissible (C16).
 
-### 7c. Teach the stub (C9) — shown UNCONDITIONALLY after the shape is complete, and RE-SHOWN after any shape edit
+### 7c. Teach the wallet tie (C9) — shown UNCONDITIONALLY after the shape is complete, and RE-SHOWN after any shape edit
 
 > Template-ID:  <32 hex>
-> mk1 stub (template):  <8 hex>
+> Wallet tie: needs every key
 >    mk encode --xpub <xpub> --origin-fingerprint <fp>
->      --origin-path <path> --policy-id-stub <8 hex>
+>      --origin-path <path> --untied
 > Slot @0 expects a key at m/48'/0'/0'/3'  (unseated slots only)
 
 The per-slot "expects a key at" line is shown ONLY for slots that will stay
 unseated (§4f's unseated rule); a slot seated from a record, card or seed
 carries that source's declared origin instead, and the line for it reads "Slot
 @i: <fingerprint> <origin>" once seated. The screen is a PAGED widget: the fixed
-header (id, stub, command, §8d) on the first frame, then slot lines at a stated
+header (id, tie, command, §8d) on the first frame, then slot lines at a stated
 per-frame budget with a pager, because the body grows one line per slot and the
 grammar admits 32 (§9 item 6; the per-frame capacity is a plan-time render
 measurement, §13). The template id is key-independent and origin-invariant but
 NOT shape-invariant: the wrapper, the path list, every lock operand and every hash
 digest all enter it (measured: changing an operand or a digest moves the id), so
 the screen re-appears after EVERY edit made on the shape screen and says, per
-§8s, that the id changed and that cards already minted with the old stub will
-not seat into this template (`gui/key_card_seating.go:66-73`). After
-seating (§7d) the keyed policy's id and stub are added and the screen recommends
-stamping BOTH stubs on each key card (`--policy-id-stub` is repeatable). Labels,
-literally: `Template-ID:` and `Policy-ID:` for the 32-hex ids; `mk1 stub
-(template):` and `mk1 stub (policy):` for the 8-hex stubs; the shipped
-template-engrave screen's 4-byte `Template-ID:` (`gui/template_engrave.go:70`) is
-relabelled `mk1 stub (template):` in the same change (§9 item 6). The screen also
+§8s, that the id changed. The tie needs every key (SPEC_mk1_optional_wallet_tie
+§3.2), so before the seating the screen says `Wallet tie: needs every key` and its
+command cuts an untied card (`--untied`); a card cut so seats into this template
+and into any later one with its origin. After seating (§7d) the keyed policy's id
+is added, the tie line reads `Wallet tie: <8 hex>` and the command ends in
+`--tie <8 hex>`. Where the device cannot derive the wallet's first address, the
+tie line gives way to that spec's D4 text and the command stays `--untied`.
+Labels, literally: `Template-ID:` and `Policy-ID:` for the 32-hex ids; the
+template-engrave screen and its plate say `template id starts: <8 hex>`, or
+`wallet tie: <8 hex>` where every key is known. The screen also
 carries §8d's line: a wallet composed here is its own wallet.
 
 ### 7d. Seating (C4, C8, C12, C26; r0 folds)
 
 Offered only when the payload holds keys or seeds, or the operator chooses to
 type a seed. **The composer does NOT call `seatKeyCards`** — that function seats a
-template that already declares its origins, by declaration match, for cards that
-already carry the template's stub; a composed template has no declarations and no
-card carries its stub yet. The composer's seating is slot-directed: for each
+template that already declares its origins, by declaration match; a composed
+template has no declarations. The composer's seating is slot-directed: for each
 emitted slot index (§5 numbering), "Slot @2, Path 1 key 2 of 3: choose a key" over
 a pick list of the REMAINING sources:
 
 - `key:` records — label: fingerprint + origin path;
-- mk1 cards — same label; their stubs are IGNORED here (the policy does not exist
-  yet); every seated card is later cut as a RE-MINTED mk1 carrying BOTH the
-  composed template's stub and the composed policy's stub APPENDED to its existing
-  stubs (`mk.Encode`), so one card seats into either engraved form and stays
-  indexed to the wallets it already belonged to;
+- mk1 cards — same label; the wallets they name are IGNORED here (this
+  wallet does not exist yet); every seated card is later cut as a RE-MINTED mk1
+  with the composed wallet's tie ADDED to its own ties (`mk.AddTies`), so it stays
+  a card of the wallets it already named. A payload card that names no wallet
+  becomes a tied one, and the new card's screen says `The new card names the
+  wallet <tie>. Your old card names none.`;
 - seeds — BIP-39 words or ms1, from the payload or typed; a seed may fill several
   slots, each at its own hardened account by ordinal among the slots that master
   fills, in ascending emitted slot index (§4f), per-seed passphrase as Multisig
@@ -527,7 +529,7 @@ empties that path, so the list stops composing and the seating is discarded —
 and the operator is asked first, which is the same guarantee, because what §8j
 protects is the operator's seating rather than the mapping as such. A lock or
 hash edit that moves no slot — every such edit under wsh, and most under tr —
-keeps assignments, asks nothing, and re-shows the stub screen (§7c). With no slot yet assigned there is nothing to discard and
+keeps assignments, asks nothing, and re-shows the wallet tie screen (§7c). With no slot yet assigned there is nothing to discard and
 §8j does not fire. "Path N" in every seating and mapping prompt is the OPERATOR's
 listed path index, never an emitted leaf index.
 
@@ -562,7 +564,7 @@ and MUST name, per path in listed order: its k-of-n or single key, its lock kind
 and value in operator units (§6b echo form), its digest (first 8 and last 8 hex),
 and the EXPERIMENTAL marks; then the key-path line ("Key-path: A KEY CAN SPEND
 ALONE" for an extracted internal key, §8f's NUMS note otherwise); then the id
-NAMED by kind with both stubs (§7c); then receive and change addresses 0..1 when
+NAMED by kind (§7c); then receive and change addresses 0..1 when
 seated, or, when there are none, the sentence naming WHICH of the four reasons
 applies (D4, `noAddressLines`): "Keyless template - no addresses" for a template
 declaring no slots at all, "Template has no keys - no addresses" for one
@@ -590,14 +592,14 @@ Build's, unskippable.
 Form choice: **A, concrete policy** (plain-text plates, QR plates, or keyed md1
 strings) or **B, template + keys** (keyless md1 WITH fingerprints + one mk1 card
 per seated slot). Every seated slot yields a card in form B regardless of source:
-a `key:` record is MINTED as an mk1 (fingerprint + origin + xpub + both stubs), a
-payload mk1 is RE-MINTED with both stubs appended, a seed-derived slot is minted
-likewise. A keyless composition (no seated slots) has no form A and no cards: the
+a `key:` record is MINTED as an mk1 (fingerprint + origin + xpub + the wallet's
+tie), a payload mk1 is RE-MINTED with the tie added to its own, a seed-derived
+slot is minted likewise. A keyless composition (no seated slots) has no form A and no cards: the
 choice collapses to "template only" and says so. A PARTIALLY seated composition
 (the §8p fallback) offers no form A either; its form B is the keyless template,
 whose unseated slots take §4f's lowest-free accounts, plus one card per SEATED
-slot carrying the TEMPLATE stub only, and the screen says the policy id does not
-exist until every slot is seated. For seed-derived slots: **Full
+slot, UNTIED: the tie needs every key, and the screen of the untied card
+(SPEC_mk1_optional_wallet_tie D2) says that the card names no wallet. For seed-derived slots: **Full
 (seed + keys)** or **Watch-only (keys)**; in Full mode the secret is cut in one
 of the TWO plate forms this device has. MEASURED: `engraveSeed`
 (`gui/gui.go:839`) bakes the BIP-39 words AND a SeedQR onto ONE `backup.Seed`
@@ -608,7 +610,7 @@ not separate choices -- they are one plate. Splitting them is a new plate layout
 with its own sizing and its own goldens, and is filed as **F-455**. A seed that
 filled several slots is cut ONCE.
 Plate census before cutting, as Multisig Build does, and it counts CARD chunks
-too: appending stubs can push a card into a third chunk (`mk/encode.go:26-29`);
+too: added ties can push a card into a third chunk (`mk/encode.go:26-29`);
 the census WOULD refuse a
 concrete descriptor longer than the plate holds, naming the measured ceiling
 (§13 item 1) -- but S3 ships form A as the keyed md1 ONLY, so there is no
@@ -637,7 +639,7 @@ the sizing and §5 has fixed the content rules; the named backup formats of D8
 | shape | every path hashed | WARNING (§8h) |
 | shape | keyless path added / unsorted chosen | EXPERIMENTAL confirm, unskippable (§8a/§8b) |
 | shape | edits the wrapper, the path count or a path's key count after a slot was assigned | WARNING before the edit; assignments discarded (§8j) |
-| shape | edits a lock or a hash after a slot was assigned | DEFAULT: assignments kept; stub screen re-shown (§7c) |
+| shape | edits a lock or a hash after a slot was assigned | DEFAULT: assignments kept; wallet tie screen re-shown (§7c) |
 | shape | a 33rd slot | REFUSAL at the picker (§8m line 5) |
 | pack | a malformed `key:`/`hash:`/`now:` record | REFUSAL on the host (§8n); INERT on the device, visible in the door's "not understood" count and, for `key:`, in "Keys loaded" (§6a) |
 | pack | operator supplies their own `now:` | DEFAULT: it wins; `me sysw pack` appends none (§6a) |
@@ -655,11 +657,11 @@ the sizing and §5 has fixed the content rules; the named backup formats of D8
 | seating | card origin script type disagrees with wrapper | DOCUMENTATION: the origin is declared as carried (§4f) |
 | seating | one seed fills two slots in ONE path | WARNING (C29, §8g) |
 | seating | one seed fills slots in two different paths | DEFAULT: informational line (C5, §8k) |
-| stub screen | operator wrote the stub down, then edits the shape | DEFAULT: screen re-shown with §8s's changed-id body (§7c) |
+| wallet tie screen | operator wrote the tie down, then edits the shape | DEFAULT: screen re-shown with §8s's changed-id body (§7c) |
 | consent | compares the shown id with a coordinator's | DOCUMENTATION: §8d line; a composed wallet is its own wallet |
 | consent | decoded shape or seating differs from the composed list | REFUSAL with an exit (§8q) |
 | engrave | keyless composition | DEFAULT: form choice collapses to template only (§7f) |
-| engrave | partially seated composition | DEFAULT: template plus cards for seated slots, template stub only, no form A (§7f) |
+| engrave | partially seated composition | DEFAULT: template plus cards for seated slots, untied, no form A (§7f) |
 | engrave | concrete descriptor longer than the plate holds | REFUSAL by census with the measured ceiling (§13 item 1) -- NOT IMPLEMENTED in S3, which ships no concrete-descriptor plate; deferred with the plate to F-457 |
 
 ## 8. Copy — operator-facing strings (blockquoted so `plan-glyph-check.sh` scans them; ASCII only; every FIXED body passes the modal-fits assertion, §12 item 5; every confirm-to-proceed screen is dismissed only by a tap on CONTINUE, and Back returns to the shape)
@@ -745,7 +747,7 @@ pad offers, rather than invented now for a state nobody can enter.
 > This device cannot tell the time. Nothing here has
 > checked that this is in the future.
 
-### 8d. Stub teaching — §7c, plus this line
+### 8d. Wallet tie — §7c, plus this line
 
 > A wallet built here is its own wallet. The same
 > rules written by another tool give a different id
@@ -944,10 +946,10 @@ the legacy-wrapper rule, whose remedies its own would not satisfy.)
 > A payload is in flash but not loaded.
 > Load it from the carousel first.
 
-### 8s. Seating and stub-screen lines (§7c, §7d)
+### 8s. Seating and wallet tie screen lines (§7c, §7d)
 
-> The shape changed, so this id changed. Cards
-> minted with the old stub will not seat here.
+> The shape changed, so this id changed. A key
+> card made before this names another wallet.
 
 > Slot @2, Path 1 key 2 of 3: choose a key
 
@@ -1093,7 +1095,7 @@ imported, all four slots kept as signers, with receive and change 0..2 equal to
 `md address`. The repeated seed changes nothing; key order alone decides it.
 `design/evidence/f674-nunchuk-same-seed/` (`run.sh` reproduces it).
 
-The Key path choice screen (§0b), between the path list and the stub screen,
+The Key path choice screen (§0b), between the path list and the wallet tie screen,
 offered only when the internal key is NUMS today AND the kind-1 composition is
 inside Liana's model with class 2 skipped. The lead, then the two rows; row 0 is
 the first-entry default:
@@ -1105,7 +1107,7 @@ the first-entry default:
 
 > Liana key: Liana (v15.0) and Bitcoin Core import it. Nunchuk only by chance.
 
-On re-entry the seating is kept (Back from the stub screen, the mapping review
+On re-entry the seating is kept (Back from the wallet tie screen, the mapping review
 and the consent all return through this screen), and when
 `composerLianaRefusesSeating` fires the second row reads instead (F-671):
 
@@ -1163,9 +1165,9 @@ to the table. No test reads THIS file, so the table is the diff target.)
 5. Path-list screen with the slots/keys line and Back-preserves-everything (§7b);
    presets populating a path list (§4d); the §4e structural refusals and picker
    bounds.
-6. Stub-teaching screen as a PAGED widget with a stated per-frame slot budget,
+6. Wallet tie screen as a PAGED widget with a stated per-frame slot budget,
    re-show on edit, the conditional per-slot line and the §8d line (§7c); the
-   literal id/stub relabelling on both shipped screens.
+   literal id/tie labels on both shipped screens.
 7. Seating pick list (§7d) as a PAGED widget with stated capacity (the shipped
    `ChoiceScreen` does not scroll, `gui/gui.go:1993-2026`; a payload may hold more
    rows than the 232 px content box shows), slot-directed assignment, the
@@ -1183,7 +1185,7 @@ to the table. No test reads THIS file, so the table is the diff target.)
    warning; the §8a/§8b confirms.
 10. Engrave form choice (§7f): keyed md1 and keyless md1 with fingerprints via
     item 1; card minting for `key:`-sourced and seed-derived slots and re-minting
-    with both stubs via `mk.Encode`; concrete descriptor text and QR plates via the
+    with the wallet's tie via `mk.Encode`; concrete descriptor text and QR plates via the
     transaction program's plate machinery after §13 item 1's ceiling measurement;
     the census refusal.
 11. Deprecation comment (§8e); scrub-on-exit through `buildMultisigSeedHook`'s
@@ -1246,7 +1248,7 @@ table, so the glyph and modal-fits gates cover it.
    payload bytes.
 2. **Journey, EXECUTED.** The C8 workflow on the emulator: `me sysw pack` with
    `key:` records, a `hash:` record, a `now:` record and a seed; flash; Wallet
-   Policy → Build → shape → stub screen → seating → mapping review → consent →
+   Policy → Build → shape → wallet tie screen → seating → mapping review → consent →
    engrave form → census, with the consent's ids and addresses compared against
    `md` output; the capture refuses to finish on a mismatch and the negative
    control is run. A plan may not close while this gate has never run.
@@ -1258,7 +1260,7 @@ table, so the glyph and modal-fits gates cover it.
    caught (56 vs 47 chars). Records: `composer-S4-implementation-report.md`,
    `composer-S4-exec-review-r0.md`, the journey
    `SeedHammer-II-composer-journey.pdf`.
-3. **Emulator walk with NO payload** (C26): door line present, shape, stub screen
+3. **Emulator walk with NO payload** (C26): door line present, shape, wallet tie screen
    with per-slot expected origins, consent stating no addresses, form choice
    collapsed, keyless-template engrave whose md1 decodes on the device and whose
    slots carry distinct-account origins.
@@ -1288,18 +1290,18 @@ table, so the glyph and modal-fits gates cover it.
    `assertModalBodyFits`) on every §8 body and every new screen; plus a
    fires-on-condition test for each of §8a, §8b, §8f, §8g, §8h, §8j, §8k, §8l, §8m,
    §8n (host), §8o, §8p, §8q, §8r, §8s, §8t, §8u, §8v and the §6b bound and no-bound lines; the variable-length
-   screens (§7c stub screen, §7e consent, §7d pick list) are asserted by PAGING
+   screens (§7c wallet tie screen, §7e consent, §7d pick list) are asserted by PAGING
    capacity at the measured per-frame budget, since a fits assertion cannot pin a
    body with no single source string.
 6. **Seating and cards.** For every keyed vector: the re-minted or minted cards
    seat into the engraved keyless template through the shipped `seatKeyCards`
-   (both stubs when a keyed policy exists, the template stub otherwise; existing
-   stubs preserved) and reproduce the keyed policy's addresses. §4f's invariant
+   (the wallet's tie when every slot is seated, untied otherwise; existing ties
+   preserved) and reproduce the keyed policy's addresses. §4f's invariant
    holds for EVERY emitted template: no two slots share an origin unless both
    declare distinct fingerprints; a named negative vector runs the asymmetric
    one-card case (one slot with a fingerprint, one without, at one origin)
    against `seatKeyCards` and asserts it is never produced; the partially seated
-   artifact (template + template-stub cards for seated slots) is a named vector.
+   artifact (template + untied cards for seated slots) is a named vector.
 7. **Device-side lock range check** is a unit gate on the emitter's input, not on
    md's acceptance: every §4c boundary value in and out, per kind.
 8. **Record classes, lockstep.** A cross-language vector set: each `key:`,
@@ -1329,7 +1331,7 @@ table, so the glyph and modal-fits gates cover it.
    wallet (brainstorm record, C10); text plates per default font and QR symbols per
    plate are measured on the emulator, not read off a constant
    (`gui/transaction.go:1369`). The per-frame capacities of the three paged
-   screens (§7c stub screen, §7d pick list, §7e consent) are the same kind of
+   screens (§7c wallet tie screen, §7d pick list, §7e consent) are the same kind of
    plan-time render measurement -- `Choice.Size` and `widget.Labelw`'s sizes
    exist only at render time, so no static read produces them. MEASURED at
    composer S3 on fork `composer-s3` (parent `321acb56`), re-measured at S4 on

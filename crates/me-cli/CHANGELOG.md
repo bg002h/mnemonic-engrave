@@ -5,7 +5,7 @@ All notable changes to `mnemonic-engrave` (`me`) are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.18.0] - 2026-12-26
 
 ### Refused now that passed before
 
@@ -22,6 +22,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An address or a record with a prefix (`key:`, `text:`, `tx:` ...) where a card is expected is named by its prefix only.
 - The sealing line of `me sysw pack` says that the device may classify an unconfirmed md1 or mk1 record as secret.
 - `me gui-schema` offers `random`, `zeros` and `ones` for `sysw wipe --fill`.
+- **`me sysw pack` of a descriptor shows the first two receive addresses** (`address 0:` and `address 1:`) and asks for
+  both to be compared; before, it showed address 0 alone, and `wsh(multi(…))` and `wsh(sortedmulti(…))` of the same keys
+  can share that one. A wallet with no wildcard has one address and is shown as before. The line `wallet-id: none` says
+  "by addresses 0 and 1".
+- **Key cards are read as mk1 version 1.** A card of version 0 (mk-cli 0.23.0 and earlier) is refused by every verb (exit 2):
+  `mk1 version 0 is not one this release reads (it reads 1)`. A card with a wallet tie and one without are packed, shown,
+  converted and planned alike. A card that says it names a wallet and names none, or names its wallets out of order, is refused (exit 2).
+- **`me bundle` and `me sysw pack --expect descriptor,cosigner` compare the wallet that the keys make with the wallets that the
+  key cards name**, as md 0.28.0 does, in place of the ids of the wallet and its shape:
+  - At least one card names the wallet: a note says how many do. A card that names none gets a note, and one that names other
+    wallets only gets a warning. For an md1 with all its keys only these last two lines are printed, for cards that hold its keys.
+    With such a warning, addresses 0 and 1 are shown (not for an md1 with all its keys, which shows none). Every line that asks
+    for a comparison asks for the first two addresses: `multi` in place of `sortedmulti` can share the first.
+  - **Cards name a wallet, and none names the one that the keys make: refused** (exit 8, nothing written, no flag). Before,
+    a warning was printed and the set was called a backup. Plain `me sysw pack` warns once and packs.
+  - No card names a wallet: a warning, with addresses 0 and 1 to compare.
+  - Keys that the cards fit in more than one way: the wallet that a card names is taken. Before, such a set was refused. One that
+    lacks a card is planned if a card at hand names a wallet.
+  - Keys are missing, and two of the cards name different wallets: a note says so.
+- More mk1 cards than the md1 has keys, where another card could as well be the one too many: the refusal lists the cards by the wallet
+  they name and picks none. One key on two cards of different wallets is listed there too.
+- An md1 card with a `multi` or `sortedmulti` of more keys than its script can hold is no longer read (md-codec 0.55.0): `me bundle`
+  gives that reason (exit 2, before 8), and `me sysw pack` packs its strings as ones that it cannot decode. Both still
+  say that the card is no backup and to send no money to the wallet, now with md-codec's reason; with
+  `--expect descriptor` that is a refusal (exit 1).
+- `sh2-flash` runs the release image check on images that are already signed.
+- Signing needs complete image metadata before and after, and gives the signed file its name only after the last check.
+- Pins: md-codec 0.55.0 and mk-codec 0.9.0.
 
 ## [0.17.0] - 2026-12-24
 

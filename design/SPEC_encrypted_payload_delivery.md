@@ -955,7 +955,7 @@ input   = the public section exactly as it appears on the wire —
 digest  = SHA-256( "MNEMBLOB/pub/v1" ‖ 0x00 ‖ sealed ‖ public_record_count(u8) ‖ input )
 display = first 16 bytes, lowercase hex, in 8 groups of 4
 
-        a8dd 3260 ee8e 1e1f b9cf a777 6d60 10fd
+        384e 09cf ba04 4db5 7c4a 95b5 885a 6504
 ```
 
 Four things in that construction are load-bearing. Each closes a specific
@@ -1257,8 +1257,8 @@ A sibling subcommand re-derives the hash with no passphrase, no seal operation
 and no original file, so the expected value can be regenerated months later:
 
 ```
-me hash --unsealed <record>...  →  98f2 aa9a 8c3d 7049 7fff fc0f 0ccb 71be
-me hash --sealed   <record>...  →  a8dd 3260 ee8e 1e1f b9cf a777 6d60 10fd
+me hash --unsealed <record>...  →  9330 b0ae 4f50 8154 ac4c bb3e d665 24b9
+me hash --sealed   <record>...  →  384e 09cf ba04 4db5 7c4a 95b5 885a 6504
 ```
 
 It applies §6.4's canonical checks and refuses a non-canonical record rather than
@@ -1613,7 +1613,7 @@ plate list appears.
   Anyone with physical access could have replaced it.
 
   Public data hash (5 records, UNSEALED):
-        98f2 aa9a 8c3d 7049 7fff fc0f 0ccb 71be
+        9330 b0ae 4f50 8154 ac4c bb3e d665 24b9
 
   Compare this with the value you recorded.
 
@@ -1808,8 +1808,8 @@ Back.
   mnemonic in the public section, refuses a record that does not DECODE there,
   and refuses a non-canonical or uppercase record anywhere.
 - **The §6.6 hash, asserted as LITERALS.** D (sealed, 5 public records) =
-  `a8dd3260ee8e1e1fb9cfa7776d6010fd`; E (unsealed, same 5 records) =
-  `98f2aa9a8c3d70497ffffc0f0ccb71be`. **They MUST DIFFER** — that inequality is
+  `384e09cfba044db57c4a95b5885a6504`; E (unsealed, same 5 records) =
+  `9330b0ae4f508154ac4cbb3ed66524b9`. **They MUST DIFFER** — that inequality is
   the downgrade detector (§6.6 point 1).
   An earlier draft required the opposite here ("D and E, which MUST agree"),
   which is exactly the property the `sealed` byte was added to destroy. The only
@@ -1860,8 +1860,8 @@ Back.
   not exist and still reach the plate list, so a return-value assertion reports
   PASS over exactly the defect (§10.2's stated harm: prompting "would train the
   operator to type twelve words at a screen that cannot check them").
-- **The §6.6 hash, literal.** D displays `a8dd3260ee8e1e1fb9cfa7776d6010fd`; E
-  displays `98f2aa9a8c3d70497ffffc0f0ccb71be`. Asserted as literals, not merely
+- **The §6.6 hash, literal.** D displays `384e09cfba044db57c4a95b5885a6504`; E
+  displays `9330b0ae4f508154ac4cbb3ed66524b9`. Asserted as literals, not merely
   as differing from each other.
 - **Every secret record is offered before any public plate**, and each is zeroed
   after its plate leaves the screen — including on the **cancelled** and
@@ -2034,9 +2034,9 @@ Derived keys, tags, and blob digests:
 | --- | --- | --- | --- |
 | A | `615ad9b781b1ad6105d9dffb135d1bf17ebab286c560f26912ee815836e7ad1e` | `4c425808fc389298761c3905166bea40` | `6707c20e7967e80e4cd4cb6dbe05e681d56c722320aa8213886c05a31e94def0` |
 | B | `003800ae6cec47cd4b34bb264c6bbb1156d806516ad1ab88391e479d14d8776f` | `cf761a295fd66eaeffe235090cba3cbb` | `25fc2eaf950c9455497dc18eea6a93f5a54463a471cd15a4f8f327d13c7fea4c` |
-| C | `19c78c5535ad24349f75fb6ca9a59c939ea885c126cc4909eb2cdc0c26add40e` | `33b965666771be3cca76e4714316d935` | `1454a9bc5c8c48e309595deea3d5ffb2d7670950a033d47c710a58106f1272fb` |
-| D | `ac975af49a59f691723d559ed9130bd84df744048776fe1a15905468c7f60a06` | `4ea343262c7d2b31f6593a4be487b61c` | `6cc19a63beba9cd38c2a230a77367cf84a8da3510c3cbc55e48d24ec9104b750` |
-| E | *(none — no key exists)* | *(none)* | `a46e1b37719d86fc7a34a7c7c18cd5c986bd12ddbeba1d20e4528d9f46828853` |
+| C | `19c78c5535ad24349f75fb6ca9a59c939ea885c126cc4909eb2cdc0c26add40e` | `1618649065f5e58c4efb52805d339f4e` | `611e6c14328bb0c9f63c95f6a2e5878742d3fd4deda1ca1a6c6db9e0bb2681f5` |
+| D | `ac975af49a59f691723d559ed9130bd84df744048776fe1a15905468c7f60a06` | `01d38e65d7c1a6d5e9250c75f7654a36` | `2d430030375f06b78a0253a70f6659a0ff1ce34fbde72a31228b5d4082f7513a` |
+| E | *(none — no key exists)* | *(none)* | `4b2af1e739e5c5821626bcb2aba8a77ebf585e067d5bb87047dea5cf10887be7` |
 
 Headers (52 bytes each):
 
@@ -2060,11 +2060,11 @@ them; E encrypts nothing at all. Their salts, IVs, iteration counts, keys, tags
 and blob digests all differ — and the §6.6 hash is identical:
 
 ```
-D (sealed)      a8dd 3260 ee8e 1e1f b9cf a777 6d60 10fd
-E (public-only) 98f2 aa9a 8c3d 7049 7fff fc0f 0ccb 71be
+D (sealed)      384e 09cf ba04 4db5 7c4a 95b5 885a 6504
+E (public-only) 9330 b0ae 4f50 8154 ac4c bb3e d665 24b9
 
-raw D  a8dd3260ee8e1e1fb9cfa7776d6010fd
-raw E  98f2aa9a8c3d70497ffffc0f0ccb71be
+raw D  384e09cfba044db57c4a95b5885a6504
+raw E  9330b0ae4f508154ac4cbb3ed66524b9
 ```
 
 **They MUST DIFFER**, and that inequality is the whole point. D and E carry
@@ -2100,15 +2100,15 @@ A real 2-of-3 `wsh-sortedmulti` bundle, all records encrypted:
 | Field | Value |
 | --- | --- |
 | records | **15** — `ms1` ×3 (indices 0,1,2), `mk1` ×6, `md1` ×6 |
-| record lengths | 75, 75, 75, 111, 93, 111, 93, 111, 93, 85, 85, 85, 85, 85, 78 |
-| `pub_len` / `ct_len` | 0 / 1354 |
+| record lengths | 75, 75, 75, 111, 80, 111, 80, 111, 80, 85, 85, 85, 85, 85, 78 |
+| `pub_len` / `ct_len` | 0 / 1315 |
 | `salt` / `iv` | `f00d`×8 / `beef`×6 |
 | `iterations` | 100000 |
 | derived key | `d9bdc86754e222898f0c1dfa7f63b209b5851c11c9a0019e7e45568cf0ad7019` |
-| tag | `7c7a0ec745766b55eea1ef251c8e4b51` |
-| blob | 1422 bytes, sha256 `74f68aa4058e8cc663b6ed09f2a19c0905871043846ec96445706c9176838b30` |
+| tag | `ea8f9436bb07af31809dfe89885765d7` |
+| blob | 1383 bytes, sha256 `a8d003149feb9614c7fb911236fb2bea152195a8d64223351d8b5dd05f4fa3ee` |
 
-Header: `4d4e454d424c4f4201010100000186a0f00df00df00df00df00df00df00df00dbeefbeefbeefbeefbeefbeef000000000000054a`
+Header: `4d4e454d424c4f4201010100000186a0f00df00df00df00df00df00df00df00dbeefbeefbeefbeefbeefbeef0000000000000523`
 
 Required of F specifically: **all three secret records are offered consecutively,
 before any public plate, and each is zeroed before the next is offered.** An
@@ -2126,15 +2126,15 @@ of the same HRP (three `mk1`), and an HRP-grouping implementation fails it with
 | --- | --- |
 | public | **12 records** in **four cards** — `mk1` ×6 (three cards, 2 chunks each), `md1` ×6 (ONE card, 6 chunks) |
 | encrypted | 3 × `ms1` |
-| `pub_len` / `ct_len` | 1126 / 227 |
+| `pub_len` / `ct_len` | 1087 / 227 |
 | `salt` / `iv` | `abcd`×8 / `1234`×6 |
 | `iterations` | 100000 |
 | derived key | `13a9867c197f242a577fd4c782ae09435bfdf4d4bd61c25db20e93e55988fc89` |
-| tag | `9222ee109b3cf24aabf2fb3a64489d97` |
-| blob | 1421 bytes, sha256 `7b0c23f20542a7b33b1ebbef756b394ff3b4a8676216986b6d6e77469bf242b0` |
-| §6.6 hash | `7a64 b5e9 2731 ef45 c36a 9cfa cb52 9a85` |
+| tag | `06115b0b8295547697b4598b5a23a0e6` |
+| blob | 1382 bytes, sha256 `e1497949fb6eb766a598bf26ace344a78b082128ebd24e61eb3c66a16937a84c` |
+| §6.6 hash | `9f8b a940 279f c7fd 6bd7 3369 c1c2 754a` |
 
-Header: `4d4e454d424c4f4201010100000186a0abcdabcdabcdabcdabcdabcdabcdabcd12341234123412341234123400000466000000e3`
+Header: `4d4e454d424c4f4201010100000186a0abcdabcdabcdabcdabcdabcdabcdabcd1234123412341234123412340000043f000000e3`
 
 Required of G specifically: **the 12 public records group into four card sets,
 every one reassembles and decodes, and no record is left over.** An
@@ -2309,7 +2309,7 @@ Unchanged for v2 as for v1: the 52-byte layout and every other field; PBKDF2-HMA
 record included), `MaxRecordLen` 512, `MaxSectionLen` 8191; the public-section allow-list (`md1`/`mk1` only, decoded
 as card sets); the §6.6 hash and its label `MNEMBLOB/pub/v1` (it covers the public records and the `sealed` byte, not
 the version, so a v2 payload's hash equals the v1 hash of the same public records and shape; vector V2-C pins it at
-`a8dd 3260 ee8e 1e1f b9cf a777 6d60 10fd`, vector D's value); the §10.2.2 session, its per-plate wipe and the
+`384e 09cf ba04 4db5 7c4a 95b5 885a 6504`, vector D's value); the §10.2.2 session, its per-plate wipe and the
 §10.2.4 idle wipe; the 64 KiB region at `0x10E00000`; UF2 emission (§9.1).
 
 **`me seal` is unchanged.** It writes v1 with twelve generated checksum words, exactly as §9 says. It gains no flag
@@ -2691,7 +2691,7 @@ N-device-letter text:726566756769756d2d706c6174657320320a7469746c652053454544204
 | --- | --- | --- | --- |
 | V2-A | `1fd820f0f39f26c95fb3f37da90a0d7229211fdab999b398ec993a6bba2e8293` | `feba7555940c2450f55e3094b7126290` | `0e0dc8706b48d1522aaca3a90af983954e6d287284035977181029f94cbac8b2` |
 | V2-B | `f3ff490ac8de9211170403cbfa23f0f3e65f2c941b135afcd1acda721e301243` | `2c8eece9d4799a365066c03a1d46e2c9` | `9b060a4492ce7df8c22db42b9e5c62e66564b0222825b118d47a61399fe6f4ca` |
-| V2-C | `bf2f469f1a0ecb1550956cbcc6074f40801644080d37cd167eb1aec3d6e51c2f` | `158fdc0cabeabc3f36c4436b48157323` | `0b9c5fcd2201a6e464dad91870c1ebc483f2f40c6022b2fce13de8689e79ca50` |
+| V2-C | `bf2f469f1a0ecb1550956cbcc6074f40801644080d37cd167eb1aec3d6e51c2f` | `c81f2d87eb041daeff2f68d361ed1340` | `404998f89ea4386178b94c7c9c499eabe019226df5e9b47a4c17f12225dc2a57` |
 | V2-D | `c2f3af37b336183a4d7e2a30db3de2c4c9d7238df050ef56b49292a0a1467c6e` | `3365708187c0504425bb8695c76c7cbe` | `c836156e29f2e84768fc6e8bbbdf0c2eb94ef54999aa2740da74629a9ce9fa32` |
 | N-count | `c89a222034c1c198d154757ff218c1fe6faa97174ac575493b121fd64d5c8d75` | `88b3a5931833118f3a4a3592a51c21cc` | `4b9f90ed08a15763a4a199f719dcec1369b053b6808f204d8a9f849f54f81076` |
 | N-letter | `c89a222034c1c198d154757ff218c1fe6faa97174ac575493b121fd64d5c8d75` | `bb05491ee2a186d522e1d9446788620e` | `2c7da6bc2af6788cd1f5ad92f55aef7cf549d5064475bdb13f94affc2657f845` |
@@ -2780,7 +2780,7 @@ TRACE rows: the Rule cell is binding. Every row names the plausible wrong implem
 | `rejects_bad_magic_version_reserved_kdf_and_aead` (changed) | ME `seal/wire.rs` | its `(8, 0x02, "version")` case becomes `(8, 0x03, "version")`; all other cases unchanged | — | changes in the v2 RED commit |
 | `ms1_letter_is_the_top_nibble_of_the_entropy` | ME `seal/titles.rs` | `A16`→A, `A`…`G`→A…G, `P`→P; a non-ms1 → `None`; the N-share string, a plain BIP-93 seed and a `0x02` payload → `None` | reading the prefix byte instead of entropy byte 0 (every letter A) | RED (absent) |
 | `v2_vectors_match_the_independent_generator` | ME `seal/mod.rs` | every §14.9 shape and digest row literal, and `seal_v2_vectors.json` drift check | any byte of layout, KDF input or AAD wrong | RED (absent) |
-| `v2_open_round_trips_each_positive_vector` | ME `seal/mod.rs` | V2-A: secret `[A16, P]`, titles `["SEED A", "KEEP; DO NOT LOAD"]`; V2-B: 7 secrets, titles as §14.9; V2-C: 5 public, 1 secret, titles `None`, §6.6 sealed hash `a8dd3260ee8e1e1fb9cfa7776d6010fd`; V2-D: secret `[P, B, G]`, titles `["ROOT 1: OFFLINE PC", "SEED B: DEVICE", "HOT SEED G"]` | titles record left in `secret`; hash computed over the version | RED (absent) |
+| `v2_open_round_trips_each_positive_vector` | ME `seal/mod.rs` | V2-A: secret `[A16, P]`, titles `["SEED A", "KEEP; DO NOT LOAD"]`; V2-B: 7 secrets, titles as §14.9; V2-C: 5 public, 1 secret, titles `None`, §6.6 sealed hash `384e09cfba044db57c4a95b5885a6504`; V2-D: secret `[P, B, G]`, titles `["ROOT 1: OFFLINE PC", "SEED B: DEVICE", "HOT SEED G"]` | titles record left in `secret`; hash computed over the version | RED (absent) |
 | `v2_password_normalises_like_plates_key` | ME `seal/mod.rs` | `open(V2-A, "  BEEF\tbeef beef  Beef beef\nbeef ")` opens | a byte-exact password compare | RED (absent) |
 | `v2_refuses_a_wrong_word_count_before_the_kdf` | ME `seal/mod.rs` | V2-A with iterations set to 2,000,000 in the header, password `beef` × 5: `PasswordWordCount { got: 5, want: 6 }` in under 200 ms | a KDF run before the count check | RED (absent) |
 | `v2_refuses_a_word_off_the_list_before_the_kdf` | ME `seal/mod.rs` | same blob, `beef beef beef beef beef beff`: `PasswordWord(6)` in under 200 ms | no list check | RED (absent) |

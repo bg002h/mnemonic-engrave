@@ -52,14 +52,14 @@ A2 = ["mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
 B2 = ["mr1pjjfkqgqy9qzxpu34gvg92xpu074anyqyrpqqxpxrgyg5r3f8z59jd58evs8xv0y",
       "mr1pjjfkqg9xd9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85qku3vyu7lax2cf"]
 MK = [  # four mk1 plates, two strings each, from the `mk encode` lines of A2's create
-    ["mk1qppc9xpqqsqm3vrdep2rd4eylcpue0vssqygrqyqsqygpqyqsqyqgdv8eag9v5c296qfpc56e6xc4ed689t8w76l8hpsgymuz8nr44036mz6",
-     "mk1qppc9xpplucp0dtenpf4xrp3mw9xprqrg9euqv046sd377nklhzwuf0rsq04pxqr0ncmucqczcdwnac6uekquzn8cc0xlmt426fyx0uvz"],
-    ["mk1qpk4mtpqqsqm3vrdeqxey5x6lcpue0vssqygrqyqsqygrqyqsqyqgdv8eaq3fjne26pjwjyhtpdpu2pnuy2qjvpakcqrgxn4qsa8a092r3u5",
-     "mk1qpk4mtppmtf325qnac9cxy99x2zqgdszpve25uz55thheer40jw8rn9ask8xpnkvscsvj3hf7g5ws29nmyqt2a43l5uzaxkxagmr8mjvg"],
-    ["mk1qpumhjpqqsqm3vrdepsaye8flcpue0vssqygrqyqsqyg9qyqsqyqgdv8eaqv3sh2w8clkrlywgwep524ryw7ry0788h3c62lht8yc97zuj0f",
-     "mk1qpumhjppc04r2g49rl4x2hdcldcwqnqrrvluur9spfxscytkjlks79u7kthvjxwkyqys68vx5w63mssz6hp7dmedq5uythh2tplszm8et"],
-    ["mk1qprduapqqsqm3vrdeqjycfn6lcpue0vssqygrqyqsqyg8qyqsqyqgdv8elctket6rgys0yye8c7dv4af8qkj7qs3z23g6gx4fsrynsykuq9w",
-     "mk1qprduappkn4ru8adws2dxu4resk0njszjqtw5dgm3pwcutcdh4rn3rxq3tfher5dannc78wk3l29gzkzu8qpk7wk0qea037ljtsn276h8"],
+    ["mk1pp02l8pqpcqar8jcva2rd4eylcpue0vssqygrqyqsqygpqyqsqyqgdv8eag9v5c296qfpc56e6xc4ed689t8w76l8hpsgzn20pvwphxcuhf3",
+     "mk1pp02l8pplucp0dtenpf4xrp3mw9xprqrg9euqv046sd377nklhzwuf0rsq04pxqr0ncmucqczcdwnac6uek840n4wqm7kkxtsc0a8a2zv"],
+    ["mk1pp9l4apqpcqar8jcvuxey5x6lcpue0vssqygrqyqsqygrqyqsqyqgdv8eaq3fjne26pjwjyhtpdpu2pnuy2qjvpakcqrgtvfz72vwy4fadyq",
+     "mk1pp9l4appmtf325qnac9cxy99x2zqgdszpve25uz55thheer40jw8rn9ask8xpnkvscsvj3hf7g5ws29nmyqzl67utgduxt9rqjwpg05f6"],
+    ["mk1ppmg9gpqpcqar8jcvasaye8flcpue0vssqygrqyqsqyg9qyqsqyqgdv8eaqv3sh2w8clkrlywgwep524ryw7ry0788h3ch2z2gl74tactl7j",
+     "mk1ppmg9gppc04r2g49rl4x2hdcldcwqnqrrvluur9spfxscytkjlks79u7kthvjxwkyqys68vx5w63mssz6hpa5z526s5609ugafxeycndr"],
+    ["mk1ppctj4pqpcqar8jcvujycfn6lcpue0vssqygrqyqsqyg8qyqsqyqgdv8elctket6rgys0yye8c7dv4af8qkj7qs3z23g6w4d3q4v4z6ns32f",
+     "mk1ppctj4ppkn4ru8adws2dxu4resk0njszjqtw5dgm3pwcutcdh4rn3rxq3tfher5dannc78wk3l29gzkzu8qv9e2l7vj86yzy2ku05d5mc"],
 ]
 MD = ["md1plkalsgq9r874anyywql6hkvs3cel40veprj3l40veprjuqqcycdq3zs4ydpcr4cecyuz",
       "md1plkalsgyw9yu2jv6tmvqpxw0qp3zq4pk6ujyxey5x6np6fjwnjgnpx0gwkqamag6xa2s4"]

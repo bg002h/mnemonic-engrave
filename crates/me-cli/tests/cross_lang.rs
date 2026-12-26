@@ -68,8 +68,8 @@ fn rust_ndef_parses_in_seedhammer_go_reader() {
     const GOLDEN_INPUTS: &[&str] = &[
         "md1pqqgqpsqw3qj3kpgceney",
         "md15kj6tfd95kj6tfd95kj6tfd95kj6tfd95kj6tfd95kj6tfd95kj6tfd95kj6tfd95kj6tfd95kj6tfd9uguh8nmgfllzz",
-        "mk1qpzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dpug2mmjtfel6x",
-        "mk1qpzg69pqqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3kx98j76m4mjlwphf",
+        "mk1ppzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg83a0vn07txc3pmnyyd52jd",
+        "mk1ppzg69pqpcqes5vwzw4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3kpcs7kp2sgck9u5j",
     ];
     for input in GOLDEN_INPUTS {
         let ndef = convert(input).unwrap_or_else(|e| panic!("convert {input:?}: {e}"));

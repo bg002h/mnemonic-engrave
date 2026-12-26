@@ -1,5 +1,5 @@
 //! `me bundle` says "backup needs ..." only of a set of md1 and mk1 cards that md
-//! seats. `vectors/bundle_seating.json` holds sets with the verdict of md 0.27.0
+//! seats. `vectors/bundle_seating.json` holds sets with the verdict of md 0.28.0
 //! on each (`md address MD1 --from-mk1 MK1`); `scripts/bundle-seating-table.py`
 //! makes it. Published test words only.
 
@@ -30,7 +30,7 @@ fn me(args: &[&str], lines: &[String]) -> Run {
 fn rows() -> Vec<serde_json::Value> {
     let v: serde_json::Value =
         serde_json::from_str(include_str!("vectors/bundle_seating.json")).unwrap();
-    assert_eq!(v["md"], "md 0.27.0");
+    assert_eq!(v["md"], "md 0.28.0");
     v["rows"].as_array().unwrap().clone()
 }
 
@@ -125,7 +125,7 @@ fn me_bundle_path_differs_silent() {
     refused(
         &["bundle"],
         &set("mainnet-single-path-differs"),
-        &format!("{TOGETHER}: the md1 card has key @0 with fingerprint 73c5da0a at m/84h/0h/5h, but the mk1 card for it (set 0x04e11) has fingerprint 73c5da0a at m/84h/0h/0h"),
+        &format!("{TOGETHER}: the md1 card has key @0 with fingerprint 73c5da0a at m/84h/0h/5h, but the mk1 card for it (set 0xa3782) has fingerprint 73c5da0a at m/84h/0h/0h"),
         MISMATCH,
     );
 }
@@ -136,7 +136,7 @@ fn me_bundle_md1_nofp_coin_type() {
     refused(
         &["bundle"],
         &set("mainnet-single-coin-type-differs-no-fingerprint"),
-        &format!("{TOGETHER}: the md1 card has key @0 with no fingerprint at m/84h/1h/0h, but the mk1 card for it (set 0x04e11) has fingerprint 73c5da0a at m/84h/0h/0h"),
+        &format!("{TOGETHER}: the md1 card has key @0 with no fingerprint at m/84h/1h/0h, but the mk1 card for it (set 0xa3782) has fingerprint 73c5da0a at m/84h/0h/0h"),
         MISMATCH,
     );
 }
@@ -167,14 +167,14 @@ fn me_bundle_missing_and_extra_cards() {
     refused(
         &["bundle"],
         &set("mainnet-single-two-cards"),
-        &format!("{TOGETHER}: the md1 card has no free key for the mk1 card with fingerprint 73c5da0a at m/84h/0h/1h (set 0xb5581)"),
+        &format!("{TOGETHER}: the md1 card has no free key for the mk1 card with fingerprint 73c5da0a at m/84h/0h/1h (set 0xbe7c7)"),
         OTHER_WALLET,
     );
     // No fingerprint and two wrong paths: no card can be told to be a slot's.
     refused(
         &["bundle"],
         &set("mainnet-3of5-own-path-no-fingerprint-two-paths-differ"),
-        &format!("{TOGETHER}: no mk1 card fits keys @0 (no fingerprint at m/48h/0h/0h/2h), @1 (no fingerprint at m/48h/0h/1h/2h); the md1 card has no free key for the mk1 card with fingerprint 73c5da0a at m/48h/0h/7h/2h (set 0x1f53a); the md1 card has no free key for the mk1 card with fingerprint b8688df1 at m/48h/0h/7h/2h (set 0xe5b3f)"),
+        &format!("{TOGETHER}: no mk1 card fits keys @0 (no fingerprint at m/48h/0h/0h/2h), @1 (no fingerprint at m/48h/0h/1h/2h); the md1 card has no free key for the mk1 card with fingerprint 73c5da0a at m/48h/0h/7h/2h (set 0xd8dce); the md1 card has no free key for the mk1 card with fingerprint b8688df1 at m/48h/0h/7h/2h (set 0x3bbb4)"),
         MISMATCH,
     );
 }
@@ -424,7 +424,7 @@ const PARTIAL: &str = "For the whole backup, make the md1 card again with the ke
 fn me_bundle_names_the_keys_without_a_card() {
     let got = planned(
         &set("mainnet-2of3-own-path-one-missing"),
-        6,
+        5,
         &[&format!("no mk1 card is given for key @2 (fingerprint 28645006 at m/48h/0h/2h/2h), {ALONE} {WHOLE}")],
     );
     assert!(!got.stderr.contains("TEMPLATE"), "{}", got.stderr);

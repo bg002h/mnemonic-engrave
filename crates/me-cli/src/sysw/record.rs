@@ -482,7 +482,9 @@ pub(crate) fn unread_in(hrp: char, chunked: bool, set: &[&str]) -> Option<String
                 e @ (mk_codec::Error::UnsupportedVersion(_)
                 | mk_codec::Error::VersionDisagrees { .. }
                 | mk_codec::Error::UnsupportedCardType(_)
-                | mk_codec::Error::ReservedBitsSet),
+                | mk_codec::Error::ReservedBitsSet
+                | mk_codec::Error::WalletTieCountZero
+                | mk_codec::Error::WalletTiesNotAscending),
             ) => Some(e.to_string()),
             _ => None,
         }
@@ -813,8 +815,8 @@ mod tests {
     //   md1fv9wjpq…  chunk_set_id 398802, chunks 0,1,2 of 3   (seal vector D/E)
     //   md1fe4dazs…  chunk_set_id 841149, chunk  0    of 6    (seal vector G)
     //   md1yqpqq…    NOT chunked, decodes on its own          (tests/cli.rs)
-    //   mk1qpzg69p…  a complete 2-chunk mk1 set               (tests/prop.rs)
-    //   mk1qpykrep…  chunk 0 of a 2-chunk mk1 set             (seal vector G)
+    //   mk1ppzg69p…  a complete 2-chunk mk1 set               (tests/prop.rs)
+    //   mk1ppykrep…  chunk 0 of a 2-chunk mk1 set             (seal vector G)
     // ---------------------------------------------------------------------
 
     /// Chunk 0 of 3, chunk_set_id 398802. Also the `MD1` every other sysw
@@ -828,11 +830,11 @@ mod tests {
         "md1p6d0h3gqyz80tcggqpsgwzyxp0nzdx5fvq25xmtjfzgnpx0g27rck0vf5y4ydhf5fwltsu3f2m867ctprk";
     /// Not chunked at all: its own card, and it decodes.
     const MD1_SINGLE: &str = "md1pqqgqpsqw3qj3kpgceney";
-    const MK1_A: &str = "mk1qpzg69pqqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3kx98j76m4mjlwphf";
+    const MK1_A: &str = "mk1ppzg69pqpcqes5vwzw4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3kpcs7kp2sgck9u5j";
     const MK1_B: &str =
-        "mk1qpzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dpug2mmjtfel6x";
+        "mk1ppzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg83a0vn07txc3pmnyyd52jd";
     /// Chunk 0 of a 2-chunk mk1 set whose second chunk is absent here.
-    const MK1_LONE: &str = "mk1qpykrepqqspjtpuhfqjc096gykrewjy6dgjcqpcy3zepaggqseet8ky6z2jxm56yh04m5mqslrmueekdmecm0js2h978k03jfvkwz2rxj8r8";
+    const MK1_LONE: &str = "mk1ppykrepqpcqjtpuhfzdx5fvqquzg3vs75yqgvu4nmzdp9frd6dzth6a6dsg03a7vumxauudheg9tjlrm6mxahd48msp02htmy0zzluem0fj0";
     const SEED: &str = "abandon abandon abandon abandon abandon abandon abandon abandon abandon \
                         abandon abandon about";
 

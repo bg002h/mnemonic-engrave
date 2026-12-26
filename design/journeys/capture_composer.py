@@ -117,12 +117,9 @@ def read_keyed():
     base = {
         "digest": digest,
         "templateId": template_id,
-        # THE STUBS ARE THE FIRST FOUR BYTES OF THE IDS, derived here rather than
-        # pinned: a stub written down separately is a second source of truth for
-        # a value that has exactly one.
-        "templateStub": template_id[:8],
         "policyId": policy_id,
-        "policyStub": policy_id[:8],
+        # md works the tie out from the engraved chunks; the key cards name it.
+        "walletTie": field(need("keyed.tie.txt"), "wallet-tie"),
         "addresses": addresses,
     }
     forms = {
@@ -148,7 +145,6 @@ def read_keyless():
     strings = need("keyless-tr.md1.txt")
     return {
         "templateId": template_id,
-        "templateStub": template_id[:8],
         "entries": 1,
         "strings": strings,
     }
@@ -252,7 +248,6 @@ def read_liana():
     template_id = field(ids, "wallet-descriptor-template-id")
     return {
         "templateId": template_id,
-        "templateStub": template_id[:8],
         "numsTemplateId": field(nums, "wallet-descriptor-template-id"),
         "entries": 1,
         "strings": need("liana-kofn.md1.txt"),
@@ -438,8 +433,9 @@ def main():
         m = r["matched"]
         if r["arm"] == "keyed":
             print(f"  payload digest  {m['digest']}")
-            print(f"  Template-ID     {m['templateId']}   stub {m['templateStub']}")
-            print(f"  Policy-ID       {m['policyId']}   stub {m['policyStub']}")
+            print(f"  Template-ID     {m['templateId']}")
+            print(f"  Policy-ID       {m['policyId']}")
+            print(f"  Wallet tie      {m['walletTie']}")
             for x in m["addresses"]:
                 print(f"  address         {x}")
         elif r["arm"] == "liana-same-seed":
@@ -449,7 +445,7 @@ def main():
                 print(f"  proven          {x}")
             continue
         else:
-            print(f"  Template-ID     {m['templateId']}   stub {m['templateStub']}")
+            print(f"  Template-ID     {m['templateId']}")
         print(f"  ENGRAVED, byte for byte against the host ({len(m['strings'])} string(s)):")
         for s in m["strings"]:
             print(f"    {s}")

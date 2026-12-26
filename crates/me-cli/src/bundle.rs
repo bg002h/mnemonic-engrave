@@ -152,9 +152,13 @@ impl std::fmt::Display for BundleError {
             BundleError::SetIncompleteMk(id, e) => {
                 write!(f, "mk1 set {id} is incomplete/inconsistent: {e}")
             }
-            BundleError::SetIncompleteMd(id, e) => {
-                write!(f, "md1 set {id} is incomplete/inconsistent: {e}")
-            }
+            // A whole card that md-codec does not read because money sent to it
+            // can never be spent is not an incomplete set: say what the other
+            // verbs say.
+            BundleError::SetIncompleteMd(id, e) => match crate::seating::unspendable(e) {
+                Some(words) => write!(f, "{}", words.refusal),
+                None => write!(f, "md1 set {id} is incomplete/inconsistent: {e}"),
+            },
         }
     }
 }
@@ -604,11 +608,13 @@ pub fn run_bundle(input: &str) -> Result<Manifest, BundleError> {
         sets,
         plates,
         incomplete: None,
+        judged: None,
     };
     if let Ok(judged) = crate::coin_type::seating(&manifest) {
-        if let crate::seating::Verdict::Incomplete(why) = judged.verdict {
-            manifest.incomplete = Some(why.warning);
+        if let crate::seating::Verdict::Incomplete(why) = &judged.verdict {
+            manifest.incomplete = Some(why.warning.clone());
         }
+        manifest.judged = Some(judged);
     }
     Ok(manifest)
 }
@@ -658,13 +664,13 @@ mod tests {
 
     const MD1_UNCHUNKED: &str = "md1pqqgqpsqw3qj3kpgceney";
     // A real 2-chunk mk1 set, chunk_set_id 74565 = 0x12345 (mk-codec v0.1.json).
-    const MK1_A: &str = "mk1qpzg69pqqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3kx98j76m4mjlwphf";
+    const MK1_A: &str = "mk1ppzg69pqpcqes5vwzw4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3kpcs7kp2sgck9u5j";
     const MK1_B: &str =
-        "mk1qpzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dpug2mmjtfel6x";
+        "mk1ppzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg83a0vn07txc3pmnyyd52jd";
     // A second complete 2-chunk mk1 set (different chunk_set_id than MK1_A/MK1_B).
-    const MK1_C: &str = "mk1qpydzkpqqsqupllwqr02m0h0qvzg3vs7zqsrqq4g4z52329g4z52329g4z52329g4z52329g4z52329g4z52329g4qpy6m8lr3sdrxkguwax";
+    const MK1_C: &str = "mk1ppydzkpqpcqupllwqr02m0h0qvzg3vs7zqsrqq4g4z52329g4z52329g4z52329g4z52329g4z52329g4z52329g4qpy6f05dj3c8leuqckp";
     const MK1_D: &str =
-        "mk1qpydzkppfdkdzdssxt9fh54wh8vsp2jdghv74kq2e9prxaxy2xnj2ng8vm68nf54c0vrdlfrgjzpd";
+        "mk1ppydzkppfdkdzdssxt9fh54wh8vsp2jdghv74kq2e9prxaxy2xnj2ng8vm7cwm3pegzaqwgw0dvaq";
     const MS1: &str = "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f";
 
     // B8 (F1): every BundleError arm that carries the raw INPUT string must
@@ -1345,8 +1351,8 @@ mod tests {
         // chunk_set_id symbols to 0x12345 via mk_codec::encode_with_chunk_set_id on the
         // decoded KeyCard. Concretely:
         let other = [
-            "mk1qpydzkpqqsqupllwqr02m0h0qvzg3vs7zqsrqq4g4z52329g4z52329g4z52329g4z52329g4z52329g4z52329g4qpy6m8lr3sdrxkguwax",
-            "mk1qpydzkppfdkdzdssxt9fh54wh8vsp2jdghv74kq2e9prxaxy2xnj2ng8vm68nf54c0vrdlfrgjzpd",
+            "mk1ppydzkpqpcqupllwqr02m0h0qvzg3vs7zqsrqq4g4z52329g4z52329g4z52329g4z52329g4z52329g4z52329g4qpy6f05dj3c8leuqckp",
+            "mk1ppydzkppfdkdzdssxt9fh54wh8vsp2jdghv74kq2e9prxaxy2xnj2ng8vm7cwm3pegzaqwgw0dvaq",
         ];
         let card = mk_codec::decode(&other).expect("decode other card");
         let re = mk_codec::encode_with_chunk_set_id(&card, 0x12345).expect("re-encode");

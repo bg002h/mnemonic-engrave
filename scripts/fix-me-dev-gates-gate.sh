@@ -25,9 +25,9 @@ row "G1 gen_mt1_vectors_test.py: 7 tests OK" $?
 # G2 (I12): the default corpus lives in this repo and is the pinned copy.
 ! grep -n 'mnemonic-key/' scripts/gen-mt1-vectors.py > "$LOG/g2.txt"
 row "G2 gen-mt1-vectors.py names no path in a sibling checkout" $?
-echo "7591561f61863f91a65f00f8b004d958ee03eb4a2272f593fb48c54c2e5c6caa  scripts/test/fixtures/mk-codec-v0.1-vectors.json" \
+echo "2ac5d0881abe0d4f4696cc56db1beaf895c2b7158f0d148a2de618d3d4d451d3  scripts/test/fixtures/mk-codec-v0.1-vectors.json" \
   | sha256sum -c --quiet > /dev/null 2>&1
-row "G3 vendored mk corpus is mk-codec v0.1.json at mnemonic-key 6faf8a60" $?
+row "G3 vendored mk corpus is mk-codec v0.1.json at mnemonic-key f91f77ec" $?
 
 # G4 (I13): the printed usage line names --tx.
 grep -qF 'gen-mt1-vectors.py --from-regtest <datadir> --rpcport <port> --tx <label>=<hexfile>:<note> [--tx ...] --out design/vectors' \

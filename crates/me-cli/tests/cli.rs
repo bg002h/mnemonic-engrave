@@ -5,22 +5,22 @@ const MD1_VALID: &str = "md1pqqgqpsqw3qj3kpgceney";
 /// m/48h/0h/0h/2h, no fingerprint. `me bundle` takes only cards that md seats.
 const MD1_48: &str = "md1pqztvyyy4qqxppcqqwrxyqrgshanw3";
 const MS1: &str = "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f";
-const MK1_A: &str = "mk1qpzg69pqqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3kx98j76m4mjlwphf";
+const MK1_A: &str = "mk1ppzg69pqpcqes5vwzw4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3kpcs7kp2sgck9u5j";
 const MK1_B: &str =
-    "mk1qpzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dpug2mmjtfel6x";
-// MK1_A/MK1_B's declared chunk_set_id is a LEGACY pin (0x12345, mk-codec
-// v0.1.json) that predates content-derivation -- measured (not assumed):
-// this content derives 0x83bb2, a genuine mismatch (csid_warn.rs's own
+    "mk1ppzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg83a0vn07txc3pmnyyd52jd";
+// MK1_A/MK1_B's declared chunk_set_id is a LEGACY pin (0x12345; the key is of
+// mk-codec v0.1.json, the tie is of the wallet it makes with MD1_48) that predates content-derivation -- measured (not assumed):
+// this content derives 0x5ec9b, a genuine mismatch (csid_warn.rs's own
 // `comparison_detects_the_pinned_mismatch` pins the same pair/value).
 //
 // The corpus's CT1 twin (`mnemonic-key`
 // `crates/mk-codec/src/test_vectors/csid_ext_v0.1.json`,
-// `CT1_twin_of_V1_bip48_mainnet_1_stub_with_fp`): same key material as
+// `CT1_twin_of_V1_bip48_mainnet_1_tie_with_fp`): same key material as
 // MK1_A/MK1_B, minted WITHOUT a pinned id, so declared == derived ==
-// 0x83bb2 -- the clean control for the R2/R6 warning.
-const MK1_CLEAN_A: &str = "mk1qpswajpqqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3k25gsrttm4zzk4z4";
+// 0x5ec9b -- the clean control for the R2/R6 warning.
+const MK1_CLEAN_A: &str = "mk1pptmympqpcqes5vwzw4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3knadnkezxfd4yeqw";
 const MK1_CLEAN_B: &str =
-    "mk1qpswajppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dh520sknslwyt0";
+    "mk1pptmymppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg83a0vn07ta736lheuk5380";
 
 /// The crate version the sidecar must match (env at compile time).
 const CRATE_VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -121,7 +121,7 @@ fn bundle_checklist_on_stderr() {
 /// R2/R6: `me bundle` reassembles MK1_A/MK1_B via `mk_codec::decode` at
 /// `bundle.rs`'s set-verification step, and that card's stamped
 /// chunk_set_id (0x12345) does not match what its content derives
-/// (0x83bb2) -- the warning must fire on stderr, exit 0, and stdout must be
+/// (0x5ec9b) -- the warning must fire on stderr, exit 0, and stdout must be
 /// byte-identical to `bundle_emits_manifest_json_on_stdout`'s (unchanged
 /// manifest).
 #[test]
@@ -145,7 +145,7 @@ fn bundle_pinned_mk1_warns_chunk_set_id_mismatch_on_stderr() {
         1,
         "exactly one mismatch warning, for the one mismatching card: {stderr}"
     );
-    let expected = mnemonic_engrave::csid_warn::chunk_set_id_mismatch_warning(0x12345, 0x83bb2);
+    let expected = mnemonic_engrave::csid_warn::chunk_set_id_mismatch_warning(0x12345, 0x5ec9b);
     assert!(
         stderr.contains(&expected),
         "stderr must carry the exact frozen R2/R6 warning text\nwant substring: {expected:?}\n\
@@ -396,8 +396,8 @@ fn bundle_manifest_golden() {
 /// never fall back to the anonymous `[unidentified]` form when a path is known.
 #[test]
 fn checklist_names_privacy_preserving_card_by_path() {
-    const P1: &str = "mk1qprx4gpqqqq52a6af5zsfz9jrcw099ckhwsv0jskp2rsal4egz4ep5859p875x67p5s3wem7sgluxl3d2a3syx3m7halwmgkz8syklk577aq";
-    const P2: &str = "mk1qprx4gppxlg0x6vnl4rdcjgnpya7k5edv487ph7e30f8tpwunu53n25fsq7a95v5u6dycrf";
+    const P1: &str = "mk1ppjrj6pqpgqn43g5g5zsfz9jrcw099ckhwsv0jskp2rsal4egz4ep5859p875x67p5s3wem7sgluxl3d2a3syx3m7halw3luw4akf4zj08zp";
+    const P2: &str = "mk1ppjrj6ppxlg0x6vnl4rdcjgnpya7k5edv487ph7e30f8tpwunu5eped9zcumympsaq4w2jj";
 
     let assert = Command::cargo_bin("me")
         .unwrap()
@@ -426,12 +426,12 @@ fn checklist_names_privacy_preserving_card_by_path() {
 /// plates 2..5 below would read as four chunks of one 2-chunk card.
 #[test]
 fn checklist_disambiguates_two_cards_sharing_an_origin() {
-    const A1: &str = "mk1qp7vlepqqsq52a6afk4thnxaq5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5kk2m8f6m4kvfc0p";
+    const A1: &str = "mk1ppaq3lpqpcq52a6afk4thnxaq5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5vyq7cvp6qqzfu92";
     const A2: &str =
-        "mk1qp7vlepp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl98enl9mes92usqz2hd8vy";
-    const B1: &str = "mk1qp9kskpqqsq52a6afk4thnxaq5zg3vs78m0n74uevrz28llsnr4qya3jx00arhdt3p75feg52qpln6pv7sunhq8kxupyjh78u6atxdq73a9d";
+        "mk1ppaq3lpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl985z87yunu3hpz8xk3grq";
+    const B1: &str = "mk1ppgekkpqpcq52a6afk4thnxaq5zg3vs78m0n74uevrz28llsnr4qya3jx00arhdt3p75feg52qpln6pv7sunhq8kxupyjmz4pegnq7mpkz8m";
     const B2: &str =
-        "mk1qp9kskppp99zcyrd98kjcu8vgdtu6gt04upy3z0n8ek4aj5kk9satjt7uvk6zejjdmyuez3cwd3jk";
+        "mk1ppgekkppp99zcyrd98kjcu8vgdtu6gt04upy3z0n8ek4aj5kk9satjt7udrx66989gmgrlps96te4";
 
     let assert = Command::cargo_bin("me")
         .unwrap()
@@ -442,10 +442,10 @@ fn checklist_disambiguates_two_cards_sharing_an_origin() {
     let stderr = String::from_utf8(assert.get_output().stderr.clone()).unwrap();
 
     for line in [
-        "mk1 [aabbccdd/48'/0'/0'/2'] chunk 1/2 set 0x2da16",
-        "mk1 [aabbccdd/48'/0'/0'/2'] chunk 2/2 set 0x2da16",
-        "mk1 [aabbccdd/48'/0'/0'/2'] chunk 1/2 set 0xf33f9",
-        "mk1 [aabbccdd/48'/0'/0'/2'] chunk 2/2 set 0xf33f9",
+        "mk1 [aabbccdd/48'/0'/0'/2'] chunk 1/2 set 0xe823f",
+        "mk1 [aabbccdd/48'/0'/0'/2'] chunk 2/2 set 0xe823f",
+        "mk1 [aabbccdd/48'/0'/0'/2'] chunk 1/2 set 0x466d6",
+        "mk1 [aabbccdd/48'/0'/0'/2'] chunk 2/2 set 0x466d6",
     ] {
         assert!(stderr.contains(line), "missing {line:?} in:\n{stderr}");
     }
@@ -1379,7 +1379,7 @@ fn the_exit_code_vocabulary_is_one_vocabulary() {
 ///
 /// MUTATION (verified, not assumed): restore `for (id, mut chunks) in
 /// mk1_groups` in `bundle.rs` and the second half fails — 0x12345 sorts below
-/// 0x83bb2, so the clean-first input comes back legacy-first.
+/// 0x5ec9b, so the clean-first input comes back legacy-first.
 #[test]
 fn bundle_emits_sets_in_input_order_not_set_id_order() {
     let order_of = |stdin: String| -> Vec<String> {
@@ -1408,12 +1408,12 @@ fn bundle_emits_sets_in_input_order_not_set_id_order() {
 
     assert_eq!(
         legacy_first,
-        vec!["0x12345".to_string(), "0x83bb2".to_string()],
+        vec!["0x12345".to_string(), "0x5ec9b".to_string()],
         "sets should come back in the order they were fed"
     );
     assert_eq!(
         clean_first,
-        vec!["0x83bb2".to_string(), "0x12345".to_string()],
+        vec!["0x5ec9b".to_string(), "0x12345".to_string()],
         "reversing the input must reverse the output; getting the same order \
          back means the emission order is still id-sorted (F-608)"
     );

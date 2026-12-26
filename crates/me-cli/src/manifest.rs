@@ -127,6 +127,10 @@ pub struct Manifest {
     /// the checklist's first words then, in place of "backup needs".
     #[serde(skip)]
     pub incomplete: Option<String>,
+    /// What the cards are together, for the caller to take: with many keys at one path
+    /// the wallet of each of up to 720 orders is worked out for it.
+    #[serde(skip)]
+    pub judged: Option<crate::seating::Judged>,
 }
 
 /// Render a 20-bit chunk_set_id as the canonical `0x%05x` string.
@@ -454,6 +458,7 @@ mod tests {
             sets: Vec::new(),
             plates: Vec::new(),
             incomplete: None,
+            judged: None,
         };
         let want = "me: NOTE — the md1 policy on plate 2 carries the xpub of key slot @0 only. It does NOT carry the xpub of key slot @1, and the wallet cannot be restored without it: keep an mk1 card or another md1 card that carries it (or the seed).\n";
         let c = m.checklist();
@@ -516,6 +521,7 @@ mod tests {
                 },
             ],
             incomplete: None,
+            judged: None,
         };
         let c = m.checklist();
         // F-580 moved these numbers, and the movement IS the fix. The three
@@ -561,6 +567,7 @@ mod tests {
             sets: Vec::new(),
             plates: Vec::new(),
             incomplete: None,
+            judged: None,
         };
         let c = m.checklist();
         assert!(

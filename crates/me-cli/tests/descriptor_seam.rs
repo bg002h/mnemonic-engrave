@@ -1140,6 +1140,7 @@ fn the_encoder_produces_every_canonical_the_file_carries() {
 fn the_two_derivations_agree_wherever_both_can_derive() {
     let d = doc();
     let (mut agreed, mut against_file) = (0usize, 0usize);
+    let (mut agreed_1, mut against_file_1) = (0usize, 0usize);
     let mut oversize: Vec<&str> = Vec::new();
     for r in rows(&d) {
         let input = r["input"].as_str().unwrap();
@@ -1149,6 +1150,14 @@ fn the_two_derivations_agree_wherever_both_can_derive() {
             continue;
         };
         let per_key = mnemonic_engrave::descriptor::derive::address_0(&parsed);
+        let per_key_1 = mnemonic_engrave::descriptor::derive::address(&parsed, 1);
+        // Where every key has a wildcard, one index serves all of them in the
+        // twin too, so index 1 is compared as well.
+        use mnemonic_engrave::descriptor::cascade::Derivation;
+        let all_wildcard = parsed
+            .keys
+            .iter()
+            .all(|k| matches!(k.children.last(), None | Some(Derivation::Wildcard { .. })));
         // F-449 stage 4a: md-codec 0.47 under rust-miniscript ff4732e PANICS
         // deriving a script over the 520-byte P2SH limit (0.42 under 13.1.0
         // returned Err). Production never calls the twin on such a row --
@@ -1163,16 +1172,28 @@ fn the_two_derivations_agree_wherever_both_can_derive() {
         if over_limit {
             oversize.push(name(r));
         }
-        let twin = (!over_limit)
+        let built = (!over_limit)
             .then(|| mnemonic_engrave::descriptor::md1::derivation_twin(&parsed).ok())
-            .flatten()
-            .and_then(|(b, i)| {
-                let net = mnemonic_engrave::descriptor::md1::network(&parsed);
-                mnemonic_engrave::descriptor::md1::address(&b, 0, i?, net).ok()
-            });
+            .flatten();
+        let net = mnemonic_engrave::descriptor::md1::network(&parsed);
+        let twin_at = |index: Option<u32>| {
+            let (b, _) = built.as_ref()?;
+            mnemonic_engrave::descriptor::md1::address(b, 0, index?, net).ok()
+        };
+        let twin = twin_at(built.as_ref().and_then(|(_, i)| *i));
         if let (Some(a), Some(b)) = (&per_key, &twin) {
             assert_eq!(a, b, "{}: the two derivations disagree", name(r));
             agreed += 1;
+        }
+        if all_wildcard {
+            if let (Some(a), Some(b)) = (&per_key_1, &twin_at(Some(1))) {
+                assert_eq!(a, b, "{}: the two derivations disagree at index 1", name(r));
+                agreed_1 += 1;
+            }
+        }
+        if let (Some(a), Some(want)) = (&per_key_1, r.get("address_1").and_then(|v| v.as_str())) {
+            assert_eq!(a, want, "{}: per-key address 1 vs the device", name(r));
+            against_file_1 += 1;
         }
         // And where the FILE carries a device-measured address, the per-key
         // walk must land on it — the assertion that makes agreement mean
@@ -1198,5 +1219,13 @@ fn the_two_derivations_agree_wherever_both_can_derive() {
     assert_eq!(
         against_file, POP.address_0,
         "every device-measured address_0 is reached by the per-key walk"
+    );
+    assert!(
+        agreed_1 >= 20,
+        "only {agreed_1} rows exercised index 1 — the loop has gone vacuous"
+    );
+    assert_eq!(
+        against_file_1, 5,
+        "every device-measured address_1 is reached by the per-key walk"
     );
 }
