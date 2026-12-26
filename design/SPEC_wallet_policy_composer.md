@@ -155,6 +155,29 @@ another spelling (the reference wallet's `tr.policy` spells tier 1 hash-first) i
 DIFFERENT wallet with a different id and different addresses. The wallet tie screen says
 so (§8d).
 
+A preset brings no value that a person could take over unseen and that makes a
+wallet which does not do what its name says. hashlock-gated brings an example
+hash, every byte a8, whose preimage nobody has: Done refuses it under every hash
+kind, typed by hand too (§8m), and nothing is composed from it. The last path of
+decaying-multisig arrives without its lock, and Done refuses until the person has
+set one or has chosen "None".
+
+**In a wallet from decaying-multisig every path has no lock or a wait in blocks.**
+A wait in days, a date and a block height have no certain order beside a wait in
+blocks: blocks do not keep a pace of 600 seconds, and a date or a height does not
+move for a coin that arrives later. The lock menu offers "None" and "After a
+wait", and under it "Blocks" alone. Done refuses every other lock, on any path,
+and says why (§8m); nothing is composed from it. The rule begins with the preset
+and ends when the person starts from another preset or from an empty list. Every
+other preset and "Build my own paths" take all four kinds of §4c.
+
+The last path must open a day, 144 blocks, or more after every other path. No
+lock counts as a wait of 0 blocks. If it opens earlier, together with another
+path or less than 144 blocks after it, Done says so (§8c) and goes on only after
+"Yes, keep it"; "Go back" is highlighted. Nothing of the payload is part of the
+comparison. "The last path" is the one whose lock the preset leaves to the
+person, wherever it is moved; once it is removed, it is the last one of the list.
+
 ### 4e. Structural refusals (before lowering)
 
 | condition | outcome |
@@ -171,7 +194,7 @@ so (§8d).
 
 | wrapper | origin of a slot derived from a seed on the device | account |
 | --- | --- | --- |
-| `wsh` | `m/48'/0'/account'/2'` | by ordinal among the slots that master fills, in ascending emitted slot index (`gui/multisig_build.go:594-601`, C5/C12) |
+| `wsh` | `m/48'/0'/account'/2'` | the lowest account of that master at which no other slot stands, be it seated from a seed, a `key:` record or a card (C5/C12). With seeds alone: 0, 1, 2 in the order of the slots |
 | `sh(wsh)` | `m/48'/0'/account'/1'` (the shipped device's own S5 fix, `gui/multisig_build_slots.go:111-130`) | same |
 | `sh` | `m/48'/0'/account'/2'` (BIP-48 defines no legacy type; this device's convention, `multisigScriptTypeComponent`) | same |
 | `tr` | `m/48'/0'/account'/3'` | same |
@@ -181,6 +204,11 @@ so (§8d).
 card carries the origin the record or card DECLARES, verbatim; nothing measured
 refuses or warns on any origin (BIP-388, Ledger, Nunchuk, Liana, md; brainstorm
 record section 3.11), so an origin/wrapper mismatch is documentation only.
+A record or a card that is seated at the account of a seed already seated keeps its
+place, and the seed moves to the next free account: a record cannot move.
+
+One origin is named: a test network's path in a wallet for mainnet (§8z). The
+wallet's addresses are the same; a tool that looks for its coins may not find them.
 
 **Unseated slots (C26, or the unfilled slots of a partially seated template)
 declare the §4f origin for the wrapper with `account'` = the LOWEST account not
@@ -437,9 +465,10 @@ a button).
 
 ### 7b. Shape
 
-Wrapper → preset or blank → paths. The preset screen's FIRST row is the blank route, "Build my own paths" (S4 walk W-1, 2026-09-02: when Back alone was the blank route, the operator saw six presets and no way forward); Back on that screen returns to the wrapper choice. **BACK AT THE PATH LIST RETURNS TO THE PRESET SCREEN**, so Back is the inverse of the way in — paths → "Start from?" → wrapper — and a wrapper picked on the way out is followed by the preset screen again (S4 walk W-6, 2026-09-03: the leg ran the wrapper picker alone in both directions, so the preset screen was passed exactly once per composition and the six archetypes were unreachable afterwards without discarding the whole policy). On that second pass the blank row KEEPS the current paths — it is the default row of a screen the operator reached by pressing Back — and a preset chosen there replaces them. A wrapper or preset change taken on this leg is subject to §7d/§8j in full, and the preset rows are the reason this matters as much as the wrapper: whenever the change moves the codec's slot numbering the operator is asked before it is accepted, and every assignment is discarded (S4 walk W-7, 2026-09-04: the leg assigned the wrapper directly, bypassing both the confirm and the discard, and carried seats across a numbering permutation; its verification then found the preset rows doing the same thing at an identical §7d signature — see §7d's correction). Per path: keys (n, k), lock (§6b), hash
+Wrapper → preset or blank → paths. The preset screen's FIRST row is the blank route, "Build my own paths" (S4 walk W-1, 2026-09-02: when Back alone was the blank route, the operator saw six presets and no way forward); Back on that screen returns to the wrapper choice. **BACK AT THE PATH LIST RETURNS TO THE PRESET SCREEN**, so Back is the inverse of the way in — paths → "Start from?" → wrapper — and a wrapper picked on the way out is followed by the preset screen again (S4 walk W-6, 2026-09-03: the leg ran the wrapper picker alone in both directions, so the preset screen was passed exactly once per composition and the six archetypes were unreachable afterwards without discarding the whole policy). On that second pass the blank row KEEPS the current paths — it is the default row of a screen the operator reached by pressing Back — and a preset chosen there replaces them. A wrapper or preset change taken on this leg is subject to §7d/§8j in full, and the preset rows are the reason this matters as much as the wrapper: whenever the change moves the codec's slot numbering the operator is asked before it is accepted, and every assignment is discarded (S4 walk W-7, 2026-09-04: the leg assigned the wrapper directly, bypassing both the confirm and the discard, and carried seats across a numbering permutation; its verification then found the preset rows doing the same thing at an identical §7d signature — see §7d's correction). Per path: keys (n, k), lock (§6b; in a wallet from decaying-multisig none or a wait in blocks, §4d), hash
 (§6c). A path list screen shows each path as one line ("Path 2: 2-of-3 + 90
-days") and, whenever a payload is loaded, a live line "slots: N / keys available:
+days"; until its lock is set, the last path of decaying-multisig reads "Path 3: 1 key +
+wait (type the blocks)") and, whenever a payload is loaded, a live line "slots: N / keys available:
 M". Back preserves everything ("going back should lose nothing"). The
 EXPERIMENTAL confirms fire here: §8a once per keyless path when it is added, §8b
 once per key set where sorted was legal and the operator chose unsorted; both are
@@ -493,8 +522,8 @@ a pick list of the REMAINING sources:
   becomes a tied one, and the new card's screen says `The new card names the
   wallet <tie>. Your old card names none.`;
 - seeds — BIP-39 words or ms1, from the payload or typed; a seed may fill several
-  slots, each at its own hardened account by ordinal among the slots that master
-  fills, in ascending emitted slot index (§4f), per-seed passphrase as Multisig
+  slots, each at its own hardened account, the lowest one that is free (§4f),
+  per-seed passphrase as Multisig
   Build offers; scrubbed on exit (C14).
 
 "Used at most once" governs `key:` records and mk1 cards (C8 "remaining"); a
@@ -704,7 +733,7 @@ Nunchuk does this release. The operator-facing home for it is
 actually looking at Nunchuk will be. A future copy pass may still decide
 otherwise; this note is what it needs to decide from.
 
-### 8c. Lock echoes (SEVEN separate bodies)
+### 8c. Lock echoes (SEVEN separate bodies) and the question about a last path
 
 The blocks echo and the packed-HEIGHT bound were folded in at composer S3's
 review r0 (M-3). They shipped in `gui/composer_copy.go` tagged §8c while §8c
@@ -747,6 +776,16 @@ pad offers, rather than invented now for a state nobody can enter.
 
 > This device cannot tell the time. Nothing here has
 > checked that this is in the future.
+
+Done asks this about the last path of decaying-multisig (§4d), above "Go back",
+highlighted, and "Yes, keep it":
+
+> Path 3 can open before another path, or on the
+> same day. On it, ONE key alone can spend at any
+> time. Keep it?
+
+"ONE key alone" becomes "2 of its 3 keys", or "anyone who has the preimage" for a
+path without keys; "at any time" becomes "26423 blocks after a coin arrives".
 
 ### 8d. Wallet tie — §7c, plus this line
 
@@ -895,6 +934,36 @@ replacing the first sentence where more than one kind is present.
 the legacy-wrapper rule, whose remedies its own would not satisfy.)
 
 > This wallet already has 32 key slots.
+
+> Path 1 has the template's example hash. Nobody has
+> its preimage, so that path could never be spent.
+> Open Path 1, then Hash lock, and set your own hash.
+
+Two for decaying-multisig (§4d): a wait in days or a date, and a block height,
+which is also what the preset's last path says until its lock is set.
+
+> Blocks can come days early or late, so beside days
+> the order of the paths is not certain. In this
+> wallet every lock counts blocks. Open Path 3, then
+> Time lock, and choose a wait in blocks.
+
+> A height is the same for every coin, a wait begins
+> with each coin, so the order of the paths is not
+> certain. In this wallet every lock counts blocks
+> from the coin. Open Path 3, then Time lock, and
+> choose a wait in blocks.
+
+One for a loaded card, before its addresses and before a plate; it never refuses:
+
+> This wallet policy (md1) has a hash that is only an
+> example, every byte a8. Nobody has its preimage, so
+> the path with that hash can never be spent. The
+> other paths are not touched.
+
+When another script is chosen, legacy or tr, the device judges at once whether these
+paths can go under it. A lock whose number is still to be typed is judged as if it
+were set, so "Legacy wrappers hold one plain multisig only" is said there and not
+only after the lock is typed.
 
 ### 8n. Host-side record refusals (`me sysw pack` stderr, §6a), one line each; host lines, not device modals, so the panel budget does not apply
 
@@ -1142,6 +1211,15 @@ such a choice first):
 (Fork `a054ead`, `d64695c`. The Go `composerCopyTable` carries each body above
 verbatim, and `TestComposerCopyIsVerbatimFromTheSpec` holds the device strings
 to the table. No test reads THIS file, so the table is the diff target.)
+
+### 8z. A test network's path in a mainnet wallet
+
+On both consents, one for each such slot; it never refuses:
+
+> warning: @1's path 48'/1'/0'/2' is a test-network
+> path, and this wallet is for mainnet. A signer or
+> recovery tool that looks only at mainnet paths will
+> not find coins sent here.
 
 ## 9. Device work items (fork)
 

@@ -714,6 +714,47 @@ values), and F-235 established `TO` comes from `--to-label`.
 The address row MUST state which parameters it rendered under. Do **not** fix
 this by suppressing the address — it is the most useful row a recoverer has.
 
+#### 3.4a WHICH INPUT IS SIGNED, AND WHAT THE SCREEN SAYS OF IT
+
+**An input is signed when the script it spends, with the items beside it, comes to
+true, every signature of the right shape taken as good.** The script stands in the
+input for P2SH, P2WSH and a taproot leaf; P2PKH, P2WPKH and a taproot key path need
+no script. So `thresh`, a choice between two multisigs and taproot's `multi_a` are
+read by their own rule and not by a count. A hash is compared, a time lock is taken
+as open. What the device cannot read is not signed, never the other way: an opcode
+it does not know, a leaf version other than `c0`, more items than a stack holds.
+
+**A spend that needs no signature is not signed.** Anyone can take that coin, and
+the unsigned screen and legend are the way out it has always had.
+
+**A bare multisig holds no script**: it is in the coin. `0 <signature>` is a
+finished 1-of-2 and a half-signed 2-of-2. An empty item after the first is the place
+of a signature that is not there, so such an input is not signed. With no such item
+the screen says how many signatures it holds and "This device cannot tell if more
+are needed."; the legend reads `MAY BE
+HALF-SIGNED - CHECK WITH mt inspect` and "check it, then broadcast". Signatures
+without an empty item in front may be a bare script of another kind and count as
+signed.
+
+**A signature that is not SIGHASH_ALL is named**, with its inputs, on the signed
+screen, the unsigned one and in front of the txid, since such a payment can still be
+changed: "WARNING: Input 0 is signed with SIGHASH_NONE, not with SIGHASH_ALL.", what
+that type leaves open, and "If you did not choose that, sign the transaction again
+in your wallet with SIGHASH_ALL." A 64-byte taproot signature is SIGHASH_ALL. It is a
+warning, not a refusal.
+
+**The unsigned screen says about the txid**: "Signing keeps this txid only if every
+input is native segwit or taproot." A signature in a scriptSig changes the txid, and
+so does the scriptSig of an input that is segwit inside P2SH.
+
+**The check mark waits for the last page.** It is drawn, and Button 3 goes on, only
+after every page has been on the screen, on this screen and on every other that is
+read to its end before something is cut.
+
+The rows of 250 transactions, each input judged by Bitcoin Core, are
+`mt/testdata/signed_by_script_v1.json` in the device repository. `me` and `mt` are to
+answer them alike.
+
 ### 3.5 Two screens, because 240×240 will not hold one
 
 The display is **240×240** (`gui/gui_test.go:383`). A single confirm screen is at
@@ -863,8 +904,9 @@ in one sitting works again.
 
 ### 3.7 What the device does not do
 
-- **No script evaluation.** Signatures are recognised **by shape**, as in `mt`,
-  and the device says so. It cannot detect a bad signature — an accepted,
+- **No check of a signature.** Signatures are recognised **by shape**, as in `mt`,
+  and the device says so. How many an input needs is read from the script it
+  spends, where the input holds that script (§3.4a). It cannot detect a bad signature — an accepted,
   recorded hazard, restated here so it is not rediscovered as a defect.
 - **No construction, signing or broadcast. No fee derivation.**
 - **NO CAMERA — no on-device read-back, ever.** `driver/` holds two NFC readers
@@ -966,14 +1008,16 @@ parity      8 bits    XOR of every byte of the ORIGINAL undivided message
 **THREE OPERATIONAL CONSEQUENCES, and the spec must state them because the
 operator acts on them:**
 
-1. **The order lives INSIDE each symbol, never on the plate.** Not the legend,
-   not the plate numbering, not the operator's memory. A symbol says "I am 3 of
-   6" in its own data.
-2. **SCAN ORDER IS IRRELEVANT.** A standard decoder collects symbols, sorts by
-   index and concatenates, so plate 4 may be scanned before plate 1. **§4.3's
-   per-job instruction must say so**, or an operator will assume a sequence they
-   must preserve — and will believe they have ruined the set when they scan out
-   of order.
+1. **Each symbol holds its place in its own data**: "I am 3 of 6". A reader that
+   puts a Structured Append set together needs nothing else.
+2. **THE PARTS ARE JOINED IN PLATE ORDER.** A reader that collects a whole set
+   sorts it by index, so for it plate 4 may be scanned before plate 1. A phone
+   that reads one symbol at a time gives the bytes of that symbol without its
+   index, and parts joined in another order are not the transaction (measured
+   2026-12-25: parts 2 1 3 and 3 2 1 are refused by `mt inspect`, 1 2 3 is read;
+   ZXing gives each symbol alone, zbar joins a set that is in one picture). The
+   legend and §4.3's per-job instruction say "in plate order", which is right for
+   both readers.
 3. **The parity byte is identical across a set**, so a decoder detects a symbol
    from a *different* transaction mixed in. That is the drawer-of-plates failure,
    and it is caught by the format rather than by the operator.
@@ -982,7 +1026,9 @@ operator acts on them:**
 1–4, so `PLATE n OF m` (for humans, §4.5a) and the symbol index (for decoders)
 are different numbering over different things. **They must never be presented as
 the same number**, and §4.3a's per-plate instruction is a function of what is on
-*that plate*, not of the symbol index. So it keeps F-234's promise **intact for
+*that plate*, not of the symbol index. While every plate has at most one symbol,
+the plates stand in the order of the set, and the plate number gives the order. A
+layout with several symbols on one plate needs other words first. So it keeps F-234's promise **intact for
 multi-symbol jobs** — a recoverer with an ordinary scanner still gets the
 transaction, with no constellation knowledge — which no bespoke header could do.
 
@@ -1250,10 +1296,11 @@ not of the job's symbol count:
   legible and complete, which is the operator's eyes
 
 **And the per-JOB instruction stays keyed to the job**: after the last plate,
-scan every symbol and run `mt inspect` once. **It MUST say that order does not
-matter** (§4.2a) — Structured Append sorts by index, so an operator who scans out
-of sequence has done nothing wrong, and one who believes otherwise will re-cut a
-good set.
+scan every symbol and run `mt inspect` once. **It MUST say that QR parts are joined
+in plate order** (§4.2a): a phone gives the bytes of one symbol without its index.
+Text strings carry their index, so for them it MUST say that order does not
+matter, and it names the whole set: every string into `mt verify`, then into `mt
+decode`. `mt verify` judges a set and refuses a single string of it.
 
 **NORMATIVE, and this is what closes C1's walkthrough:**
 
