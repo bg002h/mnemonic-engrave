@@ -1447,7 +1447,11 @@ mod tests {
         let lp = d.path().join(n);
         assert_eq!(mode_of(&lp), 0o600);
         let body = std::fs::read(&lp).unwrap();
-        assert_eq!(body.len(), 512);
+        // macOS's sh counts `ulimit -f 1` as 1024 bytes where Linux's counts 512.
+        assert_eq!(
+            body.len(),
+            if cfg!(target_os = "macos") { 1024 } else { 512 }
+        );
         assert!(body.iter().all(|b| *b == b'N'));
     }
 
@@ -2574,7 +2578,9 @@ mod tests {
         let t = d.path().join("x/");
         assert!(classify(&t).is_none(), "a trailing slash must be DIRECT");
         let e = write_private(&t, b"SECRET").unwrap_err();
-        assert_eq!(e.raw_os_error(), Some(21), "got {e}");
+        // macOS answers this name with ENOENT (2) where Linux answers EISDIR (21).
+        let errno = if cfg!(target_os = "macos") { 2 } else { 21 };
+        assert_eq!(e.raw_os_error(), Some(errno), "got {e}");
         assert!(names(d.path()).is_empty());
     }
     /// Root skip (FIX_io_lib_0_1_6 §4): a temp file is created and, when its uid is 0,
@@ -3254,7 +3260,9 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         let t = d.path().join("x/");
         let e = write_private_new(&t, b"SECRET").unwrap_err();
-        assert_eq!(e.raw_os_error(), Some(21), "got {e}");
+        // macOS answers this name with ENOENT (2) where Linux answers EISDIR (21).
+        let errno = if cfg!(target_os = "macos") { 2 } else { 21 };
+        assert_eq!(e.raw_os_error(), Some(errno), "got {e}");
         assert!(names(d.path()).is_empty());
     }
 
