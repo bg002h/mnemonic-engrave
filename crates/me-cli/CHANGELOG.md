@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Refused now that passed before
 
+- **A wallet in which two keys give one public key at the same address is refused, whatever the steps below the keys** (exit 2,
+  nothing written). Whoever holds that key holds two of the seats. `me sysw pack --as descriptor` and `--as md1` took the key of
+  `X/5` at `/*` beside `X/5/*`, and `X/<0;1>` beside `X/*`. `me sysw pack`, `me seal`, `me bundle` and `me hash` took an `md1`
+  card of this kind that another program had made. `me sysw show` still shows a payload with such a card and names the fault.
+  Key cards (`mk1`) that give one key in an `md1` card without keys are no backup: `me bundle` refuses them (exit 8), and
+  `me sysw pack` too with `--expect descriptor,cosigner`; without it, it warns. One person may hold several keys of a wallet, as
+  before: accounts of one seed, and one key at `<0;1>` and at `<2;3>`, are different keys.
 - `me sysw pack`: a nested segwit input without its witness (P2SH-P2WPKH, P2SH-P2WSH) is not fully signed, in a `tx:`
   record or an `mt1` set; it was called signed. `--allow-unsigned-inputs` admits it, and `me sysw show` marks it.
 - `me sysw pack`: a multisig input with fewer signatures than its script asks for (what Bitcoin Core writes when it has

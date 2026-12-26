@@ -30,9 +30,7 @@
 //!
 //! # Conjunct 8 refuses BEFORE anything here runs
 //!
-//! The PUBLISHED `md-codec` 0.42.0 that `me` links predates F-217/F-218's
-//! encode-time validators, so an impossible wallet would encode clean. The
-//! caller runs [`super::admit::admit`] with [`super::admit::Path::Md1`] first,
+//! The caller runs [`super::admit::admit`] with [`super::admit::Path::Md1`] first,
 //! which is where conjunct 8 lives, and this module is never reached for one.
 //! F-424 owns the codec bump.
 

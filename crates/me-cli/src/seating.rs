@@ -246,6 +246,18 @@ pub(crate) fn unspendable(e: &md_codec::Error) -> Option<Words> {
     matches!(e, md_codec::Error::MultisigKeyCount { .. }).then(|| no_backup(&e.to_string()))
 }
 
+/// The words for an md1 card two of whose keys give one public key at the same
+/// address: whoever holds that key holds two of the seats.
+pub fn one_key_twice(strings: &[&str]) -> Option<Words> {
+    let opts = md_codec::decode::DecodeOpts::partial();
+    let d = match strings {
+        [one] => md_codec::decode_md1_string_with_opts(one, opts),
+        _ => md_codec::reassemble_with_opts(strings, opts),
+    };
+    let found = md_codec::validate::validate_no_duplicate_key_slots(&d.ok()?);
+    found.err().map(|e| no_backup(&e.to_string()))
+}
+
 /// The words for `n` different md1 cards. No flag lifts the refusal.
 fn several(n: usize) -> Words {
     let once = "run me bundle once for each md1 card, with that wallet's own mk1 cards.";
@@ -311,6 +323,9 @@ const PARTIAL: &str = "For the whole backup, make the md1 card again with the ke
 const OTHER_WALLET: &str = "Leave out a card of another wallet: run this once for each wallet, \
     with its own md1 and mk1 cards.";
 
+const ONE_KEY: &str = "Every key of a wallet is a different one. If this is one card made twice, \
+    give it once. Else export the right key for the wrong card and make that mk1 card again from it.";
+
 fn words(why: &Why) -> Words {
     let what = format!(
         "the md1 card and the mk1 cards do not restore a wallet together: {}.",
@@ -368,7 +383,8 @@ fn slots(d: &Descriptor, test: bool, no_card: bool) -> Result<Vec<Slot>, md_code
 }
 
 /// The words for an md1 card that md restores no wallet from, whatever cards are
-/// given: its policy fails md's rules, or it has all its keys and gives no address.
+/// given: its policy fails md's rules, two of its keys give one public key at one
+/// address, or it has all its keys and gives no address.
 fn no_wallet(d: &Descriptor) -> Result<Option<Words>, md_codec::Error> {
     // This comes first: md-codec stops the program when it derives from some of the
     // policies that fail here.
@@ -376,6 +392,8 @@ fn no_wallet(d: &Descriptor) -> Result<Option<Words>, md_codec::Error> {
         "it fails a miniscript type, timelock or size rule, or has a taproot leaf that can never \
          be satisfied"
             .to_string()
+    } else if let Err(e) = md_codec::validate::validate_no_duplicate_key_slots(d) {
+        e.to_string()
     } else {
         let keys = md_codec::canonicalize::expand_per_at_n(d)?;
         let has = |i: u8| d.tlv.pubkeys.iter().flatten().any(|(j, _)| *j == i);
@@ -644,8 +662,7 @@ fn card_pair(cards: &[&Card], places: usize) -> Option<Why> {
     let (a, b) = pairs().find(|(a, b)| a.key == b.key && !parted(a, b))?;
     Some(Why::one(
         format!("{} and {} hold the same key", a.name(), b.name()),
-        "Every key of a wallet is a different one. If this is one card made twice, give it once. \
-         Else export the right key for the wrong card and make that mk1 card again from it.",
+        ONE_KEY,
     ))
 }
 
@@ -812,8 +829,23 @@ fn one_wallet(
     // Of ways that are one wallet, md takes the first by the cards' set ids.
     let way = found
         .into_iter()
-        .min_by_key(|way| way.iter().map(|c| &cards[*c].set).collect::<Vec<_>>());
-    Ok(Ok(way.expect("every slot has a card")))
+        .min_by_key(|way| way.iter().map(|c| &cards[*c].set).collect::<Vec<_>>())
+        .expect("every slot has a card");
+    let wallet = seated(d, cards, &way);
+    Ok(match md_codec::same_key::same_key_slots(&wallet) {
+        None => Ok(way),
+        Some((a, b)) => {
+            let name = |slot: u8| cards[way[usize::from(slot)]].name();
+            Err(Why::one(
+                format!(
+                    "{} and {} give the same key at the same address",
+                    name(a),
+                    name(b)
+                ),
+                ONE_KEY,
+            ))
+        }
+    })
 }
 
 fn network(cards: &[&Card]) -> bitcoin::Network {

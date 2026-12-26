@@ -270,14 +270,13 @@ fn use_site_ok(children: &[Derivation], m: Option<Multi>) -> Result<(), Refusal>
     Err(refusal::use_site_out_of_set(children))
 }
 
-/// Conjunct 8 — the two impossible-wallet checks the Rust-primary `md-codec`
-/// enforces ON ENCODE (F-217/F-218). The PUBLISHED 0.42.0 crate `me` links
-/// predates them, so `me` enforces both HOST-SIDE, on both `--as` paths.
-/// Convergence with the primary, not leading.
+/// Conjunct 8 — two checks on the keys together (F-217/F-218), on both `--as`
+/// paths. `md-codec` makes them where a card is minted; the descriptor path mints
+/// none.
 ///
-/// **(b) is keyed on the USE SITE, not the origin** (r2's NEW-I1): the same
-/// xpub at `<0;1>/*` and `<2;3>/*` is a legal two-chain wallet, measured, and
-/// the device derives a distinct address for each.
+/// **(b) asks for one public key at one address, not for one origin or xpub**: the
+/// same xpub at `<0;1>/*` and `<2;3>/*` gives different keys, and so do accounts of
+/// one seed.
 fn conjunct_8_key_identity(d: &Parsed) -> Result<(), Refusal> {
     // (a) One origin identifies exactly one key.
     for i in 0..d.keys.len() {
@@ -288,24 +287,8 @@ fn conjunct_8_key_identity(d: &Parsed) -> Result<(), Refusal> {
             }
         }
     }
-    // (b) No two slots carry the same (xpub, use-site path).
-    //
-    // COMPARED BY MEANING, NOT SPELLING (F-530 review C-2). This read
-    // `a.children == b.children`, and `derive` normalises an absent path into
-    // `<0;1>/*` before deriving -- so `A` and `A/<0;1>/*` are one key written
-    // two ways, and `wsh(sortedmulti(2,A,A/<0;1>/*,B))` was admitted as a
-    // two-key wallet while deriving one key at two seats.
-    //
-    // THE QUESTION IS ASKED WHERE THE NORMALISATIONS LIVE, in
-    // `derive::derives_same_key`, rather than restated here: the defect WAS a
-    // second copy of a rule, and a third copy would have been the same bet.
-    //
-    // EITHER CHAIN, and the Go port asks the identical question. A first
-    // version of this fix compared `receive_path` alone, which left the two
-    // halves disagreeing about `A/3/*` versus `A/<2;3>/*` -- one key on the
-    // change chain, two on receive -- with the primary admitting what the port
-    // refused (fold review NEW-1). Change addresses hold funds too, and a port
-    // may not be stricter than its primary.
+    // (b) No two slots give one public key at one address. The question is asked
+    // where a key without steps gets its default, in `derive::derives_same_key`.
     for i in 0..d.keys.len() {
         for j in (i + 1)..d.keys.len() {
             let (a, b) = (&d.keys[i], &d.keys[j]);

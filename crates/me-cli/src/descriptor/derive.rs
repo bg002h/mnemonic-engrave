@@ -44,6 +44,7 @@ use bitcoin::opcodes::all::OP_CHECKMULTISIG;
 use bitcoin::script::Builder;
 use bitcoin::secp256k1::{PublicKey, Secp256k1};
 use bitcoin::{Address, NetworkKind, ScriptBuf};
+use md_codec::same_key::{KeyAtSteps, Step};
 
 use super::cascade::{Derivation, Key, Multi, Parsed, Script};
 
@@ -65,56 +66,43 @@ pub(crate) fn effective_children(k: &Key) -> &[Derivation] {
     }
 }
 
-/// One element as `derive` resolves it for `change`: the child id, and whether
-/// this is the trailing wildcard (whose id is the address index, equal for
-/// equal indices).
-///
-/// `None` for an element derivation refuses, so a key that cannot derive is
-/// never reported as deriving the same thing as another.
-///
-/// HARDENED IS ABSENT ON PURPOSE, mirroring `derive`: `/0h/*` derives the
-/// unhardened child and `/*h` the plain wildcard, so two spellings differing
-/// only in hardening ARE one key.
-fn resolve_child(d: &Derivation, change: bool) -> Option<(u32, bool)> {
-    match d {
-        Derivation::Child { index, .. } => Some((*index, false)),
-        Derivation::Range { start, end } => {
-            if *end != start + 1 {
-                return None;
-            }
-            Some((if change { *end } else { *start }, false))
-        }
-        Derivation::Wildcard { .. } => Some((0, true)),
-    }
+/// A key at the steps its addresses use, for the one rule on two keys that meet.
+fn at_steps(k: &Key) -> KeyAtSteps {
+    let steps = effective_children(k);
+    let chain = |change: bool| {
+        let step = |d: &Derivation| match *d {
+            Derivation::Child { index, hardened } => Step::Child {
+                number: index,
+                hardened,
+            },
+            Derivation::Range { start, end } => Step::Child {
+                number: if change { end } else { start },
+                hardened: false,
+            },
+            Derivation::Wildcard { hardened } => Step::Wildcard { hardened },
+        };
+        steps.iter().map(step).collect()
+    };
+    let ranged = |d: &Derivation| matches!(d, Derivation::Range { .. });
+    let chains = if steps.iter().any(ranged) {
+        vec![chain(false), chain(true)]
+    } else {
+        vec![chain(false)]
+    };
+    let mut payload = [0; 65];
+    payload[..32].copy_from_slice(&k.chain_code);
+    payload[32..].copy_from_slice(&k.key_data);
+    KeyAtSteps::new(payload, chains)
 }
 
-/// Whether two key expressions put the SAME public key at every address index,
-/// on at least one chain.
+/// Whether two key expressions put the SAME public key at one address index of one
+/// chain: `md_codec::same_key`, the rule of the md1 cards and of the device.
 ///
-/// THE QUESTION CONJUNCT 8(b) ASKS, answered here rather than in `admit`,
-/// because the answer depends on the normalisations in this module. The check
-/// compared `a.children == b.children` and admitted four spellings of one key
-/// (F-530 review C-2); comparing `receive_path` alone then fixed that but left
-/// the Go port and this half disagreeing on a key that collides only on CHANGE
-/// (fold review NEW-1). Change addresses hold funds too, so EITHER chain is the
-/// rule, and it is now the same sentence on both sides -- `address.DerivesSameKey`
-/// in the fork is this function.
+/// THE QUESTION CONJUNCT 8(b) ASKS, answered here rather than in `admit`, because a
+/// key without steps stands for the default of this module (F-530 review C-2).
+/// EITHER CHAIN counts: change addresses hold funds too.
 pub(crate) fn derives_same_key(a: &Key, b: &Key) -> bool {
-    if a.identity() != b.identity() {
-        return false;
-    }
-    let (ac, bc) = (effective_children(a), effective_children(b));
-    if ac.len() != bc.len() {
-        return false;
-    }
-    [false, true].iter().any(|&change| {
-        ac.iter().zip(bc.iter()).all(|(x, y)| {
-            match (resolve_child(x, change), resolve_child(y, change)) {
-                (Some(px), Some(py)) => px == py,
-                _ => false,
-            }
-        })
-    })
+    at_steps(a).same_key_as(&at_steps(b))
 }
 
 /// One key's path to ITS receive address 0, or `None` for a use-site outside
@@ -261,4 +249,30 @@ fn multisig(d: &Parsed, pubkeys: &[PublicKey], m: Multi) -> Option<ScriptBuf> {
             .push_opcode(OP_CHECKMULTISIG)
             .into_script(),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 160 random descriptors that Bitcoin Core judged, the file of the device's
+    /// own test (seedhammer `gui/testdata/same_key_core.tsv`).
+    #[test]
+    fn the_rule_and_bitcoin_core_agree_on_every_descriptor() {
+        let rows = include_str!("../../tests/vectors/same_key_core.tsv").lines();
+        let mut seen = [0, 0];
+        for row in rows.filter(|r| r.starts_with("descriptor\t")) {
+            let fields: Vec<&str> = row.split('\t').collect();
+            let text = format!("wsh(sortedmulti(2,{}))", fields[3..].join(","));
+            let d = super::super::cascade::cascade(&text).expect(row);
+            assert_eq!(d.keys.len(), fields.len() - 3, "{row}");
+            let pair = (0..d.keys.len())
+                .flat_map(|a| (a + 1..d.keys.len()).map(move |b| (a, b)))
+                .find(|(a, b)| derives_same_key(&d.keys[*a], &d.keys[*b]))
+                .map_or("-".to_string(), |(a, b)| format!("{a},{b}"));
+            assert_eq!(pair, fields[1], "{row}");
+            seen[usize::from(pair != "-")] += 1;
+        }
+        assert_eq!(seen, [62, 98]);
+    }
 }

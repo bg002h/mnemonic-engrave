@@ -818,18 +818,15 @@ conjunction, and §7's row list is derivable from it:
 8. **Key identity (PLAN-r1's C1; corrected and renumbered per PLAN-r2):** no
    two keys may declare the same `(fingerprint, origin path)` with DIFFERENT
    xpubs — one origin identifies exactly one key, so such a description
-   matches no wallet — and no two slots may carry the same
-   `(xpub, use-site path)` pair. The duplicate rule is keyed on the USE
-   SITE, not the origin (r2's NEW-I1): the same xpub at `<0;1>/*` and
-   `<2;3>/*` is a legal two-chain wallet — measured, the tree's `md encode`
-   accepts it (`0xbc4ce`) and the device derives a distinct address. Both
-   checks are the F-217/F-218 refusals the Rust-primary `md-codec` enforces
-   ON ENCODE; the PUBLISHED 0.42.0 crate `me` links predates them
-   (measured: the validator functions and their error variants are absent
-   from the registry source), so `me` enforces both HOST-SIDE, on both
-   `--as` paths, refusing with §6's key-identity row. Convergence with the
-   Rust primary, not leading; F-424 owns the codec bump
-   (operator-gated).
+   matches no wallet — and no two slots may give the same public key at one
+   chain and address index, whatever their steps and depths (2026-12-26;
+   `md_codec::same_key`, the rule of the md1 cards and of the device). So the
+   key of `X/5` at `/*` beside `X/5/*` is refused, and `X/<0;1>` beside `X/*`.
+   The same xpub at `<0;1>/*` and `<2;3>/*` is a legal wallet with a distinct
+   key at each, and so are two accounts of one seed. Both checks are the
+   F-217/F-218 refusals that `md-codec` enforces ON ENCODE; `me` asks them on
+   both `--as` paths, refusing with §6's key-identity row, because the
+   descriptor path encodes no card.
 
 **The list above plus the predicate is the closed accept set, and the rule is
 stated over them, not over an enumeration of exclusions:** anything the cascade
