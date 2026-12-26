@@ -47,9 +47,7 @@
 //! entire history, an unrelated neighbouring command included — asserted below,
 //! and stated in the emitted text, because a remedy that silently destroys more
 //! than it was asked to is how an operator stops trusting the next one.
-// Linux only: the pty comes from the util-linux `script`, the limit from `/usr/bin/timeout` and fish
-// from `/usr/bin/fish`, and macOS has none of the three. The fish step is one builtin command.
-#![cfg(target_os = "linux")]
+#![cfg(unix)]
 
 use mnemonic_io_lib::remedy;
 use std::process::{Command, Stdio};
@@ -86,6 +84,27 @@ fn require(bin: &str, why: &str) -> String {
     bin.to_string()
 }
 
+/// The fish on PATH. Without one, a test says `NOT RUN` and passes, except on Linux, where CI
+/// installs fish and its absence is a failure.
+fn fish() -> Option<String> {
+    let found = std::env::var_os("PATH").and_then(|path| {
+        std::env::split_paths(&path)
+            .map(|dir| dir.join("fish"))
+            .find(|p| p.is_file())
+    });
+    if found.is_none() {
+        assert!(
+            !cfg!(target_os = "linux"),
+            "fish is required on PATH: F-273's gate is 'the emitted recipe, RUN under a real \
+             interactive fish, actually removes the entry', and there is no way to run it without \
+             fish. This is deliberately a FAILURE and not a skip -- a skipped gate prints ok and \
+             exit 0. If CI lacks it, install it there rather than weakening this."
+        );
+        eprintln!("NOT RUN: no fish here");
+    }
+    found.map(|p| p.display().to_string())
+}
+
 struct Session {
     /// `fish_history` after the shell exited.
     history: String,
@@ -98,12 +117,7 @@ struct Session {
 /// `recipe`, in one interactive fish on a pty. Returns the history file **after
 /// the shell has exited**, because that is when a shell writes back what it was
 /// still holding in memory — the trap F-264 is named for.
-fn fish_session(recipe: Option<&str>) -> Session {
-    let fish = require(
-        "/usr/bin/fish",
-        "F-273's gate is 'the emitted recipe, RUN under a real interactive fish, \
-         actually removes the entry', and there is no way to run it without fish.",
-    );
+fn fish_session(fish: &str, recipe: Option<&str>) -> Session {
     let script = require(
         "/usr/bin/script",
         "fish only records history when it believes it is interactive, which needs a pty.",
@@ -160,7 +174,8 @@ fn fish_session(recipe: Option<&str>) -> Session {
 /// answered. Nothing below this line means anything until this passes.
 #[test]
 fn the_harness_records_history_at_all() {
-    let s = fish_session(None);
+    let Some(bin) = fish() else { return };
+    let s = fish_session(&bin, None);
     assert!(
         !s.timed_out,
         "the control session was killed at {TIMEOUT_SECS}s; nothing can be concluded"
@@ -184,13 +199,14 @@ fn the_harness_records_history_at_all() {
 /// prompt.
 #[test]
 fn the_emitted_fish_recipe_actually_purges_the_entry() {
+    let Some(bin) = fish() else { return };
     let recipes = remedy::history_purge_recipes(COMMAND);
     let (_, fish) = recipes
         .iter()
         .find(|(s, _)| *s == "fish")
         .expect("a fish recipe must exist -- F-273: fish was DESCRIBED and not PRESCRIBED");
 
-    let s = fish_session(Some(fish));
+    let s = fish_session(&bin, Some(fish));
     assert!(
         !s.timed_out,
         "the emitted fish recipe `{fish}` blocked until the session was killed at \
@@ -216,13 +232,14 @@ fn the_emitted_fish_recipe_actually_purges_the_entry() {
 /// while the sentence describing it is one tidy-up away from being deleted.
 #[test]
 fn the_recipe_costs_the_whole_session_and_the_text_says_so() {
+    let Some(bin) = fish() else { return };
     let recipes = remedy::history_purge_recipes(COMMAND);
     let (_, fish) = recipes
         .iter()
         .find(|(s, _)| *s == "fish")
         .expect("a fish recipe must exist -- F-273: fish was DESCRIBED and not PRESCRIBED");
 
-    let s = fish_session(Some(fish));
+    let s = fish_session(&bin, Some(fish));
     assert!(
         !s.history.contains(NEIGHBOUR),
         "this assertion exists to FAIL if fish ever gains a targeted purge that does \
@@ -266,7 +283,8 @@ fn the_recipe_costs_the_whole_session_and_the_text_says_so() {
 /// then may the recipe become a targeted one. Re-measure before rewriting it.
 #[test]
 fn history_delete_prefix_purges_nothing_however_it_fails() {
-    let s = fish_session(Some(&format!("history delete --prefix '{COMMAND}'")));
+    let Some(bin) = fish() else { return };
+    let s = fish_session(&bin, Some(&format!("history delete --prefix '{COMMAND}'")));
     assert!(
         s.history.contains(SECRET),
         "`history delete --prefix` DELETED the entry. That is a behaviour change \
@@ -306,9 +324,11 @@ fn history_delete_prefix_purges_nothing_however_it_fails() {
 /// something "more precise" and reintroduces both defects at once.
 #[test]
 fn history_delete_exact_reports_success_and_purges_nothing() {
-    let s = fish_session(Some(&format!(
-        "history delete --exact '{COMMAND} {SECRET}'"
-    )));
+    let Some(bin) = fish() else { return };
+    let s = fish_session(
+        &bin,
+        Some(&format!("history delete --exact '{COMMAND} {SECRET}'")),
+    );
     assert!(
         !s.timed_out,
         "`--exact` is the non-prompting spelling; if it now blocks, the manual and \
