@@ -40,6 +40,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `me sysw pack --allow-argv-secret` says, as `me seal` does, that the secret is in the shell's history. `--passphrase` and
   `--password`, which do not exist, are refused with the way to take the passphrase out of the history, and `--no-passphrase` is
   never offered as a tip. The history recipe for bare `me` takes out only lines as long as the one typed.
+- The release archives hold `LICENSE`, `UNLICENSE` and the licence texts of the Rust crates, of the Rust and Go standard
+  libraries and of musl; `VERIFY.txt` says in which folder its commands are run. The programs are built with `--locked`.
 - An unsealed payload with a byte set in a header field that only a sealed one uses (kdf, aead, iterations, salt, iv) is
   refused by `me sysw show` (exit 2), and by the device. `me` always wrote zeros there.
 - A `now:` record with a zero in front of its seconds or its height is refused, so that one time has one record. `me` never

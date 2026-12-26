@@ -467,6 +467,12 @@ cut-release: origin has ci/staging at $s12; push-via-staging.sh cannot push a ne
 EOF
     exit 3
   fi
+  # P24
+  for i in "${!TAGS[@]}"; do
+    if [ "${T_CRATE[$i]}" = mnemonic-engrave ]; then
+      codec_pins_released crates/me-cli/Cargo.toml
+    fi
+  done
   HEAD_SHA=$head_sha
 }
 
@@ -576,6 +582,33 @@ changelog_c7() {
       done
     done < <(jq -r --arg c "$c" '.packages[] | select(.name==$c) | .dependencies[] | select(.path!=null) | .name' "$META" | sort -u)
   done
+}
+
+# ------------------------------------------------------- codec pins of me (P24)
+# me reads what the codec at its pin reads. A pin after the last release of that
+# format's tool would let me refuse the cards people have, or read cards that no
+# released tool makes, so each pin must be in the history of a release tag.
+codec_pins_released() { # manifest
+  local mf=$1 row codec cli tagp line url rev dir
+  for row in 'md-codec|md-cli|descriptor-mnemonic-md-cli-v' 'mk-codec|mk-cli|mk-cli-v' 'ms-codec|ms-cli|ms-cli-v' 'mt-codec|mt-cli|mt-cli-v'; do
+    IFS='|' read -r codec cli tagp <<<"$row"
+    line=$(grep -E "^$codec = \\{" "$mf" || true)
+    url=$(sed -nE 's/.*git = "([^"]+)".*/\1/p' <<<"$line")
+    rev=$(sed -nE 's/.*rev = "([0-9a-f]{40})".*/\1/p' <<<"$line")
+    if [ -z "$url" ] || [ -z "$rev" ]; then
+      refuse 3 "$mf has no line '$codec = { git = \"...\", rev = \"...\" }'; its pin cannot be checked"
+    fi
+    dir=$GITDIR/cut-release/pins/$codec.git
+    mkdir -p "$dir"
+    # The commits alone, not the files.
+    if ! git init -q --bare "$dir" || ! git -C "$dir" fetch -q --no-tags --filter=tree:0 "$url" "+refs/tags/*:refs/tags/*"; then
+      refuse 3 "cannot read the tags of $url, so the pin of $codec cannot be checked"
+    fi
+    if [ -z "$(git -C "$dir" tag --list --contains "$rev" "$tagp*" "$codec-v*" 2>/dev/null)" ]; then
+      refuse 3 "$mf pins $codec at $(trunc12 "$rev"), which no released $cli or $codec holds; release that first, so that a released tool makes the cards that me reads"
+    fi
+  done
+  say "== codec pins: md-codec mk-codec ms-codec mt-codec are in released versions"
 }
 
 # ---------------------------------------------------------- Cargo.lock check

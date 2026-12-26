@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# cut-release.test.sh -- the 88 rows of design/SPEC_cut_release.md section 9.
+# cut-release.test.sh -- the 90 rows of design/SPEC_cut_release.md section 9.
 #
-#   bash scripts/test/cut-release.test.sh            # 88 rows (80 offline cr_, 8 network crn_)
-#   bash scripts/test/cut-release.test.sh --offline  # the 80 offline rows only
+#   bash scripts/test/cut-release.test.sh            # 90 rows (82 offline cr_, 8 network crn_)
+#   bash scripts/test/cut-release.test.sh --offline  # the 82 offline rows only
 #
 # Prints "ok <row>" or "FAIL <row>: <why>" per row and ends with
 # "cut-release.test: <p> passed, <f> failed". Exit 0 iff no row failed and the
-# number of rows run is the expected 87 (79 with --offline).
+# number of rows run is the expected 90 (82 with --offline).
 #
 # Everything runs against local bare repos under $T, a fake gh, a fake
 # push-via-staging and a throwaway minisign key. The network rows (78-85) use
@@ -27,8 +27,8 @@ for a in "$@"; do
         *) echo "usage: $0 [--offline]" >&2; exit 2 ;;
     esac
 done
-EXPECT=88
-[ "$OFFLINE" -eq 0 ] || EXPECT=80
+EXPECT=90
+[ "$OFFLINE" -eq 0 ] || EXPECT=82
 
 CACHEROOT=${XDG_CACHE_HOME:-$HOME/.cache}/cut-release-test
 mkdir -p "$CACHEROOT"
@@ -538,6 +538,63 @@ cr_fn_lock_diff_check() {
     RC=$rc
     x_rc 1
     x_err "cut-release: Cargo.lock changed beyond the bumped crates' version lines (2 line(s) changed, 1 expected):"
+}
+# A repository with three commits, the second of them tagged, and a manifest that
+# pins it: prints nothing, sets PIN_1 PIN_2 PIN_3.
+pin_fixture() { # codec tag
+    local r=$T/remote/$1
+    git init -q "$r"
+    local n
+    for n in 1 2 3; do
+        git -C "$r" commit -q --allow-empty -m "c$n"
+        printf -v "PIN_$n" '%s' "$(git -C "$r" rev-parse HEAD)"
+        [ "$n" -ne 2 ] || git -C "$r" tag -a -m t "$2"
+    done
+}
+pins_run() { # codec=sha...
+    local kv
+    : >"$T/pins.toml"
+    for kv in "$@"; do
+        printf '%s = { git = "file://%s", rev = "%s" }\n' "${kv%%=*}" "$T/remote/${kv%%=*}" "${kv#*=}" >>"$T/pins.toml"
+    done
+    RC=0
+    (set +e; source "$CR_REAL"; GITDIR=$T/pins-gd; codec_pins_released "$T/pins.toml") >"$OUT" 2>"$ERR" || RC=$?
+}
+cr_fn_codec_pins_released() {
+    fresh
+    rm_below_T "$T/pins-gd"
+    pin_fixture md-codec descriptor-mnemonic-md-cli-v0.1.0
+    pin_fixture ms-codec ms-codec-v0.1.0
+    pin_fixture mt-codec mt-cli-v0.1.0
+    pin_fixture mk-codec mk-cli-v0.1.0
+    # The tagged commit, and one that a tag holds.
+    local md ms mt
+    md=$(git -C "$T/remote/md-codec" rev-parse HEAD~1)
+    ms=$(git -C "$T/remote/ms-codec" rev-parse HEAD~2)
+    mt=$(git -C "$T/remote/mt-codec" rev-parse HEAD~1)
+    pins_run "md-codec=$md" "ms-codec=$ms" "mt-codec=$mt" "mk-codec=$PIN_2"
+    x_rc 0
+    x_out "== codec pins: md-codec mk-codec ms-codec mt-codec are in released versions"
+    # A commit after the last tag, though the repository has a tag of another name for it.
+    git -C "$T/remote/mk-codec" tag wip
+    pins_run "md-codec=$md" "ms-codec=$ms" "mt-codec=$mt" "mk-codec=$PIN_3"
+    x_rc 3
+    x_err "cut-release: $T/pins.toml pins mk-codec at $(s12 "$PIN_3"), which no released mk-cli or mk-codec holds; release that first, so that a released tool makes the cards that me reads"
+    # A pin that is not there, and a manifest without one.
+    pins_run "md-codec=$md" "ms-codec=$ms" "mt-codec=$mt" "mk-codec=0123456789012345678901234567890123456789"
+    x_rc 3
+    x_err_start "cut-release: $T/pins.toml pins mk-codec at 012345678901, which no released"
+    pins_run "md-codec=$md" "ms-codec=$ms" "mt-codec=$mt"
+    x_rc 3
+    x_err "cut-release: $T/pins.toml has no line 'mk-codec = { git = \"...\", rev = \"...\" }'; its pin cannot be checked"
+}
+cr_codec_pins_called() {
+    # The check runs for the tag of me and for no other.
+    [ "$(grep -c '^ *codec_pins_released crates/me-cli/Cargo.toml$' "$CR_REAL")" = 1 ] || rowfail "the check is not called once"
+    fresh; fx_ms
+    run_cr --dry-run ms-cli-v0.20.3
+    x_rc 0
+    if grep -Fq 'codec pins' "$OUT"; then rowfail "ms-cli ran the check of me"; fi
 }
 promote_check() { # name input-lines expected-lines U heading
     local f=$T/promote.md
@@ -1289,7 +1346,7 @@ ROW_LIST=(
     cr_land_pr_not_clean cr_land_pr_branch_moved cr_follow_on_engrave_demo cr_stale_staging cr_push_gh_fails_after_tag
     cr_cache_root_slash cr_cache_root_relative cr_cache_root_empty cr_cache_tag_slash cr_cache_dir_not_below
     cr_harness_rm_guards cr_static_rm cr_detached_lock cr_detached_lock_stale
-    cr_ms_readme_tag
+    cr_ms_readme_tag cr_fn_codec_pins_released cr_codec_pins_called
 )
 NET_LIST=(
     crn_verify_ms crn_verify_mt crn_verify_md_unsigned crn_verify_engrave_retired crn_verify_all
