@@ -206,7 +206,9 @@ fn use_site(steps: &str) -> UseSitePath {
     }
 }
 
-/// 240 random cards that Bitcoin Core judged: `me` names a fault on those, and only
+const GOOD: &str = "The wallet itself is good.";
+
+/// 240 random cards that Bitcoin Core judged: `me` names this fault on those, and only
 /// on those, whose keys share a public key. SAME_KEY_CORE names another file of rows
 /// (scripts/gen-same-key.py of descriptor-mnemonic makes it).
 #[test]
@@ -233,7 +235,24 @@ fn the_card_fault_and_bitcoin_core_agree_on_every_card() {
         };
         let faults = mnemonic_engrave::card_fault::faults(&strings, true);
         let pair = fields[1].split_once(',');
-        assert_eq!(faults.len(), pair.map_or(0, |_| strings.len()), "{row}");
+        // Core says nothing of what a card can hold: one extended key at branches that
+        // do not meet is a good wallet, and no wallet of an md1 card.
+        let payloads: Vec<_> = seats
+            .iter()
+            .map(|(k, ..)| (k.chain_code, k.public_key))
+            .collect();
+        let once: std::collections::BTreeSet<_> = payloads.iter().collect();
+        let branches = pair.is_none() && once.len() < payloads.len();
+        let faulty = pair.is_some() || branches;
+        assert_eq!(
+            faults.len(),
+            if faulty { strings.len() } else { 0 },
+            "{row}"
+        );
+        if branches {
+            let said = |f: &mnemonic_engrave::card_fault::Fault| f.sentence.contains(GOOD);
+            assert!(faults.iter().all(said), "{row}");
+        }
         if let Some((a, b)) = pair {
             let want = format!(": @{a} and @{b} give the same key at the same address: ");
             assert!(faults.iter().all(|f| f.sentence.contains(&want)), "{row}");
@@ -352,8 +371,8 @@ fn key_cards_that_give_one_key_are_no_backup() {
     assert!(!said.contains("same key"), "{said}");
 }
 
-/// Accounts of one seed, and one key at steps that never meet: every road takes
-/// the card, and nothing is said of its keys.
+/// Accounts of one seed, and a key beside one made from it that no address of the
+/// first uses: every road takes the card, and nothing is said of its keys.
 #[test]
 fn a_card_of_one_person_with_several_keys_is_taken_without_a_word() {
     let (x, y) = (key(X), key(Y));
@@ -363,11 +382,10 @@ fn a_card_of_one_person_with_several_keys_is_taken_without_a_word() {
             true,
         ),
         card(
-            [(&x, "48'/1'/0'", &[0, 1]), (&x, "48'/1'/0'", &[2, 3])],
-            true,
-        ),
-        card(
-            [(&x, "48'/1'/0'", &[0, 1]), (&x, "48'/1'/0'", &[1, 0])],
+            [
+                (&x, "48'/1'/0'", &[0, 1]),
+                (&below(&x, 5), "48'/1'/0'/5", &[2, 3]),
+            ],
             true,
         ),
     ] {
@@ -406,5 +424,160 @@ fn ordinary_wallets_are_packed_with_bitcoin_cores_addresses() {
             let line = format!("address {i}: {address}");
             assert!(said.lines().any(|l| l.trim() == line), "{line}: {said}");
         }
+    }
+}
+
+/// No word of one key in two seats, and none of danger, stands in a text about a good
+/// wallet that md1 cannot hold.
+fn says_that_the_wallet_is_good(said: &str) {
+    assert!(said.contains("wallet itself is good"), "{said}");
+    assert!(said.contains("no md1 card can hold"), "{said}");
+    let lower = said.to_lowercase();
+    for word in [
+        "same key",
+        "duplicate",
+        "send no money",
+        "danger",
+        "invalid",
+    ] {
+        assert!(!lower.contains(word), "{word}: {said}");
+    }
+}
+
+/// One extended key at two branches is a good wallet that md1 cannot hold: md
+/// restores none from such a card. `--as md1` says so and names the way that takes it,
+/// and that way does.
+#[test]
+fn one_key_at_two_branches_is_packed_as_a_descriptor_and_not_as_md1() {
+    for (first, second) in [
+        (("X", "/<0;1>/*"), ("X", "/<2;3>/*")),
+        (("X", ""), ("X", "/<2;3>/*")),
+        (("X", "/<4;5>/*"), ("X", "/*")),
+    ] {
+        let input = wallet("sortedmulti", first, second);
+        let (out, file) = pack(&["--as", "md1"], &input);
+        let said = text(&out.stderr);
+        assert_eq!(out.status.code(), Some(2), "{input}: {said}");
+        assert!(!file && out.stdout.is_empty(), "{input}");
+        says_that_the_wallet_is_good(&said);
+        assert!(said.contains("me sysw pack --as descriptor"), "{said}");
+        assert!(!said.contains("template:"), "{said}");
+        let (out, file) = pack(&["--as", "descriptor"], &input);
+        assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
+        assert!(file);
+    }
+    // THE CONTROL: two keys at two branches.
+    let two = wallet("sortedmulti", ("X", "/<0;1>/*"), ("Y", "/<2;3>/*"));
+    let (out, file) = pack(&["--as", "md1"], &two);
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
+    assert!(file);
+}
+
+/// `multi` is packed by `--as md1` alone, so for it no way of `me` is named, with or
+/// without `--as`.
+#[test]
+fn one_key_at_two_branches_of_a_multi_names_no_way_that_refuses() {
+    let input = wallet("multi", ("X", "/<0;1>/*"), ("X", "/<2;3>/*"));
+    for more in [&["--as", "md1"][..], &[]] {
+        let (out, file) = pack(more, &input);
+        let said = text(&out.stderr);
+        assert_eq!(out.status.code(), Some(2), "{more:?}: {said}");
+        assert!(!file);
+        says_that_the_wallet_is_good(&said);
+        assert!(!said.contains("--as descriptor"), "{said}");
+        assert!(said.contains("Keep the descriptor text itself"), "{said}");
+    }
+}
+
+const TWO_BRANCHES: &str = "this md1 card is no backup, because md restores no wallet from it: its keys @0 and @1 are one extended public key at two branches, <0;1>/* and <2;3>/*, and no md1 card can hold such a wallet. The wallet itself is good. Keep its descriptor text, as the wallet software exports it, whole and with its `#` checksum; and keep this card until you have that text.";
+const PACK_IT: &str = " `me sysw pack --as descriptor` makes a payload from that text.";
+
+fn every_road_refuses(strings: &[String], want: &str) {
+    let input = strings.join("\n") + "\n";
+    let dir = tempfile::tempdir().unwrap();
+    let sealed = dir.path().join("s.uf2");
+    let mut seal = vec!["seal", "--out", sealed.to_str().unwrap()];
+    for s in strings {
+        seal.extend(["--plaintext", s]);
+    }
+    let mut hash = vec!["hash", "--unsealed"];
+    hash.extend(strings.iter().map(String::as_str));
+    let mut runs = vec![pack(&[], &input), pack(&["--expect", "descriptor"], &input)];
+    for (args, input) in [(&["bundle"][..], &input[..]), (&seal, ""), (&hash, "")] {
+        runs.push((me(args, input), sealed.exists()));
+    }
+    for (out, file) in runs {
+        let said = text(&out.stderr);
+        assert_eq!(out.status.code(), Some(2), "{said}");
+        assert!(!file && out.stdout.is_empty(), "{said}");
+        assert!(said.contains(want), "{said}");
+    }
+    let blob = mnemonic_engrave::sysw::pack(strings.to_vec(), None, 0).unwrap();
+    let bin = dir.path().join("p.bin");
+    std::fs::write(&bin, blob).unwrap();
+    let out = me(&["sysw", "show", bin.to_str().unwrap()], "");
+    let shown = text(&out.stdout);
+    assert_eq!(out.status.code(), Some(0), "{shown}");
+    assert!(shown.contains(want), "{shown}");
+}
+
+#[test]
+fn a_card_of_one_key_at_two_branches_is_no_backup_and_its_wallet_is_good() {
+    let x = key(X);
+    let account = "48'/1'/0'";
+    let strings = card([(&x, account, &[0, 1]), (&x, account, &[2, 3])], true);
+    let want = format!("{TWO_BRANCHES}{PACK_IT}");
+    every_road_refuses(&strings, &want);
+    let out = me(&["bundle"], &(strings.join("\n") + "\n"));
+    says_that_the_wallet_is_good(&text(&out.stderr));
+    // Steps that `--as descriptor` does not take: that way is not named.
+    let strings = card([(&x, account, &[0, 1]), (&x, account, &[1, 0])], true);
+    let out = me(&["bundle"], &(strings.join("\n") + "\n"));
+    let said = text(&out.stderr);
+    assert_eq!(out.status.code(), Some(2), "{said}");
+    says_that_the_wallet_is_good(&said);
+    assert!(!said.contains("--as descriptor"), "{said}");
+}
+
+/// The same without keys on the md1 card: one origin at two branches. No mk1 card can
+/// fill both places.
+#[test]
+fn a_card_without_keys_that_puts_one_origin_at_two_branches_is_no_backup() {
+    let x = key(X);
+    let account = "48'/1'/0'";
+    let strings = card([(&x, account, &[0, 1]), (&x, account, &[2, 3])], false);
+    let out = me(&["bundle"], &(strings.join("\n") + "\n"));
+    let said = text(&out.stderr);
+    assert_eq!(out.status.code(), Some(8), "{said}");
+    says_that_the_wallet_is_good(&said);
+    assert!(
+        said.contains("@0 and @1") && !said.contains("only one key there"),
+        "{said}"
+    );
+    // THE CONTROL: one origin at one branch is one key in two seats, as before.
+    let strings = card([(&x, account, &[0, 1]), (&x, account, &[0, 1])], false);
+    let said = text(&me(&["bundle"], &(strings.join("\n") + "\n")).stderr);
+    assert!(said.contains("only one key there"), "{said}");
+}
+
+/// Cards that md minted before it had its rule (`tests/fixtures/n1` of
+/// descriptor-mnemonic): one placeholder in two places, in a sortedmulti and in a
+/// taproot wallet with a leaf. md restores no wallet from them.
+#[test]
+fn a_card_with_one_placeholder_in_two_places_is_no_backup() {
+    for strings in [
+        [
+            "md1p5ynvsgqyqfdsssj5qqcy8ppz4q3waqcl9pvz58pmltjs9tjrg0g2z0agd4urfpzanhaq3r7gewf9f44vtv",
+            "md1p5ynvsg8lphut2hvvpp5wl4l0mn058ndxfl63kufyfsjwlt2vkk2nlqmlvch5n4shwf72g20ytyf68eafac",
+        ],
+        [
+            "md1pcyc5sgqyqfdsssj5qqczjs4gythgx8egtq4pcwl6u5p2us6r6zsnl2rd0q6gghvalgy07s5xxpn5g0j4tr",
+            "md1pcyc5sgydlz64mrqgdrha0m7umapumfj075dhzfzvynh66n94j5lcxlmx9ayav9mj0jjq2r97mwnrkxv0y",
+        ],
+    ] {
+        every_road_refuses(
+            &strings.map(String::from),
+            "this md1 card is no backup, because md restores no wallet from it: the policy uses key @0 in more than one place.",
+        );
     }
 }

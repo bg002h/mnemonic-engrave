@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Key cards (`mk1`) that give one key in an `md1` card without keys are no backup: `me bundle` refuses them (exit 8), and
   `me sysw pack` too with `--expect descriptor,cosigner`; without it, it warns. One person may hold several keys of a wallet, as
   before: accounts of one seed, and one key at `<0;1>` and at `<2;3>`, are different keys.
+- `me sysw pack --as md1` refuses a wallet with one extended public key at two branches, as `<0;1>/*` and `<2;3>/*`: the wallet
+  is good, but `md` restores no wallet from such a card. For a `sortedmulti`, `--as descriptor` takes it. An `md1` card of this
+  kind, or one that uses a key in more than one place, is no backup: `me bundle`, `me sysw pack`, `me seal` and `me hash`
+  refuse it, and `me sysw show` names the fault.
 - `me sysw pack`: a nested segwit input without its witness (P2SH-P2WPKH, P2SH-P2WSH) is not fully signed, in a `tx:`
   record or an `mt1` set; it was called signed. `--allow-unsigned-inputs` admits it, and `me sysw show` marks it.
 - `me sysw pack`: a multisig input with fewer signatures than its script asks for (what Bitcoin Core writes when it has
@@ -27,7 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `me sysw pack` reads from the script itself what an input needs: it runs the script of a P2SH, P2WSH or taproot leaf input on
   the items beside it, as Bitcoin Core does. An input that lacks one signature of a `thresh`, of a choice between multisigs or
   of taproot's `multi_a` was called signed and is refused now; so is one with an item too many or too few, or with something
-  else in place of a signature. No signature is verified, and a timelock counts as met.
+  else in place of a signature, and one whose script is missing or checks no signature. No signature is verified, and a
+  timelock counts as met.
 - A setup file (Coldcard, BlueWallet, Sparrow, Nunchuk) in which the path of a cosigner is not as long as its key is deep is
   refused, and so is one whose key at depth 1 holds another path or another master fingerprint. Such a path stands above the
   wrong key.

@@ -362,7 +362,8 @@ pub fn md1_offenders(d: &Parsed) -> Vec<(usize, String)> {
 }
 
 /// Every §5.3 refusal in §6 order. The (a) and (a″) rows come first,
-/// followed by md1-origin-mismatch. Each names all of its offending keys.
+/// followed by md1-origin-mismatch, and each names all of its offending keys. One
+/// extended key at two branches comes last and names the first such pair.
 ///
 /// §6 states the mixed case explicitly -- *"both fire, both are true, and both
 /// name the same remedy -- no precedence is needed"* -- and a one-refusal API
@@ -406,6 +407,18 @@ pub fn md1_refusals(d: &Parsed, remedy_a: &str, remedy_a2: &str) -> Vec<Refusal>
         .collect();
     if !mismatch.is_empty() {
         out.push(refusal::md1_origin_mismatch(&mismatch, &d.keys, d.multi));
+    }
+    // One extended key at two branches is a good wallet, but md restores none from
+    // such a card (R-N1d of descriptor-mnemonic): BIP 388 lets no key stand twice in
+    // the list of keys, and a card has one path for each key (F-417).
+    let branches = (0..d.keys.len())
+        .flat_map(|i| (i + 1..d.keys.len()).map(move |j| (i, j)))
+        .find(|&(i, j)| {
+            let (a, b) = (&d.keys[i], &d.keys[j]);
+            a.identity() == b.identity() && !super::derive::derives_same_key(a, b)
+        });
+    if let Some((i, j)) = branches {
+        out.push(refusal::md1_two_branches(i, j, &d.keys, d.multi));
     }
     out
 }

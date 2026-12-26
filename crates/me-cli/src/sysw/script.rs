@@ -43,13 +43,14 @@ pub(super) fn holds(script: &[u8], items: &[&[u8]], rules: Rules) -> bool {
 }
 
 /// Whether an item is a whole script with an opcode that checks a signature.
-pub(super) fn checks_signature(item: &[u8]) -> bool {
+/// OP_CHECKSIGADD is one in a taproot leaf only.
+pub(super) fn checks_signature(item: &[u8], rules: Rules) -> bool {
     let (mut rest, mut found) = (item, false);
     while !rest.is_empty() {
         let Some((op, _, next)) = next_op(rest) else {
             return false;
         };
-        found |= matches!(op, 0xac..=0xaf);
+        found |= matches!(op, 0xac..=0xaf) || (op == 0xba && rules == Rules::Tapscript);
         rest = next;
     }
     found
@@ -63,6 +64,7 @@ fn run(script: &[u8], items: &[&[u8]], rules: Rules) -> Option<()> {
         stack: items.iter().map(|item| item.to_vec()).collect(),
         alt: vec![],
         branches: vec![],
+        not_run: 0,
         rules,
     };
     let mut rest = script;
@@ -145,6 +147,9 @@ struct Run {
     alt: Vec<Vec<u8>>,
     /// Of each open OP_IF, whether its present branch is run.
     branches: Vec<bool>,
+    /// How many of them are not run. Counted, because a hand-made script opens a
+    /// hundred thousand, and a look at each for every opcode takes minutes.
+    not_run: usize,
     rules: Rules,
 }
 
@@ -185,7 +190,7 @@ impl Run {
     }
 
     fn step(&mut self, op: u8, data: &[u8]) -> Option<()> {
-        let run = self.branches.iter().all(|b| *b);
+        let run = self.not_run == 0;
         match op {
             // OP_IF, OP_NOTIF
             0x63 | 0x64 => {
@@ -198,16 +203,25 @@ impl Run {
                     taken = truth(&item) == (op == 0x63);
                 }
                 self.branches.push(taken);
+                self.not_run += usize::from(!taken);
                 return Some(());
             }
             // OP_ELSE
             0x67 => {
                 let last = self.branches.last_mut()?;
                 *last = !*last;
+                match *last {
+                    true => self.not_run -= 1,
+                    false => self.not_run += 1,
+                }
                 return Some(());
             }
             // OP_ENDIF
-            0x68 => return self.branches.pop().map(|_| ()),
+            0x68 => {
+                let taken = self.branches.pop()?;
+                self.not_run -= usize::from(!taken);
+                return Some(());
+            }
             _ if !run => return Some(()),
             _ => {}
         }
@@ -527,6 +541,21 @@ mod tests {
         // OP_SUCCESS in a leaf is left for later.
         assert!(v0("0063506851", &[]));
         assert!(!with("0063506851", &[], Rules::Tapscript));
+    }
+
+    /// 100,000 open branches, run and not run. With a look at each of them for every
+    /// opcode this takes minutes.
+    #[test]
+    fn a_script_of_a_hundred_thousand_open_branches_is_read_at_once() {
+        let start = std::time::Instant::now();
+        let n = 100_000;
+        let run = format!("{}51{}", "5163".repeat(n), "68".repeat(n));
+        assert!(v0(&run, &[]));
+        // The last one not run, and then its other half.
+        let (open, close) = ("5163".repeat(n), "68".repeat(n - 1));
+        let other = format!("{open}006352675168516875{close}");
+        assert!(v0(&other, &[]));
+        assert!(start.elapsed() < std::time::Duration::from_secs(10));
     }
 
     #[test]

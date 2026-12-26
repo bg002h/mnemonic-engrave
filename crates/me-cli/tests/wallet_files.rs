@@ -117,3 +117,30 @@ fn every_wallet_file_gets_the_answer_of_the_device() {
         ]
     );
 }
+
+/// All keys at one path, and that path ends in another step than the keys do: nothing
+/// else in the file shows that the line was changed.
+#[test]
+fn one_path_that_ends_in_another_step_than_its_keys_is_listed() {
+    let shown = "paths: compare these paths with your wallet before you engrave.";
+    let mut changed = 0;
+    for row in include_str!("vectors/wallet_files_core.tsv").lines() {
+        let col: Vec<&str> = row.split('\t').collect();
+        if !["bluewallet", "coldcard", "sparrow", "nunchuk"].contains(&col[0]) {
+            continue;
+        }
+        let file = col[2].replace("\\n", "\n");
+        let d = read(&file).unwrap();
+        let one = d.keys.iter().all(|k| k.origin == d.keys[0].origin);
+        if !one || d.keys[0].origin.len() < 2 || identify::block(&d, None).contains(shown) {
+            continue;
+        }
+        let line = file.lines().find(|l| l.starts_with("Derivation: "));
+        let line = line.unwrap();
+        let (above, _) = line.rsplit_once('/').unwrap();
+        let other = read(&file.replace(line, &format!("{above}/9'"))).unwrap();
+        assert!(identify::block(&other, None).contains(shown), "{row}");
+        changed += 1;
+    }
+    assert!(changed > 50, "{changed}");
+}

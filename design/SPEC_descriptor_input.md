@@ -833,7 +833,12 @@ conjunction, and §7's row list is derivable from it:
    `md_codec::same_key`, the rule of the md1 cards and of the device). So the
    key of `X/5` at `/*` beside `X/5/*` is refused, and `X/<0;1>` beside `X/*`.
    The same xpub at `<0;1>/*` and `<2;3>/*` is a legal wallet with a distinct
-   key at each, and so are two accounts of one seed. Both checks are the
+   key at each, and so are two accounts of one seed. The first of these two
+   has no md1 card, though: `md` declines a card that names one key in two
+   slots (R-N1d; BIP 388: public keys "must be pairwise distinct"), so `--as md1`
+   refuses it, says that the wallet is good and names what takes it, and
+   such a card is no backup for `bundle`, `pack`, `seal` and `hash`
+   (2026-12-26). Both checks are the
    F-217/F-218 refusals that `md-codec` enforces ON ENCODE; `me` asks them on
    both `--as` paths, refusing with §6's key-identity row, because the
    descriptor path encodes no card.

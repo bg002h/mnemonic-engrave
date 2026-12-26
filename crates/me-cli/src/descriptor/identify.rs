@@ -148,7 +148,7 @@ pub fn block(d: &Parsed, form: Option<Form>) -> String {
 
     // 7: for `--as md1`, the template and the placeholder-to-fingerprint map,
     // with §5.3(a′)'s annotation whenever materialisation occurred.
-    if form == Some(Form::Md1) && full && origins_agree {
+    if form == Some(Form::Md1) && full && admit::md1_refusals(d, "", "").is_empty() {
         if let Ok(b) = md1::build(d) {
             out.push(format!("template: {}", b.template));
             out.push(format!("keys: {}", slot_map(&b)));

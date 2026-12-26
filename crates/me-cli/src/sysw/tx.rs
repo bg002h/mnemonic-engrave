@@ -367,7 +367,8 @@ fn read_witness<'a>(items: &'a [&'a [u8]], no_script_sig: bool) -> Option<Witnes
 
 /// Whether a witness has a signature where one can stand, and every one that its
 /// script asks for. A script or a key alone is what Bitcoin Core writes for an input
-/// it cannot sign ("complete": false).
+/// it cannot sign ("complete": false). Where the script is missing (an empty item stands
+/// in its place) nothing checks the signature beside it, so that is not finished.
 ///
 /// A leaf of another version than `c0` has rules nobody has made yet, and Bitcoin Core
 /// passes no such input on, so it is not finished.
@@ -378,12 +379,14 @@ fn witness_is_signed(witness: &Witness<'_>) -> bool {
             control[0] & 0xfe == 0xc0
                 && control.len() >= 33
                 && items.iter().any(|item| is_taproot_signature(item))
+                && script::checks_signature(script, Rules::Tapscript)
                 && script::holds(script, items, Rules::Tapscript)
         }
         // P2WPKH, whose key has 33 bytes (BIP-143).
         Witness::V0([one], key) if key.len() == 33 && is_public_key(key) => is_signature(one),
         Witness::V0(items, script) => {
             items.iter().any(|item| is_signature(item))
+                && script::checks_signature(script, Rules::WitnessV0)
                 && script::holds(script, items, Rules::WitnessV0)
         }
     }
@@ -464,7 +467,7 @@ fn read_input(script_sig: &[u8], witness: &[&[u8]]) -> Signed {
             _ => Signed::No,
         },
         [.., last] if is_signature(last) || is_public_key(last) => Signed::NotChecked(held),
-        [ref before @ .., last] if script::checks_signature(last) => {
+        [ref before @ .., last] if script::checks_signature(last, Rules::Legacy) => {
             answer(script::holds(last, before, Rules::Legacy))
         }
         _ => Signed::NotChecked(held),
@@ -1359,6 +1362,106 @@ mod signature_predicate_tests {
             let t = parse(&one_input(script_sig, None)).unwrap();
             assert_eq!(t.unsigned_inputs, [0], "{script_sig}");
         }
+    }
+
+    /// Random opcodes and items in every place where a script stands: an answer each time,
+    /// and no panic. ROUNDS in the environment sets how many.
+    #[test]
+    fn random_scripts_get_an_answer() {
+        let rounds: usize = std::env::var("ROUNDS").map_or(20_000, |n| n.parse().unwrap());
+        let mut state = 0x1226_1226_1226_1226u64;
+        let mut below = |n: usize| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 16) as usize % n
+        };
+        let with_len = |b: &[u8]| {
+            let mut v = vec![0xfd];
+            v.extend((b.len() as u16).to_le_bytes());
+            if b.len() < 0xfd {
+                v = vec![b.len() as u8];
+            }
+            v.extend(b);
+            v
+        };
+        let whole = [
+            unhex(&one_signature()),
+            vec![0x33; 64],
+            [vec![2], vec![0x22; 32]].concat(),
+            vec![0x22; 32],
+        ];
+        let mut signed = 0;
+        for round in 0..rounds {
+            let mut items: Vec<Vec<u8>> = (0..below(6))
+                .map(|_| match below(4) {
+                    0 => vec![],
+                    1 => (0..below(6)).map(|_| below(256) as u8).collect(),
+                    2 => vec![1],
+                    _ => whole[below(4)].clone(),
+                })
+                .collect();
+            let mut script = vec![];
+            for _ in 0..below(30) {
+                match below(5) {
+                    0 => {
+                        let item = &whole[below(4)];
+                        script.push(item.len() as u8);
+                        script.extend(item);
+                    }
+                    1 => script.push(0x50 + below(17) as u8),
+                    2 => script.push(0xac + below(4) as u8),
+                    _ => script.push(below(256) as u8),
+                }
+            }
+            items.push(script);
+            if round % 3 == 0 {
+                items.push([vec![0xc0], vec![0x22; 32 * (1 + below(2))]].concat());
+            }
+            let bytes = if round % 3 == 1 {
+                let script_sig: Vec<u8> = items
+                    .iter()
+                    .flat_map(|i| [&[0x4d], &(i.len() as u16).to_le_bytes()[..], i].concat())
+                    .collect();
+                one_input(&hex(&with_len(&script_sig)), None)
+            } else {
+                let mut witness = vec![items.len() as u8];
+                witness.extend(items.iter().flat_map(|i| with_len(i)));
+                one_input("00", Some(&hex(&witness)))
+            };
+            signed += usize::from(parse(&bytes).unwrap().every_input_signed);
+            // Cut or changed anywhere, it is refused or answered.
+            let _ = parse(&bytes[..below(bytes.len())]);
+            let mut other = bytes;
+            let at = below(other.len());
+            other[at] = below(256) as u8;
+            let _ = parse(&other);
+        }
+        assert!(signed > 0);
+    }
+
+    /// `<signature> <empty>`: the script is missing, and an empty one leaves the signature
+    /// as a true item that nothing has checked.
+    #[test]
+    fn a_signature_beside_a_script_that_checks_none_is_unsigned() {
+        let sig = one_signature();
+        let len = sig.len() / 2;
+        let schnorr = "33".repeat(64);
+        let control = format!("c0{}", "22".repeat(32));
+        for witness in [
+            format!("02{len:02x}{sig}00"),
+            // OP_NOP: a script, and it asks for nothing.
+            format!("02{len:02x}{sig}0161"),
+            format!("0340{schnorr}0021{control}"),
+        ] {
+            let tx = parse(&one_input("00", Some(&witness))).unwrap();
+            assert_eq!(tx.unsigned_inputs, [0], "{witness}");
+        }
+        // OP_CHECKSIGADD alone asks for one: 0 <key> OP_CHECKSIGADD.
+        let leaf = format!("0020{}ba", "22".repeat(32));
+        let witness = format!("0340{schnorr}23{leaf}21{control}");
+        let tx = parse(&one_input("00", Some(&witness))).unwrap();
+        assert!(tx.every_input_signed);
     }
 
     #[test]

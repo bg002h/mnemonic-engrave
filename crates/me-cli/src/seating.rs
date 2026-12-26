@@ -32,8 +32,10 @@
 
 use crate::coin_type::written;
 use crate::descriptor::cascade::HARDENED;
+use md_codec::same_key::KeyAtSteps;
 use md_codec::tag::Tag;
 use md_codec::tree::{Body, InternalKey, Node};
+use md_codec::use_site_path::{Alternative, UseSitePath};
 use md_codec::Descriptor;
 use std::borrow::Cow;
 use std::collections::BTreeMap;
@@ -246,16 +248,106 @@ pub(crate) fn unspendable(e: &md_codec::Error) -> Option<Words> {
     matches!(e, md_codec::Error::MultisigKeyCount { .. }).then(|| no_backup(&e.to_string()))
 }
 
-/// The words for an md1 card two of whose keys give one public key at the same
-/// address: whoever holds that key holds two of the seats.
-pub fn one_key_twice(strings: &[&str]) -> Option<Words> {
+/// The words for an md1 card from whose keys md restores no wallet ([`bad_keys`]).
+pub fn fault_in_keys(strings: &[&str]) -> Option<Words> {
     let opts = md_codec::decode::DecodeOpts::partial();
     let d = match strings {
         [one] => md_codec::decode_md1_string_with_opts(one, opts),
         _ => md_codec::reassemble_with_opts(strings, opts),
     };
-    let found = md_codec::validate::validate_no_duplicate_key_slots(&d.ok()?);
-    found.err().map(|e| no_backup(&e.to_string()))
+    bad_keys(&d.ok()?)
+}
+
+/// What is wrong with the keys that a card has: two of them give one public key at the
+/// same address, so whoever holds it holds two of the seats; one placeholder stands in
+/// two places; or two are one extended key at two branches, which is a good wallet that
+/// md1 cannot hold (R-N1d of descriptor-mnemonic). `None` for a card without keys.
+fn bad_keys(d: &Descriptor) -> Option<Words> {
+    if let Err(e) = md_codec::validate::validate_no_duplicate_key_slots(d) {
+        return Some(no_backup(&e.to_string()));
+    }
+    let keys = d.tlv.pubkeys.as_deref().unwrap_or_default();
+    keys.first()?;
+    if let Some(i) = repeated_place(d) {
+        return Some(no_backup_but(
+            &format!("the policy uses key @{i} in more than one place"),
+            KEY_IN_TWO_PLACES,
+        ));
+    }
+    let twins = |(n, (_, key)): (usize, &(u8, [u8; 65]))| {
+        let twin = keys[n + 1..].iter().find(|(_, other)| other == key)?;
+        Some((keys[n].0, twin.0))
+    };
+    let (a, b) = keys.iter().enumerate().find_map(twins)?;
+    // The text says that the wallet is good, so its policy must be.
+    md_codec::policy_shape::policy_type_checks(d).then(|| {
+        let fact = format!("its keys {}", two_branches(d, a, b));
+        no_backup_but(&fact, &keep_the_text(d))
+    })
+}
+
+/// `@0 and @1 are one extended public key at two branches, ...`.
+fn two_branches(d: &Descriptor, a: u8, b: u8) -> String {
+    let steps = |slot| {
+        let path = path_of(d, slot);
+        let mark = |hardened| if hardened { "h" } else { "" };
+        let wildcard = format!("*{}", mark(path.wildcard_hardened));
+        match &path.multipath {
+            None => wildcard,
+            Some(all) => {
+                let one = |a: &Alternative| format!("{}{}", a.value, mark(a.hardened));
+                let all: Vec<String> = all.iter().map(one).collect();
+                format!("<{}>/{wildcard}", all.join(";"))
+            }
+        }
+    };
+    format!(
+        "@{a} and @{b} are one extended public key at two branches, {} and {}, and no md1 card \
+         can hold such a wallet",
+        steps(a),
+        steps(b)
+    )
+}
+
+fn path_of(d: &Descriptor, slot: u8) -> &UseSitePath {
+    let mut own = d.tlv.use_site_path_overrides.iter().flatten();
+    own.find(|(i, _)| *i == slot)
+        .map_or(&d.use_site_path, |(_, path)| path)
+}
+
+/// What to do for a good wallet that md1 cannot hold. `me sysw pack --as descriptor` is
+/// named only where it takes the wallet: one sortedmulti, each key at `<i;i+1>/*` or `/*`.
+fn keep_the_text(d: &Descriptor) -> String {
+    let below = |node: &Node| match &node.body {
+        Body::Children(children) => children.first().map(|c| c.tag),
+        _ => None,
+    };
+    let sorted = match (&d.tree.tag, &d.tree.body) {
+        (Tag::Wsh, _) => below(&d.tree) == Some(Tag::SortedMulti),
+        (Tag::Sh, Body::Children(children)) => children.first().is_some_and(|c| {
+            c.tag == Tag::SortedMulti || (c.tag == Tag::Wsh && below(c) == Some(Tag::SortedMulti))
+        }),
+        _ => false,
+    };
+    let plain = |slot| {
+        let path = path_of(d, slot);
+        !path.wildcard_hardened
+            && path.multipath.as_ref().is_none_or(|all| {
+                all.len() == 2
+                    && !all[0].hardened
+                    && !all[1].hardened
+                    && all[1].value == all[0].value.wrapping_add(1)
+            })
+    };
+    let pack = if sorted && (0..d.n).all(plain) {
+        " `me sysw pack --as descriptor` makes a payload from that text."
+    } else {
+        ""
+    };
+    format!(
+        "The wallet itself is good. Keep its descriptor text, as the wallet software exports it, \
+         whole and with its `#` checksum; and keep this card until you have that text.{pack}"
+    )
 }
 
 /// The words for `n` different md1 cards. No flag lifts the refusal.
@@ -383,8 +475,8 @@ fn slots(d: &Descriptor, test: bool, no_card: bool) -> Result<Vec<Slot>, md_code
 }
 
 /// The words for an md1 card that md restores no wallet from, whatever cards are
-/// given: its policy fails md's rules, two of its keys give one public key at one
-/// address, or it has all its keys and gives no address.
+/// given: its policy fails md's rules, its keys do ([`bad_keys`]), or it has all its
+/// keys and gives no address.
 fn no_wallet(d: &Descriptor) -> Result<Option<Words>, md_codec::Error> {
     // This comes first: md-codec stops the program when it derives from some of the
     // policies that fail here.
@@ -392,8 +484,8 @@ fn no_wallet(d: &Descriptor) -> Result<Option<Words>, md_codec::Error> {
         "it fails a miniscript type, timelock or size rule, or has a taproot leaf that can never \
          be satisfied"
             .to_string()
-    } else if let Err(e) = md_codec::validate::validate_no_duplicate_key_slots(d) {
-        e.to_string()
+    } else if let Some(words) = bad_keys(d) {
+        return Ok(Some(words));
     } else {
         let keys = md_codec::canonicalize::expand_per_at_n(d)?;
         let has = |i: u8| d.tlv.pubkeys.iter().flatten().any(|(j, _)| *j == i);
@@ -409,10 +501,15 @@ fn no_wallet(d: &Descriptor) -> Result<Option<Words>, md_codec::Error> {
 
 /// An md1 card that no wallet is restored from, for the reason `why`.
 fn no_backup(why: &str) -> Words {
-    let what = format!("this md1 card is no backup, because md restores no wallet from it: {why}.");
     let todo = "Send no money to this wallet; if it holds some, keep this card and every seed. \
                 For a wallet that can be restored, write the policy without this fault, and make \
                 a new md1 card and then every mk1 card for it.";
+    no_backup_but(why, todo)
+}
+
+/// The same with its own advice.
+fn no_backup_but(why: &str, todo: &str) -> Words {
+    let what = format!("this md1 card is no backup, because md restores no wallet from it: {why}.");
     Words {
         refusal: format!(
             "{what} Nothing was written. {todo} {} does not lift this.",
@@ -557,26 +654,41 @@ fn at_list(slots: &[u8]) -> String {
     list.join(", ")
 }
 
+const KEY_IN_TWO_PLACES: &str = "For a new wallet, give each place its own key (another account \
+    of the same signer will do) and make the md1 card and every mk1 card again. For a wallet that \
+    exists, keep the descriptor that the wallet software exports: these cards do not restore it.";
+
+/// The first placeholder that stands in more than one place of the policy.
+fn repeated_place(d: &Descriptor) -> Option<u8> {
+    let mut uses = BTreeMap::new();
+    count_uses(&d.tree, &mut uses);
+    uses.into_iter().find(|(_, n)| *n > 1).map(|(i, _)| i)
+}
+
 /// A policy that no set of cards fills: one placeholder in two places, or two
 /// slots with one fingerprint and path.
 fn repeated_key(d: &Descriptor, slots: &[Slot]) -> Option<Why> {
-    let mut uses = BTreeMap::new();
-    count_uses(&d.tree, &mut uses);
-    if let Some((i, _)) = uses.iter().find(|(_, n)| **n > 1) {
+    if let Some(i) = repeated_place(d) {
         return Some(Why::one(
             format!(
                 "the policy uses key @{i} in more than one place, and md puts no mk1 card into \
                  such a policy"
             ),
-            "For a new wallet, give each place its own key (another account of the same signer \
-             will do) and make the md1 card and every mk1 card again. For a wallet that exists, \
-             keep the descriptor that the wallet software exports: these cards do not restore it.",
+            KEY_IN_TWO_PLACES,
         ));
     }
     for (n, a) in slots.iter().enumerate() {
         let twin = slots[n + 1..].iter().find(|b| {
             a.fingerprint.is_some() && a.fingerprint == b.fingerprint && a.path == b.path
         });
+        // One key at steps that do not meet: any 65 bytes stand for it here.
+        let at = |slot: &Slot| KeyAtSteps::on_card([0; 65], path_of(d, slot.index));
+        if let Some(b) = twin.filter(|b| !at(a).same_key_as(&at(b))) {
+            return Some(Why {
+                facts: vec![two_branches(d, a.index, b.index)],
+                remedies: vec![keep_the_text(d).into()],
+            });
+        }
         if let Some(b) = twin {
             return Some(Why::one(
                 format!(
