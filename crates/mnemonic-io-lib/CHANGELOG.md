@@ -4,10 +4,22 @@ All notable changes to mnemonic-io-lib are documented here. Earlier versions are
 
 ## [Unreleased]
 
+### Removed
+
+- `remedy::history_purge_recipes`. No printed step rewrites, copies, filters or clears a shell history.
+
+### Added
+
+- `remedy::history_purge_block_on(command, system)` gives the text as a named system prints it.
+
 ### Changed
 
-- `remedy::history_purge_recipes` finds a command also when it was typed on several lines, with quotes or with more blanks. The
-  zsh and bash recipes take out every command with those words, and `remedy::history_purge_block` says so.
+- `remedy::history_purge_block` keeps its name and argument and prints a short text. It says that the shell may have kept
+  the command and the secret; that for a secret that guards real money the safe way is a new one, since copies can stay
+  behind that nobody finds; one line for bash and zsh and one for fish, to take the command out; and that this does not prove
+  that the secret is gone. In fish the answer is the number typed twice with two dots, as in `1..1`. On macOS one more line
+  names the files of Terminal. The words to search for are the command's, never the secret's.
+- A caller that hands over a pattern in the place of a space between the words sees it shown as the space.
 
 ## [0.1.8] - 2026-12-26
 
