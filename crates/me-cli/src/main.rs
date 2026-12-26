@@ -5009,8 +5009,8 @@ fn report_unsigned_overrides(records: &[String]) {
              transaction {} {NOT_FULLY_SIGNED}. \n      \
              ADMITTED because you passed --allow-unsigned-inputs.\n      \
              txid {} — the SAME txid a fully signed version would have, because \n      \
-             stripping signatures is exactly what the txid ignores. If those inputs are \n      \
-             not honestly empty, the plate you are about to cut can never be broadcast.",
+             stripping signatures is exactly what the txid ignores. If those inputs \n      \
+             need a signature, the plate you are about to cut can never be broadcast.",
             name_inputs(&t.unsigned_inputs),
             is_or_are(&t.unsigned_inputs),
             t.txid_display,
@@ -6590,13 +6590,16 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
                 U::UnsignedInputs(idx) => format!(
                     "record {i}, as given (records count from 0) is a `tx:` record whose transaction \
                      parses but whose {} {} {NOT_FULLY_SIGNED} — it is \
-                     unsigned, or its signatures were stripped in transit.\n      \
+                     unsigned, its signatures were stripped in transit, or its signer \
+                     could not sign that input and wrote the script alone.\n      \
                      This is refused because the txid does NOT change when signatures are \
                      removed: the record would show the txid you expect, and the plate cut \
                      from it could never be broadcast.\n      \
-                     Re-export the FINALIZED transaction from your signer.\n      \
-                     If those inputs are honestly empty (a P2A anchor spend and similar \
-                     exotica), pass --allow-unsigned-inputs.",
+                     Re-export the FINALIZED transaction from your signer. An input that \
+                     waits for a timelock must have its sequence number set before it is \
+                     signed.\n      \
+                     If those inputs need no signature (a P2A anchor spend, a timelock or a \
+                     preimage alone), pass --allow-unsigned-inputs.",
                     name_inputs(idx),
                     is_or_are(idx)
                 ),

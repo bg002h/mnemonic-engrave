@@ -17,7 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `me sysw pack`: a multisig input with fewer signatures than its script asks for (what Bitcoin Core writes when it has
   too few keys for the input) is not fully signed; it was called signed. So is an input whose scriptSig or witness holds
   only empty items, and one whose scriptSig or witness holds its script alone: Bitcoin Core writes that for a timelock whose
-  sequence number is not set, and for a script it has not all the keys for.
+  sequence number is not set, and for a script it has not all the keys for. The rule is that of `mt encode`: no item shaped
+  like a signature, where one can stand, is no signature. An input that needs none (a timelock or a preimage alone) is
+  refused too, and `--allow-unsigned-inputs` packs it.
 - An extended key at depth 0 that names a parent key or a child number is refused, as BIP-32 and Bitcoin Core do.
 - Every text about such an input says it "is not fully signed (no signature, or fewer than its script asks for)".
 - `me sysw pack` and `me seal`: a passphrase that `me` made and cannot show (standard error closed or read-only; for

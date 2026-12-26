@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Make signed_rule_v1.json: random transactions with inputs of every kind, some
-finished and some not, with Bitcoin Core's verdict and what `me` and the device
-say of each input.
+"""Make random transactions with inputs of every kind, some finished and some not,
+with Bitcoin Core's verdict and what `me` and the device say of each input. Forms
+that no signer writes are among them; gen-tx-signed-core.py has Core's own signer.
 
 The input comes first and its items are written from it, so the row knows whether
 it is finished (`core`). A regtest node judges each whole transaction (a block
@@ -12,10 +12,10 @@ bare multisig's signatures, and nothing that says how many are needed).
 
 `says` is not always `core`. The forms where it differs are in FORMS_MISSED (not
 finished, and nothing in the input shows it) and FORMS_REFUSED (finished, in a
-shape no wallet writes).
+shape no wallet writes, or needing no signature).
 
-Keys are children of BIP-32 test vector 1's master key (published). A committed
-file is copied unchanged to seedhammer mt/testdata/.
+Keys are children of BIP-32 test vector 1's master key (published). The tests read
+the rows in signed_shared_v1.json (tx-signed-shared.py, from `rule`).
 
 Usage: scripts/gen-tx-signed-rule.py <new-empty-datadir> <count> <seed> <out.json>
 Needs bitcoind and bitcoin-cli on PATH.
@@ -36,9 +36,10 @@ RPCPORT = 18963
 COIN, PAID = 100_000, 90_000
 SUBSIDY = 50 * 100_000_000
 # Not finished, and nothing in the input shows it.
-FORMS_MISSED = {"no_dummy", "no_signature_beside_script"}
-# Finished: an empty item more than the script reads, or one that picks a branch.
-FORMS_REFUSED = {"bare_extra_empty", "bare_branch_empty_last", "bare_slots_last_filled"}
+FORMS_MISSED = {"no_dummy"}
+# Finished: an empty item more than the script reads, or one that picks a branch,
+# or a branch that asks for no signature, so that anyone can take the coin.
+FORMS_REFUSED = {"bare_extra_empty", "bare_branch_empty_last", "bare_slots_last_filled", "no_signature_needed"}
 
 
 def sha(b):
@@ -316,8 +317,8 @@ def taproot_input(rng, pool):
 
 
 def branch_input(rng, pool):
-    """Scripts that read an empty item as a choice: never refused in a script that
-    is seen, and in a bare output only in a shape no wallet writes."""
+    """Scripts that read an empty item as a choice: refused where the input holds no
+    signature, and in a bare output also in a shape no wallet writes."""
     a, b, c = rng.sample(pool, 3)
     where = rng.choice(["bare", "p2sh", "p2wsh", "p2sh_p2wsh"])
     kind = rng.choice(["if_key", "if_multisig", "thresh", "timelock", "not"])
@@ -343,7 +344,9 @@ def branch_input(rng, pool):
         good, short = [a, None], [None, None]
     lay = good if done else short
     form = "complete" if done else "no_signature_beside_script" if where != "bare" else "none"
-    says = "signed" if done or where != "bare" else "unsigned"
+    says = "signed" if done else "unsigned"
+    if done and kind == "timelock":
+        form, says = "no_signature_needed", "unsigned"
     if where == "bare" and done and kind in ("if_multisig", "thresh"):
         form, says = "bare_branch_empty_last", "unsigned"
     items = lambda sign: [sign(key) if key else b"" for key in lay]  # noqa: E731

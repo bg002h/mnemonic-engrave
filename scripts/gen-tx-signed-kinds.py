@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Make signed_inputs_v1.json: one real signed transaction per input kind, from
+"""Make one real signed transaction per input kind, from
 a throwaway regtest node, plus the nested segwit ones with the witness removed
 and inputs whose scriptSig or witness holds only empty items.
 
 The keys are BIP-32 test vector 1's master key (published), re-encoded for the
 test network. The node judges every row with testmempoolaccept: a signed row
 must be accepted and a stripped row refused, or nothing is written. Txids differ
-from run to run (coinbase inputs), so the committed file is not reproduced byte
-for byte; it is copied unchanged to seedhammer mt/testdata/.
+from run to run (coinbase inputs), so the committed rows are not reproduced byte
+for byte. The tests read them in signed_shared_v1.json (tx-signed-shared.py, from
+`kinds`).
 
 Usage: scripts/gen-tx-signed-kinds.py <new-empty-datadir> <out.json>
 """

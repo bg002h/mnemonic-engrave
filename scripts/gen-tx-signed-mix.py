@@ -1,20 +1,16 @@
 #!/usr/bin/env python3
-"""Make signed_multisig_v1.json (fully, half and not signed multisig inputs)
-and signed_random_v1.json (random transactions of mixed input kinds, some inputs
-left short or damaged), judged by a throwaway regtest node (Bitcoin Core) and by
-`mt encode`.
+"""Make two files: fully, half and not signed multisig inputs, and random
+transactions of mixed input kinds, some inputs left short or damaged. Both are
+judged by a throwaway regtest node (Bitcoin Core) and by `mt encode`.
 
 Keys are hardened children of BIP-32 test vector 1's master key (published).
 The node judges every input (signrawtransactionwithkey with no key runs the
 script check and names the inputs that fail) and every transaction
 (testmempoolaccept); `mt encode --qr --offline` judges every transaction too.
-Nothing is written unless all three agree with how the row was made. A committed
-file is copied unchanged to seedhammer mt/testdata/.
-
-The random set draws no bare multisig with some of its signatures
-(gen-tx-signed-rule.py does), and no hand-damaged scriptSig that signs nothing but
-holds bytes, which `me` and the device are known to miss: a re-encoded or prefixed
-nested push, a public key alone, a nested witness with no redeem script.
+Nothing is written unless all three agree with how the row was made. The tests
+read the rows in signed_shared_v1.json (tx-signed-shared.py, from `multisig` and
+`mix`). The random set draws no bare multisig with some of its signatures;
+gen-tx-signed-rule.py does.
 
 Usage: scripts/gen-tx-signed-mix.py <new-empty-datadir> <multisig-out.json> <random-out.json>
 """

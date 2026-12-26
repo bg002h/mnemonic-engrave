@@ -1,11 +1,11 @@
 //! What `me` says of a transaction whose inputs are not all fully signed, or do not
 //! say how many signatures they need, in every verb that calls one signed.
 
-/// The hex of a transaction of `scripts/gen-tx-signed-rule.py` with an input of
-/// this kind and form, and that input's number. Every other input is signed.
+/// The hex of a shared row with an input of this kind and form, and that input's
+/// number. Every other input is signed.
 fn with_input(kind: &str, form: &str) -> (String, usize) {
     let doc: serde_json::Value =
-        serde_json::from_str(include_str!("vectors/signed_rule_v1.json")).unwrap();
+        serde_json::from_str(include_str!("vectors/signed_shared_v1.json")).unwrap();
     let rows = doc["vectors"].as_array().unwrap();
     let found = rows.iter().find_map(|v| {
         let inputs = v["inputs"].as_array().unwrap();
@@ -114,6 +114,12 @@ fn an_input_that_shows_a_missing_signature_is_not_called_signed() {
         ("p2pkh", "empty_signature"),
         ("p2pkh_uncompressed", "empty_signature"),
         ("p2sh_p2wpkh", "empty_signature"),
+        // The script alone, as Bitcoin Core writes it.
+        ("p2wsh_older", "all_keys_sequence_not_set"),
+        ("p2sh_p2wsh_multi_older", "some_keys"),
+        ("p2sh_pkh", "no_key"),
+        // Finished without a signature: anyone can take that coin.
+        ("p2wsh_timelock", "no_signature_needed"),
     ] {
         let (hex, n) = with_input(kind, form);
         let [tx, strings] = both(&hex);

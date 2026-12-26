@@ -323,18 +323,23 @@ fn pack_lists_public_hash_kinds() {
     }
 }
 
-/// Real transactions of every input kind, from a regtest node (the same file is
-/// the device's). `pack` takes each signed one and `show` calls it signed; it
+/// Rows of the transactions that the device's test reads too.
+fn shared_rows(from: &str) -> Vec<serde_json::Value> {
+    let raw = std::fs::read("tests/vectors/signed_shared_v1.json").unwrap();
+    let doc: serde_json::Value = serde_json::from_slice(&raw).unwrap();
+    let rows = doc["vectors"].as_array().unwrap().iter();
+    rows.filter(|v| v["from"] == from).cloned().collect()
+}
+
+/// Real transactions of every input kind, from a regtest node. `pack` takes each signed one and `show` calls it signed; it
 /// refuses each one the node refused and writes nothing.
 #[test]
 fn pack_takes_every_signed_input_kind_and_refuses_an_unsigned_one() {
-    let raw = std::fs::read("tests/vectors/signed_inputs_v1.json").unwrap();
-    let doc: serde_json::Value = serde_json::from_slice(&raw).unwrap();
-    let rows = doc["vectors"].as_array().unwrap();
+    let rows = shared_rows("kinds");
     assert_eq!(rows.len(), 15);
     for v in rows {
         let name = v["name"].as_str().unwrap();
-        let signed = v["unsigned_inputs"].as_array().unwrap().is_empty();
+        let signed = v["valid"].as_bool().unwrap();
         let dir = tempfile::tempdir().unwrap();
         let tx = format!("tx:{}", v["hex"].as_str().unwrap());
         let (r, bin) = pack(dir.path(), &["--no-now", "--no-passphrase"], &[&tx], true);
@@ -362,10 +367,8 @@ fn one_line(text: &str) -> String {
 /// half-signed input, and of two inputs with nothing at all.
 #[test]
 fn a_half_signed_input_is_not_fully_signed_in_every_host_text() {
-    let raw = std::fs::read("tests/vectors/signed_multisig_v1.json").unwrap();
-    let doc: serde_json::Value = serde_json::from_slice(&raw).unwrap();
+    let rows = shared_rows("multisig");
     let row = |name: &str| -> String {
-        let rows = doc["vectors"].as_array().unwrap();
         let v = rows.iter().find(|v| v["name"] == name).expect(name);
         v["hex"].as_str().unwrap().to_string()
     };
