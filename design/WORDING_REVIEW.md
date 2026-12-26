@@ -190,3 +190,18 @@ W6 and W7 as the code has them after the review.
 | SHB26-W2 | scan of a wallet file, title | "Paths on the plate" |
 | SHB26-W3 | the same, first line | "Compare these paths with your wallet before you engrave." |
 | SHB26-W4 | the same, one line for each key | "Key 1: [fingerprint/path]" |
+
+## Same-key batch (build and review of hosts-same-key-1226, pull request 154): approved by the coordinator
+
+| id | screen | text |
+|---|---|---|
+| SKY26-W1 | an md1 card (existing frame, new reason) | `this md1 card is no backup, because md restores no wallet from it: (codec sentence). Send no money to this wallet; ...` |
+| SKY26-W2 | key cards (existing frame, new reason) | `(card) and (card) give the same key at the same address` |
+| SKY26-W3 | `sysw show`, new | `raw transaction, NOT CHECKED whether it is fully signed: input 0 does not say how many signatures it needs — txid ...` |
+| SKY26-W4 | a wallet, new (as the device's ruled line) | `paths: compare these paths with your wallet before you engrave.` / `key 0: [fingerprint/path]` |
+| SKY26-W5 | setup file, new | ``cosigner `x` has a path of 3 step(s) and a key of depth 4, so this is not the path of this key. Put each path above the cosigner lines it is for, or export the file again`` |
+| SKY26-W6 | setup file, new | ``cosigner `x` has a fingerprint or a path that is not the one its key holds. Export the file again`` |
+| SKY26-W7 | `sysw pack --as md1`, one xpub at two branches, `sortedmulti` | ``no md1 card can hold this wallet: keys 0 and 1 are one extended public key at two branches, `<0;1>/*` and `<2;3>/*`, and md restores no wallet from such a card. The wallet itself is good. `me sysw pack --as descriptor` takes it. Keep the descriptor text itself too, whole and with its `#` checksum.`` |
+| SKY26-W8 | the same, `multi` | ``... The wallet itself is good. No command of `me` packs it, because only `--as md1` takes a `multi`. Keep the descriptor text itself, whole and with its `#` checksum.`` |
+| SKY26-W9 | `bundle`, `sysw pack`, `seal`, `hash`, `sysw show`, such a card | ``this md1 card is no backup, because md restores no wallet from it: its keys @0 and @1 are one extended public key at two branches, <0;1>/* and <2;3>/*, and no md1 card can hold such a wallet. The wallet itself is good. Keep its descriptor text, as the wallet software exports it, whole and with its `#` checksum; and keep this card until you have that text.`` (only where it is true, also:) ``` `me sysw pack --as descriptor` makes a payload from that text.``` |
+| SKY26-W10 | the same commands, a card with keys that uses one placeholder in two places | ``this md1 card is no backup, because md restores no wallet from it: the policy uses key @0 in more than one place. For a new wallet, give each place its own key (another account of the same signer will do) and make the md1 card and every mk1 card again. For a wallet that exists, keep the descriptor that the wallet software exports: these cards do not restore it.`` |
