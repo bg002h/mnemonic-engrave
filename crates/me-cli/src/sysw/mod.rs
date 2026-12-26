@@ -159,6 +159,7 @@ impl SyswError {
                 | wire::WireError::UnknownKdf(_)
                 | wire::WireError::UnknownAead(_)
                 | wire::WireError::ReservedBits
+                | wire::WireError::UnsealedField(_)
                 | wire::WireError::SectionTooLong,
             ) => exit::INVALID,
             SyswError::Unclassifiable(_, reason) => match reason {
@@ -170,6 +171,7 @@ impl SyswError {
                 | UnknownReason::TagKindMismatch
                 | UnknownReason::Ms1Unread(_)
                 | UnknownReason::OtherLanguage(_)
+                | UnknownReason::WrongChecksum(_)
                 | UnknownReason::Unrecognised
                 | UnknownReason::Composer(_)
                 | UnknownReason::Mr(_) => exit::INVALID,
@@ -255,9 +257,9 @@ pub enum UnknownReason {
     /// transaction. Carries the structural reason — which names no operator
     /// data, only a shape.
     NotATransaction(tx::TxError),
-    /// A `tx:` body that parses as a transaction but has an input carrying
-    /// NEITHER a scriptSig NOR a witness — it is unsigned, or its signatures
-    /// were stripped. **The txid is unchanged by stripping**, so this is the
+    /// A `tx:` body that parses as a transaction but has an input carrying no
+    /// signature ([`tx::TxSummary::every_input_signed`]) — it is unsigned, or
+    /// its signatures were stripped. **The txid is unchanged by stripping**, so this is the
     /// only signal there is, and a plate cut from such a body can never be
     /// broadcast.
     ///
@@ -317,6 +319,9 @@ pub enum UnknownReason {
     /// A checksum-valid seed phrase of another BIP-39 list. Carries the
     /// language, never a word.
     OtherLanguage(&'static str),
+    /// Words of the English BIP-39 list, as many as a seed phrase has, whose
+    /// checksum does not hold. Carries how many, never a word.
+    WrongChecksum(usize),
     /// No reserved prefix, not a BIP-39 mnemonic, and not a constellation
     /// string. This is the case the address gap belongs to — and, since S2,
     /// the case a descriptor `me` REFUSES lands in: the descriptor arm places
@@ -409,6 +414,9 @@ fn unknown_reason(record: &str) -> UnknownReason {
     if let Some(language) = crate::seal::passphrase::other_language(record) {
         return UnknownReason::OtherLanguage(language);
     }
+    if let Some(words) = crate::seal::passphrase::wrong_checksum(record) {
+        return UnknownReason::WrongChecksum(words);
+    }
     UnknownReason::Unrecognised
 }
 
@@ -429,7 +437,7 @@ fn unknown_reason(record: &str) -> UnknownReason {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Admission {
     /// Admit a `tx:` record whose transaction parses but has at least one
-    /// input carrying neither a scriptSig nor a witness.
+    /// input carrying no signature.
     pub allow_unsigned_inputs: bool,
     /// Admit a hashlock PREIMAGE into this payload: an `ms1` kind-`0x03` plate
     /// string, or a `phrase:` record.
@@ -983,6 +991,7 @@ mod tests {
                 wire::WireError::UnknownKdf(_) => "Wire::UnknownKdf",
                 wire::WireError::UnknownAead(_) => "Wire::UnknownAead",
                 wire::WireError::ReservedBits => "Wire::ReservedBits",
+                wire::WireError::UnsealedField(_) => "Wire::UnsealedField",
                 wire::WireError::SectionTooLong => "Wire::SectionTooLong",
                 wire::WireError::Iterations(_) => "Wire::Iterations",
             },
@@ -997,6 +1006,7 @@ mod tests {
                 UnknownReason::TagKindMismatch => "Unclassifiable::TagKindMismatch",
                 UnknownReason::Ms1Unread(_) => "Unclassifiable::Ms1Unread",
                 UnknownReason::OtherLanguage(_) => "Unclassifiable::OtherLanguage",
+                UnknownReason::WrongChecksum(_) => "Unclassifiable::WrongChecksum",
                 UnknownReason::Unrecognised => "Unclassifiable::Unrecognised",
                 UnknownReason::Composer(_) => "Unclassifiable::Composer",
                 UnknownReason::Mr(_) => "Unclassifiable::Mr",
@@ -1050,6 +1060,7 @@ mod tests {
             (un(U::TagKindMismatch), 2),
             (un(U::Ms1Unread("x".into())), 2),
             (un(U::OtherLanguage("french")), 2),
+            (un(U::WrongChecksum(12)), 2),
             (un(U::Unrecognised), 2),
             (
                 un(U::Composer(
@@ -1092,7 +1103,7 @@ mod tests {
         let names: std::collections::BTreeSet<_> =
             table.iter().map(|(e, _)| sysw_variant(e)).collect();
         assert_eq!(names.len(), table.len(), "a variant is listed twice");
-        assert_eq!(names.len(), 34, "the table must list every variant");
+        assert_eq!(names.len(), 35, "the table must list every variant");
         for (e, want) in table {
             assert_eq!(e.exit_code(), want, "{e:?}");
         }

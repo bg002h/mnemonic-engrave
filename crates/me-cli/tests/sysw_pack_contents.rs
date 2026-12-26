@@ -323,6 +323,111 @@ fn pack_lists_public_hash_kinds() {
     }
 }
 
+/// Rows of the transactions that the device's test reads too.
+fn shared_rows(from: &str) -> Vec<serde_json::Value> {
+    let raw = std::fs::read("tests/vectors/signed_shared_v1.json").unwrap();
+    let doc: serde_json::Value = serde_json::from_slice(&raw).unwrap();
+    let rows = doc["vectors"].as_array().unwrap().iter();
+    rows.filter(|v| v["from"] == from).cloned().collect()
+}
+
+/// Real transactions of every input kind, from a regtest node. `pack` takes each signed one and `show` calls it signed; it
+/// refuses each one the node refused and writes nothing.
+#[test]
+fn pack_takes_every_signed_input_kind_and_refuses_an_unsigned_one() {
+    let rows = shared_rows("kinds");
+    assert_eq!(rows.len(), 15);
+    for v in rows {
+        let name = v["name"].as_str().unwrap();
+        let signed = v["valid"].as_bool().unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let tx = format!("tx:{}", v["hex"].as_str().unwrap());
+        let (r, bin) = pack(dir.path(), &["--no-now", "--no-passphrase"], &[&tx], true);
+        if signed {
+            assert_eq!(r.code, 0, "{name}: {}", r.stderr);
+            let out = String::from_utf8(show(&bin).stdout).unwrap();
+            assert!(out.contains("raw signed transaction"), "{name}: {out}");
+        } else {
+            assert_eq!(r.code, 8, "{name}: {}", r.stderr);
+            assert!(!bin.exists(), "{name}: a payload was written");
+        }
+    }
+}
+
+/// The one phrase the host says for an input with no signature, or with fewer
+/// than its script asks for.
+const NOT_FULLY_SIGNED: &str = "not fully signed (no signature, or fewer than its script asks for)";
+
+/// The text on one line, so a wrapped sentence can be looked for.
+fn one_line(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// The refusal, the warning under the override and `show` say the same of a
+/// half-signed input, and of two inputs with nothing at all.
+#[test]
+fn a_half_signed_input_is_not_fully_signed_in_every_host_text() {
+    let rows = shared_rows("multisig");
+    let row = |name: &str| -> String {
+        let v = rows.iter().find(|v| v["name"] == name).expect(name);
+        v["hex"].as_str().unwrap().to_string()
+    };
+    // Two inputs, both with an empty scriptSig and no witness.
+    let input = |n: &str| format!("{}{n}00fdffffff", "11".repeat(32));
+    let two = format!(
+        "0200000002{}{}01e803000000000000160014{}00000000",
+        input("00000000"),
+        input("01000000"),
+        "22".repeat(20),
+    );
+    for (hex, names) in [
+        (row("p2wsh_2of3_sigs1"), "input 0 is"),
+        (row("mixed_p2wsh"), "input 1 is"),
+        (two, "inputs 0 and 1 are"),
+    ] {
+        let said = format!("{names} {NOT_FULLY_SIGNED}");
+        let dir = tempfile::tempdir().unwrap();
+        let tx = format!("tx:{hex}");
+        let (r, bin) = pack(dir.path(), &["--no-now", "--no-passphrase"], &[&tx], true);
+        assert_eq!(r.code, 8, "{names}: {}", r.stderr);
+        assert!(!bin.exists(), "{names}: a payload was written");
+        let refused = one_line(&r.stderr);
+        assert!(refused.contains(&format!("but whose {said}")), "{refused}");
+
+        let flags = ["--no-now", "--no-passphrase", "--allow-unsigned-inputs"];
+        let (r, bin) = pack(dir.path(), &flags, &[&tx], true);
+        assert_eq!(r.code, 0, "{names}: {}", r.stderr);
+        let warned = one_line(&r.stderr);
+        let (subject, verb) = names.rsplit_once(' ').unwrap();
+        let want = format!(
+            "{subject} of this transaction {verb} {NOT_FULLY_SIGNED}. ADMITTED because you \
+             passed --allow-unsigned-inputs."
+        );
+        assert!(warned.contains(&want), "{warned}");
+
+        let shown = one_line(&String::from_utf8(show(&bin).stdout).unwrap());
+        let want = format!("{said}, so a plate cut from this can never be broadcast.");
+        assert!(shown.contains(&want), "{shown}");
+    }
+}
+
+/// The help of the override says what it admits.
+#[test]
+fn pack_help_says_what_not_fully_signed_is() {
+    let o = me().args(["sysw", "pack", "--help"]).output().unwrap();
+    let help = String::from_utf8(o.stdout)
+        .unwrap()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        help.contains(&format!(
+            "Admit a `tx:` record with an input that is {NOT_FULLY_SIGNED}"
+        )),
+        "{help}"
+    );
+}
+
 #[test]
 fn pack_lists_explicitly_allowed_unsigned_transaction() {
     // Same public fixture as sysw_cli::an_unsigned_tx_record_gets_exactly_one_line.

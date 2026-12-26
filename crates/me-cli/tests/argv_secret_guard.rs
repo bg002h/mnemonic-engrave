@@ -3163,3 +3163,97 @@ fn the_printed_private_command_and_override_run_for_every_class() {
     }
     assert!(bad.is_empty(), "{bad:#?}");
 }
+
+/// A phrase whose checksum verifies, beside one more list word, is refused as
+/// before (MBG-W4, the indel ruling), and the text no longer says only that it
+/// is damaged (me-argv-rows-beside-a-label-get-w4).
+#[test]
+fn me_argv_rows_beside_a_label_get_w4() {
+    let words: Vec<&str> = MNEMONIC.split(' ').collect();
+    let mut bad = Vec::new();
+    for (lead, tail) in [
+        (&["sysw", "pack"][..], &["text:my cold wallet"][..]),
+        (&["sysw", "pack", "pass:x"][..], &[][..]),
+        (&["sysw", "pack", "--in", "card"][..], &[][..]),
+    ] {
+        let mut args = lead.to_vec();
+        args.extend(&words);
+        args.extend(tail);
+        let o = run(&args);
+        let err = stderr_of(&o);
+        if !is_guard_refusal(&o)
+            || !err.contains(MBG_W4_WHAT)
+            || !err.contains(
+                "(a copy of one that is damaged or mistyped, or has an extra word beside it)",
+            )
+            || err.contains("abandon")
+        {
+            bad.push(format!("{}: {:?}", lead.join(" "), o.status.code()));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:#?}");
+}
+
+/// Q1 (review H68): a file name in the shape of an ms1 string is refused, and
+/// the refusal says what works for a file: its full path. Run as printed.
+#[test]
+fn an_ms1_shaped_file_name_is_told_the_path_that_works() {
+    const HINT: &str = "If it is the name of a file, give the file's full path, with its folder \
+                        in front: /home/me/cards/NAME.";
+    // 48 letters and digits, no checksum: a file name, or a damaged copy.
+    let name = format!("ms1{}", "backup0fmywa11et".repeat(3));
+    let dir = tempfile::tempdir().unwrap();
+    let folder = dir.path().join("ms1cards");
+    std::fs::create_dir(&folder).unwrap();
+    let full = folder.join(&name);
+    std::fs::write(&full, "text:68656c6c6f\n").unwrap();
+    let full = full.to_str().unwrap();
+    for args in [
+        vec!["sysw", "pack", "--in", &name],
+        vec!["sysw", "show", &name],
+        vec!["bundle", "--in", &name],
+    ] {
+        let o = run_in(&folder, &args);
+        assert!(is_guard_refusal(&o), "{args:?}: {}", stderr_of(&o));
+        assert!(stderr_of(&o).contains(HINT), "{args:?}: {}", stderr_of(&o));
+    }
+    let joined = format!("--in={name}");
+    let o = run_in(&folder, &["sysw", "pack", &joined]);
+    assert!(stderr_of(&o).contains(HINT), "{}", stderr_of(&o));
+
+    // The printed form, in a folder whose own name starts with ms1.
+    let bin = folder.join("p.bin");
+    let bin = bin.to_str().unwrap();
+    let joined = format!("--in={full}");
+    for input in [&["--in", full][..], &[joined.as_str()][..]] {
+        let mut args = vec!["sysw", "pack", "--no-passphrase", "--out", bin];
+        args.extend(input);
+        let o = run_in(&folder, &args);
+        assert_eq!(o.status.code(), Some(0), "{}", stderr_of(&o));
+    }
+    std::fs::copy(bin, full).unwrap();
+    let o = run_in(&folder, &["sysw", "show", full]);
+    assert_eq!(o.status.code(), Some(0), "{}", stderr_of(&o));
+
+    // Not said where it would be wrong: a string whose checksum verifies is no
+    // file name, and a name with a space before ms1 is refused with its folder.
+    let spaced = format!("my {name}");
+    for value in [MS1_SHAPED[0].1, spaced.as_str()] {
+        let o = run_in(&folder, &["sysw", "pack", "--in", value]);
+        assert!(is_guard_refusal(&o), "{}", stderr_of(&o));
+        assert!(
+            !stderr_of(&o).contains("name of a file"),
+            "{}",
+            stderr_of(&o)
+        );
+    }
+}
+
+fn run_in(dir: &std::path::Path, args: &[&str]) -> Output {
+    Command::new(me())
+        .args(args)
+        .current_dir(dir)
+        .stdin(std::process::Stdio::null())
+        .output()
+        .unwrap()
+}

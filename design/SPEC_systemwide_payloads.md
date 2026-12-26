@@ -1,6 +1,6 @@
 # SPEC — systemwide payloads: NFC and flash delivery for every program
 
-Status: **DRAFT, pre-R0.** Written 2026-08-11 from a brainstorm with the
+Status: **IN FORCE** (`me sysw` and the device follow it). Written 2026-08-11 from a brainstorm with the
 operator. No code has been written and none may be until this passes the R0
 gate at 0 Critical / 0 Important (project rule: risk-set work, and this is
 squarely in it — secrets, admission behaviour, eight programs as ruled in 2026-08 and a ninth since 2026-09-02, two repos).
@@ -570,6 +570,49 @@ is *rejected* rather than half-understood.
 
 ## 5. The container
 
+The header is EPD§6's with another magic. All integers are big-endian.
+
+| Offset | Size | Field | Sealed (`ct_len` > 0) | Plain (`ct_len` = 0) |
+| --- | --- | --- | --- | --- |
+| 0 | 8 | `magic` | ASCII `MNEMSYSW` | the same |
+| 8 | 1 | `version` | `0x01` | `0x01` |
+| 9 | 1 | `kdf` | `0x01` = PBKDF2-HMAC-SHA256 | `0x00` |
+| 10 | 1 | `aead` | `0x01` = AES-256-GCM | `0x00` |
+| 11 | 1 | `reserved` | `0x00` | `0x00` |
+| 12 | 4 | `iterations` | 100,000 to 2,000,000 | 0 |
+| 16 | 16 | `salt` | fresh for each container | all zero |
+| 32 | 12 | `iv` | fresh for each container | all zero |
+| 44 | 4 | `pub_len` | length of the public section | the same |
+| 48 | 4 | `ct_len` | length of the ciphertext, without the tag | 0 |
+| 52 | `pub_len` | public records | in the clear, joined by one LF | the same |
+| 52 + `pub_len` | `ct_len` | ciphertext | the secret records, joined by one LF | none |
+| then | 16 | tag | AES-256-GCM | none |
+
+`pub_len` and `ct_len` are at most 32,734 bytes each (`(65,536 - 52 - 16) / 2`), so
+two full sections fit the region. The key, 32 bytes, is PBKDF2 of the normalised
+passphrase (§12.5) with the salt; the additional data is the header and the public
+section (§5.4). Two digests are taken over a container: the one that is shown,
+`SHA-256("MNEMSYSW/pub/v1" ‖ 0x00 ‖ sealed ‖ number of public records, modulo 256 ‖
+public section)`, its first 16 bytes (EPD§6.6, §12.4), and the identity of §12.3, whose
+label is `MNEMSYSW/id/v1`.
+
+**What follows the container.** The region is 64 KiB and a container is as long as its
+header says. In flash a reader ignores every byte after it: they are `0xFF`, or the
+rest of an older, longer payload, because `picotool load` rewrites only the sectors
+of the new one. That rest can be a seed in clear. In a file those bytes are foreign, and
+`me sysw show` says how many there are; `0xFF` alone is the padding of `--region`.
+So `me sysw pack` prints, with the load command, the command that erases the region
+first; an image made with `--region` covers it whole and needs none.
+
+**Why 100,000 iterations here and 300,000 in `MNEMBLOB`.** Both defaults are for a
+generated passphrase of 12 words, about 128 bits, which no number of iterations is needed to
+protect. The iterations are a reserve for a weaker one. A systemwide payload is opened
+again at each session, and the person waits about 13 seconds for 100,000; a Sealed
+Payload is opened once to cut a wallet's plates, and may cost 40 seconds. (Measured by
+stopwatch: 40.2 s for 300,000, `HARDWARE_RESULT_2026-08-09_phaseB2b.md` §8.1a; the 13 s
+are a third of it. The 30.9 s of EPD§7.1 are the derivation alone.)
+A payload with a short passphrase should be made with `--iterations` higher.
+
 Reuses EPD§6.6's hash construction and `seal/record.go`'s classification. Its own
 admission rules.
 
@@ -590,6 +633,14 @@ lengths, records that do not decode — and they get **named reasons, never the
 words "payload unreadable"**, because EPD§2.2 item 4 trains operators to read that
 exact phrase as *tampering*. A wrong file in the region is not an attack and
 must not be reported as one.
+
+**The fields that only a sealed container uses are zero (ruled 2026-12-25).** When
+`ct_len` is 0, bytes 9 to 43 of the header (kdf, aead, reserved, iterations, salt,
+iv) MUST all be zero, and a reader refuses anything else, as EPD§6.2 does for
+`MNEMBLOB`. So one payload has one container and one identity (§12.3). The host and
+the device say "payload: `<field>` must be zero when nothing is encrypted"; a set
+byte 11 keeps its own sentence. Vectors: `testdata/sysw_header_vectors.json`, one row
+for each byte.
 
 ### 5.3 Widened admission — NORMATIVE, Rust first
 
@@ -679,6 +730,10 @@ prefixes are also **reserved**: a record beginning `text:`, `pass:`, `key:`,
 `hash:` or `now:` that is not valid lowercase hex is `ClassUnknown` and refused,
 never silently treated as free text.
 
+**A descriptor record is the one exception to lowercase: it keeps its case.** An
+extended key is base58, in which `A` and `a` are two different digits, so EPD§6.4's
+"all-lowercase" does not hold for this class, on the host or on the device.
+
 #### 5.3.2 The card-set DECODE check — now a FLAG, not a refusal (R0-I1; demoted 2026-08-12, §13 D6)
 
 EPD§6.3's per-card-set decode requirement reaches this container as a **flag
@@ -746,8 +801,9 @@ CR; it begins or ends with whitespace; it is a BIP-39 mnemonic whose words are n
 spaces; or it is a `text:` or `pass:` record whose decoded body is not UTF-8 (`tx:` bodies are bytes); or it is a
 `text:` record whose text holds a character other than printable ASCII (0x20 to 0x7E) and LF, which is all the
 device's plate fonts can engrave (F-706); the refusal names the record and the character's place, never the character.
+A card (`md1`, `mk1`, `ms1`, `mt1`, `mr1`) given wholly in capitals is written in lowercase before it is classified, so it gives the same payload as the card in lowercase (ruled 2026-12-25); mixed case stays refused.
 The LF diagnostic’s `--as` advice applies only to library callers. On the CLI, the descriptor choice in SPEC_descriptor_input §5.1 takes precedence.
-Classification itself is unchanged, and readers keep reading. The only changes to a record's SPELLING are one byte-order mark removed from the start of an `--in` file or of stdin, and CRLF line ends in those streams; whitespace-only lines in a stream are skipped, as before. Nothing is trimmed. (The `hash:` producer rule, SPEC_hashlock_kinds §6, and `--as`'s canonical re-encode rewrite a record's form, not its spelling, and are unchanged.)
+Classification itself is unchanged, and readers keep reading. The only other changes to a record's SPELLING are one byte-order mark removed from the start of an `--in` file or of stdin, and CRLF line ends in those streams; whitespace-only lines in a stream are skipped, as before. Nothing is trimmed. (The `hash:` producer rule, SPEC_hashlock_kinds §6, and `--as`'s canonical re-encode rewrite a record's form, not its spelling, and are unchanged.)
 
 ### 5.4 Flash-delivered input is digest-verified, once per payload — operator ruling 2026-08-11
 

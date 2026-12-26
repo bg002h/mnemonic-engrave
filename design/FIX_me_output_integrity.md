@@ -89,7 +89,8 @@ lines; `emit`'s container or image (`sysw pack`, `sysw wipe` without `--out`); c
 - **S1a** The first failed write ends the verb there: no later stdout or stderr output of that verb is printed
   (no pack card, no `me bundle` checklist, no `sysw show` digest), and it is reported once.
 - **S1b** A closed pipe (`ErrorKind::BrokenPipe`) prints nothing more and the exit code is the verb's own (0 for
-  a verb that succeeded). No panic text.
+  a verb that succeeded). No panic text. *Amended 2026-12-25:* the payload of `sysw pack` and `sysw wipe` is the
+  exception. It reached nobody, so `me` says so, calls a shown passphrase void, and exits 32.
 - **S1c** Any other error prints, as the last stderr line, `me: cannot write the output: <error>` (`<error>` is
   the `std::io::Error` Display, for example `No space left on device (os error 28)`) and the exit code is **1**.
   A verb that already failed keeps its own code (me verbs write stdout only on success, so this arises only in

@@ -1,6 +1,6 @@
 # SPEC — SeedHammer II `sysw` consumption, including transactions
 
-**Status:** DRAFT, pre-R0. Written 2026-08-27 against the working trees at
+**Status:** IN FORCE (the device follows it). Written 2026-08-27 against the working trees at
 `mnemonic-engrave` `master` = `25102c5` and `seedhammer` `main` = `0b656d7`.
 
 **Every fact in §1 was produced by running a command, and the command is beside
@@ -77,7 +77,8 @@ assertions in Go (`var _ [RegionLen - (HeaderLen + 2*MaxSectionLen + TagLen)]str
 `crates/me-cli/src/sysw/record.rs:45-64`:
 
 `Mnemonic`, `Codex32Secret`, `Passphrase`, `FreeText`, `Descriptor`, `MdMk`,
-`Mt`, `Tx`, `Address`, `Unknown`.
+`Mt`, `Tx`, `Address`, `Unknown`; since then also `Mr`, `Key`, `Hash`, `Now`,
+`Preimage` and `Phrase`, of which `Preimage` and `Phrase` are secret.
 
 Three predicates, all in `record.rs:74-108`:
 
@@ -263,7 +264,7 @@ ciphertext's framing would let an attacker swap a public record for one encoding
 their xpub with the tag still verifying.
 
 **N9. Reserved prefixes fail closed.** `text:`, `pass:`, `tx:` and, since the
-composer's Stage 1, `key:`, `hash:` and `now:` require
+composer's Stage 1, `key:`, `hash:`, `now:` and `phrase:` require
 **lowercase** hex bodies; a body that is not is `Unknown` and refused, never
 quietly treated as free text. Uppercase is rejected because the digest is taken
 over the record as it appears on the wire, so two spellings would be two digests.
@@ -284,10 +285,60 @@ set of BCH-valid `mt1` strings reassembles — the payload is opaque bytes — s
 `mt.Decode` must also parse the bytes as one transaction *and* match the 20-bit
 chunk-set id to the top 20 bits of the display txid.
 
-**N14. Every input must carry a non-empty scriptSig or at least one witness
-item.** This is the only thing separating a signature-stripped transaction from
-the honest one it came from, since stripping the witness is exactly what the
-txid ignores. Enforced on both the `tx:` and `mt1` classes, on both sides.
+**N14. Every input must be fully signed, as far as its shape shows it.** One rule,
+that of `mt encode`: **an input holds a signature when an item of its witness or
+scriptSig has the shape of one and stands where one can stand.** A script alone is
+no signature, nor is a public key, a nested segwit redeem script, or an empty item.
+
+- An ECDSA signature has 9 to 73 bytes: `0x30`, then the length of what follows,
+  less the hash type byte. A taproot signature has 64 bytes, or 65 with a BIP-341
+  hash type at the end (01, 02, 03, 81, 82, 83).
+- In a scriptSig every item can be an ECDSA signature. Its items are its pushes,
+  every push opcode counts, and the reading ends at the first opcode that is none.
+- In a witness without a scriptSig, an annex (the last of two or more items,
+  beginning `50`) is passed over. One item then is a taproot signature, unless it
+  reads from its first byte to its last as a script that checks a signature: a
+  public key (`21 02` or `21 03`) or the hash of one (`a9 14`, 20 bytes, `88`), and
+  after it OP_CHECKSIG, OP_CHECKMULTISIG or their VERIFY forms (one random
+  signature in about 17 million reads so). When the last item is a control block, a
+  taproot signature stands before the leaf script and it.
+- In every other witness the last item is the script or the public key, and an ECDSA
+  signature stands before it. That item alone is what Bitcoin Core writes for an
+  input that it cannot sign (`"complete": false`): a timelock whose sequence number
+  is not set, a key that it does not have.
+
+An input that holds a signature is still not fully signed when one of these holds:
+
+- the last item is a multisig script (`k`, `n` keys, `n`, OP_CHECKMULTISIG) and
+  fewer than `k` signatures stand right before it. The script reads exactly those
+  items; the CHECKMULTISIG dummy (BIP-147) is the empty item before them;
+- a scriptSig whose first item is empty, a later item is empty too, and every
+  item with bytes is an ECDSA signature: a bare multisig with an empty place among
+  its signatures.
+
+**The number of signatures is unknown** where a scriptSig is an empty item and
+then signatures only, and the input has no witness. `0 <signature>` is a finished
+bare 1-of-2 and a half-signed 2-of-2, and the script is in the coin, which neither
+side has. That input is not refused; the host gives one warning for each, at `pack`
+and in `show`, for `tx:` records and for confirmed `mt1` sets.
+
+No signature is verified. Not seen: a signature that is missing beside another one,
+except in a multisig script as above (Bitcoin Core writes no such input); a multisig
+script without its dummy; an item too many in a P2WSH witness; a lone script of 64
+or 65 bytes that asks for no key. Refused though a node takes it: a bare input with
+an empty item more than its script reads, or whose bare script, which no wallet
+makes, reads the last empty item as a branch; and an input that is finished without
+a signature (a timelock or a preimage alone), whose coin anyone can take and whose
+outputs anyone can change. `--allow-unsigned-inputs` packs it.
+
+This is the only thing separating a signature-stripped transaction from the
+honest one it came from, since stripping the witness is exactly what the txid
+ignores. Enforced on both the `tx:` and `mt1` classes, on both sides. The host
+says an input that fails it "is not fully signed (no signature, or fewer than
+its script asks for)"; the device says "Input N is not fully signed. This CANNOT
+be broadcast." The vectors of both sides are one file, `signed_shared_v1.json`
+(`scripts/tx-signed-shared.py`): transactions of every input kind, finished and
+not, that Bitcoin Core signed or judged, with the rows of `mt encode`.
 
 ---
 
@@ -479,7 +530,7 @@ one.** The Go `mt` package pins its provenance to
 ```rust
 pub struct TxSummary {               // crates/me-cli/src/sysw/tx.rs:35
     txid_display, size, inputs, outputs, segwit,
-    every_input_signed, unsigned_inputs,
+    every_input_signed, unsigned_inputs, signature_count_unknown,
 }
 ```
 

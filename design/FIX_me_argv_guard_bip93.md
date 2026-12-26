@@ -259,6 +259,8 @@ After the merge, also direct-push these four lines (F, verbatim; fill <GREEN sha
   ```
   The code is a sibling fn `argv_refusal_ms1_shaped(argv, i)` (main.rs:769 of the patched file). `argv_refusal` and its callers are unchanged.
   Wording id **MBG-W2**. MBG-W1 is now MBG-W2's first line.
+  Changed 2026-12-25 (Q1 of the me deep read): for a string whose checksum does not verify, before <purge>: "If it is the
+  name of a file, give the file's full path, with its folder in front: /home/me/cards/NAME."
 - **Exit code.** 8 (EXIT_REFUSED), unchanged.
 - **Override: it does NOT bypass this arm.** It still bypasses the word run, and the
   classifier arm for a record placed as written: `classify` forbids the exact argv bytes and `sysw pack`'s spelling rule (SPEC

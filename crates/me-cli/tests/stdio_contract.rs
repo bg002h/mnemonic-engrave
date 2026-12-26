@@ -402,10 +402,7 @@ fn stdio_r31_replaced_line_before_packed() {
     let rep = at("me: replaced r.bin");
     assert!(at("strength:") < rep, "after strength: {r:?}");
     assert_eq!(rep + 1, at("packed:"), "right before packed: {r:?}");
-    assert_eq!(
-        lines.last().unwrap(),
-        &"          re-print it with: me sysw show r.bin"
-    );
+    at("          re-print it with: me sysw show r.bin");
 }
 
 #[test]
@@ -418,16 +415,24 @@ fn stdio_r32_replaced_line_converter() {
 
 #[test]
 fn stdio_r33_replaced_line_seal() {
+    // Row me-passphrase-closed-stderr: the passphrase is shown before the
+    // write, so its notice comes before the replaced line.
     assert_eq!(
         run("R33").stdout,
-        "me: replaced r.uf2\nme: wrote 512 bytes to r.uf2\n\n"
+        "passphrase — write this down and store it APART from the machine:\n\n\n\
+         me: replaced r.uf2\nme: wrote 512 bytes to r.uf2\n\n"
     );
 }
 
 #[test]
 fn stdio_r34_replaced_line_wipe() {
     let r = run("R34");
-    assert_eq!(r.stderr, "me: replaced w.bin\n", "{r:?}");
+    assert_eq!(
+        r.stderr,
+        "me: replaced w.bin\nme: to wipe the region with it, with the machine in BOOTSEL:\n          \
+         picotool load --verify w.bin -t bin -o 0x10D00000\n",
+        "{r:?}"
+    );
     assert_eq!(r.stdout.trim(), "65536");
 }
 
@@ -533,7 +538,7 @@ fn stdio_r56_second_bom_kept() {
     assert_eq!(r.code, 2, "{r:?}");
     assert!(
         r.stderr
-            .starts_with("me: cannot classify input: unrecognized HRP"),
+            .starts_with("me: line 1: cannot classify input: unrecognized HRP"),
         "{r:?}"
     );
 }
@@ -544,7 +549,8 @@ fn stdio_r57_seal_crlf_accepted() {
     assert_eq!(r, o);
     assert_eq!(r.code, 0, "{r:?}");
     assert!(
-        r.stdout.starts_with("me: wrote 512 bytes to a.uf2\n"),
+        r.stdout.starts_with("passphrase — ")
+            && r.stdout.contains("\nme: wrote 512 bytes to a.uf2\n"),
         "{r:?}"
     );
 }

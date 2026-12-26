@@ -297,9 +297,9 @@ that has a phrase-set hash (the drop order below names this same destination):
 hash  <kind> <first8>..<last8>
 method: <m>   chars: <n>
 Before you cut plates, run ms hashlock --kind <kind>
---method <m> with this phrase on the host and check the
-digest matches. If they differ, do not fund this
-wallet: build it again.
+--method <m> --hashlock-phrase-stdin with this phrase
+on the host and check the digest matches. If they
+differ, do not fund this wallet: build it again.
 ```
 
 **`<kind>` on both lines is SPEC_hashlock_kinds §13.2, and it is that cycle's

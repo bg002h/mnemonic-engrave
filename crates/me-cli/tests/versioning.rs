@@ -371,12 +371,14 @@ fn versioning_me_damaged_keeps_today() {
     let mut damaged = ok[0].to_string();
     let last = if damaged.pop() == Some('q') { 'p' } else { 'q' };
     damaged.push(last);
-    let (capitals, _) = row("md1-version-2-single");
-    for r in [damaged, capitals[0].to_uppercase()] {
-        let (code, err, written) = pack(&[&r]);
-        assert_eq!(err, unplaced, "{r}");
-        assert_eq!((code, written), (2, false), "{r}: {err}");
-    }
+    let (code, err, written) = pack(&[&damaged]);
+    assert_eq!(err, unplaced, "{damaged}");
+    assert_eq!((code, written), (2, false), "{damaged}: {err}");
+    // In capitals it is the same card.
+    let (capitals, sentence) = row("md1-version-2-single");
+    let (code, err, written) = pack(&[&capitals[0].to_uppercase()]);
+    assert_eq!(err, format!("me: record 0, as given {R}: {sentence}\n"));
+    assert_eq!((code, written), (2, false), "{err}");
     let unconfirmed = format!(
         "me: record 0, as given {R}: an md1/mk1 this tool could not decode; the device will \
          treat it as a SECRET\n"
@@ -447,6 +449,11 @@ fn versioning_me_container() {
         (8, 2, version(2)),
         (8, 255, version(255)),
         (11, 1, "me: payload: reserved bits are not 0\n".to_string()),
+        (
+            43,
+            1,
+            "me: payload: iv must be zero when nothing is encrypted\n".to_string(),
+        ),
     ] {
         let mut bad = good.clone();
         bad[offset] = value;

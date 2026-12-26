@@ -26,3 +26,5 @@
 # crates/me-cli/tests/stdio_contract.rs runs the commands in the first and reads the second
 - ^design/FIX_stdio_contract\.rows\.tsv$
 - ^design/FIX_stdio_contract\.run-rows\.sh$
+# crates/me-cli/tests/ways_out_work.rs runs the preview example in it
+- ^README\.md$

@@ -323,11 +323,16 @@ fn item_1_every_format_packs_one_descriptor_record() {
         // §5.3(b): the label is display-only and does not travel, and the
         // operator hears so on the path that packs.
         match e.label {
+            // `/0/*` leaves the change addresses out as well, and that is said.
             Some(l) => assert!(
                 err.contains(&format!(
                     "warning: the wallet's name \"{l}\" is only a label: it will not \
-                     appear in the payload, on the device, or on the engraved plate. \
-                     Nothing else is lost."
+                     appear in the payload, on the device, or on the engraved plate.{}",
+                    if err.contains("(`/1/*`) are NOT in it") {
+                        "\n"
+                    } else {
+                        " Nothing else is lost.\n"
+                    }
                 )),
                 "{}: no label warning. stderr:\n{err}",
                 e.what
@@ -1174,7 +1179,7 @@ fn a_quoted_fragment_never_spans_a_newline() {
         );
     }
     assert!(
-        err.contains("\\n"),
+        err.contains("\\n") || err.contains("is not a path: `…`"),
         "the newline inside the quoted fragment was neither escaped nor \
          truncated away:\n{err}"
     );
@@ -1291,4 +1296,38 @@ fn promotion_of_a_depth_4_key_packs_and_announces_the_key_as_supplied() {
     let payload = mnemonic_engrave::sysw::open(&blob, None).unwrap();
     assert_eq!(payload.public.len(), 1);
     assert_eq!(payload.public[0], want);
+}
+
+/// SPEC_descriptor_input §4.2: a zero fingerprint makes the descriptor record
+/// leave out the origin path the input gave, and `me` says so; md1 keeps it.
+#[test]
+fn a_path_lost_to_a_zero_fingerprint_is_named() {
+    const K: [&str; 2] = [
+        "tpubDDuXvjq5jan2D61HJDa31HeizPJdArvkNnax3csWXAmrggizBTFT5opWe81xufQv33vJUbzYaCEtPA3qJQY9hvQrMFckTU7zKvB3wHAnLHe",
+        "tpubDDuXvjq5jan2ETxCozkpMQJ356YTAWA9cwom3XpZ5eNYhPbTUCiDjVTbpPZSKkoHXVy8jSDKHQhbcpg9fKo3sq62vNxYheTNr99mh3rfrjH",
+    ];
+    let plain = format!(
+        "wsh(sortedmulti(2,[00000000/48'/1'/7'/2']{}/<0;1>/*,[b8688df1/48'/1'/7'/2']{}/<0;1>/*))",
+        K[0], K[1]
+    );
+    let bluewallet = format!(
+        "Name: Family\nPolicy: 2 of 2\nDerivation: m/48'/1'/7'/2'\nFormat: P2WSH\n\n00000000: {}\nb8688df1: {}\n",
+        K[0], K[1]
+    );
+    for input in [&plain, &bluewallet] {
+        let (o, _dir) = pack_in(input, &["--as", "descriptor", "--no-now"]);
+        let err = stderr(&o);
+        assert_eq!(code(&o), 0, "{err}");
+        assert_eq!(
+            err.matches("the origin path `m/48h/1h/7h/2h` you supplied is not carried")
+                .count(),
+            1,
+            "{err}"
+        );
+        assert!(!err.contains("Nothing else is lost"), "{err}");
+
+        let (o, _dir) = pack_in(input, &["--as", "md1", "--no-now"]);
+        let err = stderr(&o);
+        assert!(!err.contains("is not carried by the engraved"), "{err}");
+    }
 }

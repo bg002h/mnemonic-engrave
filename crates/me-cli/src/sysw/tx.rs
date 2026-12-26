@@ -41,8 +41,12 @@ pub struct TxSummary {
     pub inputs: usize,
     pub outputs: usize,
     pub segwit: bool,
-    /// **Every input carries a signature** — a non-empty scriptSig, or at least
-    /// one witness item. False means the transaction cannot be broadcast.
+    /// **Every input carries a signature** — an item of its witness or scriptSig
+    /// has the shape of one and stands where one can stand, and a multisig script
+    /// has as many as it asks for. False means the transaction cannot be broadcast,
+    /// or that an input needs no signature and anyone can take its coin. True is not
+    /// a proof that it can: no signature is verified, and see
+    /// [`TxSummary::signature_count_unknown`].
     ///
     /// This is the ONLY thing that separates a signature-stripped transaction
     /// from the honest one it was made from: stripping the witness is precisely
@@ -58,7 +62,7 @@ pub struct TxSummary {
     /// legacy transaction, and a signed one has non-empty scriptSigs. This
     /// predicate catches both cases and carries no field at all.
     pub every_input_signed: bool,
-    /// The INDICES of the inputs that carry neither. Empty exactly when
+    /// The INDICES of the inputs that are not fully signed. Empty exactly when
     /// [`TxSummary::every_input_signed`] is true.
     ///
     /// Carried rather than recomputed by the caller because a refusal that
@@ -67,6 +71,17 @@ pub struct TxSummary {
     /// name what it let through -- an override whose warning is as vague as
     /// the refusal it replaces is a switch, not a decision.
     pub unsigned_inputs: Vec<usize>,
+    /// Inputs that hold signatures and do not say how many are needed: a bare
+    /// multisig's scriptSig is an empty item and the signatures, and the script
+    /// is in the coin. `0 <signature>` is a finished 1-of-2 and a half-signed
+    /// 2-of-2. The input, and the signatures it holds. None of them is in
+    /// [`TxSummary::unsigned_inputs`]; each gets a warning where the transaction
+    /// is called signed.
+    pub signature_count_unknown: Vec<(usize, usize)>,
+    /// The hash types other than SIGHASH_ALL that stand on a signature, each with
+    /// its inputs. Taproot's default (64 bytes) is ALL. Such a signature does not
+    /// fix the whole payment, and each type gets a warning.
+    pub sighash_not_all: std::collections::BTreeMap<u8, Vec<usize>>,
 }
 
 impl TxSummary {
@@ -204,6 +219,311 @@ impl<'a> Cursor<'a> {
     }
 }
 
+/// The scriptSig of a nested segwit input: one push of a version 0 witness
+/// program (BIP-141, "P2SH witness program"). It names the script and signs
+/// nothing; the signature is in the witness.
+fn is_nested_segwit_push(script_sig: &[u8]) -> bool {
+    matches!(script_sig, [0x16, 0x00, 0x14, h @ ..] if h.len() == 20)
+        || matches!(script_sig, [0x22, 0x00, 0x20, h @ ..] if h.len() == 32)
+}
+
+/// The number of signatures a multisig script asks for: `k`, `n` keys, `n`,
+/// OP_CHECKMULTISIG. `None` for every other script.
+fn multisig_threshold(script: &[u8]) -> Option<usize> {
+    // OP_1 to OP_16, or a push of 17 to 20.
+    fn number(s: &[u8]) -> Option<(usize, &[u8])> {
+        match s {
+            [op @ 0x51..=0x60, rest @ ..] => Some(((op - 0x50) as usize, rest)),
+            [0x01, v @ 17..=20, rest @ ..] => Some((*v as usize, rest)),
+            _ => None,
+        }
+    }
+    let (k, mut rest) = number(script)?;
+    let mut keys = 0;
+    while let [len @ (33 | 65), tail @ ..] = rest {
+        rest = tail.get(*len as usize..)?;
+        keys += 1;
+    }
+    let (n, end) = number(rest)?;
+    (end == [0xae] && n == keys && k <= n).then_some(k)
+}
+
+/// Whether an item has the shape of a DER signature and its hash type byte: 9 to
+/// 73 bytes, `0x30`, then the length of what follows, less the hash type byte.
+fn is_signature(item: &[u8]) -> bool {
+    (9..=73).contains(&item.len()) && item[0] == 0x30 && usize::from(item[1]) == item.len() - 3
+}
+
+/// The hash type of a DER signature that is not SIGHASH_ALL. This asks for the two
+/// numbers of the signature as well (BIP-66): a preimage of 32 bytes may begin like
+/// a signature, and a warning about it would be false.
+fn der_not_all(item: &[u8]) -> Option<u8> {
+    let r = usize::from(*item.get(3)?);
+    let s = usize::from(*item.get(5 + r)?);
+    let whole = item[2] == 2 && item[4 + r] == 2 && item.len() == r + s + 7;
+    let hash_type = item[item.len() - 1];
+    (is_signature(item) && whole && hash_type != 1).then_some(hash_type)
+}
+
+/// The hash type of a taproot signature that is not SIGHASH_ALL or the default.
+fn taproot_not_all(item: &[u8]) -> Option<u8> {
+    let hash_type = *item.get(64)?;
+    (is_taproot_signature(item) && hash_type != 1).then_some(hash_type)
+}
+
+/// Whether an item has the shape of a public key: 33 bytes from 02 or 03, or 65
+/// bytes from 04.
+fn is_public_key(item: &[u8]) -> bool {
+    matches!(
+        (item.len(), item.first()),
+        (33, Some(2 | 3)) | (65, Some(4))
+    )
+}
+
+/// Whether an item has the shape of a taproot signature: 64 bytes, or 65 with one
+/// of BIP-341's hash types at the end.
+fn is_taproot_signature(item: &[u8]) -> bool {
+    match item.len() {
+        64 => true,
+        65 => matches!(item[64], 1..=3 | 0x81..=0x83),
+        _ => false,
+    }
+}
+
+/// Whether an item reads from its first byte to its last as a script that checks
+/// a signature: a public key (`21 02` or `21 03`) or the hash of one (`a9 14`, 20
+/// bytes, `88`), and after it OP_CHECKSIG, OP_CHECKMULTISIG or their VERIFY forms.
+/// It pushes only what the scripts of wallets push: numbers of up to 5 bytes, keys,
+/// and digests of 20 or 32 bytes between a hash opcode and OP_EQUAL(VERIFY).
+///
+/// A transaction does not hold the coin it spends, and both a taproot signature and
+/// a script without a signature are one item, so the bytes are all there is to go
+/// by. One random signature in about 380 billion reads as such a script.
+fn reads_as_key_script(item: &[u8]) -> bool {
+    let (mut key, mut checked, mut hash_op) = (false, false, 0);
+    let mut rest = item;
+    while let [op, tail @ ..] = rest {
+        let push = match op {
+            1..=5 => usize::from(*op),
+            20 | 32 if hash_op != 0 && matches!(tail.get(usize::from(*op)), Some(0x87 | 0x88)) => {
+                key |= hash_op == 0xa9 && *op == 20 && tail[20] == 0x88;
+                usize::from(*op)
+            }
+            33 if matches!(tail.first(), Some(2 | 3)) => {
+                key = true;
+                33
+            }
+            6..=0x4e | 0xba.. => return false,
+            _ => 0,
+        };
+        if push > tail.len() {
+            return false;
+        }
+        checked |= key && matches!(op, 0xac..=0xaf);
+        hash_op = if matches!(op, 0xa6..=0xaa) { *op } else { 0 };
+        rest = &tail[push..];
+    }
+    checked
+}
+
+/// Whether the last of `count` witness items is the control block of a taproot
+/// script path (BIP-341): 33 bytes and 32 for each step. A leaf version other than
+/// `c0` is read only where the item cannot be a public key or a version 0 script,
+/// as `mt` reads it.
+fn is_control_block(item: &[u8], count: usize) -> bool {
+    let Some(&tag) = item.first() else {
+        return false;
+    };
+    let (leaf, hashes) = (tag & 0xfe, (item.len() - 1) / 32);
+    if count < 2 || (item.len() - 1) % 32 != 0 || hashes > 129 {
+        return false;
+    }
+    if leaf == 0xc0 && hashes > 0 {
+        return true;
+    }
+    let never_v0 = matches!(leaf, 0x66 | 0x7e | 0x80 | 0x84 | 0x96 | 0x98 | 0xba..);
+    count > 2 && never_v0 && (hashes > 0 || tag == 0xc1)
+}
+
+/// What an input puts on the stack, read item by item.
+#[derive(Default)]
+struct Items<'a> {
+    last: &'a [u8],
+    /// The two items before the last one.
+    before: [&'a [u8]; 2],
+    count: usize,
+    /// Items with a byte in them.
+    filled: usize,
+    /// Items with the shape of a signature that stand right before the last one.
+    run: usize,
+    /// Items with the shape of a signature.
+    signatures: usize,
+    /// Items with the shape of a taproot signature.
+    taproot_signatures: usize,
+    first_empty: bool,
+    /// The place and the hash type of every item with the shape of a signature
+    /// whose hash type is not ALL: DER, and taproot.
+    der_not_all: Vec<(usize, u8)>,
+    taproot_not_all: Vec<(usize, u8)>,
+}
+
+impl<'a> Items<'a> {
+    fn push(&mut self, item: &'a [u8]) {
+        if self.count == 0 {
+            self.first_empty = item.is_empty();
+        } else {
+            self.run = if is_signature(self.last) {
+                self.run + 1
+            } else {
+                0
+            };
+        }
+        self.der_not_all
+            .extend(der_not_all(item).map(|t| (self.count, t)));
+        self.taproot_not_all
+            .extend(taproot_not_all(item).map(|t| (self.count, t)));
+        self.count += 1;
+        self.filled += usize::from(!item.is_empty());
+        self.signatures += usize::from(is_signature(item));
+        self.taproot_signatures += usize::from(is_taproot_signature(item));
+        self.before = [self.last, self.before[0]];
+        self.last = item;
+    }
+
+    /// Whether the witness of an input holds a signature where one can stand: the
+    /// rule of `mt encode`. An annex (BIP-341) is passed over. Without a scriptSig
+    /// a witness can be taproot's, and then one item is the signature, or the last
+    /// two are the leaf script and the control block and a signature is before
+    /// them. In a version 0 witness the last item is the script or the public key,
+    /// and a signature is before it; that item alone is what Bitcoin Core writes
+    /// for an input it cannot sign ("complete": false).
+    fn holds_witness_signature(&self, no_script_sig: bool) -> bool {
+        let annex = self.count > 1 && self.last.first() == Some(&0x50);
+        let count = self.count - usize::from(annex);
+        let end = match annex {
+            true => [self.before[0], self.before[1], self.last],
+            false => [self.last, self.before[0], &[]],
+        };
+        // The items at the end that are no signature, whatever they look like.
+        let among =
+            |items: &[&[u8]], shape: fn(&[u8]) -> bool| items.iter().filter(|i| shape(i)).count();
+        if no_script_sig && count == 1 {
+            return is_taproot_signature(end[0]) && !reads_as_key_script(end[0]);
+        }
+        if no_script_sig && is_control_block(end[0], count) {
+            return self.taproot_signatures > among(&end, is_taproot_signature);
+        }
+        self.signatures > among(&[end[0], end[2]], is_signature)
+    }
+
+    /// The hash types other than ALL in a witness, on the items where
+    /// [`Items::holds_witness_signature`] looks for a signature.
+    fn witness_not_all(&self, no_script_sig: bool) -> impl Iterator<Item = u8> + '_ {
+        let annex = self.count > 1 && self.last.first() == Some(&0x50);
+        let count = self.count - usize::from(annex);
+        let last = if annex { self.before[0] } else { self.last };
+        let (found, end) = if no_script_sig && count == 1 {
+            let script = reads_as_key_script(last);
+            (&self.taproot_not_all, usize::from(!script))
+        } else if no_script_sig && is_control_block(last, count) {
+            (&self.taproot_not_all, count - 2)
+        } else {
+            (&self.der_not_all, count.saturating_sub(1))
+        };
+        found.iter().filter(move |(n, _)| *n < end).map(|(_, t)| *t)
+    }
+
+    /// The stack of an input that is not fully signed, in one of three shapes.
+    ///
+    /// - No item has a byte in it, so nothing in it can be a signature,
+    ///   whatever the script (bare multisig with no key: the script is not in
+    ///   the input, and the signer writes empty items only).
+    /// - The last item is a multisig script, and the signatures right before it
+    ///   are fewer than it asks for. The script reads exactly those, so an empty
+    ///   item among them is a missing signature, however many the input holds.
+    ///   Bitcoin Core writes this for a multisig input it has too few keys for
+    ///   ("complete": false).
+    /// - Its only item with bytes is the last one, that item is a public key, and
+    ///   an empty item stands where the signature belongs (P2PKH, P2WPKH).
+    ///
+    /// The first and the last of them hold no signature at all, which the callers
+    /// ask for beside this.
+    fn is_unsigned(&self) -> bool {
+        self.filled == 0
+            || multisig_threshold(self.last).is_some_and(|k| self.run < k)
+            || (self.filled == 1 && self.count > 1 && is_public_key(self.last))
+    }
+
+    /// A scriptSig of an empty item, then signatures and perhaps more empty
+    /// items, and nothing else: a bare multisig's. Its script is in the coin.
+    fn is_bare_multisig(&self) -> bool {
+        self.first_empty && self.signatures > 0 && self.signatures == self.filled
+    }
+}
+
+/// The items of a scriptSig, up to the first opcode that is no push, and whether
+/// that is all of it.
+fn script_sig_items(script_sig: &[u8]) -> (Items<'_>, bool) {
+    // What OP_1 to OP_16 push.
+    const NUMBERS: [u8; 16] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
+    let mut items = Items::default();
+    let mut rest = script_sig;
+    while let [op, tail @ ..] = rest {
+        let (len, tail) = match (*op, tail) {
+            (n @ 0..=0x4b, t) => (n as usize, t),
+            (0x4c, [n, t @ ..]) => (*n as usize, t),
+            (0x4d, [a, b, t @ ..]) => (u16::from_le_bytes([*a, *b]) as usize, t),
+            (0x4e, [a, b, c, d, t @ ..]) => (u32::from_le_bytes([*a, *b, *c, *d]) as usize, t),
+            (0x4f, t) => {
+                items.push(&[0x81]);
+                rest = t;
+                continue;
+            }
+            (n @ 0x51..=0x60, t) => {
+                let i = usize::from(n - 0x51);
+                items.push(&NUMBERS[i..=i]);
+                rest = t;
+                continue;
+            }
+            _ => return (items, false),
+        };
+        if len > tail.len() {
+            return (items, false);
+        }
+        let (item, after) = tail.split_at(len);
+        items.push(item);
+        rest = after;
+    }
+    (items, true)
+}
+
+/// What a scriptSig says of its input.
+enum ScriptSig {
+    /// No signature, or a place for one that is empty.
+    Unsigned,
+    Signed,
+    /// A bare multisig's signatures, and nothing that says how many are needed.
+    CountUnknown(usize),
+}
+
+/// A bare multisig's scriptSig with a second empty item has a place for a
+/// signature that is not there. A bare script of another kind, which no wallet
+/// makes, may read that item as a branch; only the coin could tell. A scriptSig
+/// that does more than push is signed when it holds a signature.
+fn read_script_sig(script_sig: &[u8]) -> ScriptSig {
+    if script_sig.is_empty() || is_nested_segwit_push(script_sig) {
+        return ScriptSig::Unsigned;
+    }
+    match script_sig_items(script_sig) {
+        (items, _) if items.signatures == 0 => ScriptSig::Unsigned,
+        (_, false) => ScriptSig::Signed,
+        (items, _) if items.is_unsigned() => ScriptSig::Unsigned,
+        (items, _) if !items.is_bare_multisig() => ScriptSig::Signed,
+        (items, _) if items.count - items.filled > 1 => ScriptSig::Unsigned,
+        (items, _) => ScriptSig::CountUnknown(items.signatures),
+    }
+}
+
 /// Parse one serialized transaction. The WHOLE buffer must be consumed.
 pub fn parse(bytes: &[u8]) -> Result<TxSummary, TxError> {
     let mut c = Cursor { buf: bytes, pos: 0 };
@@ -233,10 +553,23 @@ pub fn parse(bytes: &[u8]) -> Result<TxSummary, TxError> {
     // Per input, not per transaction: a mixed transaction keeps its legacy
     // scriptSigs when the witnesses are stripped, so a whole-transaction test
     // would pass while the segwit inputs were left unsigned.
-    let mut input_has_script_sig = Vec::with_capacity(n_in);
-    for _ in 0..n_in {
+    let mut script_sigs = Vec::with_capacity(n_in);
+    let mut no_script_sig = Vec::with_capacity(n_in);
+    let mut sighash_not_all = std::collections::BTreeMap::<u8, Vec<usize>>::new();
+    let mut not_all = |input: usize, hash_type: u8| {
+        let inputs = sighash_not_all.entry(hash_type).or_default();
+        if inputs.last() != Some(&input) {
+            inputs.push(input);
+        }
+    };
+    for i in 0..n_in {
         c.take(36)?; // outpoint: txid + vout
-        input_has_script_sig.push(!c.skip_bytes()?.is_empty()); // scriptSig
+        let script_sig = c.skip_bytes()?;
+        script_sigs.push(read_script_sig(script_sig));
+        no_script_sig.push(script_sig.is_empty());
+        for (_, hash_type) in script_sig_items(script_sig).0.der_not_all {
+            not_all(i, hash_type);
+        }
         c.take(4)?; // sequence
     }
     let n_out = c.count()?;
@@ -249,21 +582,30 @@ pub fn parse(bytes: &[u8]) -> Result<TxSummary, TxError> {
     }
     let core_end = c.pos;
 
-    let mut input_has_witness = vec![false; n_in];
+    let mut witness_signed = vec![false; n_in];
+    let mut witness_empty = vec![true; n_in];
     if segwit {
-        for slot in input_has_witness.iter_mut() {
-            let items = c.count()?;
-            for _ in 0..items {
-                c.skip_bytes()?;
+        let mut any_item = false;
+        for i in 0..n_in {
+            let n_items = c.count()?;
+            let mut items = Items::default();
+            for _ in 0..n_items {
+                items.push(c.skip_bytes()?);
             }
-            *slot = items > 0;
+            for hash_type in items.witness_not_all(no_script_sig[i]) {
+                not_all(i, hash_type);
+            }
+            any_item |= n_items > 0;
+            witness_empty[i] = n_items == 0;
+            witness_signed[i] =
+                items.holds_witness_signature(no_script_sig[i]) && !items.is_unsigned();
         }
         // P5 M-6 — the marker CLAIMS witness data. All-empty stacks means the
         // bytes are neither a valid segwit transaction (Core: "Superfluous
         // witness record") nor a legacy one (its re-parse hits the 0x00 input
         // count). Accepting them lets a plate be cut for a transaction that
         // cannot be broadcast, under a legend that says it can.
-        if input_has_witness.iter().all(|&w| !w) {
+        if !any_item {
             return Err(TxError::EmptyWitnessOnSegwitMarker);
         }
     }
@@ -276,7 +618,14 @@ pub fn parse(bytes: &[u8]) -> Result<TxSummary, TxError> {
     // list: `unsigned_inputs` is what the messages print and `every_input_signed`
     // is defined from it, so the two cannot drift.
     let unsigned: Vec<usize> = (0..n_in)
-        .filter(|&i| !(input_has_script_sig[i] || input_has_witness[i]))
+        .filter(|&i| matches!(script_sigs[i], ScriptSig::Unsigned) && !witness_signed[i])
+        .collect();
+    let signature_count_unknown = (0..n_in)
+        .filter(|&i| witness_empty[i])
+        .filter_map(|i| match script_sigs[i] {
+            ScriptSig::CountUnknown(held) => Some((i, held)),
+            _ => None,
+        })
         .collect();
 
     // txid = SHA256d(version ‖ inputs ‖ outputs ‖ locktime) — the
@@ -300,6 +649,8 @@ pub fn parse(bytes: &[u8]) -> Result<TxSummary, TxError> {
         segwit,
         every_input_signed: unsigned.is_empty(),
         unsigned_inputs: unsigned,
+        signature_count_unknown,
+        sighash_not_all,
     })
 }
 
@@ -328,7 +679,7 @@ pub(crate) mod tests {
     /// removed. **A whole-transaction test passes this** — some input is signed
     /// — while input 1 is unspendable. Only the PER-INPUT predicate catches it,
     /// and mutation testing is what proved the difference is real.
-    pub const MIXED_STRIPPED_HEX: &str = "020000000211111111111111111111111111111111111111111111111111111111111111110000000048473030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030ffffffff22222222222222222222222222222222222222222222222222222222222222220100000000ffffffff0150c3000000000000160014333333333333333333333333333333333333333300000000";
+    pub const MIXED_STRIPPED_HEX: &str = "020000000211111111111111111111111111111111111111111111111111111111111111110000000048473044022030303030303030303030303030303030303030303030303030303030303030300220303030303030303030303030303030303030303030303030303030303030303001ffffffff22222222222222222222222222222222222222222222222222222222222222220100000000ffffffff0150c3000000000000160014333333333333333333333333333333333333333300000000";
     pub const EVEN_TXID: &str = "2dcf2b973d52044b1e58c988a5a59d388073ff05598b0a1e93eeb04c72ebf630";
 
     pub fn unhex(s: &str) -> Vec<u8> {
@@ -506,6 +857,404 @@ mod signature_predicate_tests {
             .unwrap()
             .unsigned_inputs
             .is_empty());
+    }
+
+    /// A nested segwit (P2SH-P2WPKH) input keeps its redeem script in the
+    /// scriptSig when the witness is stripped. The scriptSig is not empty and
+    /// holds no signature, so a test of emptiness alone calls it signed.
+    #[test]
+    fn a_nested_segwit_input_without_its_witness_is_unsigned() {
+        let body = |script_sig: &[u8]| {
+            let mut b = vec![0x02, 0, 0, 0, 0x01];
+            b.extend_from_slice(&[0x11; 32]);
+            b.extend_from_slice(&[0, 0, 0, 0]);
+            b.push(script_sig.len() as u8);
+            b.extend_from_slice(script_sig);
+            b.extend_from_slice(&[0xff, 0xff, 0xff, 0xff, 0x01]);
+            b.extend_from_slice(&[0x10, 0x27, 0, 0, 0, 0, 0, 0, 0x01, 0x51]);
+            b.extend_from_slice(&[0, 0, 0, 0]);
+            b
+        };
+        let mut p2wpkh = vec![0x16, 0x00, 0x14];
+        p2wpkh.extend_from_slice(&[0x22; 20]);
+        let mut p2wsh = vec![0x22, 0x00, 0x20];
+        p2wsh.extend_from_slice(&[0x33; 32]);
+        for redeem in [&p2wpkh, &p2wsh] {
+            let t = parse(&body(redeem)).expect("the stripped body still parses");
+            assert_eq!(t.unsigned_inputs, vec![0], "{redeem:02x?}");
+        }
+        // THE CONTROL: a legacy scriptSig (signature, then public key).
+        let mut legacy = unhex(&format!("47{}", one_signature()));
+        legacy.push(0x21);
+        legacy.extend_from_slice(&[0x02; 0x21]);
+        assert!(parse(&body(&legacy)).unwrap().every_input_signed);
+    }
+
+    /// One item alone is a taproot signature or a script. The scripts are as long as
+    /// one, and an item with a hash type that BIP-341 does not have is no signature.
+    #[test]
+    fn a_script_with_nothing_beside_it_is_unsigned() {
+        let key = format!("21{}", "02".repeat(33));
+        let hash = "33".repeat(20);
+        let scripts = [
+            // or_d(pk(A),and_v(v:pkh(B),older(10)))
+            format!("{key}ac736476a914{hash}88ad5ab268"),
+            // and_v(and_v(v:pk(A),v:hash160(H)),older(10)), and the hash first
+            format!("{key}ad82012088a914{hash}885ab2"),
+            format!("82012088a914{hash}88{key}ad5ab2"),
+            // and_v(v:multi(1,A),hash160(H))
+            format!("51{key}51af82012088a914{hash}87"),
+            // or_i(pkh(A),pkh(B)) and older(10), filled up to 65 bytes
+            format!("6376a914{hash}88ac6776a914{hash}88ac68695ab2695161616161616161"),
+        ];
+        let lone = |item: &str| {
+            let witness = format!("01{:02x}{item}", item.len() / 2);
+            parse(&one_input("00", Some(&witness))).unwrap()
+        };
+        for script in &scripts {
+            assert!(matches!(script.len() / 2, 64 | 65), "{}", script.len() / 2);
+            assert_eq!(lone(script).unsigned_inputs, [0], "{script}");
+        }
+        // THE CONTROLS: BIP-340 test vector 1, bare and with each hash type, and a
+        // P2PK scriptSig (block 170).
+        let schnorr = "6896bd60eeae296db48a229ff71dfe071bde413e6d43f917dc8dcf8c78de33418906d11ac976abccb20b091292bff4ea897efcb639ea871cfa95f6de339e4b0a";
+        for end in ["", "01", "02", "03", "81", "82", "83"] {
+            assert!(lone(&format!("{schnorr}{end}")).every_input_signed, "{end}");
+        }
+        // 64 bytes that open like a script and push what no script of a wallet does: 28
+        // bytes, 20 without a hash opcode, 20 after one and no comparison.
+        for not_a_script in [
+            format!("{key}ac1c{}", "44".repeat(28)),
+            format!("{key}ac14{}5151515151515151", "44".repeat(19) + "87"),
+            format!("{key}aca914{hash}51515151515151"),
+        ] {
+            assert_eq!(not_a_script.len(), 128);
+            assert!(lone(&not_a_script).every_input_signed, "{not_a_script}");
+        }
+        for end in ["00", "04", "80", "84"] {
+            assert!(
+                !lone(&format!("{schnorr}{end}")).every_input_signed,
+                "{end}"
+            );
+        }
+        let p2pk = "4847304402204e45e16932b8af514961a1d3a1a25fdf3f4f7732e9d624c6c61548ab5fb8cd410220181522ec8eca07de4860a4acdd12909d831cc56cbbac4622082221a8768d1d0901";
+        assert!(parse(&one_input(p2pk, None)).unwrap().every_input_signed);
+    }
+
+    /// Where a signature can stand in a witness: before the leaf script and the
+    /// control block (taproot), before the script or the public key (version 0). An
+    /// annex is passed over, and nothing at the end counts, whatever its length.
+    #[test]
+    fn a_signature_counts_only_where_one_can_stand() {
+        let item = |hex: &str| match hex.len() / 2 {
+            n @ ..=252 => format!("{n:02x}{hex}"),
+            n => format!("fd{:02x}{:02x}{hex}", n % 256, n / 256),
+        };
+        let signed = |script_sig: &str, items: &[&str]| {
+            let all: String = items.iter().map(|i| item(i)).collect();
+            let witness = format!("{:02x}{all}", items.len());
+            parse(&one_input(script_sig, Some(&witness)))
+                .unwrap()
+                .every_input_signed
+        };
+        let (sig, schnorr) = (one_signature(), "07".repeat(64));
+        let control = format!("c1{}", "11".repeat(32));
+        // As long as a signature: a control block with one step, with a hash type.
+        let long = format!("c0{}01", "11".repeat(63));
+        let nested = format!("220020{}", "33".repeat(32));
+        let nested = format!("{:02x}{nested}", nested.len() / 2);
+        let (leaf, wide_leaf, annex) = ("51", "08".repeat(64), "50aa");
+        let wide_annex = format!("50{}", "11".repeat(63));
+
+        for (items, want) in [
+            (vec![&schnorr[..], leaf, &control], true),
+            (vec![&schnorr, leaf, &long], true),
+            (vec![&schnorr, leaf, &control, annex], true),
+            (vec![&schnorr, "", leaf, &control], true),
+            (vec![&schnorr, annex], true),
+            (vec!["aa", leaf, &control], false),
+            (vec!["aa", leaf, &long], false),
+            (vec!["aa", &wide_leaf, &control], false),
+            (vec!["aa", &wide_leaf, &long, &wide_annex], false),
+            // A DER signature is none in taproot, a Schnorr one none in version 0.
+            (vec![&sig, leaf, &control], false),
+            (vec![&schnorr, "5152"], false),
+            (vec![&sig, "5152"], true),
+            (vec!["", &sig], false),
+            // Leaf versions that no version 0 item begins with, and one that is not.
+            (
+                vec![&schnorr, leaf, &format!("c4{}", "11".repeat(32))],
+                true,
+            ),
+            (
+                vec![&schnorr, leaf, &format!("66{}", "11".repeat(32))],
+                true,
+            ),
+            (
+                vec![&schnorr, leaf, &format!("52{}", "11".repeat(32))],
+                false,
+            ),
+            (vec![&schnorr, &format!("c4{}", "11".repeat(32))], false),
+            (vec![&schnorr, leaf, "c1"], true),
+            (vec![&schnorr, leaf, "c0"], false),
+            (
+                vec![&schnorr, leaf, &format!("c0{}", "11".repeat(4128))],
+                true,
+            ),
+            (
+                vec![&schnorr, leaf, &format!("c0{}", "11".repeat(4160))],
+                false,
+            ),
+        ] {
+            assert_eq!(signed("00", &items), want, "{items:.12?}");
+        }
+        // With a scriptSig the witness is of version 0.
+        assert!(!signed(&nested, &[&schnorr]));
+        assert!(!signed(&nested, &[&schnorr, leaf, &control]));
+        assert!(signed(&nested, &[&sig, "5152"]));
+    }
+
+    /// The one file of rows that this test, `mt`'s rows and the device's test share
+    /// (seedhammer `mt/testdata/signed_shared_v1.json`). Bitcoin Core judged every
+    /// input; `says` is the answer without the script an input spends.
+    fn shared() -> Vec<serde_json::Value> {
+        let doc: serde_json::Value =
+            serde_json::from_str(include_str!("../../tests/vectors/signed_shared_v1.json"))
+                .unwrap();
+        doc["vectors"].as_array().unwrap().clone()
+    }
+
+    #[test]
+    fn every_shared_row_gets_the_answer_it_shows() {
+        let mut wrong = vec![];
+        let mut rows = std::collections::BTreeMap::<String, usize>::new();
+        let mut seen = std::collections::BTreeSet::<String>::new();
+        // Where the answer is not Bitcoin Core's, by form.
+        let (mut missed, mut refused) = (seen.clone(), seen.clone());
+        for v in shared() {
+            let text = |k: &str| v[k].as_str().unwrap().to_string();
+            let (from, name) = (text("from"), text("name"));
+            let t = parse(&unhex(&text("hex"))).expect(&name);
+            if let Some(txid) = v["txid"].as_str() {
+                assert_eq!(t.txid_display, txid, "{name}");
+            }
+            let inputs = v["inputs"].as_array().unwrap();
+            for (i, input) in inputs.iter().enumerate() {
+                let field = |k: &str| input[k].as_str().unwrap().to_string();
+                let unknown = t.signature_count_unknown.iter().any(|(n, _)| *n == i);
+                let got = match (t.unsigned_inputs.contains(&i), unknown) {
+                    (true, false) => "unsigned",
+                    (false, true) => "unknown",
+                    (false, false) => "signed",
+                    (true, true) => "both",
+                };
+                let (kind, form) = (field("kind"), field("form"));
+                if got != field("says") {
+                    wrong.push(format!("{name} {i} {kind} {form}: {got}"));
+                }
+                let form_from = format!("{from} {form}");
+                match (got, input["core"].as_bool().unwrap()) {
+                    ("signed", false) => missed.insert(form_from),
+                    ("unsigned", true) => refused.insert(form_from),
+                    _ => false,
+                };
+                seen.insert(format!("{from} {kind} {form}"));
+            }
+            *rows.entry(from).or_default() += 1;
+        }
+        assert!(wrong.is_empty(), "{} inputs: {wrong:#?}", wrong.len());
+        let rows: Vec<(&str, usize)> = rows.iter().map(|(k, n)| (k.as_str(), *n)).collect();
+        assert_eq!(
+            rows,
+            [
+                ("bare", 149),
+                ("core", 200),
+                ("keyless", 3),
+                ("kinds", 15),
+                ("lone_script", 9),
+                ("mix", 160),
+                ("multisig", 46),
+                ("rule", 500),
+            ]
+        );
+        // No row that Core signed is among them. `mt`'s own rows are each their own
+        // form: they are counted.
+        let forms = |set: &std::collections::BTreeSet<String>| {
+            let (bare, other): (Vec<_>, Vec<_>) =
+                set.iter().cloned().partition(|f| f.starts_with("bare "));
+            (bare.len(), other)
+        };
+        assert_eq!(
+            forms(&missed),
+            (
+                0,
+                vec!["rule no_dummy".into(), "rule p2wsh_item_too_many".into()]
+            )
+        );
+        assert_eq!(
+            forms(&refused),
+            (
+                1,
+                vec![
+                    "rule bare_branch_empty_last".into(),
+                    "rule bare_extra_empty".into(),
+                    "rule bare_slots_last_filled".into(),
+                    "rule no_signature_needed".into(),
+                ]
+            )
+        );
+        // The file holds what this test is for.
+        for row in [
+            "rule bare_multisig part_unpadded",
+            "rule p2wpkh empty_signature",
+            "rule p2pkh_uncompressed empty_signature",
+            "rule p2wsh_timelock no_signature_needed",
+            "rule p2sh_if_key no_signature_beside_script",
+            "rule taproot_key_all signature_begins_04",
+            "rule taproot_script_empty_item complete",
+            "multisig p2sh_15of15 14",
+            "multisig p2wsh_2of3 1",
+            "core p2wsh_older all_keys_sequence_not_set",
+            "core p2sh_p2wsh_decaying some_keys",
+            "core p2wsh_hash_older all_keys",
+            "core p2wsh_key_hash_older all_keys",
+            "core p2sh_pkh no_key",
+            "core taproot_multi_a some_keys",
+        ] {
+            assert!(seen.contains(row), "no input {row}: {seen:#?}");
+        }
+    }
+
+    /// `0 <signature A> 0 <signature C>` of a 2-of-3 holds two signatures, and
+    /// CHECKMULTISIG reads the last two items: one of them is empty.
+    #[test]
+    fn an_empty_item_among_the_last_k_is_a_missing_signature() {
+        let sig = format!("47{}", one_signature());
+        let key = |b: &str| format!("21{}", b.repeat(33));
+        let script = format!("52{}{}{}53ae", key("02"), key("03"), key("02"));
+        let with = |items: &str| {
+            let body = format!("{items}4c69{script}");
+            // 252 bytes is the longest script with a one-byte length.
+            let len = match body.len() / 2 {
+                n @ ..=252 => format!("{n:02x}"),
+                n => format!("fd{n:02x}00"),
+            };
+            let raw = one_input(&format!("{len}{body}"), None);
+            parse(&raw).unwrap()
+        };
+        assert_eq!(with(&format!("00{sig}00{sig}")).unsigned_inputs, [0]);
+        assert_eq!(with(&format!("00{sig}{sig}00")).unsigned_inputs, [0]);
+        // OP_1 and OP_1NEGATE are one item each, so one is missing.
+        assert_eq!(with("000051").unsigned_inputs, [0]);
+        assert_eq!(with("00004f").unsigned_inputs, [0]);
+        for finished in [format!("00{sig}{sig}"), format!("0000{sig}{sig}")] {
+            let t = with(&finished);
+            assert!(t.every_input_signed, "{finished}");
+            assert!(t.signature_count_unknown.is_empty(), "{finished}");
+        }
+    }
+
+    /// 71 bytes with the shape of a DER signature and its hash type byte.
+    fn one_signature() -> String {
+        format!(
+            "3044022{}0220{}01",
+            format_args!("0{}", "11".repeat(32)),
+            "22".repeat(32)
+        )
+    }
+
+    /// Every push opcode counts, as `mt` reads them; an input with any other
+    /// opcode is judged by its signature alone.
+    #[test]
+    fn a_script_sig_is_read_with_every_push_opcode() {
+        let sig = one_signature();
+        for push in [
+            format!("47{sig}"),
+            format!("4c47{sig}"),
+            format!("4d4700{sig}"),
+            format!("4e47000000{sig}"),
+        ] {
+            let one = |items: &str| {
+                parse(&one_input(&format!("{:02x}{items}", items.len() / 2), None)).unwrap()
+            };
+            let t = one(&format!("00{push}"));
+            assert!(t.unsigned_inputs.is_empty(), "{push}");
+            assert_eq!(t.signature_count_unknown, [(0, 1)], "{push}");
+            assert_eq!(one(&format!("00{push}00")).unsigned_inputs, [0], "{push}");
+            // OP_1 and OP_1NEGATE are items with bytes in them, and no signatures;
+            // OP_NOP is no push.
+            for other in ["51", "4f", "61"] {
+                let t = one(&format!("00{push}00{other}"));
+                assert!(t.every_input_signed, "{push} {other}");
+                assert!(t.signature_count_unknown.is_empty(), "{push} {other}");
+            }
+        }
+    }
+
+    /// An empty item where the signature belongs, then only a public key. The
+    /// controls are the inputs this must not touch.
+    #[test]
+    fn an_empty_item_and_a_public_key_alone_is_unsigned() {
+        let (short, long) = (
+            format!("02{}", "11".repeat(32)),
+            format!("04{}", "11".repeat(64)),
+        );
+        let wit = |items: &str| parse(&one_input("00", Some(items))).unwrap();
+        assert_eq!(wit(&format!("020021{short}")).unsigned_inputs, [0]);
+        assert_eq!(wit(&format!("020041{long}")).unsigned_inputs, [0]);
+        assert_eq!(
+            parse(&one_input(&format!("230021{short}"), None))
+                .unwrap()
+                .unsigned_inputs,
+            [0]
+        );
+        // One item alone: a taproot signature of 65 bytes may begin with 04.
+        let taproot = format!("04{}01", "11".repeat(63));
+        assert!(wit(&format!("0141{taproot}")).every_input_signed);
+        // A signature in that place.
+        let sig = one_signature();
+        assert!(wit(&format!("0247{sig}21{short}")).every_input_signed);
+        // A script with a timelock branch asks for none, and holds none.
+        assert_eq!(wit("02000451b27551").unsigned_inputs, [0]);
+    }
+
+    /// One input, one output, the given scriptSig (with its length byte) and,
+    /// for a segwit transaction, the given witness stack (with its count).
+    fn one_input(script_sig: &str, witness: Option<&str>) -> Vec<u8> {
+        let marker = if witness.is_some() { "0001" } else { "" };
+        unhex(&format!(
+            "02000000{marker}01{}00000000{script_sig}fdffffff01e803000000000000160014{}{}00000000",
+            "11".repeat(32),
+            "22".repeat(20),
+            witness.unwrap_or(""),
+        ))
+    }
+
+    /// One, two and three items, every one empty: nothing in them can be a
+    /// signature, whatever the script.
+    const ONLY_EMPTY_ITEMS: [&str; 3] = ["0100", "020000", "03000000"];
+
+    #[test]
+    fn a_script_sig_of_only_empty_items_is_unsigned() {
+        for script_sig in ONLY_EMPTY_ITEMS {
+            let t = parse(&one_input(script_sig, None)).expect(script_sig);
+            assert_eq!(t.unsigned_inputs, vec![0], "{script_sig}");
+        }
+        // Bytes that are no signature.
+        for script_sig in ["020151", "0401510151", "0161"] {
+            let t = parse(&one_input(script_sig, None)).unwrap();
+            assert_eq!(t.unsigned_inputs, [0], "{script_sig}");
+        }
+    }
+
+    #[test]
+    fn a_witness_of_only_empty_items_is_unsigned() {
+        for witness in ONLY_EMPTY_ITEMS {
+            let t = parse(&one_input("00", Some(witness))).expect(witness);
+            assert_eq!(t.unsigned_inputs, vec![0], "{witness}");
+        }
+        let t = parse(&one_input("00", Some("0201510151"))).unwrap();
+        assert_eq!(t.unsigned_inputs, [0]);
     }
 
     /// P5 M-6 — a segwit-marked transaction whose every witness stack is empty

@@ -442,12 +442,29 @@ impl Parsed {
 /// FAIL where the device's succeeds.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum BlueWalletError {
-    InvalidHeaderLine(String),
+    /// Carries nothing of the line: it may be a seed phrase.
+    InvalidHeaderLine,
     InconsistentHeader(String),
+    /// Two different paths with no cosigner line between them.
+    TwoPaths,
+    /// A path with no cosigner line below it.
+    PathBelowKeys,
     InvalidPolicy(String),
     InvalidDerivation(String),
     UnknownFormat(String),
+    /// The fingerprint of the line, never its value.
     InvalidCosignerKey(String),
+    /// A cosigner key outside §4.3's five, with the same key as `converted`.
+    UnsupportedKey {
+        version: KeyVersion,
+        converted: String,
+    },
+    /// A cosigner line with an extended PRIVATE key.
+    PrivateKey,
+    /// BlueWallet's `seed:` line: its vault backup, not its setup file.
+    SeedLine,
+    /// No `Policy:` line; carries the number of cosigner lines.
+    NoPolicy(usize),
     /// Not 8 hex characters. §4.2 defect 4 — the device PANICS below 4 bytes.
     BadFingerprint(String),
     /// `bw.Title == ""` — `OutputDescriptor`'s own admission gate
@@ -506,9 +523,13 @@ pub enum KeyError {
     },
     /// A version byte no SLIP-132 spelling claims.
     UnknownVersion(u32),
-    /// The 33 key-data bytes are not a compressed point on secp256k1, or are
-    /// the private `0x00` form.
+    /// The 33 key-data bytes are not a compressed point on secp256k1.
     NotAPublicPoint,
+    /// The private form: `0x00`, then the key (BIP-32, "Serialization format").
+    PrivateKey,
+    /// Depth 0 with a parent fingerprint or a child number: BIP-32's test
+    /// vector 5 calls it invalid, and Bitcoin Core takes no descriptor with it.
+    MasterWithParent,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -616,6 +637,18 @@ pub fn is_8_hex(s: &str) -> bool {
     s.len() == 8 && s.bytes().all(|c| c.is_ascii_hexdigit())
 }
 
+/// The path in a comment `# derivation: <path>`. BlueWallet writes it so; Sparrow
+/// reads it in any case and with spaces before the colon, and so does `me`.
+fn own_path_comment(line: &str) -> Option<&str> {
+    let (key, val) = line.strip_prefix('#')?.split_once(':')?;
+    key.trim()
+        .eq_ignore_ascii_case("derivation")
+        .then(|| val.trim())
+}
+
+/// A setup file as BlueWallet, Coldcard and Sparrow write it. A `Derivation:`
+/// line is the path of every cosigner below it, until the next one: BlueWallet
+/// writes one, Coldcard and Sparrow a new one where the path changes.
 fn parse_bluewallet(input: &str) -> Result<Parsed, BlueWalletError> {
     use BlueWalletError as E;
 
@@ -627,6 +660,9 @@ fn parse_bluewallet(input: &str) -> Result<Parsed, BlueWalletError> {
     let mut script: Option<Script> = None;
     let mut keys: Vec<Key> = Vec::new();
     let mut seen: std::collections::BTreeMap<String, String> = Default::default();
+    // Whole cosigner entries: a line given twice at one path is one cosigner.
+    let mut seen_cosigners: std::collections::BTreeSet<(String, String, Vec<u32>)> =
+        Default::default();
     // R0's C1: the rule is stated over the KEYS, not over line order. This
     // records, per origin-less key, whether a `Derivation:` had been seen WHEN
     // the cosigner line was read — which catches BOTH the after-the-keys
@@ -636,14 +672,85 @@ fn parse_bluewallet(input: &str) -> Result<Parsed, BlueWalletError> {
     // the two want different sentences from §6.
     let mut origin_missing: Vec<(u32, bool)> = Vec::new();
     let mut derivation_seen = false;
+    // No cosigner line has been read since the last `Derivation:`.
+    let mut path_unused = false;
+    // And that line gave another path than the one before it.
+    let mut path_left_over = false;
+    // BlueWallet writes the path of a cosigner that is not at the file's
+    // `Derivation:` as a comment above its line. It is for that line only: a
+    // cosigner at the common path has no comment.
+    let mut own_path: Option<Vec<u32>> = None;
+    let read_path = |val: &str| parse_path_m(val).map_err(|_| E::InvalidDerivation(val.into()));
 
     for line in input.split('\n') {
-        if line.is_empty() || line.starts_with('#') {
+        if line.starts_with('#') {
+            if let Some(val) = own_path_comment(line) {
+                let p = read_path(val)?;
+                if own_path.as_ref().is_some_and(|o| *o != p) {
+                    return Err(E::TwoPaths);
+                }
+                own_path = Some(p);
+            }
             continue;
         }
+        if line.is_empty() {
+            continue;
+        }
+        if line.starts_with("seed:") {
+            return Err(E::SeedLine);
+        }
         let Some((key, val)) = line.split_once(": ") else {
-            return Err(E::InvalidHeaderLine(line.to_string()));
+            return Err(E::InvalidHeaderLine);
         };
+        if key == "Derivation" {
+            let p = read_path(val)?;
+            if (path_unused && path != p) || own_path.as_ref().is_some_and(|o| *o != p) {
+                return Err(E::TwoPaths);
+            }
+            path_left_over = path_unused && path_left_over || path != p;
+            path = p;
+            path_unused = true;
+            derivation_seen = true;
+            seen.insert(key.to_string(), val.to_string());
+            continue;
+        }
+        // A fingerprint is no header: two keys of one seed have the same, and so
+        // have two whose master nobody knows (00000000).
+        if is_8_hex(key) {
+            let origin = own_path.take().unwrap_or_else(|| path.clone());
+            path_unused = false;
+            path_left_over = false;
+            if !seen_cosigners.insert((key.to_string(), val.to_string(), origin.clone())) {
+                continue;
+            }
+            let ext = parse_extended_key(val).map_err(|e| match e {
+                KeyError::UnsupportedVersion {
+                    version, converted, ..
+                } => E::UnsupportedKey { version, converted },
+                KeyError::PrivateKey => E::PrivateKey,
+                _ => E::InvalidCosignerKey(key.to_string()),
+            })?;
+            let fp =
+                u32::from_str_radix(key, 16).map_err(|_| E::BadFingerprint(line.to_string()))?;
+            if origin.is_empty() {
+                origin_missing.push((fp, derivation_seen));
+            }
+            keys.push(Key {
+                as_supplied: val.to_string(),
+                fingerprint: fp,
+                origin,
+                origin_explicit: true,
+                children: Vec::new(),
+                version: ext.version,
+                network: ext.version.network(),
+                parent_fingerprint: ext.parent_fingerprint,
+                depth: ext.depth,
+                child_number: ext.child_number,
+                chain_code: ext.chain_code,
+                key_data: ext.key_data,
+            });
+            continue;
+        }
         if let Some(old) = seen.get(key) {
             if old != val {
                 return Err(E::InconsistentHeader(key.to_string()));
@@ -659,46 +766,18 @@ fn parse_bluewallet(input: &str) -> Result<Parsed, BlueWalletError> {
                 nkeys = n;
                 policy_seen = Some(val.to_string());
             }
-            "Derivation" => {
-                path = parse_path_m(val).map_err(|_| E::InvalidDerivation(val.to_string()))?;
-                derivation_seen = true;
-            }
             "Format" => {
                 script = Some(match val {
                     "P2WSH" => Script::P2WSH,
                     "P2SH" => Script::P2SH,
-                    "P2WSH-P2SH" => Script::P2SH_P2WSH,
+                    // BlueWallet and Coldcard write the first spelling.
+                    "P2SH-P2WSH" | "P2WSH-P2SH" => Script::P2SH_P2WSH,
                     _ => return Err(E::UnknownFormat(val.to_string())),
                 });
             }
-            fp_hex => {
-                // §4.2 defect 4, and this check comes FIRST because the device
-                // PANICS on a short fingerprint: this file must never reach it.
-                if !is_8_hex(fp_hex) {
-                    return Err(E::BadFingerprint(line.to_string()));
-                }
-                let ext =
-                    parse_extended_key(val).map_err(|_| E::InvalidCosignerKey(val.to_string()))?;
-                let fp = u32::from_str_radix(fp_hex, 16)
-                    .map_err(|_| E::BadFingerprint(line.to_string()))?;
-                if path.is_empty() {
-                    origin_missing.push((fp, derivation_seen));
-                }
-                keys.push(Key {
-                    as_supplied: val.to_string(),
-                    fingerprint: fp,
-                    origin: path.clone(),
-                    origin_explicit: true,
-                    children: Vec::new(),
-                    version: ext.version,
-                    network: ext.version.network(),
-                    parent_fingerprint: ext.parent_fingerprint,
-                    depth: ext.depth,
-                    child_number: ext.child_number,
-                    chain_code: ext.chain_code,
-                    key_data: ext.key_data,
-                });
-            }
+            // §4.2 defect 4: the device PANICS on a short fingerprint, so this
+            // file must never reach it.
+            _ => return Err(E::BadFingerprint(line.to_string())),
         }
     }
 
@@ -726,6 +805,9 @@ fn parse_bluewallet(input: &str) -> Result<Parsed, BlueWalletError> {
     if keys.is_empty() {
         return Err(E::ZeroCosigners);
     }
+    if policy_seen.is_none() {
+        return Err(E::NoPolicy(keys.len()));
+    }
     if nkeys != keys.len() {
         return Err(E::PolicyCount {
             declared: nkeys,
@@ -743,6 +825,11 @@ fn parse_bluewallet(input: &str) -> Result<Parsed, BlueWalletError> {
             fingerprint,
             after_keys: derivation_seen && !seen_when_read,
         });
+    }
+    // A path is for the lines below it. One below the last cosigner was meant for
+    // a line above it, which has been read with another path.
+    if path_left_over || own_path.is_some_and(|o| keys.last().is_some_and(|k| k.origin != o)) {
+        return Err(E::PathBelowKeys);
     }
 
     Ok(Parsed {
@@ -997,7 +1084,12 @@ fn parse_json(input: &str) -> Result<Parsed, JsonError> {
         // Absent and null both coerced to "" before F-438, so the parse error
         // below spoke about an empty descriptor string nobody wrote.
         let keys = obj
-            .map(|o| o.keys().cloned().collect::<Vec<_>>().join(", "))
+            .map(|o| {
+                o.keys()
+                    .map(|k| super::refusal::quote_operator(k))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            })
             .unwrap_or_default();
         return Err(JsonError::MissingDescriptor { label, keys });
     }
@@ -1098,8 +1190,14 @@ fn parse_extended_key(s: &str) -> Result<ExtendedKey, KeyError> {
     key_data.copy_from_slice(&raw[45..78]);
     // `hdkeychain.NewKeyFromString` decompresses the point; a host that skipped
     // this would ADMIT a key the device REFUSES.
+    if key_data[0] == 0 {
+        return Err(KeyError::PrivateKey);
+    }
     if !secp::is_valid_compressed_pubkey(&key_data) {
         return Err(KeyError::NotAPublicPoint);
+    }
+    if raw[4] == 0 && raw[5..13] != [0u8; 8] {
+        return Err(KeyError::MasterWithParent);
     }
     let Some(v) = KeyVersion::from_bytes(version) else {
         return Err(KeyError::UnknownVersion(version));
@@ -1132,8 +1230,18 @@ fn parse_extended_key(s: &str) -> Result<ExtendedKey, KeyError> {
     })
 }
 
+/// Whether `s` is an extended PUBLIC key, with the path after it if it has one:
+/// the only key text a refusal may show. `Err(true)` for a private one.
+pub(super) fn reads_as_public_key(s: &str) -> Result<(), bool> {
+    match parse_key(Some(&[]), s) {
+        Ok(_) | Err(KeyError::UnsupportedVersion { .. }) if !s.starts_with('[') => Ok(()),
+        Err(KeyError::PrivateKey) => Err(true),
+        _ => Err(false),
+    }
+}
+
 /// `bip380.ParseKey(impliedPath, enc)` — `[fingerprint/path]key/children`.
-fn parse_key(implied: Option<&[u32]>, enc: &str) -> Result<Key, KeyError> {
+pub(super) fn parse_key(implied: Option<&[u32]>, enc: &str) -> Result<Key, KeyError> {
     let as_supplied = enc.to_string();
     let mut k = enc;
     let mut fingerprint = 0u32;

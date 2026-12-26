@@ -1471,7 +1471,7 @@ const TX_STRIPPED: &str = "02000000017c8da925af70e49a12b0cea7b639df5037c87b7fa61
 /// TWO inputs: input 0 legacy and still carrying its scriptSig, input 1 a
 /// segwit input whose witness was removed. A whole-transaction predicate
 /// passes this; only the per-INPUT one names input 1.
-const TX_MIXED_STRIPPED: &str = "020000000211111111111111111111111111111111111111111111111111111111111111110000000048473030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030ffffffff22222222222222222222222222222222222222222222222222222222222222220100000000ffffffff0150c3000000000000160014333333333333333333333333333333333333333300000000";
+const TX_MIXED_STRIPPED: &str = "020000000211111111111111111111111111111111111111111111111111111111111111110000000048473044022030303030303030303030303030303030303030303030303030303030303030300220303030303030303030303030303030303030303030303030303030303030303001ffffffff22222222222222222222222222222222222222222222222222222222222222220100000000ffffffff0150c3000000000000160014333333333333333333333333333333333333333300000000";
 
 /// The refusal must NAME THE FAILING INPUTS, not just assert unsignedness.
 /// "an input is unsigned" sends the operator back to a wallet with nothing to
@@ -1952,8 +1952,10 @@ fn the_report_distinguishes_why_a_set_did_not_confirm() {
     // (4) A set carrying an UNSIGNED transaction: complete, parses, and BINDS
     // -- stripping the witnesses leaves the txid alone. Nothing else can see it.
     let stripped = say(&(MT_STRIPPED.join("\n") + "\n"));
+    let said = "input 0 is not fully signed (no signature, or fewer than its script asks for)";
+    let one_line = stripped.split_whitespace().collect::<Vec<_>>().join(" ");
     assert!(
-        stripped.contains("scriptSig") && stripped.contains("input 0"),
+        one_line.contains(said),
         "must name the unsigned input: {stripped}"
     );
 
@@ -3111,7 +3113,6 @@ fn sysw_pack_prints_mr_sentences() {
     const R: &str = "(records count from 0)";
     // (section, vector, the whole sentence after "me: ")
     let refused: Vec<(&str, &str, String)> = vec![
-        ("string_vectors", "upper", format!("record 0, as given {R} is an mr1 string with capital letters; the mr1 strings of a kit are all lowercase, as mr prints them.")),
         ("string_vectors", "mixed", format!("record 0, as given {R} is an mr1 string with capital letters; the mr1 strings of a kit are all lowercase, as mr prints them.")),
         ("string_vectors", "character-b", format!("record 0, as given {R} begins mr1 but holds a character no mr1 string uses.")),
         ("string_vectors", "too-long", format!("record 0, as given {R} begins mr1 but is 97 characters long; an mr1 string is 17 to 96 characters long.")),
@@ -3137,6 +3138,10 @@ fn sysw_pack_prints_mr_sentences() {
         );
         assert!(!err.contains(KIT_WARNING), "{name}: {err}");
     }
+
+    // A string wholly in capitals is the same string, and is packed in lowercase.
+    let (code, err) = pack_in(&mr_vector("string_vectors", "upper"));
+    assert_eq!(code, 0, "{err}");
 
     // Kit-only reasons: the warning, once, and the pack goes on.
     let warned: Vec<(&str, String)> = vec![

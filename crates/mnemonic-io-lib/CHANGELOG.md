@@ -2,6 +2,13 @@
 
 All notable changes to mnemonic-io-lib are documented here. Earlier versions are recorded only in mnemonic-engrave's git history.
 
+## [Unreleased]
+
+### Changed
+
+- `remedy::history_purge_recipes` finds a command also when it was typed on several lines, with quotes or with more blanks. The
+  zsh and bash recipes take out every command with those words, and `remedy::history_purge_block` says so.
+
 ## [0.1.8] - 2026-12-26
 
 ### Added

@@ -108,6 +108,16 @@ pub fn run(form: Form, document: &str) -> Run {
                     .filter_map(|(i, k)| refusal::filled_path_warning(i, k, d.promoted)),
             );
         }
+        let dropped: Vec<String> = match form {
+            Form::Md1 => Vec::new(),
+            Form::Descriptor => (d.keys.iter().enumerate())
+                .filter_map(|(i, k)| refusal::dropped_origin_warning(i, k))
+                .collect(),
+        };
+        let one_chain = refusal::one_chain_warning(&d);
+        let path_dropped = !dropped.is_empty() || one_chain.is_some();
+        notes.extend(dropped);
+        notes.extend(one_chain);
         notes.extend(refusal::added_path_note(&d, form));
         if let (Form::Descriptor, Decision::Pack(records)) = (form, &decision) {
             let test = md1::network(&d) != bitcoin::Network::Bitcoin;
@@ -119,7 +129,7 @@ pub fn run(form: Form, document: &str) -> Run {
             );
         }
         if let Some(label) = d.title.as_deref().filter(|l| !l.is_empty()) {
-            notes.push(identify::label_warning(label));
+            notes.push(identify::label_warning(label, path_dropped));
         }
     }
     let coin_type = match decision {

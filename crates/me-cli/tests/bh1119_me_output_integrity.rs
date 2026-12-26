@@ -484,7 +484,8 @@ fn o8_seal_out_missing_dir() {
     assert_eq!(r.rc, Some(32), "{}", r.dump());
     assert_eq!(
         r.last(),
-        "me: cannot write the output: the --out file: No such file or directory (os error 2). Nothing was written.",
+        "me: cannot write the output: the --out file: No such file or directory (os error 2). Nothing was written. \
+         The passphrase above opens nothing: cross it out.",
         "{}",
         r.dump()
     );

@@ -487,6 +487,32 @@ fn the_curve_check_agrees_with_the_devices_own_parser() {
     }
 }
 
+/// The public keys of BIP-32's test vector 5, "invalid extended keys": each
+/// one must be refused. Bitcoin Core refuses a descriptor that holds one, so a
+/// plate with it could not be restored there.
+#[test]
+fn the_public_keys_bip32_calls_invalid_are_refused() {
+    const CASES: &[(&str, &str)] = &[
+        ("pubkey version / prvkey mismatch", "xpub661MyMwAqRbcEYS8w7XLSVeEsBXy79zSzH1J8vCdxAZningWLdN3zgtU6LBpB85b3D2yc8sfvZU521AAwdZafEz7mnzBBsz4wKY5fTtTQBm"),
+        ("pubkey prefix 04", "xpub661MyMwAqRbcEYS8w7XLSVeEsBXy79zSzH1J8vCdxAZningWLdN3zgtU6Txnt3siSujt9RCVYsx4qHZGc62TG4McvMGcAUjeuwZdduYEvFn"),
+        ("pubkey prefix 01", "xpub661MyMwAqRbcEYS8w7XLSVeEsBXy79zSzH1J8vCdxAZningWLdN3zgtU6N8ZMMXctdiCjxTNq964yKkwrkBJJwpzZS4HS2fxvyYUA4q2Xe4"),
+        ("zero depth, parent fingerprint", "xpub661no6RGEX3uJkY4bNnPcw4URcQTrSibUZ4NqJEw5eBkv7ovTwgiT91XX27VbEXGENhYRCf7hyEbWrR3FewATdCEebj6znwMfQkhRYHRLpJ"),
+        ("zero depth, index", "xpub661MyMwAuDcm6CRQ5N4qiHKrJ39Xe1R1NyfouMKTTWcguwVcfrZJaNvhpebzGerh7gucBvzEQWRugZDuDXjNDRmXzSZe4c7mnTK97pTvGS8"),
+        ("pubkey 02 00..07", "xpub661MyMwAqRbcEYS8w7XLSVeEsBXy79zSzH1J8vCdxAZningWLdN3zgtU6Q5JXayek4PRsn35jii4veMimro1xefsM58PgBMrvdYre8QyULY"),
+    ];
+    let admitted: Vec<&str> = CASES
+        .iter()
+        .filter(|(_, key)| {
+            cascade(&normalise(&format!("wpkh({key}/<0;1>/*)"))).is_ok()
+                || cascade(&normalise(key)).is_ok()
+        })
+        .map(|(what, _)| *what)
+        .collect();
+    assert!(admitted.is_empty(), "packed: {admitted:?}");
+    // Control: BIP-32 vector 1, chain m, a master key as it must be.
+    ok("wpkh(xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8/<0;1>/*)");
+}
+
 // ── The canonical re-encoding ──────────────────────────────────────────────
 
 /// §7 requirement 4's fixed point, on the side that produces it. The fork's own
@@ -519,6 +545,8 @@ fn the_canonical_normalises_a_slip132_version_to_xpub() {
 /// elision introduced in either of the other two would have passed the whole
 /// 485-test suite. The loop now runs all three and its floor counts them, so a
 /// dropped generator reds the suite instead of shrinking the coverage silently.
+/// Generator 2 leaves `<path>` for the operator: `me` cannot know the path, and
+/// a made-up one was another wallet.
 #[test]
 fn every_remedy_me_prints_is_an_input_me_admits() {
     const ZPUB: &str = "zpub6qpFgGWoG7bKmDDMvmwHBvg6inZAb2KF2Vg8h4fKJ2ickSZ71PsMmRg1FyRWAS6PqPCSzd5CB6PHixx64k6q5svZNZd9bEoCWJuMSkSRzJx";
@@ -555,20 +583,20 @@ fn every_remedy_me_prints_is_an_input_me_admits() {
         executable += 1;
     }
 
-    // Generator 2 — `promotion_fingerprint_no_path`'s full-origin key.
+    // Generator 2 — `promotion_fingerprint_no_path`'s key, its path written in.
     for supplied in [format!("[4bbaa801]{XPUB}"), format!("[4bbaa801]{ZPUB}")] {
-        let remedy = crate::descriptor::refusal::remedy_full_origin(&supplied);
+        // The row must QUOTE the key in full, with only the path left open.
+        let printed = crate::descriptor::refusal::promotion_fingerprint_no_path(&supplied).unwrap();
+        let open = supplied.replace("[4bbaa801]", "[4bbaa801/<path>]");
+        assert!(
+            printed.text.contains(&format!("`{open}`")),
+            "generator 2: the row does not quote the key:\n{}",
+            printed.text
+        );
+        let remedy = open.replace("<path>", "84'/0'/0'");
         assert!(
             crate::descriptor::host_admits(&remedy),
             "generator 2: the remedy is not an input `me` admits: {remedy}"
-        );
-        // And the row's own text must QUOTE the remedy it built, or the two can
-        // drift into an elided copy of an executable string.
-        let printed = crate::descriptor::refusal::promotion_fingerprint_no_path(&supplied);
-        assert!(
-            printed.text.contains(&remedy),
-            "generator 2: the row prints a remedy it did not build:\n{}",
-            printed.text
         );
         executable += 1;
     }
