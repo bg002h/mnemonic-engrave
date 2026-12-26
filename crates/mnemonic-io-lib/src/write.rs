@@ -1979,10 +1979,10 @@ mod tests {
     fn a_descriptor_name_with_a_trailing_dot_is_refused() {
         let out = run_child("W34", Path::new(""), Stdio::piped(), None);
         let se = String::from_utf8_lossy(&out.stderr).to_string();
-        assert!(
-            se.contains("child-result: Err raw_os_error=20"),
-            "child stderr: {se}"
-        );
+        // macOS answers this name with ENOENT (2) where Linux answers ENOTDIR (20).
+        let refused = se.contains("child-result: Err raw_os_error=20")
+            || (cfg!(target_os = "macos") && se.contains("child-result: Err raw_os_error=2\n"));
+        assert!(refused, "child stderr: {se}");
         assert!(!String::from_utf8_lossy(&out.stdout).contains("NEW"));
     }
 
