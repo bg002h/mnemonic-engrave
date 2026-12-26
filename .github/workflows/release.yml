@@ -92,8 +92,10 @@ jobs:
         with:
           tool: cargo-nextest@0.9.146
           fallback: none
-      - run: cargo nextest run --locked -p mnemonic-io-lib
-      - run: cargo nextest run --locked -p mnemonic-engrave --test argv_secret_guard
+      # --no-fail-fast and `if: always()`: a red night names every macOS failure at once.
+      - run: cargo nextest run --locked -p mnemonic-io-lib --no-fail-fast
+      - if: always()
+        run: cargo nextest run --locked -p mnemonic-engrave --test argv_secret_guard --no-fail-fast
 
   test:
     name: test (rust + go)
