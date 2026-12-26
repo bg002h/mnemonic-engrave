@@ -289,18 +289,34 @@ input needs at least one witness item, or a scriptSig that holds more than a
 nested segwit redeem script. A scriptSig that is only one push of a version 0
 witness program (P2SH-P2WPKH: `16 00 14` and 20 bytes; P2SH-P2WSH: `22 00 20`
 and 32 bytes) is no signature: BIP-141 puts that input's signature in the
-witness. Then, of a witness, or of a scriptSig that only pushes:
+witness. Then, of a witness, or of a scriptSig that only pushes (every push
+opcode counts), the input is not fully signed when one of these holds:
 
-- when every item is empty, the input is not signed, whatever its script (bare
-  multisig with no key is written so);
-- when the last item is a multisig script (`k`, `n` keys, `n`,
-  OP_CHECKMULTISIG) and fewer than `k` of the items before it are non-empty,
-  the input is not fully signed. An empty item stands for a missing signature,
-  and the CHECKMULTISIG dummy (BIP-147) is empty.
+- every item is empty, whatever its script (bare multisig with no key is
+  written so);
+- the last item is a multisig script (`k`, `n` keys, `n`, OP_CHECKMULTISIG) and
+  one of the `k` items right before it is empty or not there. The script reads
+  exactly those; the CHECKMULTISIG dummy (BIP-147) is the empty item before them;
+- there is an empty item, and the only item with bytes is the last one, with the
+  shape of a public key (33 bytes from 02 or 03, 65 bytes from 04): the place of
+  a P2PKH or P2WPKH signature is empty. One item alone is not judged so, because
+  a taproot signature may begin with 04;
+- a scriptSig whose first item is empty, a later item is empty too, and every
+  item with bytes has the shape of a signature (9 to 73 bytes, `0x30`, then the
+  length of what follows, less the hash type byte): a bare multisig with an empty
+  place among its signatures.
 
-No signature is verified, and two shapes are not seen: a bare multisig input
-with some of its signatures (its script is in the spent output), and a script
-that holds a multisig inside a larger one.
+**The number of signatures is unknown** where a scriptSig is an empty item and
+then signatures only, and the input has no witness. `0 <signature>` is a finished
+bare 1-of-2 and a half-signed 2-of-2, and the script is in the coin, which neither
+side has. That input is not refused; the host gives one warning for each, at `pack`
+and in `show`, for `tx:` records and for confirmed `mt1` sets.
+
+No signature is verified. Not seen: a multisig inside a larger script, a multisig
+script without its dummy, and an item too many in a P2WSH witness. Refused though a
+node takes it: a bare input with an empty item more than its script reads, or
+whose bare script, which no wallet makes, reads the last empty item as a branch;
+`--allow-unsigned-inputs` packs it.
 
 This is the only thing separating a signature-stripped transaction from the
 honest one it came from, since stripping the witness is exactly what the txid
@@ -308,9 +324,10 @@ ignores. Enforced on both the `tx:` and `mt1` classes, on both sides. The host
 says an input that fails it "is not fully signed (no signature, or fewer than
 its script asks for)"; the device says "Input N is not fully signed. This CANNOT
 be broadcast." The vectors of both sides are `signed_inputs_v1.json`,
-`signed_multisig_v1.json` and `signed_random_v1.json` (random mixed
-transactions, judged by Bitcoin Core), and three keyless multisig rows and the
-empty-item cases in each side's test.
+`signed_multisig_v1.json`, `signed_random_v1.json` and `signed_rule_v1.json`
+(random mixed transactions, judged by Bitcoin Core), `bare_multisig_signed_v1.json`
+(the rows of `mt encode`), and three keyless multisig rows and the empty-item cases
+in each side's test.
 
 ---
 
@@ -502,7 +519,7 @@ one.** The Go `mt` package pins its provenance to
 ```rust
 pub struct TxSummary {               // crates/me-cli/src/sysw/tx.rs:35
     txid_display, size, inputs, outputs, segwit,
-    every_input_signed, unsigned_inputs,
+    every_input_signed, unsigned_inputs, signature_count_unknown,
 }
 ```
 

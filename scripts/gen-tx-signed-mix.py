@@ -11,10 +11,10 @@ script check and names the inputs that fail) and every transaction
 Nothing is written unless all three agree with how the row was made. A committed
 file is copied unchanged to seedhammer mt/testdata/.
 
-The random set draws no shape that `me` and the device are known to miss: a bare
-multisig with some of its signatures, and hand-damaged scriptSigs that sign
-nothing but hold bytes (a re-encoded or prefixed nested push, a public key
-alone, a nested witness with no redeem script).
+The random set draws no bare multisig with some of its signatures
+(gen-tx-signed-rule.py does), and no hand-damaged scriptSig that signs nothing but
+holds bytes, which `me` and the device are known to miss: a re-encoded or prefixed
+nested push, a public key alone, a nested witness with no redeem script.
 
 Usage: scripts/gen-tx-signed-mix.py <new-empty-datadir> <multisig-out.json> <random-out.json>
 """

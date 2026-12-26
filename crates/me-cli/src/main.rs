@@ -3998,6 +3998,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             if *allow_unsigned_inputs {
                 report_unsigned_overrides(&recs);
             }
+            report_unknown_signature_counts(&recs);
             // H6 §3.3 warnings 1-3, HERE and not in `admit_check`: all three are
             // payload-wide, so none belongs in a per-record admission rule, and
             // all three print BEFORE the passphrase ceremony for F-246's reason
@@ -4895,6 +4896,57 @@ fn name_inputs(idx: &[usize]) -> String {
     }
 }
 
+/// One warning for each input whose signatures `me` can count and whose script it
+/// cannot see. `me` never has the coin, so it cannot say more.
+fn signature_count_warnings(t: &mnemonic_engrave::sysw::tx::TxSummary) -> Vec<String> {
+    t.signature_count_unknown
+        .iter()
+        .map(|(input, held)| {
+            format!(
+                "warning: `me` cannot see how many signatures input {input} needs. It holds \
+                 {held} signature{}, and the script that says how many are needed is in the \
+                 coin it spends. If that script needs more, the input is half-signed and no \
+                 node will accept this transaction. To find out, run `mt inspect` on the \
+                 transaction with a node that has the coin, or on its finalized PSBT: it warns \
+                 if the input is half-signed.",
+                if *held == 1 { "" } else { "s" }
+            )
+        })
+        .collect()
+}
+
+/// [`signature_count_warnings`] at pack time, for `tx:` records and for the mt1
+/// sets that confirm.
+fn report_unknown_signature_counts(records: &[String]) {
+    use mnemonic_engrave::sysw;
+    for (i, r) in records.iter().enumerate() {
+        if !r.starts_with(sysw::record::TX_PREFIX) {
+            continue;
+        }
+        let Ok(body) = sysw::record::decode_body(r) else {
+            continue;
+        };
+        let Ok(t) = sysw::tx::parse(&body) else {
+            continue;
+        };
+        for w in signature_count_warnings(&t) {
+            eprintln!("me: record {i}, as given (records count from 0): {w}");
+        }
+    }
+    for (csid, idxs, problem) in sysw::mt::set_problems(records) {
+        if problem.is_some() {
+            continue;
+        }
+        let set: Vec<String> = idxs.iter().map(|&i| records[i].clone()).collect();
+        let Some((_, t)) = sysw::mt::decode_confirmed(&set) else {
+            continue;
+        };
+        for w in signature_count_warnings(&t) {
+            eprintln!("me: mt1 set {csid:05x}: {w}");
+        }
+    }
+}
+
 /// `--allow-unsigned-inputs` (G-P3.3): one loud line per record the override
 /// actually admitted, naming the failing inputs.
 ///
@@ -5048,6 +5100,9 @@ fn print_tx_line(i: usize, r: &str) {
             t.txid_display,
             t.size
         );
+        for w in signature_count_warnings(&t) {
+            outln!("      {w}");
+        }
         return;
     }
     outln!(
@@ -5210,6 +5265,9 @@ fn print_mt_sets(records: &[String]) {
                     t.outputs,
                     set.len()
                 );
+                for w in signature_count_warnings(&t) {
+                    outln!("      {w}");
+                }
             }
             Some(p) => outln!(
                 "  mt set {csid:05x}: INCOMPLETE — {} string(s) present. {}",
