@@ -5,13 +5,10 @@ All notable changes to `mnemonic-engrave` (`me`) are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.18.0] - 2026-12-26
+## [Unreleased]
 
 ### Refused now that passed before
 
-- `me sysw pack`: an mk1 card whose path does not fit its key is refused (exit 8) also when one of its lines is given
-  twice; it was packed.
-- `me sysw pack --out` and `me sysw wipe --out`: a terminal (`/dev/tty`) is refused (exit 8), as a terminal on stdout was.
 - `me sysw pack`: a nested segwit input without its witness (P2SH-P2WPKH, P2SH-P2WSH) is not fully signed, in a `tx:`
   record or an `mt1` set; it was called signed. `--allow-unsigned-inputs` admits it, and `me sysw show` marks it.
 - `me sysw pack`: a multisig input with fewer signatures than its script asks for (what Bitcoin Core writes when it has
@@ -62,12 +59,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- On the command line `--allow-argv-secret` no longer lifts two quoted 12-word halves that also read as one 24-word
-  phrase (exit 8), and an ms1 string typed in groups gets the secret refusal (exit 8), not the usage or placing error.
-- The refusal of a secret on the command line prints a command that takes that record: `me seal` for a seed given to
-  `me seal`, else `me sysw pack`, with `--pack-preimage` for a hashlock preimage.
-- An address or a record with a prefix (`key:`, `text:`, `tx:` ...) where a card is expected is named by its prefix only.
-- The sealing line of `me sysw pack` says that the device may classify an unconfirmed md1 or mk1 record as secret.
 - `me sysw pack --as descriptor` warns, once per key, when the input gives a key an origin path with fingerprint
   `00000000`, which the record does not carry, and then no longer says "Nothing else is lost.".
 - `me bundle` of an mk1 card whose strings are given more than once says so, in place of "incomplete/inconsistent". A
@@ -82,6 +73,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `me bundle --preview` of a folder that does not exist says so and says to make it first. The README example makes it.
 - The `cp` line for an old `me-preview` gives the full path as one shell word, so it works in a folder with a space.
 - A multisig that names one key twice: the refusal no longer offers to take one out, which is another wallet.
+
+## [0.18.0] - 2026-12-26
+
+### Refused now that passed before
+
+- `me sysw pack`: an mk1 card whose path does not fit its key is refused (exit 8) also when one of its lines is given
+  twice; it was packed.
+- `me sysw pack --out` and `me sysw wipe --out`: a terminal (`/dev/tty`) is refused (exit 8), as a terminal on stdout was.
+
+### Changed
+
+- On the command line `--allow-argv-secret` no longer lifts two quoted 12-word halves that also read as one 24-word
+  phrase (exit 8), and an ms1 string typed in groups gets the secret refusal (exit 8), not the usage or placing error.
+- The refusal of a secret on the command line prints a command that takes that record: `me seal` for a seed given to
+  `me seal`, else `me sysw pack`, with `--pack-preimage` for a hashlock preimage.
+- An address or a record with a prefix (`key:`, `text:`, `tx:` ...) where a card is expected is named by its prefix only.
+- The sealing line of `me sysw pack` says that the device may classify an unconfirmed md1 or mk1 record as secret.
 - `me gui-schema` offers `random`, `zeros` and `ones` for `sysw wipe --fill`.
 - **`me sysw pack` of a descriptor shows the first two receive addresses** (`address 0:` and `address 1:`) and asks for
   both to be compared; before, it showed address 0 alone, and `wsh(multi(…))` and `wsh(sortedmulti(…))` of the same keys
