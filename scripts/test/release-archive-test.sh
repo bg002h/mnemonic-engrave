@@ -94,6 +94,8 @@ print("ok   " if made.get("permissions") == {"contents": "read"} else "FAIL ", "
 print("ok   " if made and not [s["uses"] for s in made["steps"] if not s.get("uses", "actions/").startswith("actions/")]
       else "FAIL ", "the licence job uses GitHub's own actions alone")
 print("ok   " if "rust-licenses" in signs["needs"] else "FAIL ", "the signing job waits for the licence job")
+print("ok   " if not [s["uses"] for s in signs["steps"] if not s.get("uses", "actions/").startswith("actions/")]
+      else "FAIL ", "the signing job uses GitHub's own actions alone")
 EOF
 python3 -I "$T/jobs.py" "$ROOT/.github/workflows/release.yml" | tee "$T/jobs.out"
 if grep -q '^FAIL' "$T/jobs.out"; then fail=1; fi
@@ -115,5 +117,40 @@ if python3 -I "$T/step.py" "$ROOT/.github/workflows/release.yml" \
 else
   bad "the signing job checks the licence texts"
 fi
+
+# The step that publishes, with a stand-in for gh that writes down its calls: a new
+# release gets every file at once, a release that is there already (a job run again)
+# gets the files anew, and a call that fails stops the job.
+P="$T/publish"
+mkdir -p "$P/bin" "$P/w/release"
+for f in mnemonic-engrave-v9.9.9-linux-amd64.tar.gz mnemonic-engrave-v9.9.9-windows-amd64.zip \
+  SHA256SUMS SHA256SUMS.minisig other; do echo x > "$P/w/release/$f"; done
+cat > "$P/bin/gh" <<'EOF'
+#!/usr/bin/env bash
+if [ "$2" = "$GH_FAILS" ]; then exit 1; fi
+if [ "$2" = view ]; then exit "$GH_NONE"; fi
+echo "$*" >> "$GH_LOG"
+EOF
+chmod +x "$P/bin/gh"
+FILES="release/mnemonic-engrave-v9.9.9-linux-amd64.tar.gz release/mnemonic-engrave-v9.9.9-windows-amd64.zip release/SHA256SUMS release/SHA256SUMS.minisig"
+publish() { # none? failing-verb
+  : > "$P/log"
+  (cd "$P/w" && PATH="$P/bin:$PATH" GH_LOG="$P/log" GH_NONE="$1" GH_FAILS="$2" GITHUB_REF_NAME=v9.9.9 bash -e "$P/step.sh") > /dev/null 2>&1
+}
+python3 -I "$T/step.py" "$ROOT/.github/workflows/release.yml" "Publish GitHub release" > "$P/step.sh" 2> /dev/null || true
+if publish 1 "" && [ "$(cat "$P/log")" = "release create v9.9.9 --verify-tag --title v9.9.9 --notes  $FILES" ]; then
+  ok "a new release gets the archives, the sums and the signature"
+else
+  bad "a new release gets the archives, the sums and the signature: $(cat "$P/log")"
+fi
+if publish 0 "" && [ "$(cat "$P/log")" = "release upload v9.9.9 --clobber $FILES
+release edit v9.9.9 --draft=false" ]; then
+  ok "a release that is there already gets the files anew"
+else
+  bad "a release that is there already gets the files anew: $(cat "$P/log")"
+fi
+if [ -s "$P/step.sh" ] && ! publish 1 create && ! publish 0 upload; then ok "a failed upload stops the job"; else bad "a failed upload stops the job"; fi
+rm "$P/w/release/SHA256SUMS.minisig"
+if [ -s "$P/step.sh" ] && ! publish 1 "" && [ ! -s "$P/log" ]; then ok "nothing is published without a signature"; else bad "nothing is published without a signature"; fi
 
 exit "$fail"
