@@ -80,4 +80,40 @@ if (cd "$T/one" && sha256sum -c SHA256SUMS --ignore-missing) > /dev/null 2>&1; t
 else
   ok "a changed archive is refused"
 fi
+# The job that holds the signing key runs no Rust toolchain and no script that
+# fetches crates: the licence texts are made in a job without secrets.
+cat > "$T/jobs.py" <<'EOF'
+import sys, yaml
+jobs = yaml.safe_load(open(sys.argv[1]))["jobs"]
+signs, made = jobs["assemble"], jobs.get("rust-licenses", {})
+text = yaml.safe_dump(signs)
+for word in ("rust-toolchain", "rustup", "cargo ", "rust-licenses.sh"):
+    print("ok   " if word not in text else "FAIL ", f"the signing job has no '{word.strip()}'")
+print("ok   " if made and "secrets." not in yaml.safe_dump(made) else "FAIL ", "the licence job names no secret")
+print("ok   " if made.get("permissions") == {"contents": "read"} else "FAIL ", "the licence job may only read")
+print("ok   " if made and not [s["uses"] for s in made["steps"] if not s.get("uses", "actions/").startswith("actions/")]
+      else "FAIL ", "the licence job uses GitHub's own actions alone")
+print("ok   " if "rust-licenses" in signs["needs"] else "FAIL ", "the signing job waits for the licence job")
+EOF
+python3 -I "$T/jobs.py" "$ROOT/.github/workflows/release.yml" | tee "$T/jobs.out"
+if grep -q '^FAIL' "$T/jobs.out"; then fail=1; fi
+
+# No licence texts, no release: missing, empty, cut short, whole.
+if python3 -I "$T/step.py" "$ROOT/.github/workflows/release.yml" \
+  "Check the Rust licence texts" > "$T/check.sh" 2> /dev/null; then
+  L="$T/licences"
+  mkdir -p "$L/artifacts/rust-licenses"
+  F="$L/artifacts/rust-licenses/rust-licenses.txt"
+  gate() { (cd "$L" && GITHUB_WORKSPACE="$L" bash -e "$T/check.sh") > /dev/null 2>&1; }
+  if gate; then bad "a missing licence text stops the release"; else ok "a missing licence text stops the release"; fi
+  : > "$F"
+  if gate; then bad "an empty licence text stops the release"; else ok "an empty licence text stops the release"; fi
+  echo "secp256k1-sys 0.10.1 (CC0-1.0)" > "$F"
+  if gate; then bad "a licence text cut short stops the release"; else ok "a licence text cut short stops the release"; fi
+  printf 'secp256k1-sys 0.10.1 (CC0-1.0)\nThe Rust standard library\n-------- LICENSE-APACHE --------\n' > "$F"
+  if gate; then ok "a whole licence text passes"; else bad "a whole licence text passes"; fi
+else
+  bad "the signing job checks the licence texts"
+fi
+
 exit "$fail"
