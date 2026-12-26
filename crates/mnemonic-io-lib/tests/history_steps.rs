@@ -1,52 +1,61 @@
-//! The steps of `remedy::history_purge_block` for taking a typed secret out of the shell history.
-//! No step rewrites a history: a person takes the line out in an editor. So the tests hold the
-//! text, and run the lines that are printed in real shells, with a stand-in named `nano` in place
-//! of the person. Each session has an empty HOME and history file of its own. Published test words
-//! only.
+//! The text of `remedy::history_purge_block`: what a person is told about a secret that the shell
+//! history may have kept. No step rewrites a history: a person takes the command out. So the tests
+//! hold the text word for word on every system, and run the lines that are printed in real shells,
+//! with a stand-in named `nano` in place of the person. Each session has an empty HOME and history
+//! file of its own. Published test words only.
 
 use mnemonic_io_lib::remedy;
 
-/// The block for `words`, as it is printed: the lines after the first carry six spaces.
-fn printed(words: &str) -> String {
-    [
-        "YOUR SHELL MAY KEEP THIS COMMAND, WITH THE SECRET, IN ITS HISTORY. To take it out:".to_string(),
-        "  1. Close every open terminal. A shell can write its history when it closes.".to_string(),
-        "  2. Open one new terminal and type the line for your shell:".to_string(),
-        "       bash or zsh:  f=$HISTFILE; unset HISTFILE; nano \"$f\"".to_string(),
-        format!("       fish:         history delete --contains \"{words}\""),
-        "     If fish answers with an error, you have an alias or function called `history`: type `env XDG_CONFIG_HOME=/dev/null fish` first.".to_string(),
-        "     In Terminal on macOS each window has a history file of its own, and copies stay behind. There, type this line in place of the one above, and do step 3 in each file (Ctrl+X goes on to the next one):".to_string(),
-        "       zsh:   unset HISTFILE; nano ~/.zsh_history ~/.zsh_sessions/*.history".to_string(),
-        "       bash:  unset HISTFILE; nano ~/.bash_history ~/.bash_sessions/*.history".to_string(),
-        "     If zsh says `no matches found`, leave out the second name.".to_string(),
-        format!("  3. bash or zsh: find each line with `{words}` (Ctrl+W), delete it whole (Ctrl+K), save (Ctrl+O, Enter) and leave (Ctrl+X). A command typed on several lines: delete all of them."),
-        "     fish: type the number of each command that holds the secret, then Enter.".to_string(),
-        "     If nothing is found (two blanks, an alias or a line break can hide the command), search for a shorter part of it, or in nano read the newest lines, at the end of the file (Alt+/).".to_string(),
-        "     zsh can put a plain file in the place of a history file that is a link, and the file that the link led to keeps the command: edit that file too.".to_string(),
-        "  4. Close that terminal, open a new one, and look in the history again.".to_string(),
-        "Search for the command, never for the secret: typing the secret would put it there again. Any other editor will do. If the editor shows an empty file, your shell keeps no history file (on macOS, see step 2).".to_string(),
-        "and `shred -u` any file you pasted it from.".to_string(),
-    ]
-    .join("\n      ")
+const SYSTEMS: [&str; 3] = ["linux", "macos", "windows"];
+
+/// The block for `words` on `system`, as it is printed: the lines after the first carry six spaces.
+fn printed(words: &str, system: &str) -> String {
+    let mut lines = vec![
+        "YOUR SHELL MAY HAVE KEPT THIS COMMAND, WITH THE SECRET, IN ITS HISTORY. If the secret guards real money, the safe way is a new one: copies can stay behind that nobody finds.".to_string(),
+        "To take the command out, close every other terminal (tmux and screen sessions too), open one new terminal and type:".to_string(),
+        "  bash or zsh:  f=$HISTFILE; unset HISTFILE; nano \"$f\"".to_string(),
+        "                then delete every line of the command, and save.".to_string(),
+        format!("  fish:         history delete --contains \"{words}\""),
+        "                then answer with the number of the command, typed twice with two dots, as in 1..1".to_string(),
+    ];
+    if system == "macos" {
+        lines.push("  Terminal on macOS keeps more copies, in the files of ~/.zsh_sessions and ~/.bash_sessions: do the same in each.".to_string());
+    }
+    lines.extend([
+        "Look for the command, never for the secret: typing the secret would put it there again.".to_string(),
+        "This does not prove that the secret is gone: your editor, your shell or a backup can hold a copy.".to_string(),
+        "Then delete any file you pasted the secret from.".to_string(),
+    ]);
+    lines.join("\n      ")
 }
 
 #[test]
-fn the_block_is_the_printed_text() {
+fn the_block_is_the_printed_text_on_every_system() {
+    for system in SYSTEMS {
+        for words in ["me sysw pack", "me"] {
+            assert_eq!(
+                remedy::history_purge_block_on(words, system),
+                printed(words, system),
+                "{system}"
+            );
+        }
+    }
     assert_eq!(
-        remedy::history_purge_block("me sysw pack"),
-        printed("me sysw pack")
+        remedy::history_purge_block("me"),
+        printed("me", std::env::consts::OS)
     );
-    assert_eq!(remedy::history_purge_block("me"), printed("me"));
 }
 
 /// mnemonic-toolkit hands over a pattern for a tool and verb. The text names the words.
 #[test]
 fn a_caller_that_hands_over_a_pattern_is_named_by_its_words() {
     let pattern = "mnemonic[^[:alnum:]_./-][^[:alnum:]_./-]*inspect";
-    assert_eq!(
-        remedy::history_purge_block(pattern),
-        printed("mnemonic inspect")
-    );
+    for system in SYSTEMS {
+        assert_eq!(
+            remedy::history_purge_block_on(pattern, system),
+            printed("mnemonic inspect", system)
+        );
+    }
 }
 
 #[cfg(unix)]
@@ -187,7 +196,7 @@ mod shells {
             ("zsh", "setopt ksh_arrays"),
         ] {
             let Some(program) = shell(name) else { continue };
-            // zsh puts a plain file in the place of a link, which the text says.
+            // zsh puts a plain file in the place of a link, so it is not run on one.
             for linked in [false, true] {
                 if linked && name == "zsh" {
                     continue;
@@ -232,7 +241,8 @@ mod shells {
 
     /// One fish terminal on a pty (`script`): the lines, then `exit`. With `pick`, it does what the
     /// printed text tells a person to do: it waits for fish's list and question, types the number
-    /// that stands before the line holding `pick`, and waits for fish to say that it deletes.
+    /// that stands before the line holding `pick` twice with two dots (fish 3.7.0 refuses a single
+    /// number that is the last of the list), and waits for fish to say that it deletes.
     /// Returns `fish_history` and the screen, without the terminal's escape sequences.
     // Every path that returns calls `wait`; after a panic, `timeout` ends the process.
     #[allow(clippy::zombie_processes)]
@@ -315,7 +325,7 @@ mod shells {
                 .find(|(_, command)| command.contains(pick))
                 .map(|(number, _)| number.to_string())
                 .unwrap_or_else(|| panic!("no numbered line holds {pick:?}:\n{list}"));
-            writeln!(stdin, "{number}").unwrap();
+            writeln!(stdin, "{number}..{number}").unwrap();
             wait_for("Deleting history entry");
         }
         // What is typed while fish still deletes can be lost, so `exit` is typed again when fish is

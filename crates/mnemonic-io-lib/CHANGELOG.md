@@ -8,11 +8,17 @@ All notable changes to mnemonic-io-lib are documented here. Earlier versions are
 
 - `remedy::history_purge_recipes`. No printed step rewrites, copies, filters or clears a shell history.
 
+### Added
+
+- `remedy::history_purge_block_on(command, system)` gives the text as a named system prints it.
+
 ### Changed
 
-- `remedy::history_purge_block` keeps its name and argument and prints other steps: close every terminal, then take the line
-  out in an editor (bash, zsh), or delete the entry that you choose with `history delete` (fish). The words to search for are
-  the command's, never the secret's. It names what to do on macOS Terminal, where each window has a history file of its own.
+- `remedy::history_purge_block` keeps its name and argument and prints a short text. It says that the shell may have kept
+  the command and the secret; that for a secret that guards real money the safe way is a new one, since copies can stay
+  behind that nobody finds; one line for bash and zsh and one for fish, to take the command out; and that this does not prove
+  that the secret is gone. In fish the answer is the number typed twice with two dots, as in `1..1`. On macOS one more line
+  names the files of Terminal. The words to search for are the command's, never the secret's.
 - A caller that hands over a pattern in the place of a space between the words sees it shown as the space.
 
 ## [0.1.8] - 2026-12-26

@@ -2543,7 +2543,7 @@ fn the_argv_refusal_names_the_command_that_purges_history() {
     for say in [
         "f=$HISTFILE; unset HISTFILE; nano \"$f\"",
         "history delete --contains \"me sysw pack\"",
-        "Search for the command, never for the secret",
+        "Look for the command, never for the secret",
     ] {
         assert!(err.contains(say), "give the actual command: {err}");
     }
