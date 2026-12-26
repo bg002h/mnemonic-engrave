@@ -441,7 +441,10 @@ fn bip380_row(e: &Bip380Error) -> Refusal {
 fn promotion_row(document: &str, e: &PromotionError) -> Refusal {
     use PromotionError as E;
     match e {
-        E::Key(KeyError::FingerprintNoPath) => refusal::promotion_fingerprint_no_path(document),
+        E::Key(KeyError::FingerprintNoPath) => refusal::promotion_fingerprint_no_path(document)
+            .unwrap_or_else(|| {
+                refusal::unparseable(Some((Branch::PromotedKey, PRIVATE_KEY.to_string())))
+            }),
         E::Key(KeyError::UnsupportedVersion {
             version,
             converted,
@@ -515,11 +518,18 @@ fn describe_bluewallet(e: &BlueWalletError) -> String {
                         between them. Put each path above the cosigner lines it is for"
             .to_string(),
         E::InconsistentHeader(k) => format!("the `{k}` header appears twice with different values"),
-        E::InvalidPolicy(v) => format!("the `Policy:` header is not `k of n`: `{v}`"),
-        E::InvalidDerivation(v) => format!("the `Derivation:` header is not a path: `{v}`"),
-        E::UnknownFormat(v) => {
-            format!("`Format: {v}` is not one of `P2WSH`, `P2SH`, `P2SH-P2WSH`")
-        }
+        E::InvalidPolicy(v) => format!(
+            "the `Policy:` header is not `k of n`: `{}`",
+            refusal::quote_operator(v)
+        ),
+        E::InvalidDerivation(v) => format!(
+            "the `Derivation:` header is not a path: `{}`",
+            refusal::quote_path(v)
+        ),
+        E::UnknownFormat(v) => format!(
+            "`Format: {}` is not one of `P2WSH`, `P2SH`, `P2SH-P2WSH`",
+            refusal::quote_operator(v)
+        ),
         E::InvalidCosignerKey(fp) => {
             format!("what stands after `{fp}: ` is not an extended public key")
         }
@@ -534,8 +544,12 @@ fn describe_bip380(e: &Bip380Error) -> String {
         Bip380Error::InvalidChecksum => "invalid checksum".to_string(),
         Bip380Error::MissingOpenParen => "script: missing `(`".to_string(),
         Bip380Error::MissingCloseParen => "script: missing `)`".to_string(),
-        Bip380Error::UnknownScriptType(s) => format!("unknown script type: `{s}`"),
-        Bip380Error::InvalidWrappedScriptType(s) => format!("invalid wrapped script type: `{s}`"),
+        Bip380Error::UnknownScriptType(s) => {
+            format!("unknown script type: `{}`", refusal::quote_token(s))
+        }
+        Bip380Error::InvalidWrappedScriptType(s) => {
+            format!("invalid wrapped script type: `{}`", refusal::quote_token(s))
+        }
         Bip380Error::InvalidThreshold(_) => "invalid multikey threshold".to_string(),
         Bip380Error::Key(k) => describe_key(k),
     }
@@ -554,7 +568,7 @@ fn describe_key(e: &KeyError) -> String {
         }
         KeyError::InvalidOriginPath(p) => format!(
             "the origin path is not a path: `{}`",
-            refusal::quote_operator(p)
+            refusal::quote_path(p)
         ),
         // N1 (IMPL-P1's review): the offending tail can be the EMPTY string --
         // `xpub…/` -- and the general sentence then printed empty backticks:
@@ -565,7 +579,7 @@ fn describe_key(e: &KeyError) -> String {
         }
         KeyError::InvalidChildrenPath(p) => format!(
             "the use-site path is not a path: `{}`",
-            refusal::quote_operator(p)
+            refusal::quote_path(p)
         ),
         KeyError::NotAnExtendedKey => "it is not an extended key".to_string(),
         KeyError::UnsupportedVersion { version, .. } => {

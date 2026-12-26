@@ -436,3 +436,110 @@ fn a_seed_line_is_not_shown() {
         }
     }
 }
+
+// ── What a refusal shows of the file ────────────────────────────────────────
+
+/// BIP-39's own test phrase and BIP-32's test vector 1.
+const WORDS: &str =
+    "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
+const XPRV: &str = "xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHi";
+/// An escape sequence, a bidi override and a backtick.
+const ODD: &str = "m/\u{1b}[31m/\u{202e}x/`y";
+const ODD_SHOWN: &str = "m/\\x1b[31m/\\u{202e}x/\\`y";
+
+/// The refusal of this document, with `--as` and without; it holds no seed word,
+/// no part of a private key and no raw control character.
+fn refused_showing_nothing(document: &str) -> String {
+    let texts = [&[][..], &["--as", "descriptor"]].map(|args| {
+        let (code, err, records) = run(args, document);
+        assert_eq!(code, Some(2), "{document}\n{err}");
+        assert!(records.is_empty(), "{records:?}");
+        for hidden in ["abandon", "xprv9", "\u{1b}", "\u{202e}"] {
+            assert!(!err.contains(hidden), "{hidden:?} shown: {err:?}");
+        }
+        err.split_whitespace().collect::<Vec<_>>().join(" ")
+    });
+    texts[1].clone()
+}
+
+#[test]
+fn an_origin_without_a_path_quotes_a_public_key_only() {
+    let err = refused_showing_nothing(&format!("[4bbaa801]{XPRV}\n"));
+    assert!(err.contains("it holds a PRIVATE extended key"), "{err}");
+    let err = refused_showing_nothing(&format!("[4bbaa801]{XPRV}\n{WORDS}\n"));
+    assert!(err.contains("it holds a PRIVATE extended key"), "{err}");
+    // A mistyped one cannot be told from any other text.
+    let err = refused_showing_nothing(&format!("[4bbaa801]{}j\n", &XPRV[..110]));
+    assert!(err.contains("`[4bbaa801/<path>]<key>`"), "{err}");
+
+    let err = refused_showing_nothing(&format!("[4bbaa801]{A}\n{WORDS}\n"));
+    assert!(err.contains(&format!("`[4bbaa801/<path>]{A}`")), "{err}");
+    let err = refused_showing_nothing(&format!("[{WORDS}]{A}\n"));
+    assert!(
+        err.contains(&format!("`[<fingerprint>/<path>]{A}`")),
+        "{err}"
+    );
+    refused_showing_nothing(&format!("[4bbaa\u{1b}[31m]{A}\n"));
+}
+
+#[test]
+fn an_unknown_key_of_a_file_is_shown_only_as_one_short_token() {
+    let file = |line: &str| format!("Name: w\nPolicy: 1 of 1\nFormat: P2WSH\n{line}\n");
+    let err = refused_showing_nothing(&file(&format!("{WORDS} - my: pass")));
+    assert!(err.contains("cosigner line `…: …`"), "{err}");
+    let err = refused_showing_nothing(&file(&format!("{XPRV}: x")));
+    assert!(err.contains("cosigner line `…: …`"), "{err}");
+    let err = refused_showing_nothing(&file(&format!("4bbaa80: {A}")));
+    assert!(
+        err.contains("cosigner line `4bbaa80: xpub6E2rvigzB4…"),
+        "{err}"
+    );
+}
+
+#[test]
+fn a_header_value_is_shown_escaped() {
+    let key = format!("4bbaa801: {A}\n");
+    let path = "Derivation: m/48'/0'/0'/2'\n";
+    for file in [
+        format!("Name: w\nPolicy: 1 of 1\nFormat: P2WSH\n# derivation: {ODD}\n{key}"),
+        format!("Name: w\nPolicy: 1 of 1\nFormat: P2WSH\nDerivation: {ODD}\n{key}"),
+        format!("Name: w\nPolicy: 1 of 1\nFormat: {ODD}\n{path}{key}"),
+        format!("Name: w\nPolicy: {ODD}\nFormat: P2WSH\n{path}{key}"),
+        format!("Name: w\nPolicy: 1 of 2 {ODD}\nFormat: P2WSH\n{path}{key}"),
+    ] {
+        let err = refused_showing_nothing(&file);
+        assert!(err.contains(ODD_SHOWN), "{err}");
+    }
+    // Words where a path belongs are no path with a slip in it.
+    let err = refused_showing_nothing(&format!(
+        "Name: w\nPolicy: 1 of 1\nFormat: P2WSH\n# derivation: {WORDS}\n{key}"
+    ));
+    assert!(err.contains("header is not a path: `…`"), "{err}");
+}
+
+#[test]
+fn a_path_or_a_script_name_is_shown_only_as_one() {
+    let err = refused_showing_nothing(&format!("[4bbaa801/84h/0h/0h]{A}/0/*\n{WORDS}\n"));
+    assert!(
+        err.contains("the use-site path is not a path: `0/*…`"),
+        "{err}"
+    );
+    let err = refused_showing_nothing(&format!("[4bbaa801/{WORDS}]{A}\n"));
+    assert!(err.contains("the origin path is not a path: `…`"), "{err}");
+    refused_showing_nothing(&format!("[4bbaa801/{XPRV}]{A}\n"));
+    let err = refused_showing_nothing(&format!("wsh({WORDS}({A}))\n"));
+    assert!(err.contains("unknown script type: `…`"), "{err}");
+    refused_showing_nothing(&format!("wsh(a\u{1b}[31m\u{202e}`({A}))\n"));
+}
+
+#[test]
+fn the_label_and_the_field_names_of_a_json_export_are_shown_escaped() {
+    let err =
+        refused_showing_nothing("{\"label\": \"a\\u001b[31m\\u202e\", \"descriptor\": \"wsh(x\"}");
+    assert!(
+        err.contains("The label was \"a\\x1b[31m\\u{202e}\""),
+        "{err}"
+    );
+    let err = refused_showing_nothing("{\"label\": \"a\", \"b\\u001b[31m\": 1}");
+    assert!(err.contains("b\\x1b[31m"), "{err}");
+}

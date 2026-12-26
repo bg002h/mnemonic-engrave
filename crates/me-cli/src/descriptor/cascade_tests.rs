@@ -560,7 +560,7 @@ fn every_remedy_me_prints_is_an_input_me_admits() {
     // Generator 2 — `promotion_fingerprint_no_path`'s key, its path written in.
     for supplied in [format!("[4bbaa801]{XPUB}"), format!("[4bbaa801]{ZPUB}")] {
         // The row must QUOTE the key in full, with only the path left open.
-        let printed = crate::descriptor::refusal::promotion_fingerprint_no_path(&supplied);
+        let printed = crate::descriptor::refusal::promotion_fingerprint_no_path(&supplied).unwrap();
         let open = supplied.replace("[4bbaa801]", "[4bbaa801/<path>]");
         assert!(
             printed.text.contains(&format!("`{open}`")),

@@ -384,7 +384,11 @@ A line-oriented `Key: value` format. `nonstandard/parse.go:77`.
   is one cosigner.
 - A line that is not `Key: value`, a value that is not a public key and
   BlueWallet's `seed:` line are refused with nothing of them shown: they may be a
-  seed phrase or a private key.
+  seed phrase or a private key. The same holds in every branch: a refusal quotes a
+  key only when it reads as an extended public key, a header or script name only
+  when it is one token of 1 to 16 letters, digits, `-` and `_`, and a path only as
+  far as it is one; for the rest it prints `<key>`, `<fingerprint>` or `…`. A header
+  value, a JSON label and JSON field names are escaped and bounded.
 - The descriptor type is **always `SortedMulti`**, unconditionally
   (`parse.go:80`). BlueWallet cannot produce a single-sig descriptor here.
 - Final check: `nkeys != len(desc.Keys)` is an error.

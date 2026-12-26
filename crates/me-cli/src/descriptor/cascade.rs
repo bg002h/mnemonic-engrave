@@ -1070,7 +1070,12 @@ fn parse_json(input: &str) -> Result<Parsed, JsonError> {
         // Absent and null both coerced to "" before F-438, so the parse error
         // below spoke about an empty descriptor string nobody wrote.
         let keys = obj
-            .map(|o| o.keys().cloned().collect::<Vec<_>>().join(", "))
+            .map(|o| {
+                o.keys()
+                    .map(|k| super::refusal::quote_operator(k))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            })
             .unwrap_or_default();
         return Err(JsonError::MissingDescriptor { label, keys });
     }
@@ -1206,6 +1211,16 @@ fn parse_extended_key(s: &str) -> Result<ExtendedKey, KeyError> {
         chain_code,
         key_data,
     })
+}
+
+/// Whether `s` is an extended PUBLIC key, with the path after it if it has one:
+/// the only key text a refusal may show. `Err(true)` for a private one.
+pub(super) fn reads_as_public_key(s: &str) -> Result<(), bool> {
+    match parse_key(Some(&[]), s) {
+        Ok(_) | Err(KeyError::UnsupportedVersion { .. }) if !s.starts_with('[') => Ok(()),
+        Err(KeyError::PrivateKey) => Err(true),
+        _ => Err(false),
+    }
 }
 
 /// `bip380.ParseKey(impliedPath, enc)` — `[fingerprint/path]key/children`.

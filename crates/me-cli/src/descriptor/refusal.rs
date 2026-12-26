@@ -316,6 +316,42 @@ pub fn quote_operator(s: &str) -> String {
     out
 }
 
+/// A name out of the person's file (a header, a script type): shown only when it
+/// is one short token. Anything else may be a secret on the wrong line.
+pub fn quote_token(s: &str) -> &str {
+    let token = (1..=TOKEN_MAX).contains(&s.len())
+        && s.bytes()
+            .all(|c| c.is_ascii_alphanumeric() || c == b'-' || c == b'_');
+    if token {
+        s
+    } else {
+        "…"
+    }
+}
+
+/// A path out of the person's file, escaped like [`quote_operator`]. Of a text
+/// with a space or a line break in it, only a first part that has a path's
+/// characters is shown; and nothing of one with a step no path has room for.
+pub fn quote_path(s: &str) -> String {
+    let first = s.split(char::is_whitespace).next().unwrap_or_default();
+    if first
+        .split('/')
+        .any(|step| step.chars().count() > TOKEN_MAX)
+    {
+        return "…".to_string();
+    }
+    if first.len() == s.len() {
+        return quote_operator(s);
+    }
+    let path = first
+        .bytes()
+        .all(|c| c.is_ascii_digit() || b"mhH'/*<>;".contains(&c));
+    format!("{}…", if path { first } else { "" })
+}
+
+/// The longest header or script name, or path step, that is shown.
+const TOKEN_MAX: usize = 16;
+
 /// The bound on a quoted fragment, in CHARACTERS.
 ///
 /// Not columns: `width` accumulates `chars().count()`, so 48 CJK glyphs occupy
@@ -496,8 +532,9 @@ pub fn bluewallet_policy_count(policy: &str, declared: usize, found: usize) -> R
     Refusal::new(
         Row::BlueWalletPolicyCount,
         format!(
-            "`Policy: {policy}` declares {declared} cosigners; the file has {found}. \
-             Cosigner lines are `<8-hex-fingerprint>: <xpub>`."
+            "`Policy: {}` declares {declared} cosigners; the file has {found}. \
+             Cosigner lines are `<8-hex-fingerprint>: <xpub>`.",
+            quote_operator(policy)
         ),
     )
 }
@@ -553,10 +590,10 @@ fn elide_line(line: &str) -> String {
     match line.split_once(": ") {
         // A BlueWallet backup has `seed: <words> - <passphrase>`: nothing of a
         // value that is not a public key is shown.
-        Some((k, v)) if super::cascade::parse_key(None, v).is_ok() => {
-            format!("{k}: {}", short_key(v))
+        Some((k, v)) if super::cascade::reads_as_public_key(v).is_ok() => {
+            format!("{}: {}", quote_token(k), short_key(v))
         }
-        Some((k, _)) => format!("{k}: …"),
+        Some((k, _)) => format!("{}: …", quote_token(k)),
         None => "…".to_string(),
     }
 }
@@ -590,8 +627,9 @@ pub fn json_inner_malformed(label: &str, inner: &str) -> Refusal {
         Row::JsonInnerMalformed,
         format!(
             "the `{{label, descriptor}}` JSON parsed, and its `descriptor` field did \
-             not: {inner}. The label was \"{label}\". The problem is in the descriptor \
-             string, not the JSON."
+             not: {inner}. The label was \"{}\". The problem is in the descriptor \
+             string, not the JSON.",
+            quote_operator(label)
         ),
     )
 }
@@ -612,9 +650,10 @@ pub fn json_missing_descriptor(label: &str, keys: &str) -> Refusal {
         Row::JsonInnerMalformed,
         format!(
             "the `{{label, descriptor}}` JSON parsed and carries no `descriptor` \
-             field -- {keys_line}. The label was \"{label}\". The problem is the \
+             field -- {keys_line}. The label was \"{}\". The problem is the \
              missing field, not a descriptor string: re-export from your wallet \
-             software with the descriptor included."
+             software with the descriptor included.",
+            quote_operator(label)
         ),
     )
 }
@@ -806,26 +845,34 @@ pub fn promotion_account_not_zero(k: &Key, suggested: Option<&str>) -> Refusal {
 /// §6 row 26.
 /// The path is the operator's to look up: `me` cannot know it, and each path
 /// (and each version byte, with the brackets dropped) is another wallet.
-pub fn promotion_fingerprint_no_path(supplied: &str) -> Refusal {
-    let fp = supplied
+/// `None` when the key is a PRIVATE one, which has its own refusal. The rest of
+/// the text is shown only where it is a fingerprint and a public key.
+pub fn promotion_fingerprint_no_path(supplied: &str) -> Option<Refusal> {
+    let (fp, rest) = supplied
         .strip_prefix('[')
         .and_then(|s| s.split_once(']'))
-        .map(|(f, _)| f.to_string())
         .unwrap_or_default();
-    let key = supplied
-        .split_once(']')
-        .map(|(_, k)| k.to_string())
-        .unwrap_or_else(|| supplied.to_string());
-    Refusal::new(
+    let fp = if super::cascade::is_8_hex(fp) {
+        fp
+    } else {
+        "<fingerprint>"
+    };
+    let key = rest.split_whitespace().next().unwrap_or_default();
+    let key = match super::cascade::reads_as_public_key(key) {
+        Ok(()) => key,
+        Err(true) => return None,
+        Err(false) => "<key>",
+    };
+    Some(Refusal::new(
         Row::PromotionFingerprintNoPath,
         format!(
             "`[{fp}]{}` gives a fingerprint with no derivation path, so there is \
              nothing to match a script against. Look the key's path up in your wallet \
              software and write it in, without its `m/`: `[{fp}/<path>]{key}`. Another \
              path is another wallet. Or supply the descriptor your wallet software shows.",
-            short_key(&key)
+            short_key(key)
         ),
-    )
+    ))
 }
 
 /// §6 row 27 — forms per `Script.DerivationPath()`.

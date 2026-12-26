@@ -1179,7 +1179,7 @@ fn a_quoted_fragment_never_spans_a_newline() {
         );
     }
     assert!(
-        err.contains("\\n"),
+        err.contains("\\n") || err.contains("is not a path: `…`"),
         "the newline inside the quoted fragment was neither escaped nor \
          truncated away:\n{err}"
     );
