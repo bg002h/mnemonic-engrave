@@ -4,18 +4,16 @@ All notable changes to mnemonic-io-lib are documented here. Earlier versions are
 
 ## [Unreleased]
 
+### Removed
+
+- `remedy::history_purge_recipes`. No printed step rewrites, copies, filters or clears a shell history.
+
 ### Changed
 
-- `remedy::history_purge_recipes` finds a command also when it was typed on several lines, with quotes or with more blanks. The
-  zsh and bash recipes take out every command with those words, and `remedy::history_purge_block` says so.
-- `command` goes into a `sed -E` pattern: a caller that hands over an expression of its own writes an extended one.
-
-### Fixed
-
-- The zsh and bash steps for taking a typed secret out of the shell history work with the `sed` of macOS and FreeBSD as well as
-  GNU's. On macOS they removed nothing. They also keep a history file that is a symbolic link, and clean the file that it leads
-  to. If bash cannot write its history file, nothing is removed and the step says so. If `sed` reports an error nothing is
-  changed, and if copying back fails the cleaned history stays in `"$HISTFILE.clean"`.
+- `remedy::history_purge_block` keeps its name and argument and prints other steps: close every terminal, then take the line
+  out in an editor (bash, zsh), or delete the entry that you choose with `history delete` (fish). The words to search for are
+  the command's, never the secret's. It names what to do on macOS Terminal, where each window has a history file of its own.
+- A caller that hands over a pattern in the place of a space between the words sees it shown as the space.
 
 ## [0.1.8] - 2026-12-26
 

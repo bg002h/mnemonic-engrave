@@ -1,238 +1,47 @@
-//! Purge and remedy text — **`me`'s alone**.
+//! The text that tells a person how to take a command, with a secret in it, out of the shell
+//! history.
 //!
-//! **`mt`'s purge text is NOT a source, and this is a disqualification on
-//! evidence.** It advises zsh operators `history -d`, which does not delete on
-//! zsh 5.9.2 (`-d` prints timestamps), and it tells fish operators to match on
-//! the bearer material — typing the secret into history a second time, which is
-//! the very thing a purge is for. **That second half is measured rather than
-//! argued.** Under fish 4.8.1, `history delete --exact --case-sensitive '<the
-//! whole command line>'` does remove the planted entry and does leave the secret
-//! in the history file, because the recipe *is* a line containing it — and the
-//! spelling without `--case-sensitive` prints a complaint, **exits 0**, and
-//! deletes nothing at all. See `tests/fish_history_purge.rs`, where both are run.
+//! **No printed step rewrites, copies, filters or clears a history.** The scripts that did were
+//! faulty in every review: they lost commands that held no secret, or left the secret without a
+//! word. A person takes the line out in an editor. fish edits its own history, and asks the person
+//! which entries to delete.
 //!
-//! ## F-264 — the recipe that reported success and purged nothing
+//! Three things the steps rest on:
 //!
-//! `me`'s own text was not clean either. It offered, for both bash and zsh:
-//!
-//! ```text
-//! sed -i '/me sysw pack/d' "$HISTFILE"
-//! ```
-//!
-//! The operator puts a secret on argv, `me` refuses and prints that, they run
-//! it **immediately** as the message invites — and the shell is still holding
-//! the entry **in memory**. `HISTFILE` does not contain it yet. `sed -i` edits
-//! a file the secret is not in, **exits 0, prints nothing**, and at session
-//! exit the shell writes its in-memory history, secret included, to disk.
-//!
-//! **That is the same defect as `history -d`, in the message that exists to
-//! warn against `history -d`.**
-//!
-//! ### Measured, not reasoned — and the first proposed fix failed too
-//!
-//! Under stock zsh 5.9.2 and bash 5, on a real pty, with a control that plants
-//! the entry and purges nothing (the secret must reach disk, or the harness is
-//! measuring itself):
-//!
-//! | recipe | outcome |
-//! | --- | --- |
-//! | *(control — no purge)* | secret on disk |
-//! | `sed -i …` alone — **what shipped** | secret on disk |
-//! | `fc -W; sed -i …; fc -R` | **secret on disk** |
-//! | `fc -W; sed -i …; HISTSIZE=0; HISTSIZE=$h; fc -R` | purged |
-//!
-//! **The three-step flush-edit-reload fix does not work on its own**, and it is
-//! what F-264 and the plan both proposed. `fc -R` *appends* the file to the
-//! in-memory list rather than replacing it, so the entry is still in memory and
-//! is written back at exit. Zeroing `HISTSIZE` is what actually empties memory;
-//! restoring it and re-reading rebuilds the history from the cleaned file, so
-//! nothing else in the session is lost.
-//!
-//! **bash has the identical defect and needed the identical shape** — flush,
-//! edit, **clear memory**, reload — which is why the two shells no longer share
-//! one line. The shipped text said `bash/zsh:` and was wrong for both.
+//! - A shell writes what it holds in memory when it closes, so every terminal is closed first.
+//! - `unset HISTFILE` keeps the one terminal that runs the editor from writing its memory over the
+//!   edited file when it closes.
+//! - The person searches for the command and never types the secret, which would record it again.
 
-/// What may stand between two words of the command in a history line: blanks, quotes, a `\`, a
-/// line break, and what a shell takes away from a command line, also if it holds `-`, `.`, `/`
-/// or `_` (`>&-`, `$_`). No letter and no digit, and the first and the last character are none of
-/// those four, so a file name such as `me-sysw.txt` is not reached. No quote character is written
-/// out, because the steps quote the pattern with one.
-const BETWEEN: &str = "[^[:alnum:]_./-]([^[:alnum:]]*[^[:alnum:]_./-])?";
-
-/// The form of [`BETWEEN`] in which a caller's own pattern writes the space between its words
-/// (mnemonic-toolkit). The sentences of the block show it as the space.
+/// The form in which a caller's own pattern writes the space between its words
+/// (mnemonic-toolkit). The text shows it as the space.
 const CALLERS_BETWEEN: &str = "[^[:alnum:]_./-][^[:alnum:]_./-]*";
 
-/// The purge recipes, one per shell, as `(shell, recipe)`.
+/// The block as it is printed, indented to sit inside a refusal: the first line has no
+/// indentation of its own, the others six spaces.
 ///
-/// Public and structured so a test can **run the emitted recipe** rather than a
-/// copy of it. §6 condition 5 asks for a positive test — run it under a real
-/// interactive shell and assert the entry is gone — and a test that runs its
-/// own hard-coded string proves only that the string works.
-///
-/// `command` is matched on rather than the secret: quoting the secret into a
-/// `sed` pattern is how an operator types it into history a second time.
-///
-/// **The pattern is word-bounded, and that is not decoration.** The
-/// bare surface's command is just `me`, and `sed '/me/d'` deletes `make`,
-/// `time`, `some`, `name` and `/home/…` — measured on a six-line sample, where
-/// plain `/me/d` left ONE line of six standing and the bounded word left four,
-/// removing only the invocation and `cd /home/me`.
-///
-/// One form for the `sed` of GNU, macOS and FreeBSD: no `-i`; the pattern holds POSIX extended
-/// expressions only (no `\b`); a label ends its `-e`; and `LC_ALL=C` takes a history file with
-/// any bytes, as zsh writes it.
-///
-/// `sed -i` puts a new file in the place of a history file that is a symbolic link, and the file
-/// the link led to keeps the secret. So the cleaned lines go to a file beside it and are copied
-/// back THROUGH the name (`>|` for `noclobber`), which keeps the link, the owner and the mode.
-/// Nothing is copied back if `sed` fails; the file beside stays if the copy fails. Its name is
-/// not `.new`, which zsh uses itself.
-///
-/// **A command is matched whole, not by the line.** Both files hold a command that was typed on
-/// several lines as several lines, and the secret can stand on another one than the verb. zsh
-/// ends every line of a command but the last with `\`, so those are joined first. bash marks the
-/// start of a command only when it writes the times, so the steps have it write them (in a
-/// subshell, which leaves the setting alone). Without those marks the whole file is one command,
-/// so bash rewrites only after the marks are written.
-///
-/// HISTFILE is first followed through its links (`:P`, `readlink -f`). zsh puts a new file in the
-/// place of a link when it saves, and bash cannot save through a relative link from another folder.
-///
-/// `command` is the words of the command (`me sysw pack`). Each space in it stands for what may
-/// lie between two words in a history line ([`BETWEEN`]); the rest goes into the `sed` pattern as
-/// it is, so a caller may also hand over a POSIX extended expression of its own.
-///
-/// **fish ignores `command`, and that is the whole of F-273.** Every fish
-/// `history delete` spelling has to be handed the material to match on, at a
-/// prompt that records what is typed, so a targeted fish recipe removes one copy
-/// of the secret by writing a second. `history clear-session` is the one that
-/// purges unattended without being told what to look for — see
-/// [`history_purge_block`] for what that costs and `tests/fish_history_purge.rs`
-/// for the five spellings that were run before settling on it.
-pub fn history_purge_recipes(command: &str) -> Vec<(&'static str, String)> {
-    let words = command.replace(' ', BETWEEN);
-    let pattern = format!("(^|[^[:alnum:]_]){words}([^[:alnum:]_]|$)");
-    let rewrite = |join: &str| {
-        format!(
-            "(umask 077; if LC_ALL=C sed -E {join} -e '/{pattern}/d' \"$HISTFILE\" >| \
-             \"$HISTFILE.clean\"; then cat \"$HISTFILE.clean\" >| \"$HISTFILE\" && rm -f \
-             \"$HISTFILE.clean\"; else rm -f \"$HISTFILE.clean\"; fi)"
-        )
-    };
-    vec![
-        (
-            "zsh",
-            // HISTFILE=$HISTFILE:P  follow the links, before zsh writes
-            // fc -W       flush memory to the file, so the entry is IN it
-            // sed, cat    write the file without the entry
-            // HISTSIZE=0  empty the in-memory list -- `fc -R` alone APPENDS,
-            //             so without this the entry survives in memory and the
-            //             shell writes it back at exit (measured)
-            // HISTSIZE=$h restore the operator's own size, not a guess
-            // fc -R       rebuild memory from the cleaned file
-            format!(
-                "HISTFILE=$HISTFILE:P; fc -W; {}; h=$HISTSIZE; HISTSIZE=0; HISTSIZE=$h; fc -R",
-                rewrite(r"-e ':a' -e '/\\$/{$!{N;ba' -e '};}'")
-            ),
-        ),
-        (
-            "bash",
-            format!(
-                "f=$(readlink -f \"$HISTFILE\") && HISTFILE=$f; if (HISTTIMEFORMAT=; history -w); \
-                 then {}; history -c; history -r; history -w; else echo 'Nothing was removed: \
-                 bash could not write its history file.'; fi",
-                rewrite("-e '/^#[0-9]+$/!{H;$!d;}' -e 'x;/./!d'")
-            ),
-        ),
-        (
-            "fish",
-            // No `command` interpolation, deliberately -- see this function's
-            // doc comment. `clear-session` matches on nothing, needs to be told
-            // nothing, and so cannot re-type the secret at a recording prompt.
-            "history clear-session".to_string(),
-        ),
-    ]
-}
-
-/// The purge paragraph as it is printed, indented to sit inside a refusal.
-///
-/// **`history -d` is NAMED here and never OFFERED**, and the distinction is the
-/// gate. The donor's own test file records the trap:
-///
-/// > *"NOT `!err.contains("history -d")` — the message deliberately NAMES that
-/// > command in order to warn against it, so the naive negative fails on the
-/// > warning itself. The requirement is that it is never OFFERED."*
-///
-/// So the recipes are structured data and the warning is prose, and the test
-/// asserts `history -d` appears in **no recipe** while still appearing in the
-/// text. A gate written as "does not contain the string" goes RED against the
-/// correct text and can only be made green by deleting the warning — recreating
-/// the exact defect that disqualifies `mt`'s wording.
-///
-/// **fish is now PRESCRIBED, and its cost is printed with it — F-273.**
-///
-/// It shipped as prose because `history delete --prefix` prompts: reproduced by
-/// an independent harness, it is killed at a 30-second timeout with the entry
-/// still on disk, and the prompt lists the matching commands — the secret with
-/// them. `--contains` does the same. `--exact` is the spelling the manual says
-/// does not prompt, and without `--case-sensitive` it complains, **exits 0** and
-/// deletes nothing; with it, it works, and it works only by being handed the
-/// whole command line at a prompt that records it.
-///
-/// `history clear-session` purges unattended and never names the secret, so it
-/// is what is offered. **It clears the current session's entire history**, an
-/// operator's unrelated commands included, and reaches no earlier session —
-/// measured: an entry planted in one session survives `clear-session` run in the
-/// next. Both limits are stated in the emitted text rather than left to be
-/// discovered, because a remedy that silently destroys more than it was asked to
-/// is how an operator learns to ignore the next one.
+/// `command` is the words of the command (`me sysw pack`). A caller that hands over a pattern
+/// with [`CALLERS_BETWEEN`] between its words is shown with spaces there.
 pub fn history_purge_block(command: &str) -> String {
-    let mut s = String::new();
-    s.push_str(
-        "TO PURGE WHAT ALREADY LEAKED -- match on the COMMAND, never on the \
-         secret, or you type it into history a second time. Run ALL of the \
-         steps: your shell is still holding that entry in MEMORY, so editing \
-         the history FILE alone changes nothing and the entry is written back \
-         when you exit.\n",
-    );
-    for (shell, recipe) in history_purge_recipes(command) {
-        s.push_str(&format!(
-            "      \x20   {:<7} {recipe}\n",
-            format!("{shell}:")
-        ));
-    }
-    // The words as a person reads them, for the sentences.
     let shown = command.replace(CALLERS_BETWEEN, " ");
-    let tool = shown.split(' ').next().unwrap_or_default();
-    let words = command.replace(' ', BETWEEN);
-    s.push_str(&format!(
-        "      \x20   (The zsh and bash steps take out EVERY command with `{shown}` in it, not \
-         just the leaked one. They write the cleaned history to \"$HISTFILE.clean\" and copy it \
-         back. If `sed` reports an error, nothing was changed and the secret is still there. If \
-         `cat` reports an error, keep \"$HISTFILE.clean\", your history without the secret: make \
-         room, close this shell, then copy that file over the history file.)\n"
-    ));
-    s.push_str(
-        "      \x20   (fish's recipe clears the whole session's history, not \
-         just the leaked line -- unrelated commands from this shell go with it, \
-         and entries from EARLIER fish sessions are not reached, so run it in \
-         the shell that leaked. Every `history delete` spelling has to be handed \
-         the secret to match on at a prompt that records it, and --prefix blocks \
-         on that prompt without deleting anything.)\n",
-    );
-    s.push_str("      \x20   and `shred -u` any file you pasted it from.\n");
-    s.push_str(&format!(
-        "      Then run `history` and look: the secret must be gone. If it stands in a line \
-         without `{tool}` (an alias or a variable), run the steps again with a word of that line \
-         that is not secret in place of `{words}`.\n"
-    ));
-    s.push_str(
-        "      (On zsh, `history -d` does NOT delete -- -d prints timestamps. \
-         It would report success and purge nothing. Editing the file on its \
-         own is the SAME trap, measured on stock zsh 5.9.2 and bash 5: the \
-         entry is only in memory, sed exits 0 having changed a file that never \
-         held it, and the shell saves it at exit anyway.)",
-    );
-    s
+    [
+        "YOUR SHELL MAY KEEP THIS COMMAND, WITH THE SECRET, IN ITS HISTORY. To take it out:".to_string(),
+        "  1. Close every open terminal. A shell can write its history when it closes.".to_string(),
+        "  2. Open one new terminal and type the line for your shell:".to_string(),
+        "       bash or zsh:  f=$HISTFILE; unset HISTFILE; nano \"$f\"".to_string(),
+        format!("       fish:         history delete --contains \"{shown}\""),
+        "     If fish answers with an error, you have an alias or function called `history`: type `env XDG_CONFIG_HOME=/dev/null fish` first.".to_string(),
+        "     In Terminal on macOS each window has a history file of its own, and copies stay behind. There, type this line in place of the one above, and do step 3 in each file (Ctrl+X goes on to the next one):".to_string(),
+        "       zsh:   unset HISTFILE; nano ~/.zsh_history ~/.zsh_sessions/*.history".to_string(),
+        "       bash:  unset HISTFILE; nano ~/.bash_history ~/.bash_sessions/*.history".to_string(),
+        "     If zsh says `no matches found`, leave out the second name.".to_string(),
+        format!("  3. bash or zsh: find each line with `{shown}` (Ctrl+W), delete it whole (Ctrl+K), save (Ctrl+O, Enter) and leave (Ctrl+X). A command typed on several lines: delete all of them."),
+        "     fish: type the number of each command that holds the secret, then Enter.".to_string(),
+        "     If nothing is found (two blanks, an alias or a line break can hide the command), search for a shorter part of it, or in nano read the newest lines, at the end of the file (Alt+/).".to_string(),
+        "     zsh can put a plain file in the place of a history file that is a link, and the file that the link led to keeps the command: edit that file too.".to_string(),
+        "  4. Close that terminal, open a new one, and look in the history again.".to_string(),
+        "Search for the command, never for the secret: typing the secret would put it there again. Any other editor will do. If the editor shows an empty file, your shell keeps no history file (on macOS, see step 2).".to_string(),
+        "and `shred -u` any file you pasted it from.".to_string(),
+    ]
+    .join("\n      ")
 }

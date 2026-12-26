@@ -1303,12 +1303,11 @@ fn argv_refusal_option_value(
     )
 }
 
-/// The invocation as a `sed`-safe pattern: `me`, plus the subcommand words that
-/// led it.
+/// The words of the invocation: `me`, plus the subcommand words that led it.
 ///
-/// **The purge recipe matches on the COMMAND, never on the secret** — quoting
-/// the secret into a pattern is how an operator types it into history a second
-/// time — so this has to name the invocation without reproducing any of it.
+/// **The history steps search for the COMMAND, never for the secret** — typing
+/// the secret is how an operator puts it into history a second time — so this has
+/// to name the invocation without reproducing any of it.
 ///
 /// **The words come from an ALLOWLIST, and that is the whole safety argument.**
 /// Deriving them instead — "leading tokens that classify as `Unknown`" — would
@@ -1316,10 +1315,7 @@ fn argv_refusal_option_value(
 /// `Unknown` is exactly what a near-miss returns. An allowlist of `me`'s own
 /// nine subcommand words cannot carry material at all.
 ///
-/// The bare `me` surface yields `"me"` alone, so its recipe takes every command
-/// with the word `me` in it, and says so. How long the line was is no help: `me`
-/// gets what the shell made of it, and `~/`, `$HOME`, a glob or a variable is
-/// shorter as typed, so a pattern that counts can miss the line without a word.
+/// The bare `me` surface yields `"me"` alone, and the person searches for that.
 fn argv_surface(argv: &[String]) -> String {
     const SUBCOMMANDS: [&str; 9] = [
         "bundle", "sysw", "seal", "hash", "help", "pack", "wipe", "show", "ndef",
@@ -6244,10 +6240,8 @@ fn argv_records_guard(argv: &[String], allow_argv_secret: bool) -> Result<(), (S
             } else {
                 mnemonic_engrave::sysw::advice::SECRET_PRIVATE_CHANNEL_EXAMPLE
             };
-            // F-264: the purge recipes are BUILT, not spelled inline, so a
-            // test can run the emitted one rather than a copy of it -- and
-            // so `history -d` can be NAMED in the warning while appearing
-            // in no recipe. See `io::remedy`.
+            // The history steps are BUILT by `io::remedy`, so a test can run
+            // the emitted line rather than a copy of it.
             let purge = mnemonic_engrave::io::remedy::history_purge_block("me sysw pack");
             let (what, why) = if by_prefix || class == Class::Tx {
                 ("a `tx:` record", "A raw signed transaction is a BEARER instrument -- anyone who can read it can broadcast it")

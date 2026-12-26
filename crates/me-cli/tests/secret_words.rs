@@ -247,7 +247,10 @@ fn a_passphrase_after_a_flag_that_does_not_exist_is_told_of_the_history() {
         let e = String::from_utf8_lossy(&o.stderr);
         assert_eq!(o.status.code(), Some(64), "{typed:?}: {e}");
         assert!(e.contains("No flag takes a passphrase"), "{typed:?}: {e}");
-        assert!(e.contains("TO PURGE WHAT ALREADY LEAKED"), "{typed:?}: {e}");
+        assert!(
+            e.contains("YOUR SHELL MAY KEEP THIS COMMAND"),
+            "{typed:?}: {e}"
+        );
         assert!(!e.contains("--no-passphrase"), "{typed:?}: {e}");
         assert!(!e.contains("zqhunter2"), "{typed:?}: {e}");
         assert!(!d.path().join("p.bin").exists(), "{typed:?}");

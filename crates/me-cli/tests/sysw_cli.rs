@@ -2523,14 +2523,12 @@ fn allow_argv_secret_proceeds() {
     assert!(out.exists(), "the override must actually proceed");
 }
 
-/// **The refusal TEACHES the cleanup command, not just the need for one.**
+/// **The refusal TEACHES the cleanup, not just the need for one.**
 ///
 /// Operator: telling someone to "remove the line from your shell history" says
-/// WHAT and not HOW. Two measured facts shape this:
-/// - zsh's `history -d` does NOT delete (on 5.9.2 `-d` is a timestamp display
-///   flag), so it must never be suggested;
-/// - the pattern must anchor on the COMMAND NAME, because grepping for the
-///   secret would type the secret into history a second time.
+/// WHAT and not HOW. The person searches for the COMMAND NAME, because typing the
+/// secret would put it into history a second time, and no printed step rewrites
+/// the history.
 #[test]
 fn the_argv_refusal_names_the_command_that_purges_history() {
     let dir = tempfile::tempdir().unwrap();
@@ -2542,16 +2540,16 @@ fn the_argv_refusal_names_the_command_that_purges_history() {
         .assert()
         .failure();
     let err = String::from_utf8_lossy(&a.get_output().stderr).to_string();
-    assert!(err.contains("HISTFILE"), "name the history file: {err}");
-    assert!(err.contains("sed -E"), "give the actual command: {err}");
-    // NOT `!err.contains("history -d")` -- the message deliberately NAMES that
-    // command in order to warn against it, so the naive negative fails on the
-    // warning itself. The requirement is that it is never OFFERED, which is
-    // what the explicit disclaimer proves.
-    assert!(
-        err.contains("does NOT delete"),
-        "must actively warn that zsh's history -d does not delete: {err}"
-    );
+    for say in [
+        "f=$HISTFILE; unset HISTFILE; nano \"$f\"",
+        "history delete --contains \"me sysw pack\"",
+        "Search for the command, never for the secret",
+    ] {
+        assert!(err.contains(say), "give the actual command: {err}");
+    }
+    for script in ["sed -E", "clear-session", "fc -W", "history -c"] {
+        assert!(!err.contains(script), "no step rewrites a history: {err}");
+    }
 }
 
 /// THE CONTROL: watch-only public material stays usable on argv. `md verify
