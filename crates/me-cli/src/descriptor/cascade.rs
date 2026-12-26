@@ -447,6 +447,8 @@ pub enum BlueWalletError {
     InconsistentHeader(String),
     /// Two different paths with no cosigner line between them.
     TwoPaths,
+    /// A path with no cosigner line below it.
+    PathBelowKeys,
     InvalidPolicy(String),
     InvalidDerivation(String),
     UnknownFormat(String),
@@ -672,6 +674,8 @@ fn parse_bluewallet(input: &str) -> Result<Parsed, BlueWalletError> {
     let mut derivation_seen = false;
     // No cosigner line has been read since the last `Derivation:`.
     let mut path_unused = false;
+    // And that line gave another path than the one before it.
+    let mut path_left_over = false;
     // BlueWallet writes the path of a cosigner that is not at the file's
     // `Derivation:` as a comment above its line. It is for that line only: a
     // cosigner at the common path has no comment.
@@ -703,6 +707,7 @@ fn parse_bluewallet(input: &str) -> Result<Parsed, BlueWalletError> {
             if (path_unused && path != p) || own_path.as_ref().is_some_and(|o| *o != p) {
                 return Err(E::TwoPaths);
             }
+            path_left_over = path_unused && path_left_over || path != p;
             path = p;
             path_unused = true;
             derivation_seen = true;
@@ -714,6 +719,7 @@ fn parse_bluewallet(input: &str) -> Result<Parsed, BlueWalletError> {
         if is_8_hex(key) {
             let origin = own_path.take().unwrap_or_else(|| path.clone());
             path_unused = false;
+            path_left_over = false;
             if !seen_cosigners.insert((key.to_string(), val.to_string(), origin.clone())) {
                 continue;
             }
@@ -819,6 +825,11 @@ fn parse_bluewallet(input: &str) -> Result<Parsed, BlueWalletError> {
             fingerprint,
             after_keys: derivation_seen && !seen_when_read,
         });
+    }
+    // A path is for the lines below it. One below the last cosigner was meant for
+    // a line above it, which has been read with another path.
+    if path_left_over || own_path.is_some_and(|o| keys.last().is_some_and(|k| k.origin != o)) {
+        return Err(E::PathBelowKeys);
     }
 
     Ok(Parsed {

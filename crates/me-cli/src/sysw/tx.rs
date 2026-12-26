@@ -78,6 +78,10 @@ pub struct TxSummary {
     /// [`TxSummary::unsigned_inputs`]; each gets a warning where the transaction
     /// is called signed.
     pub signature_count_unknown: Vec<(usize, usize)>,
+    /// The hash types other than SIGHASH_ALL that stand on a signature, each with
+    /// its inputs. Taproot's default (64 bytes) is ALL. Such a signature does not
+    /// fix the whole payment, and each type gets a warning.
+    pub sighash_not_all: std::collections::BTreeMap<u8, Vec<usize>>,
 }
 
 impl TxSummary {
@@ -250,6 +254,23 @@ fn is_signature(item: &[u8]) -> bool {
     (9..=73).contains(&item.len()) && item[0] == 0x30 && usize::from(item[1]) == item.len() - 3
 }
 
+/// The hash type of a DER signature that is not SIGHASH_ALL. This asks for the two
+/// numbers of the signature as well (BIP-66): a preimage of 32 bytes may begin like
+/// a signature, and a warning about it would be false.
+fn der_not_all(item: &[u8]) -> Option<u8> {
+    let r = usize::from(*item.get(3)?);
+    let s = usize::from(*item.get(5 + r)?);
+    let whole = item[2] == 2 && item[4 + r] == 2 && item.len() == r + s + 7;
+    let hash_type = item[item.len() - 1];
+    (is_signature(item) && whole && hash_type != 1).then_some(hash_type)
+}
+
+/// The hash type of a taproot signature that is not SIGHASH_ALL or the default.
+fn taproot_not_all(item: &[u8]) -> Option<u8> {
+    let hash_type = *item.get(64)?;
+    (is_taproot_signature(item) && hash_type != 1).then_some(hash_type)
+}
+
 /// Whether an item has the shape of a public key: 33 bytes from 02 or 03, or 65
 /// bytes from 04.
 fn is_public_key(item: &[u8]) -> bool {
@@ -272,22 +293,34 @@ fn is_taproot_signature(item: &[u8]) -> bool {
 /// Whether an item reads from its first byte to its last as a script that checks
 /// a signature: a public key (`21 02` or `21 03`) or the hash of one (`a9 14`, 20
 /// bytes, `88`), and after it OP_CHECKSIG, OP_CHECKMULTISIG or their VERIFY forms.
-/// One random taproot signature in about 17 million reads so.
+/// It pushes only what the scripts of wallets push: numbers of up to 5 bytes, keys,
+/// and digests of 20 or 32 bytes between a hash opcode and OP_EQUAL(VERIFY).
+///
+/// A transaction does not hold the coin it spends, and both a taproot signature and
+/// a script without a signature are one item, so the bytes are all there is to go
+/// by. One random signature in about 380 billion reads as such a script.
 fn reads_as_key_script(item: &[u8]) -> bool {
-    let (mut key, mut checked) = (false, false);
+    let (mut key, mut checked, mut hash_op) = (false, false, 0);
     let mut rest = item;
     while let [op, tail @ ..] = rest {
         let push = match op {
-            1..=0x4b => usize::from(*op),
-            0x4c..=0x4e | 0xba.. => return false,
+            1..=5 => usize::from(*op),
+            20 | 32 if hash_op != 0 && matches!(tail.get(usize::from(*op)), Some(0x87 | 0x88)) => {
+                key |= hash_op == 0xa9 && *op == 20 && tail[20] == 0x88;
+                usize::from(*op)
+            }
+            33 if matches!(tail.first(), Some(2 | 3)) => {
+                key = true;
+                33
+            }
+            6..=0x4e | 0xba.. => return false,
             _ => 0,
         };
         if push > tail.len() {
             return false;
         }
-        key |= push == 33 && matches!(tail[0], 2 | 3);
-        key |= *op == 0xa9 && tail.first() == Some(&20) && tail.get(21) == Some(&0x88);
         checked |= key && matches!(op, 0xac..=0xaf);
+        hash_op = if matches!(op, 0xa6..=0xaa) { *op } else { 0 };
         rest = &tail[push..];
     }
     checked
@@ -328,6 +361,10 @@ struct Items<'a> {
     /// Items with the shape of a taproot signature.
     taproot_signatures: usize,
     first_empty: bool,
+    /// The place and the hash type of every item with the shape of a signature
+    /// whose hash type is not ALL: DER, and taproot.
+    der_not_all: Vec<(usize, u8)>,
+    taproot_not_all: Vec<(usize, u8)>,
 }
 
 impl<'a> Items<'a> {
@@ -341,6 +378,10 @@ impl<'a> Items<'a> {
                 0
             };
         }
+        self.der_not_all
+            .extend(der_not_all(item).map(|t| (self.count, t)));
+        self.taproot_not_all
+            .extend(taproot_not_all(item).map(|t| (self.count, t)));
         self.count += 1;
         self.filled += usize::from(!item.is_empty());
         self.signatures += usize::from(is_signature(item));
@@ -373,6 +414,23 @@ impl<'a> Items<'a> {
             return self.taproot_signatures > among(&end, is_taproot_signature);
         }
         self.signatures > among(&[end[0], end[2]], is_signature)
+    }
+
+    /// The hash types other than ALL in a witness, on the items where
+    /// [`Items::holds_witness_signature`] looks for a signature.
+    fn witness_not_all(&self, no_script_sig: bool) -> impl Iterator<Item = u8> + '_ {
+        let annex = self.count > 1 && self.last.first() == Some(&0x50);
+        let count = self.count - usize::from(annex);
+        let last = if annex { self.before[0] } else { self.last };
+        let (found, end) = if no_script_sig && count == 1 {
+            let script = reads_as_key_script(last);
+            (&self.taproot_not_all, usize::from(!script))
+        } else if no_script_sig && is_control_block(last, count) {
+            (&self.taproot_not_all, count - 2)
+        } else {
+            (&self.der_not_all, count.saturating_sub(1))
+        };
+        found.iter().filter(move |(n, _)| *n < end).map(|(_, t)| *t)
     }
 
     /// The stack of an input that is not fully signed, in one of three shapes.
@@ -497,11 +555,21 @@ pub fn parse(bytes: &[u8]) -> Result<TxSummary, TxError> {
     // would pass while the segwit inputs were left unsigned.
     let mut script_sigs = Vec::with_capacity(n_in);
     let mut no_script_sig = Vec::with_capacity(n_in);
-    for _ in 0..n_in {
+    let mut sighash_not_all = std::collections::BTreeMap::<u8, Vec<usize>>::new();
+    let mut not_all = |input: usize, hash_type: u8| {
+        let inputs = sighash_not_all.entry(hash_type).or_default();
+        if inputs.last() != Some(&input) {
+            inputs.push(input);
+        }
+    };
+    for i in 0..n_in {
         c.take(36)?; // outpoint: txid + vout
         let script_sig = c.skip_bytes()?;
         script_sigs.push(read_script_sig(script_sig));
         no_script_sig.push(script_sig.is_empty());
+        for (_, hash_type) in script_sig_items(script_sig).0.der_not_all {
+            not_all(i, hash_type);
+        }
         c.take(4)?; // sequence
     }
     let n_out = c.count()?;
@@ -523,6 +591,9 @@ pub fn parse(bytes: &[u8]) -> Result<TxSummary, TxError> {
             let mut items = Items::default();
             for _ in 0..n_items {
                 items.push(c.skip_bytes()?);
+            }
+            for hash_type in items.witness_not_all(no_script_sig[i]) {
+                not_all(i, hash_type);
             }
             any_item |= n_items > 0;
             witness_empty[i] = n_items == 0;
@@ -579,6 +650,7 @@ pub fn parse(bytes: &[u8]) -> Result<TxSummary, TxError> {
         every_input_signed: unsigned.is_empty(),
         unsigned_inputs: unsigned,
         signature_count_unknown,
+        sighash_not_all,
     })
 }
 
@@ -849,6 +921,16 @@ mod signature_predicate_tests {
         for end in ["", "01", "02", "03", "81", "82", "83"] {
             assert!(lone(&format!("{schnorr}{end}")).every_input_signed, "{end}");
         }
+        // 64 bytes that open like a script and push what no script of a wallet does: 28
+        // bytes, 20 without a hash opcode, 20 after one and no comparison.
+        for not_a_script in [
+            format!("{key}ac1c{}", "44".repeat(28)),
+            format!("{key}ac14{}5151515151515151", "44".repeat(19) + "87"),
+            format!("{key}aca914{hash}51515151515151"),
+        ] {
+            assert_eq!(not_a_script.len(), 128);
+            assert!(lone(&not_a_script).every_input_signed, "{not_a_script}");
+        }
         for end in ["00", "04", "80", "84"] {
             assert!(
                 !lone(&format!("{schnorr}{end}")).every_input_signed,
@@ -1062,6 +1144,9 @@ mod signature_predicate_tests {
         };
         assert_eq!(with(&format!("00{sig}00{sig}")).unsigned_inputs, [0]);
         assert_eq!(with(&format!("00{sig}{sig}00")).unsigned_inputs, [0]);
+        // OP_1 and OP_1NEGATE are one item each, so one is missing.
+        assert_eq!(with("000051").unsigned_inputs, [0]);
+        assert_eq!(with("00004f").unsigned_inputs, [0]);
         for finished in [format!("00{sig}{sig}"), format!("0000{sig}{sig}")] {
             let t = with(&finished);
             assert!(t.every_input_signed, "{finished}");

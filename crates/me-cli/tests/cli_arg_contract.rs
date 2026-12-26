@@ -475,7 +475,7 @@ fn bh_me_i11_printed_picotool_line_for_a_stream_out_is_the_placeholder() {
         let e = err(&o);
         assert_eq!(
             e.lines().find(|l| l.starts_with("load:")),
-            Some(seal_load_line("<the file you just wrote>").as_str()),
+            Some(seal_load_line("<the file you just wrote> -t uf2").as_str()),
             "{out}"
         );
     }

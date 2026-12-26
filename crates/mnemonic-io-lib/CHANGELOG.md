@@ -12,6 +12,8 @@ All notable changes to mnemonic-io-lib are documented here. Earlier versions are
 
 ### Changed
 
+- `remedy::history_purge_recipes` finds a command also when it was typed on several lines, with quotes or with more blanks. The
+  zsh and bash recipes take out every command with those words, and `remedy::history_purge_block` says so.
 - On non-Unix systems the writers print a warning to stderr: owner-only permissions cannot be set there.
 - An output name that ends in `/` or `/.` fails at the open, before a temp file is made.
 - A standard-stream alias reached through a symlink is used only where the kernel lets this user follow that link.

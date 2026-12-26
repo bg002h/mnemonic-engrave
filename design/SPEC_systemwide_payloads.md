@@ -607,8 +607,10 @@ first; an image made with `--region` covers it whole and needs none.
 **Why 100,000 iterations here and 300,000 in `MNEMBLOB`.** Both defaults are for a
 generated passphrase of 12 words, about 128 bits, which no number of iterations is needed to
 protect. The iterations are a reserve for a weaker one. A systemwide payload is opened
-again at each session, and the person waits about 10 seconds for 100,000; a Sealed
-Payload is opened once to cut a wallet's plates, and may cost 30 seconds (EPD§7.1).
+again at each session, and the person waits about 13 seconds for 100,000; a Sealed
+Payload is opened once to cut a wallet's plates, and may cost 40 seconds. (Measured by
+stopwatch: 40.2 s for 300,000, `HARDWARE_RESULT_2026-08-09_phaseB2b.md` §8.1a; the 13 s
+are a third of it. The 30.9 s of EPD§7.1 are the derivation alone.)
 A payload with a short passphrase should be made with `--iterations` higher.
 
 Reuses EPD§6.6's hash construction and `seal/record.go`'s classification. Its own

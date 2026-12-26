@@ -585,3 +585,74 @@ fn a_phrase_with_a_wrong_checksum_is_told_so() {
         assert!(!err.contains("abandon"), "{err}");
     }
 }
+
+/// A path is for the cosigner lines below it. With no such line below it, the
+/// person or the program meant the line above, and `me` had taken another path.
+#[test]
+fn a_path_below_the_last_cosigner_is_refused() {
+    let own = "# derivation: m/48'/0'/5'/2'\n";
+    let line = "Derivation: m/48'/0'/5'/2'\n";
+    for below in [own, line] {
+        let file = bluewallet(GLOBAL, "", "") + below;
+        for form in ["descriptor", "md1"] {
+            let why = refused(&["--as", form], &file);
+            assert!(
+                why.contains("gives a path with no cosigner line below it"),
+                "{why}"
+            );
+        }
+        // The way out as printed: each path above its cosigner line.
+        descriptor(&bluewallet(GLOBAL, "", below));
+    }
+    // The path that the last cosigner has anyway says nothing new.
+    let common = "Derivation: m/48'/0'/0'/2'\n";
+    descriptor(&(bluewallet(GLOBAL, "", "") + common));
+}
+
+/// A name, a policy or a path may hold a secret by mistake: a key, or a phrase.
+/// 48 characters are nearly a whole WIF.
+#[test]
+fn a_quoted_value_that_may_be_a_secret_is_not_shown() {
+    let phrase = "legal winner thank year wave sausage worth useful legal winner thank yellow";
+    let slashed = phrase.replace(' ', "/");
+    let secrets = [
+        phrase,
+        &phrase.to_uppercase(),
+        &slashed,
+        "KwDiBf89QgGbjEhKnhXJuH7LrciVrZi3qYjgd9M7rFU73sVHnoWn",
+        "xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHi",
+        "ms10testsxxxxxxxxxxxxxxxxxxxxxxxxxxxx4nzvca9cmczlw",
+    ];
+    let key = "xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8";
+    for secret in secrets {
+        let setup = |name: &str, policy: &str, path: &str, format: &str| {
+            format!("Name: {name}\nPolicy: {policy}\nDerivation: {path}\nFormat: {format}\n\n4bbaa801: {key}\n")
+        };
+        let good = ["w", "1 of 1", "m/48'/0'/0'/2'", "P2WSH"];
+        let mut documents = vec![
+            format!("{{\"label\":\"{secret}\",\"descriptor\":\"x\"}}"),
+            format!("{{\"label\":\"{secret}\"}}"),
+            format!("{{\"{secret}\":\"w\"}}"),
+            format!("{{\"label\":\"{secret}\",\"descriptor\":\"wpkh([4bbaa801/84h/0h/0h]{key}/<0;1>/*)\"}}"),
+            format!("wpkh([4bbaa801/{secret}]{key})"),
+            format!("wpkh([4bbaa801/84h/0h/0h]{key}/{secret})"),
+        ];
+        for field in 0..4 {
+            let mut v = good;
+            v[field] = secret;
+            documents.push(setup(v[0], v[1], v[2], v[3]));
+        }
+        for document in &documents {
+            let (_, shown, _) = run(&["--as", "descriptor"], document);
+            for piece in ["winner", "WINNER", &secret[8..20]] {
+                assert!(!shown.contains(piece), "{document}\n{shown}");
+            }
+        }
+    }
+    // A name of a wallet is still shown.
+    let (_, shown, _) = run(
+        &["--as", "descriptor"],
+        &bluewallet(GLOBAL, "", "").replacen("Name: ", "Name: My House Family Vault 2025 ", 1),
+    );
+    assert!(shown.contains("My House Family Vault 2025"), "{shown}");
+}

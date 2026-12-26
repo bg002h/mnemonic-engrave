@@ -49,6 +49,11 @@ fn zsh_bin() -> String {
 /// in-memory history is written to disk at exit, so a check made while the
 /// shell is still alive would see a clean file and call the bug fixed.
 fn zsh_history_after(recipe: &str) -> String {
+    zsh_session(&format!("{COMMAND} {SECRET}\n{recipe}"))
+}
+
+/// The history file after an interactive zsh has read `lines` and exited.
+fn zsh_session(lines: &str) -> String {
     let dir = tempfile::tempdir().unwrap();
     let d = dir.path();
     std::fs::write(
@@ -58,7 +63,7 @@ fn zsh_history_after(recipe: &str) -> String {
     .unwrap();
     std::fs::write(d.join("histfile"), "").unwrap();
     let input = d.join("in.zsh");
-    std::fs::write(&input, format!("{COMMAND} {SECRET}\n{recipe}\n")).unwrap();
+    std::fs::write(&input, format!("{lines}\n")).unwrap();
 
     let st = Command::new("script")
         .arg("-qec")
@@ -66,6 +71,7 @@ fn zsh_history_after(recipe: &str) -> String {
         .arg("/dev/null")
         .env("ZDOTDIR", d)
         .env("HOME", d)
+        .env("PATH", path_with(&assert_cmd::cargo::cargo_bin("me")))
         .output()
         .expect("`script` (util-linux) is required to give zsh a pty");
     assert!(
@@ -185,6 +191,11 @@ fn bash_bin() -> String {
 /// at exit only with `histappend`/default overwrite, so the file is read AFTER
 /// the shell has exited, as for zsh.
 fn bash_history_after(recipe: &str) -> String {
+    bash_session(&format!("{COMMAND} {SECRET}\n{recipe}"))
+}
+
+/// The history file after an interactive bash has read `lines` and exited.
+fn bash_session(lines: &str) -> String {
     let dir = tempfile::tempdir().unwrap();
     let d = dir.path();
     let hist = d.join("histfile");
@@ -199,7 +210,7 @@ fn bash_history_after(recipe: &str) -> String {
     )
     .unwrap();
     let input = d.join("in.bash");
-    std::fs::write(&input, format!("{COMMAND} {SECRET}\n{recipe}\nexit\n")).unwrap();
+    std::fs::write(&input, format!("{lines}\nexit\n")).unwrap();
 
     let st = Command::new("script")
         .arg("-qec")
@@ -211,6 +222,7 @@ fn bash_history_after(recipe: &str) -> String {
         ))
         .arg("/dev/null")
         .env("HOME", d)
+        .env("PATH", path_with(&assert_cmd::cargo::cargo_bin("me")))
         .env_remove("HISTFILE")
         .output()
         .expect("`script` (util-linux) is required to give bash a pty");
@@ -258,4 +270,116 @@ fn the_emitted_bash_recipe_actually_purges_the_entry() {
         "the emitted bash recipe reported success and purged nothing. HISTFILE after \
          the session exited was:\n{h}"
     );
+}
+
+// ---- the lines that hold a secret, as people type them ----------------------
+
+/// What `me` prints when the shell runs `typed`, and the recipe for `shell` in it.
+fn printed_recipe(typed: &str, shell: &str) -> String {
+    let dir = tempfile::tempdir().unwrap();
+    for f in [
+        "a-file-with-a-long-name-0001",
+        "a-file-with-a-long-name-0002",
+    ] {
+        std::fs::write(dir.path().join(f), "").unwrap();
+    }
+    let bin = assert_cmd::cargo::cargo_bin("me");
+    let out = Command::new("bash")
+        .args(["-c", &format!("shopt -s expand_aliases\n{typed}")])
+        .current_dir(dir.path())
+        .env("HOME", dir.path())
+        .env_remove("HISTFILE")
+        .env("PATH", path_with(&bin))
+        .stdin(std::process::Stdio::null())
+        .output()
+        .unwrap();
+    let err = String::from_utf8_lossy(&out.stderr);
+    let label = format!("{shell}:");
+    let recipe = err
+        .lines()
+        .find_map(|l| l.trim_start().strip_prefix(&label))
+        .unwrap_or_else(|| panic!("no {shell} recipe for\n{typed}\nin\n{err}"));
+    recipe.trim().to_string()
+}
+
+fn path_with(bin: &std::path::Path) -> String {
+    format!("{}:/usr/bin:/bin", bin.parent().unwrap().display())
+}
+
+/// Every way to type a line that leaks. The count of characters that `me` gets
+/// is not the count that was typed, and a history file may hold one command on
+/// several lines, so the recipe takes the whole command by its verb. Nothing of
+/// the secret may stay, and the lines of other commands do.
+#[test]
+fn no_way_to_type_the_line_hides_it_from_the_recipe() {
+    const W: &str = "abandon";
+    let seed = format!("{} about", [W; 11].join(" "));
+    let (first, second) = seed.split_at(6 * (W.len() + 1) - 1);
+    let second = second.trim_start();
+    let deep = "x".repeat(60);
+    let lines = [
+        format!("me '{seed}'"),
+        format!("me \"{seed}\""),
+        format!("me ~/{deep} '{seed}'"),
+        format!("me $HOME/{deep} '{seed}'"),
+        format!("me * '{seed}'"),
+        format!("S='{seed}'; me \"$S\""),
+        format!("me \\\n'{seed}'"),
+        format!("me '{first}\n{second}'"),
+        format!("me sysw pack '{first}\n{second}'"),
+        format!("me sysw pack \\\n--no-now \\\n'{seed}'"),
+        format!("me sysw \\\npack '{seed}'"),
+        format!("me  sysw   pack '{seed}'"),
+        format!("me 'sysw' \"pack\" '{seed}'"),
+    ];
+    std::thread::scope(|s| {
+        for typed in &lines {
+            s.spawn(move || {
+                let other = "echo other-1\nmake other-2\necho 'other-3\nother-4'";
+                for shell in ["zsh", "bash"] {
+                    let after = |last: &str| {
+                        let session = format!("{other}\n{typed}\n{last}");
+                        match shell {
+                            "zsh" => zsh_session(&session),
+                            _ => bash_session(&session),
+                        }
+                    };
+                    // The control: the line does reach the file.
+                    let h = after("true");
+                    assert!(h.contains(W), "{shell}\n{typed}\n{h}");
+                    let recipe = printed_recipe(typed, shell);
+                    assert!(!recipe.contains(W), "{recipe}");
+                    let h = after(&recipe);
+                    assert!(!h.contains(W), "{shell}: {recipe}\n{typed}\nleft:\n{h}");
+                    for n in 1..=4 {
+                        assert!(h.contains(&format!("other-{n}")), "{shell}: {recipe}\n{h}");
+                    }
+                }
+            });
+        }
+    });
+}
+
+/// The text says what else goes, and how to see that the secret is gone: no
+/// pattern finds a line in which an alias or a variable stood for the verb.
+#[test]
+fn the_text_says_what_else_goes_and_how_to_check() {
+    let block = remedy::history_purge_block("me");
+    for say in [
+        "EVERY command with `me` in it",
+        "run `history`",
+        r"between its two `\b`",
+    ] {
+        assert!(block.contains(say), "{say}\n{block}");
+    }
+    // The way out as printed: the alias between the two `\b`.
+    let recipe = printed_recipe(
+        "me ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
+        "zsh",
+    );
+    let session = |last: &str| zsh_session(&format!("alias m1=me\nm1 {SECRET}\n{last}"));
+    assert!(session(&recipe).contains(SECRET));
+    let again = recipe.replace("\\bme\\b", "\\bm1\\b");
+    assert_ne!(again, recipe);
+    assert!(!session(&again).contains(SECRET), "{again}");
 }

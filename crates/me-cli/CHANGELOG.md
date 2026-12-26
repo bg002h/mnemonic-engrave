@@ -37,9 +37,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   core limit alone).
 - A shown passphrase is called void wherever no payload came of it: a payload that is too long, an `--out` that is a folder or a
   terminal. `me sysw pack` and `me sysw wipe` into a pipe whose reader has gone exit 32 and say that no payload arrived.
-- `me sysw pack --allow-argv-secret` says, as `me seal` does, that the secret is in the shell's history. `--passphrase` and
-  `--password`, which do not exist, are refused with the way to take the passphrase out of the history, and `--no-passphrase` is
-  never offered as a tip. The history recipe for bare `me` takes out only lines as long as the one typed.
+- `me sysw pack --allow-argv-secret` says, as `me seal` does, that the secret is in the shell's history. A
+  passphrase typed after a flag that does not exist (`--passphrase`, `--password`, `--pasphrase` ...) or that takes no value
+  (`--passphrase-ask=...`) is refused with the way to take it out of the history, and `--no-passphrase` is never offered, as a
+  tip or in the usage line.
+- `me sysw pack` and `me sysw show` warn of an input signed with a hash type other than SIGHASH_ALL, name the input, and say
+  what others can still change. The exit status stays the same. A taproot signature of 64 bytes counts as SIGHASH_ALL.
+- `me seal`: the load line says `-t uf2` when the name of the file does not end in `.uf2`. picotool goes by the name: it wrote a
+  file named `.bin` as it stands to the start of the flash, over the firmware.
+- A signature is read as a script only when it is one that a wallet writes. That took a signed input for one without a signature
+  in 1 of 15 million cases of a 64-byte taproot signature, now in 1 of 380,000 million.
+- The recipe that takes a leaked command out of the history finds it also when it was typed on several lines, with quotes or
+  more blanks. The text says that every command with those words goes, and how to look for one typed with an alias or a variable.
 - The release archives hold `LICENSE`, `UNLICENSE` and the licence texts of the Rust crates, of the Rust and Go standard
   libraries and of musl; `VERIFY.txt` says in which folder its commands are run. The programs are built with `--locked`.
 - An unsealed payload with a byte set in a header field that only a sealed one uses (kdf, aead, iterations, salt, iv) is

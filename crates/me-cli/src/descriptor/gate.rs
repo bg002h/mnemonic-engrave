@@ -517,6 +517,10 @@ fn describe_bluewallet(e: &BlueWalletError) -> String {
         E::TwoPaths => "it gives two different `Derivation:` paths with no cosigner line \
                         between them. Put each path above the cosigner lines it is for"
             .to_string(),
+        E::PathBelowKeys => "it gives a path with no cosigner line below it. A path is for the \
+                             cosigner lines below it: put each path above the cosigner lines it \
+                             is for"
+            .to_string(),
         E::InconsistentHeader(k) => format!("the `{k}` header appears twice with different values"),
         E::InvalidPolicy(v) => format!(
             "the `Policy:` header is not `k of n`: `{}`",

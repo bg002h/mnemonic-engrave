@@ -285,9 +285,11 @@ pub fn short_key(s: &str) -> String {
 /// operator's job here is to recognise their own label. Escaping by CLASS
 /// rather than by an ASCII allowlist is what buys that.
 ///
-/// This is output INTEGRITY, not secret handling: nothing here decides what is
-/// packed, and the bytes are public wallet-export text.
+/// Of a text that may be a key or a phrase ([`may_be_secret`]) nothing is shown.
 pub fn quote_operator(s: &str) -> String {
+    if may_be_secret(s) {
+        return "…".to_string();
+    }
     let mut out = String::new();
     let mut width = 0usize;
     for c in s.chars() {
@@ -315,6 +317,38 @@ pub fn quote_operator(s: &str) -> String {
     }
     out
 }
+
+/// A run of letters and digits as long as a key's, or as many words of one
+/// BIP-39 list as no name of a wallet has. A WIF has 52 characters, so the bound
+/// of [`QUOTE_MAX`] alone would show nearly all of it.
+fn may_be_secret(s: &str) -> bool {
+    let words: Vec<String> = s
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .map(str::to_lowercase)
+        .collect();
+    words
+        .iter()
+        .any(|w| w.is_ascii() && w.len() > KEY_RUN && unlike(w) >= KEY_UNLIKE)
+        || bip39::Language::ALL.iter().any(|list| {
+            let listed = words.iter().filter(|w| list.find_word(w).is_some());
+            listed.count() >= PHRASE_WORDS
+        })
+}
+
+/// How many different characters.
+fn unlike(run: &str) -> usize {
+    run.bytes().collect::<std::collections::BTreeSet<_>>().len()
+}
+
+/// The longest run of letters and digits that is shown.
+const KEY_RUN: usize = 24;
+
+/// A key has at least so many different characters; `aaaa…` is none.
+const KEY_UNLIKE: usize = 8;
+
+/// This many words of a list are no longer taken for a name.
+const PHRASE_WORDS: usize = 6;
 
 /// A name out of the person's file (a header, a script type): shown only when it
 /// is one short token. Anything else may be a secret on the wrong line.

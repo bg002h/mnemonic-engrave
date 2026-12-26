@@ -1,7 +1,7 @@
 //! What `me` says when a secret got out or a shown passphrase is worth nothing:
 //! a passphrase without a payload, a seed or a passphrase on the command line,
-//! the recipe that takes it out of the shell's history, a reader that has gone,
-//! and a process that leaves no core dump. Test seeds only.
+//! a reader that has gone, and a process that leaves no core dump. Test seeds
+//! only. The recipe for the shell's history: `history_purge.rs`.
 
 use assert_cmd::Command;
 use std::path::Path;
@@ -154,53 +154,6 @@ fn a_typed_passphrase_is_refused_without_the_tip_to_drop_it() {
     assert!(!r.stderr.contains("'--no-passphrase'"), "{}", r.stderr);
 }
 
-/// The `sed` of each printed recipe, run on a history file: the leaked line goes
-/// and the others stay.
-#[cfg(target_os = "linux")]
-#[test]
-fn the_history_recipe_for_bare_me_takes_only_the_leaked_line() {
-    let d = tempfile::tempdir().unwrap();
-    let others =
-        "echo tell me a story\nme --version\nme sysw show p.bin\ngit commit -m 'let me go'\n";
-    for (args, typed) in [
-        (vec![SEED12], format!("me '{SEED12}'")),
-        (vec!["--hex", SEED12], format!("me --hex \"{SEED12}\"")),
-        (
-            SEED12.split(' ').collect(),
-            format!("cd /tmp && ./me {SEED12}"),
-        ),
-        (vec![SEED12], format!(": 1735100000:0;me  '{SEED12}' > x")),
-    ] {
-        let r = me(d.path(), &args, "");
-        assert_eq!(r.code, 8, "{args:?}: {}", r.stderr);
-        assert!(!r.stderr.contains("abandon"), "{}", r.stderr);
-        let recipes: Vec<&str> = r
-            .stderr
-            .lines()
-            .filter_map(|l| {
-                let i = l.find("sed -i ")?;
-                Some(&l[i..i + l[i..].find(';')?])
-            })
-            .collect();
-        assert!(recipes.len() >= 2, "zsh and bash: {}", r.stderr);
-        for sed in recipes {
-            let hist = d.path().join("history");
-            std::fs::write(&hist, format!("{others}{typed}\n")).unwrap();
-            let ok = std::process::Command::new("bash")
-                .args(["-c", sed])
-                .env("HISTFILE", &hist)
-                .status()
-                .unwrap();
-            assert!(ok.success(), "{sed}");
-            assert_eq!(
-                std::fs::read_to_string(&hist).unwrap(),
-                others,
-                "{sed}\n{typed}"
-            );
-        }
-    }
-}
-
 /// A payload for a reader that has gone reached nobody: exit 32, and the shown
 /// passphrase is called void.
 #[cfg(unix)]
@@ -266,4 +219,51 @@ fn the_process_is_not_dumpable() {
     drop(c.stdin.take());
     c.wait().unwrap();
     assert_eq!(owner, 0, "a core dump of `me` can hold a seed");
+}
+
+/// A passphrase typed after any flag of that kind: the answer says that it is in the
+/// history, and no line of it names `--no-passphrase`, the way to a payload in clear.
+#[test]
+fn a_passphrase_after_a_flag_that_does_not_exist_is_told_of_the_history() {
+    for typed in [
+        &["--pasphrase", "zqhunter2"][..],
+        &["--pass-phrase", "zqhunter2"],
+        &["--passphrases=zqhunter2"],
+        &["--Passphrase", "zqhunter2"],
+        &["--pwd=zqhunter2"],
+        &["--passphrase-ask=zqhunter2"],
+        &["--passphrase-exact=zqhunter2"],
+        &["--no-passphrase=zqhunter2"],
+    ] {
+        let d = tempfile::tempdir().unwrap();
+        let o = assert_cmd::Command::cargo_bin("me")
+            .unwrap()
+            .current_dir(d.path())
+            .args(["sysw", "pack", "--out", "p.bin"])
+            .args(typed)
+            .write_stdin("text:48656c6c6f")
+            .output()
+            .unwrap();
+        let e = String::from_utf8_lossy(&o.stderr);
+        assert_eq!(o.status.code(), Some(64), "{typed:?}: {e}");
+        assert!(e.contains("No flag takes a passphrase"), "{typed:?}: {e}");
+        assert!(e.contains("TO PURGE WHAT ALREADY LEAKED"), "{typed:?}: {e}");
+        assert!(!e.contains("--no-passphrase"), "{typed:?}: {e}");
+        assert!(!e.contains("zqhunter2"), "{typed:?}: {e}");
+        assert!(!d.path().join("p.bin").exists(), "{typed:?}");
+    }
+    // A flag that is near `--no-passphrase` only.
+    let o = assert_cmd::Command::cargo_bin("me")
+        .unwrap()
+        .args(["sysw", "pack", "--no-pasphrase"])
+        .write_stdin("text:48656c6c6f")
+        .output()
+        .unwrap();
+    let e = String::from_utf8_lossy(&o.stderr);
+    assert_eq!(o.status.code(), Some(64), "{e}");
+    assert!(!e.contains("--no-passphrase"), "{e}");
+    assert!(
+        e.contains("Usage: me sysw pack [OPTIONS] [RECORDS]...\n"),
+        "{e}"
+    );
 }

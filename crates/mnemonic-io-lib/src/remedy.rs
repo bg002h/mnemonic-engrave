@@ -69,6 +69,15 @@
 /// only the invocation and `cd /home/me`. GNU `sed` is already assumed here:
 /// `-i` without an argument is GNU-only.
 ///
+/// **A command is matched whole, not by the line.** Both files hold a command that
+/// was typed on several lines as several lines, and the secret can stand on another
+/// one than the verb. zsh ends every line of a command but the last with `\`, so
+/// those are joined first. bash marks the start of a command only when it writes the
+/// times, so the recipe has it write them (in a subshell, which leaves the setting
+/// alone), and the last `history -w` writes the file as the shell is set to. Between
+/// two words of the command may stand what is no letter or digit: blanks, quotes, a
+/// `\` and a line break.
+///
 /// **fish ignores `command`, and that is the whole of F-273.** Every fish
 /// `history delete` spelling has to be handed the material to match on, at a
 /// prompt that records what is typed, so a targeted fish recipe removes one copy
@@ -77,6 +86,7 @@
 /// [`history_purge_block`] for what that costs and `tests/fish_history_purge.rs`
 /// for the five spellings that were run before settling on it.
 pub fn history_purge_recipes(command: &str) -> Vec<(&'static str, String)> {
+    let command = command.replace(' ', r"[^[:alnum:]]\+");
     vec![
         (
             "zsh",
@@ -88,15 +98,16 @@ pub fn history_purge_recipes(command: &str) -> Vec<(&'static str, String)> {
             // HISTSIZE=$h restore the operator's own size, not a guess
             // fc -R       rebuild memory from the cleaned file
             format!(
-                "fc -W; sed -i '/\\b{command}\\b/d' \"$HISTFILE\"; \
+                "fc -W; sed -i ':a;/\\\\$/{{$!{{N;ba}}}};/\\b{command}\\b/d' \"$HISTFILE\"; \
                  h=$HISTSIZE; HISTSIZE=0; HISTSIZE=$h; fc -R"
             ),
         ),
         (
             "bash",
             format!(
-                "history -w; sed -i '/\\b{command}\\b/d' \"$HISTFILE\"; \
-                 history -c; history -r"
+                "(HISTTIMEFORMAT=; history -w); \
+                 sed -i '/^#[0-9]\\+$/!{{H;$!d}};x;/./!d;/\\b{command}\\b/d' \"$HISTFILE\"; \
+                 history -c; history -r; history -w"
             ),
         ),
         (
@@ -156,6 +167,10 @@ pub fn history_purge_block(command: &str) -> String {
             format!("{shell}:")
         ));
     }
+    s.push_str(&format!(
+        "      \x20   (The zsh and bash recipes take out EVERY command with `{command}` in \
+         it, not just the leaked one.)\n"
+    ));
     s.push_str(
         "      \x20   (fish's recipe clears the whole session's history, not \
          just the leaked line -- unrelated commands from this shell go with it, \
@@ -165,6 +180,11 @@ pub fn history_purge_block(command: &str) -> String {
          on that prompt without deleting anything.)\n",
     );
     s.push_str("      \x20   and `shred -u` any file you pasted it from.\n");
+    s.push_str(&format!(
+        "      Then run `history` and look: the secret must be gone. If it still stands in \
+         a line without `{command}` (an alias or a variable), run the recipe again with a word \
+         of that line that is not secret between its two `\\b`.\n"
+    ));
     s.push_str(
         "      (On zsh, `history -d` does NOT delete -- -d prints timestamps. \
          It would report success and purge nothing. Editing the file on its \

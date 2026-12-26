@@ -118,6 +118,32 @@ older, longer payload stays in flash.
     assert!(r.stderr.ends_with(want), "{}", r.stderr);
 }
 
+/// picotool goes by the name: `.bin` is written as it stands to 0x10000000, over the
+/// firmware, and a name without an ending is refused. So any name but `.uf2` gets the
+/// type said.
+#[test]
+fn the_load_line_of_seal_says_the_type_when_the_name_does_not() {
+    let d = tempfile::tempdir().unwrap();
+    for (args, want) in [
+        (&["--out", "s.UF2"][..], "s.UF2   ("),
+        (&["--out", "s.bin"], "s.bin -t uf2   ("),
+        (&["--out", "my s"], "'my s' -t uf2   ("),
+    ] {
+        let args = [&["seal", "--seal-secret"], args].concat();
+        let o = Command::cargo_bin("me")
+            .unwrap()
+            .current_dir(d.path())
+            .args(&args)
+            .write_stdin(SEED12)
+            .output()
+            .unwrap();
+        let e = String::from_utf8_lossy(&o.stderr);
+        assert_eq!(o.status.code(), Some(0), "{args:?}: {e}");
+        let want = format!("load:  picotool load --verify {want}machine in BOOTSEL)\n");
+        assert!(e.contains(&want), "{args:?}: {e}");
+    }
+}
+
 /// `show` on an image read back from the machine: what follows the container is
 /// counted, and 0xFF up to the end of the region is only padding.
 #[test]

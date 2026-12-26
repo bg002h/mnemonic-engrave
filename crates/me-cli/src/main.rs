@@ -1286,7 +1286,7 @@ fn argv_refusal_option_value(
 ) -> String {
     let what = argv_forbidden_what(class);
     let command = private_record_command(argv, class);
-    let purge = mnemonic_engrave::io::remedy::history_purge_block(&purge_pattern(argv));
+    let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
     format!(
         "{subject} {what}.\n      \
          Refused BEFORE the command line was parsed; nothing was read and \
@@ -1316,11 +1316,10 @@ fn argv_refusal_option_value(
 /// `Unknown` is exactly what a near-miss returns. An allowlist of `me`'s own
 /// nine subcommand words cannot carry material at all.
 ///
-/// The bare `me` surface yields `"me"` alone, and that is why the pattern is
-/// built rather than fixed at `"me"`: `sed '/me/d'` would delete `make`,
-/// `time` and `/home/me` from the operator's history. `me` is only ever the
-/// FIRST word here, so a two-word surface like `me bundle` is specific enough,
-/// and the recipes quote it as written.
+/// The bare `me` surface yields `"me"` alone, so its recipe takes every command
+/// with the word `me` in it, and says so. How long the line was is no help: `me`
+/// gets what the shell made of it, and `~/`, `$HOME`, a glob or a variable is
+/// shorter as typed, so a pattern that counts can miss the line without a word.
 fn argv_surface(argv: &[String]) -> String {
     const SUBCOMMANDS: [&str; 9] = [
         "bundle", "sysw", "seal", "hash", "help", "pack", "wipe", "show", "ndef",
@@ -1337,31 +1336,6 @@ fn argv_surface(argv: &[String]) -> String {
     s
 }
 
-/// What the history recipe looks for: the verb as typed ([`argv_surface`]). Bare
-/// `me` is a word that stands in many lines, so there it must also have as many
-/// characters after it as were typed: quotes only add to them. Nothing of what was
-/// typed is in the pattern but its length, and that of its first line only, since a
-/// shell keeps a line break as a line of its own.
-fn purge_pattern(argv: &[String]) -> String {
-    let surface = argv_surface(argv);
-    if surface != "me" {
-        return surface;
-    }
-    let typed = argv[1.min(argv.len())..].join(" ");
-    let first = typed.split(['\n', '\r']).next().unwrap_or_default();
-    let word = |c: char| c.is_ascii_alphanumeric();
-    // 255 is the largest count that every `sed` takes.
-    match first
-        .trim_end_matches(|c| !word(c))
-        .chars()
-        .count()
-        .min(255)
-    {
-        0 => surface,
-        n => format!("me\\b.\\{{{n},\\}}"),
-    }
-}
-
 /// The refusal text, shared by the single-token and the unquoted-run shapes.
 /// `subject` names the position(s) and ends in the verb; `what` names the material.
 fn argv_refusal(
@@ -1372,7 +1346,7 @@ fn argv_refusal(
     use mnemonic_engrave::sysw::record::Class as C;
     let what = argv_forbidden_what(class);
     let command = private_record_command(argv, class);
-    let purge = mnemonic_engrave::io::remedy::history_purge_block(&purge_pattern(argv));
+    let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
     let seal = argv.get(1).is_some_and(|v| v == "seal");
     let pack = argv.get(1).is_some_and(|v| v == "sysw") && argv.get(2).is_some_and(|v| v == "pack");
     let override_note = match class {
@@ -1418,7 +1392,7 @@ fn argv_refusal_ms1_shaped(argv: &[String], i: usize) -> String {
         "If it is the name of a file, give the file's full path, with its folder in \
          front: /home/me/cards/NAME.\n\n      "
     };
-    let purge = mnemonic_engrave::io::remedy::history_purge_block(&purge_pattern(argv));
+    let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
     format!(
         "argument {i} on ARGV (arguments count from 0, and 0 is `me` itself) is SECRET \
          key material -- an ms1 string (a codex32 secret or share, or a damaged copy of \
@@ -1451,7 +1425,7 @@ fn argv_refusal_unplaced(
 ) -> String {
     let what = argv_forbidden_what(class);
     let command = private_record_command(argv, class);
-    let purge = mnemonic_engrave::io::remedy::history_purge_block(&purge_pattern(argv));
+    let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
     let scope = if argv.get(1).is_some_and(|v| v == "seal")
         || (argv.get(1).is_some_and(|v| v == "sysw") && argv.get(2).is_some_and(|v| v == "pack"))
     {
@@ -1483,7 +1457,7 @@ fn argv_refusal_unplaced(
 /// `--allow-argv-secret` does not lift it. `subject` names the position(s)
 /// and ends in the verb.
 fn argv_refusal_not_a_phrase(argv: &[String], subject: &str) -> String {
-    let purge = mnemonic_engrave::io::remedy::history_purge_block(&purge_pattern(argv));
+    let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
     format!(
         "{subject} SECRET key material -- twelve or more BIP-39 words that are not a \
          phrase whose checksum verifies (a copy of one that is damaged or mistyped, or \
@@ -1511,7 +1485,7 @@ fn argv_refusal_not_a_phrase(argv: &[String], subject: &str) -> String {
 /// lift it. `subject` names the position(s) and ends in the verb.
 fn argv_refusal_phrases(argv: &[String], subject: &str) -> String {
     let command = private_record_command(argv, mnemonic_engrave::sysw::record::Class::Mnemonic);
-    let purge = mnemonic_engrave::io::remedy::history_purge_block(&purge_pattern(argv));
+    let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
     format!(
         "{subject} SECRET key material -- BIP-39 words that hold two or more \
          phrases whose checksums verify, one after another, and no one phrase \
@@ -1541,7 +1515,7 @@ fn argv_refusal_phrases(argv: &[String], subject: &str) -> String {
 /// position(s) and ends in the verb.
 fn argv_refusal_one_or_two(argv: &[String], subject: &str) -> String {
     let command = private_record_command(argv, mnemonic_engrave::sysw::record::Class::Mnemonic);
-    let purge = mnemonic_engrave::io::remedy::history_purge_block(&purge_pattern(argv));
+    let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
     format!(
         "{subject} SECRET key material -- 24 BIP-39 words that read two ways, and \
          both verify: as one 24-word phrase, and as two 12-word phrases, one after \
@@ -1569,7 +1543,7 @@ fn argv_refusal_one_or_two(argv: &[String], subject: &str) -> String {
 /// (MBG-W6, architect-me-phrase-residue-1208 Q1). No `me` channel takes it,
 /// so it prints no command, and `--allow-argv-secret` does not lift it.
 fn argv_refusal_near_phrase(argv: &[String], subject: &str) -> String {
-    let purge = mnemonic_engrave::io::remedy::history_purge_block(&purge_pattern(argv));
+    let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
     format!(
         "{subject} SECRET key material -- twelve or more words, each a BIP-39 word \
          or its first four or more letters, but for at most one (a shortened or \
@@ -1722,7 +1696,7 @@ fn argv_foreign_run(argv: &[String], lifted: impl Fn(usize) -> bool) -> Option<(
 /// them, it prints no command, and `--allow-argv-secret` does not lift it.
 /// `subject` names the position(s) and ends in the verb.
 fn argv_refusal_foreign_phrase(argv: &[String], subject: &str) -> String {
-    let purge = mnemonic_engrave::io::remedy::history_purge_block(&purge_pattern(argv));
+    let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
     format!(
         "{subject} SECRET key material -- twelve or more words of a BIP-39 word list \
          other than English (a phrase in another language, or a copy of one). Such a \
@@ -1808,7 +1782,7 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
                 .iter()
                 .all(|g| g.len() == 5 && g.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'?'))
         {
-            let purge = mnemonic_engrave::io::remedy::history_purge_block(&purge_pattern(argv));
+            let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
             return Some(format!("argument {} on ARGV starts a possible grouped ms1 SECRET. Refused BEFORE the command line was parsed; nothing was read and nothing was written. Keep it off argv.\n{purge}",offset+1));
         }
     }
@@ -2534,24 +2508,34 @@ fn clap_error_text(e: &clap::Error, argv: &[String], removed: Option<usize>) -> 
     let for_arg = arg.map(|a| format!(" for '{a}'")).unwrap_or_default();
     // A passphrase typed after a flag that does not exist. The tip clap has for it
     // is `--no-passphrase`, which would write the payload in clear.
-    if e.kind() == ErrorKind::UnknownArgument
-        && s(K::InvalidArg).is_some_and(|a| {
-            let name = a.split('=').next().unwrap_or(a);
-            ["--passphrase", "--password", "--passwd", "--pass"].contains(&name)
-        })
-    {
+    let typed = match e.kind() {
+        // `--passphrase-wrds` is a flag of `me`, mistyped: the tip names it.
+        ErrorKind::UnknownArgument => s(K::InvalidArg).filter(|a| {
+            let name = a.split('=').next().unwrap_or(a).to_ascii_lowercase();
+            let word = name.trim_start_matches('-');
+            name.starts_with("--")
+                && !name.starts_with("--passphrase-")
+                && (word.starts_with("pas") || ["pw", "pwd"].contains(&word))
+        }),
+        // `--passphrase-ask=...`: these flags take no value.
+        ErrorKind::TooManyValues if arg.is_some_and(|a| a.contains("passphrase")) => {
+            s(K::InvalidValue)
+        }
+        _ => None,
+    };
+    if typed.is_some() {
         let asks = if argv_surface(argv) == "me sysw pack" {
             " --passphrase-ask asks for your own at a prompt."
         } else {
             ""
         };
-        let purge = mnemonic_engrave::io::remedy::history_purge_block(&purge_pattern(argv));
+        let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
         return format!(
             "error: unexpected argument{}\n\n      No flag takes a passphrase, and nothing was read or \
              written. If you typed one on this command line, it is in your shell's history now: do \
              not use it.\n      Leave the flag out: `me sysw pack` and `me seal` make a passphrase \
              and show it.{asks}\n\n      {purge}\n",
-            at(s(K::InvalidArg), None)
+            at(typed, arg)
         );
     }
     let mut m = match e.kind() {
@@ -2625,6 +2609,11 @@ fn clap_error_text(e: &clap::Error, argv: &[String], removed: Option<usize>) -> 
     }
     let mut out = format!("error: {m}\n");
     if let Some(V::StyledStr(u)) = e.get(K::Usage) {
+        // clap writes the flag it guessed into the usage line too.
+        let mut u = u.to_string();
+        if !argv.iter().any(|t| t == "--no-passphrase") {
+            u = u.replace(" --no-passphrase", " [OPTIONS]");
+        }
         let _ = write!(out, "\n{u}\n");
     }
     out.push_str("\nFor more information, try '--help'.\n");
@@ -3300,9 +3289,15 @@ fn run_seal_cli(
         eprintln!("differs, the payload has been altered or its encryption removed.");
     }
     eprintln!();
+    // picotool goes by the name's ending: it would write a `.bin` as it stands to
+    // 0x10000000, over the firmware.
+    let named = out
+        .extension()
+        .is_some_and(|x| x.eq_ignore_ascii_case("uf2"));
     eprintln!(
-        "load:  picotool load --verify {}   (machine in BOOTSEL)",
-        out_word(out)
+        "load:  picotool load --verify {}{}   (machine in BOOTSEL)",
+        out_word(out),
+        if named { "" } else { " -t uf2" }
     );
     eprintln!("wipe:  picotool erase -r 0x10E00000 0x10E10000");
     eprintln!(
@@ -4136,7 +4131,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             if *allow_unsigned_inputs {
                 report_unsigned_overrides(&recs);
             }
-            report_unknown_signature_counts(&recs);
+            report_transaction_warnings(&recs);
             // H6 §3.3 warnings 1-3, HERE and not in `admit_check`: all three are
             // payload-wide, so none belongs in a per-record admission rule, and
             // all three print BEFORE the passphrase ceremony for F-246's reason
@@ -5166,6 +5161,70 @@ fn name_inputs(idx: &[usize]) -> String {
     }
 }
 
+/// One warning for each hash type other than SIGHASH_ALL on a signature. What others
+/// can change is BIP-143's and BIP-341's; another signature may fix that part, and
+/// `me` verifies none.
+fn sighash_warnings(t: &mnemonic_engrave::sysw::tx::TxSummary) -> Vec<String> {
+    t.sighash_not_all
+        .iter()
+        .map(|(hash_type, inputs)| {
+            let (name, open) = match hash_type {
+                0x02 => (
+                    "SIGHASH_NONE",
+                    "Others can change where the money goes, unless another signature in the \
+                     transaction fixes the outputs.",
+                ),
+                0x03 => (
+                    "SIGHASH_SINGLE",
+                    "That fixes only the output with the same number as the input. Others can \
+                     change or add other outputs, unless another signature in the transaction \
+                     fixes them.",
+                ),
+                0x81 => (
+                    "SIGHASH_ALL|ANYONECANPAY",
+                    "Others can add or change other inputs, unless another signature in the \
+                     transaction fixes them.",
+                ),
+                0x82 => (
+                    "SIGHASH_NONE|ANYONECANPAY",
+                    "Others can take the coin of that input and send it to themselves, unless \
+                     another signature on the same input fixes the outputs.",
+                ),
+                0x83 => (
+                    "SIGHASH_SINGLE|ANYONECANPAY",
+                    "That fixes only the output with the same number as the input. Others can \
+                     use the coin of that input in another transaction, unless another signature \
+                     on the same input fixes all outputs.",
+                ),
+                _ => (
+                    "",
+                    "That is no hash type of Bitcoin: no node will pass it on, and `me` cannot \
+                     say what others can change.",
+                ),
+            };
+            let name = if name.is_empty() {
+                format!("the undefined hash type 0x{hash_type:02x}")
+            } else {
+                name.to_string()
+            };
+            format!(
+                "warning: {} {} signed with {name}, not with SIGHASH_ALL. {open} If you did \
+                 not choose that, sign the transaction again in your wallet with SIGHASH_ALL.",
+                name_inputs(inputs),
+                is_or_are(inputs),
+            )
+        })
+        .collect()
+}
+
+/// What `me` says beside a transaction it takes: [`signature_count_warnings`] and
+/// [`sighash_warnings`].
+fn transaction_warnings(t: &mnemonic_engrave::sysw::tx::TxSummary) -> Vec<String> {
+    let mut all = signature_count_warnings(t);
+    all.extend(sighash_warnings(t));
+    all
+}
+
 /// One warning for each input whose signatures `me` can count and whose script it
 /// cannot see. `me` never has the coin, so it cannot say more.
 fn signature_count_warnings(t: &mnemonic_engrave::sysw::tx::TxSummary) -> Vec<String> {
@@ -5185,9 +5244,9 @@ fn signature_count_warnings(t: &mnemonic_engrave::sysw::tx::TxSummary) -> Vec<St
         .collect()
 }
 
-/// [`signature_count_warnings`] at pack time, for `tx:` records and for the mt1
+/// [`transaction_warnings`] at pack time, for `tx:` records and for the mt1
 /// sets that confirm.
-fn report_unknown_signature_counts(records: &[String]) {
+fn report_transaction_warnings(records: &[String]) {
     use mnemonic_engrave::sysw;
     for (i, r) in records.iter().enumerate() {
         if !r.starts_with(sysw::record::TX_PREFIX) {
@@ -5199,7 +5258,7 @@ fn report_unknown_signature_counts(records: &[String]) {
         let Ok(t) = sysw::tx::parse(&body) else {
             continue;
         };
-        for w in signature_count_warnings(&t) {
+        for w in transaction_warnings(&t) {
             eprintln!("me: record {i}, as given (records count from 0): {w}");
         }
     }
@@ -5211,7 +5270,7 @@ fn report_unknown_signature_counts(records: &[String]) {
         let Some((_, t)) = sysw::mt::decode_confirmed(&set) else {
             continue;
         };
-        for w in signature_count_warnings(&t) {
+        for w in transaction_warnings(&t) {
             eprintln!("me: mt1 set {csid:05x}: {w}");
         }
     }
@@ -5370,20 +5429,20 @@ fn print_tx_line(i: usize, r: &str) {
             t.txid_display,
             t.size
         );
-        for w in signature_count_warnings(&t) {
-            outln!("      {w}");
-        }
-        return;
+    } else {
+        outln!(
+            "public record {i}: raw transaction with UNSIGNED input(s) — txid {}, {} \
+             bytes; {} {} {NOT_FULLY_SIGNED}, so a plate cut from \
+             this can never be broadcast. It was packed with --allow-unsigned-inputs.",
+            t.txid_display,
+            t.size,
+            name_inputs(&t.unsigned_inputs),
+            is_or_are(&t.unsigned_inputs),
+        );
     }
-    outln!(
-        "public record {i}: raw transaction with UNSIGNED input(s) — txid {}, {} \
-         bytes; {} {} {NOT_FULLY_SIGNED}, so a plate cut from \
-         this can never be broadcast. It was packed with --allow-unsigned-inputs.",
-        t.txid_display,
-        t.size,
-        name_inputs(&t.unsigned_inputs),
-        is_or_are(&t.unsigned_inputs),
-    );
+    for w in transaction_warnings(&t) {
+        outln!("      {w}");
+    }
 }
 
 /// §5.2's record in `show` for a `Descriptor`.
@@ -5535,7 +5594,7 @@ fn print_mt_sets(records: &[String]) {
                     t.outputs,
                     set.len()
                 );
-                for w in signature_count_warnings(&t) {
+                for w in transaction_warnings(&t) {
                     outln!("      {w}");
                 }
             }
