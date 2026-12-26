@@ -30,7 +30,7 @@ fn me(args: &[&str], lines: &[String]) -> Run {
 fn rows() -> Vec<serde_json::Value> {
     let v: serde_json::Value =
         serde_json::from_str(include_str!("vectors/bundle_seating.json")).unwrap();
-    assert_eq!(v["md"], "md 0.28.0-dev");
+    assert_eq!(v["md"], "md 0.28.0");
     v["rows"].as_array().unwrap().clone()
 }
 

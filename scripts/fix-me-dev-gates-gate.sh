@@ -27,7 +27,7 @@ row "G1 gen_mt1_vectors_test.py: 7 tests OK" $?
 row "G2 gen-mt1-vectors.py names no path in a sibling checkout" $?
 echo "2ac5d0881abe0d4f4696cc56db1beaf895c2b7158f0d148a2de618d3d4d451d3  scripts/test/fixtures/mk-codec-v0.1-vectors.json" \
   | sha256sum -c --quiet > /dev/null 2>&1
-row "G3 vendored mk corpus is mk-codec v0.1.json at mnemonic-key 4d20b756" $?
+row "G3 vendored mk corpus is mk-codec v0.1.json at mnemonic-key f91f77ec" $?
 
 # G4 (I13): the printed usage line names --tx.
 grep -qF 'gen-mt1-vectors.py --from-regtest <datadir> --rpcport <port> --tx <label>=<hexfile>:<note> [--tx ...] --out design/vectors' \

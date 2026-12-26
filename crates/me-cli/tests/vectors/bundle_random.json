@@ -1,6 +1,6 @@
 {
  "made_by": "scripts/bundle-random-compare.py --table",
- "md": "md 0.28.0-dev",
+ "md": "md 0.28.0",
  "rows": [
   {
    "name": "0, 2 md1 cards",

@@ -1,6 +1,6 @@
 {
  "about": "md1 cards that md 0.28.0 does not mint, written with md-codec, from which md gives no address, with their mk1 cards or with keys of their own. me refuses each, exit 8, and names `why`; where md-codec does not read the card at all, exit 2 with its reason, `codec`. `other_mk1`: the card of a key that is in none of them. Published test words, mainnet.",
- "md": "md 0.28.0-dev",
+ "md": "md 0.28.0",
  "other_mk1": [
   "mk1ppn283pqpn6h72tdlcztpqyqsqygpqyqsqygnqyqsqyg9qyqsqyqfz9jrmxvnad964utex7wlmk0uwhmp0m7828f569yvjqfe5yklmhcn8td",
   "mk1ppn283ppeqvw8zxdhfma5x5d3542crsz95tr98sg3ckwkyjqex4u9dcskywpnfqyuwpy5enj0hc73nccwczf4rcneqe2svc4gpg3vx8ue"

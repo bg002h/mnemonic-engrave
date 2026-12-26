@@ -3,7 +3,7 @@
 cards with md's own verdict on each. `tests/bundle_seating.rs` runs `me bundle`
 on every row and wants the same verdict.
 
-    MD=<md 0.28.0-dev> MK=<mk 0.24.0-dev> MD_REPO=<descriptor-mnemonic at that
+    MD=<md 0.28.0> MK=<mk 0.24.0> MD_REPO=<descriptor-mnemonic at that
         version> scripts/bundle-seating-table.py [OUT]
 
 It needs md, mk (env MD and MK) and mnemonic (PATH). The keys are of published
@@ -15,7 +15,7 @@ v-ap and v-collide rows), and `--seat`.
 import json, os, pathlib, subprocess, sys
 
 MD, MK, MN = os.environ.get("MD", "md"), os.environ.get("MK", "mk"), "mnemonic"
-WANT_MD = "md 0.28.0-dev"
+WANT_MD = "md 0.28.0"
 OUT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else (
     pathlib.Path(__file__).resolve().parent.parent
     / "crates/me-cli/tests/vectors/bundle_seating.json")

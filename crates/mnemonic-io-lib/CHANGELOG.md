@@ -2,7 +2,7 @@
 
 All notable changes to mnemonic-io-lib are documented here. Earlier versions are recorded only in mnemonic-engrave's git history.
 
-## [Unreleased]
+## [0.1.8] - 2026-12-26
 
 ### Added
 

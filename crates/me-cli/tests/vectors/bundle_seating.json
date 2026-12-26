@@ -1,7 +1,7 @@
 {
  "made_by": "scripts/bundle-seating-table.py",
- "md": "md 0.28.0-dev",
- "mk": "mk 0.24.0-dev",
+ "md": "md 0.28.0",
+ "mk": "mk 0.24.0",
  "rows": [
   {
    "name": "mainnet-single",

@@ -1,32 +1,32 @@
 # transcript-generator-sha256: 1c9adfba6833c3fddfbce9952be6e71a256cf8d95a97c395a50f82e998a433ee
 ########## versions
-$ /scratch/cache/tie-step6/jroot/descriptor-mnemonic/target/release/md --version
-md 0.28.0-dev
+$ /scratch/cache/land-tie/jroot/descriptor-mnemonic/target/release/md --version
+md 0.28.0
 [exit 0]
 
-$ /scratch/cache/tie-step6/jroot/mnemonic-key/target/release/mk --version
-mk 0.24.0-dev
+$ /scratch/cache/land-tie/jroot/mnemonic-key/target/release/mk --version
+mk 0.24.0
 [exit 0]
 
-$ /scratch/cache/tie-step6/jroot/mnemonic-secret/target/release/ms --version
+$ /scratch/cache/land-tie/jroot/mnemonic-secret/target/release/ms --version
 ms 0.28.0
 [exit 0]
 
-$ /scratch/cache/tie-step6/jroot/mnemonic-engrave/target/release/me --version
-me 0.17.0
+$ /scratch/cache/land-tie/jroot/mnemonic-engrave/target/release/me --version
+me 0.18.0
 [exit 0]
 
-$ /scratch/cache/tie-step6/jroot/mnemonic-engrave/target/release/me-preview --version
-me-preview 0.17.0
+$ /scratch/cache/land-tie/jroot/mnemonic-engrave/target/release/me-preview --version
+me-preview 0.18.0
 [exit 0]
 
 ########## 1. the policy — 11 keys, four timelock kinds, a hashlock
-$ cat /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/inputs-pathological/wallet-policy.txt
+$ cat /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/inputs-pathological/wallet-policy.txt
 wsh(or_i(and_v(v:after(1000000),and_v(v:sha256(a84dce40975727c398023cfbd50d5db3b9662375521d0f1ac62dbd829b9a08ad),multi(3,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/2'/<0;1>/*,@2/48'/0'/2'/2'/<0;1>/*))),or_i(and_v(v:after(1893456000),and_v(v:sha256(a84dce40975727c398023cfbd50d5db3b9662375521d0f1ac62dbd829b9a08ad),multi(2,@3/48'/0'/3'/2'/<0;1>/*,@4/48'/0'/0'/2'/<0;1>/*,@5/48'/0'/1'/2'/<0;1>/*))),or_i(and_v(v:older(65535),multi(2,@6/48'/0'/2'/2'/<0;1>/*,@7/48'/0'/3'/2'/<0;1>/*)),and_v(v:older(4255898),multi(1,@8/48'/0'/0'/2'/<0;1>/*,@9/48'/0'/1'/2'/<0;1>/*,@10/48'/0'/2'/2'/<0;1>/*))))))
 [exit 0]
 
 ########## 2. it does not fit one string
-$ /scratch/cache/tie-step6/jroot/descriptor-mnemonic/target/release/md encode --group-size 0 wsh(or_i(and_v(v:after(1000000),and_v(v:sha256(a84dce40975727c398023cfbd50d5db3b9662375521d0f1ac62dbd829b9a08ad),multi(3,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/2'/<0;1>/*,@2/48'/0'/2'/2'/<0;1>/*))),or_i(and_v(v:after(1893456000),and_v(v:sha256(a84dce40975727c398023cfbd50d5db3b9662375521d0f1ac62dbd829b9a08ad),multi(2,@3/48'/0'/3'/2'/<0;1>/*,@4/48'/0'/0'/2'/<0;1>/*,@5/48'/0'/1'/2'/<0;1>/*))),or_i(and_v(v:older(65535),multi(2,@6/48'/0'/2'/2'/<0;1>/*,@7/48'/0'/3'/2'/<0;1>/*)),and_v(v:older(4255898),multi(1,@8/48'/0'/0'/2'/<0;1>/*,@9/48'/0'/1'/2'/<0;1>/*,@10/48'/0'/2'/2'/<0;1>/*))))))
+$ /scratch/cache/land-tie/jroot/descriptor-mnemonic/target/release/md encode --group-size 0 wsh(or_i(and_v(v:after(1000000),and_v(v:sha256(a84dce40975727c398023cfbd50d5db3b9662375521d0f1ac62dbd829b9a08ad),multi(3,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/2'/<0;1>/*,@2/48'/0'/2'/2'/<0;1>/*))),or_i(and_v(v:after(1893456000),and_v(v:sha256(a84dce40975727c398023cfbd50d5db3b9662375521d0f1ac62dbd829b9a08ad),multi(2,@3/48'/0'/3'/2'/<0;1>/*,@4/48'/0'/0'/2'/<0;1>/*,@5/48'/0'/1'/2'/<0;1>/*))),or_i(and_v(v:older(65535),multi(2,@6/48'/0'/2'/2'/<0;1>/*,@7/48'/0'/3'/2'/<0;1>/*)),and_v(v:older(4255898),multi(1,@8/48'/0'/0'/2'/<0;1>/*,@9/48'/0'/1'/2'/<0;1>/*,@10/48'/0'/2'/2'/<0;1>/*))))))
 chunk-set-id: 0xa5830
 md1p6tqcqcq92fdsssjjtvyyw2fdssj55jmpp9ef9kzzz2fdss3ef9kzz2jjtvyyh9ykcggff955v2t24gms04f6
 md1p6tqcqcxzz89ykcgf22sqrqn9xddsqr6zgpxdw6snwwgzt4wf7rnqpre774p4wm8wtxyd64y2e9ejanwy83tg
@@ -37,7 +37,7 @@ note: stdout is a keyless descriptor template (no keys)
 [exit 0]
 
 ########## 3. so it is chunked -- WITH the origin the warning asked for
-$ /scratch/cache/tie-step6/jroot/descriptor-mnemonic/target/release/md encode --group-size 0 --force-chunked --fingerprint @0=73c5da0a --fingerprint @1=73c5da0a --fingerprint @2=73c5da0a --fingerprint @3=73c5da0a --fingerprint @4=b8688df1 --fingerprint @5=b8688df1 --fingerprint @6=b8688df1 --fingerprint @7=b8688df1 --fingerprint @8=28645006 --fingerprint @9=28645006 --fingerprint @10=28645006 wsh(or_i(and_v(v:after(1000000),and_v(v:sha256(a84dce40975727c398023cfbd50d5db3b9662375521d0f1ac62dbd829b9a08ad),multi(3,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/2'/<0;1>/*,@2/48'/0'/2'/2'/<0;1>/*))),or_i(and_v(v:after(1893456000),and_v(v:sha256(a84dce40975727c398023cfbd50d5db3b9662375521d0f1ac62dbd829b9a08ad),multi(2,@3/48'/0'/3'/2'/<0;1>/*,@4/48'/0'/0'/2'/<0;1>/*,@5/48'/0'/1'/2'/<0;1>/*))),or_i(and_v(v:older(65535),multi(2,@6/48'/0'/2'/2'/<0;1>/*,@7/48'/0'/3'/2'/<0;1>/*)),and_v(v:older(4255898),multi(1,@8/48'/0'/0'/2'/<0;1>/*,@9/48'/0'/1'/2'/<0;1>/*,@10/48'/0'/2'/2'/<0;1>/*))))))
+$ /scratch/cache/land-tie/jroot/descriptor-mnemonic/target/release/md encode --group-size 0 --force-chunked --fingerprint @0=73c5da0a --fingerprint @1=73c5da0a --fingerprint @2=73c5da0a --fingerprint @3=73c5da0a --fingerprint @4=b8688df1 --fingerprint @5=b8688df1 --fingerprint @6=b8688df1 --fingerprint @7=b8688df1 --fingerprint @8=28645006 --fingerprint @9=28645006 --fingerprint @10=28645006 wsh(or_i(and_v(v:after(1000000),and_v(v:sha256(a84dce40975727c398023cfbd50d5db3b9662375521d0f1ac62dbd829b9a08ad),multi(3,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/2'/<0;1>/*,@2/48'/0'/2'/2'/<0;1>/*))),or_i(and_v(v:after(1893456000),and_v(v:sha256(a84dce40975727c398023cfbd50d5db3b9662375521d0f1ac62dbd829b9a08ad),multi(2,@3/48'/0'/3'/2'/<0;1>/*,@4/48'/0'/0'/2'/<0;1>/*,@5/48'/0'/1'/2'/<0;1>/*))),or_i(and_v(v:older(65535),multi(2,@6/48'/0'/2'/2'/<0;1>/*,@7/48'/0'/3'/2'/<0;1>/*)),and_v(v:older(4255898),multi(1,@8/48'/0'/0'/2'/<0;1>/*,@9/48'/0'/1'/2'/<0;1>/*,@10/48'/0'/2'/2'/<0;1>/*))))))
 md1pj25vpgq92fdsssjjtvyyw2fdssj55jmpp9ef9kzzz2fdss3ef9kzz2jjtvyyh9yksyh36e85x5vxlf
 md1pj25vpgxzzz2fdss3ef9kzz2j5qqcyefntvqq7sjqfntk5ymnjqjatj0sucqg70h4qd4pyullz2dm0j
 md1pj25vpg2r2akwukvgm42gws7xkx9k7c9xu6pzk3ssspyefntdcdhkyqfntk5ymnjqs05cuggkhv9490
@@ -50,7 +50,7 @@ note: stdout is a keyless descriptor template (no keys)
 [exit 0]
 
 ########## 4. the chunk set decodes back to the same 11-key policy
-$ /scratch/cache/tie-step6/jroot/descriptor-mnemonic/target/release/md inspect md1pj25vpgq92fdsssjjtvyyw2fdssj55jmpp9ef9kzzz2fdss3ef9kzz2jjtvyyh9yksyh36e85x5vxlf md1pj25vpgxzzz2fdss3ef9kzz2j5qqcyefntvqq7sjqfntk5ymnjqjatj0sucqg70h4qd4pyullz2dm0j md1pj25vpg2r2akwukvgm42gws7xkx9k7c9xu6pzk3ssspyefntdcdhkyqfntk5ymnjqs05cuggkhv9490 md1pj25vpgvh2unu8xqz8naa2r2akwukvgm42gws7xkx9k7c9xu6pzk3sg352efntsqqqtrfsp4t8meexf md1pj25vpgs0llccy9n5e4cqzq7zdpsq5f5r8rq883w6pgtnchdq5feutks2xu79mg9ysmxfrrwkggfs9z md1pj25vpg4cdzxlzkux3r03dwrg3hchhp5gmuvzsezsq6fgv3gqdg5xg5qxqjylu9xkqlsxsf
+$ /scratch/cache/land-tie/jroot/descriptor-mnemonic/target/release/md inspect md1pj25vpgq92fdsssjjtvyyw2fdssj55jmpp9ef9kzzz2fdss3ef9kzz2jjtvyyh9yksyh36e85x5vxlf md1pj25vpgxzzz2fdss3ef9kzz2j5qqcyefntvqq7sjqfntk5ymnjqjatj0sucqg70h4qd4pyullz2dm0j md1pj25vpg2r2akwukvgm42gws7xkx9k7c9xu6pzk3ssspyefntdcdhkyqfntk5ymnjqs05cuggkhv9490 md1pj25vpgvh2unu8xqz8naa2r2akwukvgm42gws7xkx9k7c9xu6pzk3sg352efntsqqqtrfsp4t8meexf md1pj25vpgs0llccy9n5e4cqzq7zdpsq5f5r8rq883w6pgtnchdq5feutks2xu79mg9ysmxfrrwkggfs9z md1pj25vpg4cdzxlzkux3r03dwrg3hchhp5gmuvzsezsq6fgv3gqdg5xg5qxqjylu9xkqlsxsf
 template: wsh(or_i(and_v(v:after(1000000),and_v(v:sha256(a84dce40975727c398023cfbd50d5db3b9662375521d0f1ac62dbd829b9a08ad),multi(3,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*))),or_i(and_v(v:after(1893456000),and_v(v:sha256(a84dce40975727c398023cfbd50d5db3b9662375521d0f1ac62dbd829b9a08ad),multi(2,@3/<0;1>/*,@4/<0;1>/*,@5/<0;1>/*))),or_i(and_v(v:older(65535),multi(2,@6/<0;1>/*,@7/<0;1>/*)),and_v(v:older(4255898),multi(1,@8/<0;1>/*,@9/<0;1>/*,@10/<0;1>/*))))))
 n: 11
 wallet-policy-mode: false
@@ -76,7 +76,7 @@ note: the fingerprints shown are privacy-sensitive: a fingerprint identifies the
 [exit 0]
 
 ########## 5. mk works the wallet tie out from the md1 that holds the keys
-$ /scratch/cache/tie-step6/jroot/mnemonic-key/target/release/mk encode --xpub xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf --origin-fingerprint 73c5da0a --origin-path m/48'/0'/0'/2' --from-md1 md1p3aus9cq92fdsssjjtvyyw2fdssj55jmpp9ef9kzzz2fdss3ef9kzz2jjtvyyh9ykcggffw65gsk8nvaw2w --from-md1 md1p3aus9cykcggu5jmpp9f2qqvzv5e4kqq0gfqye4m2zdeeqfw4e8cwvqy08m65x4mvaevc3qad9enenm3ps7 --from-md1 md1p3aus9c2a2jr583433dhkpfhxsg45vyyqfx2v6mwrda3qzv6a4pxuusyh2unu8xqz8naa2rh7zykr6u87su --from-md1 md1p3aus9cvdtkemje3rw4fp6rc6cckmmq5mngy26xpzx3t9xdwqqq8lluvzze6v6uqpq0pxsyjadsfajws238 --from-md1 md1p3aus9cnqpgngxwxqw0za5zsh83w6pgnnchdq5deutks2fwrg3hc4hp5gmutts6yd79acdkqshpdf66jmlw --from-md1 md1p3aus9c5gmuvzsezsq6fgv3gqdg5xg5qxzmdpqthgx8egtq4pcwl6u5p2us6r6zsnl2rd072uh4lmh9u4z7 --from-md1 md1p3aus9ccrfpzanhaq3lcdlz64mrqgdrha0m7umapumfj075dhzfzvynh66n94j5lcxlmx9pxnj29zph3szn --from-md1 md1p3aus9cl5n4shwf72gejcxy50llpx82qfmryv7l68w6hzragnj3g5qrl85zeape8wq0vdc5g72qdn6nclcq --from-md1 md1p3aus9eqfysjj3vzpkjnmfvwrkyx47dy9h67qjg38enum27e2ttzcw4e9lwx27alfflq9qy8ptmz2s50tgu --from-md1 md1p3aus9exe0jdr5qcsrf3pkqq5tm9u0epplfranqnlgrly8y3fgzgreezpvh7f2n69wex2r622c7q7cjak50 --from-md1 md1p3aus9efujfcw0c4rkducue46yuwmgtvlrne5muv0f3whjf3js6xcunwelfxwqcmrrl24qahtlw480t43gr --from-md1 md1p3aus9ed5m455qyuudzq358kug5xlcrjjmrdtrjmymw39w3d0we0nmjzza0fvlgtggj3rhpj7nu63evpq22 --from-md1 md1p3aus9endlupc946dcczjnn9pm0wkz5duhr4fq2pwsjch4zfmsclyyxap2w2ua7583pn5t6l593yky5a4qg --from-md1 md1p3aus9ektcr89csx44yjeexeprfycsm9dhrv3waxk7qqfk9slckgyvf0xg2rc04tal3ejgm8tc2ea5cpz4r --from-md1 md1p3aus9ecd0pfug576lp8zltaht9xxts9tayzjzukf59mpctwngtxq6svts2qqk8su3z373pfdflx5vyr6x9 --from-md1 md1p3aus9e7e7dz4s054ug5dte8esaem8ax3a6whx8nu9x8kt9h29aqwz52ntdk9xj8phtwxl46rdu0swavt4y --from-md1 md1p3aus96ryfev2mmh4tzac7cnz76mlgcuq52zmxmlghaf76emsg4vx68zu9wp0mnpjp43x7x6exqnwqr2tfy --from-md1 md1p3aus96y5qntfgvcrfeslvhhjgat0a3mxqt7009tleph0m30euryk49prd09vtmk72we9um67pyecr58agc --from-md1 md1p3aus96tkh3wqhl9xyuh88m49a2r0ckeyz30g20dz8mhxdwj4tth0hyahw0uz3pswq39p0dx65qgyfgv44p --from-md1 md1p3aus960lgl9ezm3k3wkvkjc7g74f7hv5es0mrjvwgp8swt5uk87cmsx5tedmgpg3jz4xcqv2wz8csm3djk --from-md1 md1p3aus96jsetnyhhc2j7yvnr37vchl8xc05vf2pnnz46f22ey7k3pztqpglgv5eu83mm2pvg7x8f49a05l9z --from-md1 md1p3aus964wactsnly3vwk3r8lxg84xc4nu5s9v68kna5284cr4naswq8vzh7zfu97v2cxzskufhk7fg36crj --from-md1 md1p3aus966fflc35wqh0d4fp6vwh0xr9jk0pea8pgskhshw6nqffrult4ula2cj6maydu4y2nxdlzfxz4ym0f --from-md1 md1p3aus967n7evzcq89repad2v2msz464c802f3r66zz7qlz90d044zj8wg7gpwc7sps4qqv22cgfk4x6luj --group-size 0
+$ /scratch/cache/land-tie/jroot/mnemonic-key/target/release/mk encode --xpub xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf --origin-fingerprint 73c5da0a --origin-path m/48'/0'/0'/2' --from-md1 md1p3aus9cq92fdsssjjtvyyw2fdssj55jmpp9ef9kzzz2fdss3ef9kzz2jjtvyyh9ykcggffw65gsk8nvaw2w --from-md1 md1p3aus9cykcggu5jmpp9f2qqvzv5e4kqq0gfqye4m2zdeeqfw4e8cwvqy08m65x4mvaevc3qad9enenm3ps7 --from-md1 md1p3aus9c2a2jr583433dhkpfhxsg45vyyqfx2v6mwrda3qzv6a4pxuusyh2unu8xqz8naa2rh7zykr6u87su --from-md1 md1p3aus9cvdtkemje3rw4fp6rc6cckmmq5mngy26xpzx3t9xdwqqq8lluvzze6v6uqpq0pxsyjadsfajws238 --from-md1 md1p3aus9cnqpgngxwxqw0za5zsh83w6pgnnchdq5deutks2fwrg3hc4hp5gmutts6yd79acdkqshpdf66jmlw --from-md1 md1p3aus9c5gmuvzsezsq6fgv3gqdg5xg5qxzmdpqthgx8egtq4pcwl6u5p2us6r6zsnl2rd072uh4lmh9u4z7 --from-md1 md1p3aus9ccrfpzanhaq3lcdlz64mrqgdrha0m7umapumfj075dhzfzvynh66n94j5lcxlmx9pxnj29zph3szn --from-md1 md1p3aus9cl5n4shwf72gejcxy50llpx82qfmryv7l68w6hzragnj3g5qrl85zeape8wq0vdc5g72qdn6nclcq --from-md1 md1p3aus9eqfysjj3vzpkjnmfvwrkyx47dy9h67qjg38enum27e2ttzcw4e9lwx27alfflq9qy8ptmz2s50tgu --from-md1 md1p3aus9exe0jdr5qcsrf3pkqq5tm9u0epplfranqnlgrly8y3fgzgreezpvh7f2n69wex2r622c7q7cjak50 --from-md1 md1p3aus9efujfcw0c4rkducue46yuwmgtvlrne5muv0f3whjf3js6xcunwelfxwqcmrrl24qahtlw480t43gr --from-md1 md1p3aus9ed5m455qyuudzq358kug5xlcrjjmrdtrjmymw39w3d0we0nmjzza0fvlgtggj3rhpj7nu63evpq22 --from-md1 md1p3aus9endlupc946dcczjnn9pm0wkz5duhr4fq2pwsjch4zfmsclyyxap2w2ua7583pn5t6l593yky5a4qg --from-md1 md1p3aus9ektcr89csx44yjeexeprfycsm9dhrv3waxk7qqfk9slckgyvf0xg2rc04tal3ejgm8tc2ea5cpz4r --from-md1 md1p3aus9ecd0pfug576lp8zltaht9xxts9tayzjzukf59mpctwngtxq6svts2qqk8su3z373pfdflx5vyr6x9 --from-md1 md1p3aus9e7e7dz4s054ug5dte8esaem8ax3a6whx8nu9x8kt9h29aqwz52ntdk9xj8phtwxl46rdu0swavt4y --from-md1 md1p3aus96ryfev2mmh4tzac7cnz76mlgcuq52zmxmlghaf76emsg4vx68zu9wp0mnpjp43x7x6exqnwqr2tfy --from-md1 md1p3aus96y5qntfgvcrfeslvhhjgat0a3mxqt7009tleph0m30euryk49prd09vtmk72we9um67pyecr58agc --from-md1 md1p3aus96tkh3wqhl9xyuh88m49a2r0ckeyz30g20dz8mhxdwj4tth0hyahw0uz3pswq39p0dx65qgyfgv44p --from-md1 md1p3aus960lgl9ezm3k3wkvkjc7g74f7hv5es0mrjvwgp8swt5uk87cmsx5tedmgpg3jz4xcqv2wz8csm3djk --from-md1 md1p3aus96jsetnyhhc2j7yvnr37vchl8xc05vf2pnnz46f22ey7k3pztqpglgv5eu83mm2pvg7x8f49a05l9z --from-md1 md1p3aus964wactsnly3vwk3r8lxg84xc4nu5s9v68kna5284cr4naswq8vzh7zfu97v2cxzskufhk7fg36crj --from-md1 md1p3aus966fflc35wqh0d4fp6vwh0xr9jk0pea8pgskhshw6nqffrult4ula2cj6maydu4y2nxdlzfxz4ym0f --from-md1 md1p3aus967n7evzcq89repad2v2msz464c802f3r66zz7qlz90d044zj8wg7gpwc7sps4qqv22cgfk4x6luj --group-size 0
 note: wallet d3fa9cc3 has 11 cosigner(s); 1 of them carded here, 10 not carded
 mk1pp9rfqpqpcqa875ucdeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp53576x6e62zml6cv
 mk1pp9rfqpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9y5dyz65drd866dk8nf79
@@ -85,7 +85,7 @@ note: stdout is watch-only — public keys only, cannot spend
 [exit 0]
 
 ########## 6. the tie on the card, checked against md's own
-$ bash -c /scratch/cache/tie-step6/jroot/descriptor-mnemonic/target/release/md inspect md1p3aus9cq92fdsssjjtvyyw2fdssj55jmpp9ef9kzzz2fdss3ef9kzz2jjtvyyh9ykcggffw65gsk8nvaw2w md1p3aus9cykcggu5jmpp9f2qqvzv5e4kqq0gfqye4m2zdeeqfw4e8cwvqy08m65x4mvaevc3qad9enenm3ps7 md1p3aus9c2a2jr583433dhkpfhxsg45vyyqfx2v6mwrda3qzv6a4pxuusyh2unu8xqz8naa2rh7zykr6u87su md1p3aus9cvdtkemje3rw4fp6rc6cckmmq5mngy26xpzx3t9xdwqqq8lluvzze6v6uqpq0pxsyjadsfajws238 md1p3aus9cnqpgngxwxqw0za5zsh83w6pgnnchdq5deutks2fwrg3hc4hp5gmutts6yd79acdkqshpdf66jmlw md1p3aus9c5gmuvzsezsq6fgv3gqdg5xg5qxzmdpqthgx8egtq4pcwl6u5p2us6r6zsnl2rd072uh4lmh9u4z7 md1p3aus9ccrfpzanhaq3lcdlz64mrqgdrha0m7umapumfj075dhzfzvynh66n94j5lcxlmx9pxnj29zph3szn md1p3aus9cl5n4shwf72gejcxy50llpx82qfmryv7l68w6hzragnj3g5qrl85zeape8wq0vdc5g72qdn6nclcq md1p3aus9eqfysjj3vzpkjnmfvwrkyx47dy9h67qjg38enum27e2ttzcw4e9lwx27alfflq9qy8ptmz2s50tgu md1p3aus9exe0jdr5qcsrf3pkqq5tm9u0epplfranqnlgrly8y3fgzgreezpvh7f2n69wex2r622c7q7cjak50 md1p3aus9efujfcw0c4rkducue46yuwmgtvlrne5muv0f3whjf3js6xcunwelfxwqcmrrl24qahtlw480t43gr md1p3aus9ed5m455qyuudzq358kug5xlcrjjmrdtrjmymw39w3d0we0nmjzza0fvlgtggj3rhpj7nu63evpq22 md1p3aus9endlupc946dcczjnn9pm0wkz5duhr4fq2pwsjch4zfmsclyyxap2w2ua7583pn5t6l593yky5a4qg md1p3aus9ektcr89csx44yjeexeprfycsm9dhrv3waxk7qqfk9slckgyvf0xg2rc04tal3ejgm8tc2ea5cpz4r md1p3aus9ecd0pfug576lp8zltaht9xxts9tayzjzukf59mpctwngtxq6svts2qqk8su3z373pfdflx5vyr6x9 md1p3aus9e7e7dz4s054ug5dte8esaem8ax3a6whx8nu9x8kt9h29aqwz52ntdk9xj8phtwxl46rdu0swavt4y md1p3aus96ryfev2mmh4tzac7cnz76mlgcuq52zmxmlghaf76emsg4vx68zu9wp0mnpjp43x7x6exqnwqr2tfy md1p3aus96y5qntfgvcrfeslvhhjgat0a3mxqt7009tleph0m30euryk49prd09vtmk72we9um67pyecr58agc md1p3aus96tkh3wqhl9xyuh88m49a2r0ckeyz30g20dz8mhxdwj4tth0hyahw0uz3pswq39p0dx65qgyfgv44p md1p3aus960lgl9ezm3k3wkvkjc7g74f7hv5es0mrjvwgp8swt5uk87cmsx5tedmgpg3jz4xcqv2wz8csm3djk md1p3aus96jsetnyhhc2j7yvnr37vchl8xc05vf2pnnz46f22ey7k3pztqpglgv5eu83mm2pvg7x8f49a05l9z md1p3aus964wactsnly3vwk3r8lxg84xc4nu5s9v68kna5284cr4naswq8vzh7zfu97v2cxzskufhk7fg36crj md1p3aus966fflc35wqh0d4fp6vwh0xr9jk0pea8pgskhshw6nqffrult4ula2cj6maydu4y2nxdlzfxz4ym0f md1p3aus967n7evzcq89repad2v2msz464c802f3r66zz7qlz90d044zj8wg7gpwc7sps4qqv22cgfk4x6luj 2>/dev/null | grep -E 'wallet-policy-mode|wallet-tie'
+$ bash -c /scratch/cache/land-tie/jroot/descriptor-mnemonic/target/release/md inspect md1p3aus9cq92fdsssjjtvyyw2fdssj55jmpp9ef9kzzz2fdss3ef9kzz2jjtvyyh9ykcggffw65gsk8nvaw2w md1p3aus9cykcggu5jmpp9f2qqvzv5e4kqq0gfqye4m2zdeeqfw4e8cwvqy08m65x4mvaevc3qad9enenm3ps7 md1p3aus9c2a2jr583433dhkpfhxsg45vyyqfx2v6mwrda3qzv6a4pxuusyh2unu8xqz8naa2rh7zykr6u87su md1p3aus9cvdtkemje3rw4fp6rc6cckmmq5mngy26xpzx3t9xdwqqq8lluvzze6v6uqpq0pxsyjadsfajws238 md1p3aus9cnqpgngxwxqw0za5zsh83w6pgnnchdq5deutks2fwrg3hc4hp5gmutts6yd79acdkqshpdf66jmlw md1p3aus9c5gmuvzsezsq6fgv3gqdg5xg5qxzmdpqthgx8egtq4pcwl6u5p2us6r6zsnl2rd072uh4lmh9u4z7 md1p3aus9ccrfpzanhaq3lcdlz64mrqgdrha0m7umapumfj075dhzfzvynh66n94j5lcxlmx9pxnj29zph3szn md1p3aus9cl5n4shwf72gejcxy50llpx82qfmryv7l68w6hzragnj3g5qrl85zeape8wq0vdc5g72qdn6nclcq md1p3aus9eqfysjj3vzpkjnmfvwrkyx47dy9h67qjg38enum27e2ttzcw4e9lwx27alfflq9qy8ptmz2s50tgu md1p3aus9exe0jdr5qcsrf3pkqq5tm9u0epplfranqnlgrly8y3fgzgreezpvh7f2n69wex2r622c7q7cjak50 md1p3aus9efujfcw0c4rkducue46yuwmgtvlrne5muv0f3whjf3js6xcunwelfxwqcmrrl24qahtlw480t43gr md1p3aus9ed5m455qyuudzq358kug5xlcrjjmrdtrjmymw39w3d0we0nmjzza0fvlgtggj3rhpj7nu63evpq22 md1p3aus9endlupc946dcczjnn9pm0wkz5duhr4fq2pwsjch4zfmsclyyxap2w2ua7583pn5t6l593yky5a4qg md1p3aus9ektcr89csx44yjeexeprfycsm9dhrv3waxk7qqfk9slckgyvf0xg2rc04tal3ejgm8tc2ea5cpz4r md1p3aus9ecd0pfug576lp8zltaht9xxts9tayzjzukf59mpctwngtxq6svts2qqk8su3z373pfdflx5vyr6x9 md1p3aus9e7e7dz4s054ug5dte8esaem8ax3a6whx8nu9x8kt9h29aqwz52ntdk9xj8phtwxl46rdu0swavt4y md1p3aus96ryfev2mmh4tzac7cnz76mlgcuq52zmxmlghaf76emsg4vx68zu9wp0mnpjp43x7x6exqnwqr2tfy md1p3aus96y5qntfgvcrfeslvhhjgat0a3mxqt7009tleph0m30euryk49prd09vtmk72we9um67pyecr58agc md1p3aus96tkh3wqhl9xyuh88m49a2r0ckeyz30g20dz8mhxdwj4tth0hyahw0uz3pswq39p0dx65qgyfgv44p md1p3aus960lgl9ezm3k3wkvkjc7g74f7hv5es0mrjvwgp8swt5uk87cmsx5tedmgpg3jz4xcqv2wz8csm3djk md1p3aus96jsetnyhhc2j7yvnr37vchl8xc05vf2pnnz46f22ey7k3pztqpglgv5eu83mm2pvg7x8f49a05l9z md1p3aus964wactsnly3vwk3r8lxg84xc4nu5s9v68kna5284cr4naswq8vzh7zfu97v2cxzskufhk7fg36crj md1p3aus966fflc35wqh0d4fp6vwh0xr9jk0pea8pgskhshw6nqffrult4ula2cj6maydu4y2nxdlzfxz4ym0f md1p3aus967n7evzcq89repad2v2msz464c802f3r66zz7qlz90d044zj8wg7gpwc7sps4qqv22cgfk4x6luj 2>/dev/null | grep -E 'wallet-policy-mode|wallet-tie'
 wallet-policy-mode: true
 wallet-tie: d3fa9cc3
 [exit 0]
@@ -93,30 +93,30 @@ wallet-tie: d3fa9cc3
 the key card names wallet d3fa9cc3, as md does
 
 ########## 7. the eleven key cards — ALL of them, in ONE command
-$ head -2 /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/keys.txt
+$ head -2 /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/keys.txt
 [73c5da0a/48'/0'/0'/2']xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf
 [73c5da0a/48'/0'/1'/2']xpub6DzhyrnFFYQ1HimDiM388xHnDiRPNdZJFBmmxge3Y1WWcHLtMJLfRuhRHqnQCPbTj3fGKTuKFLHzzwpJkp5Dtc3UtLKZKaVZe1yqMBXd6Vk
 [exit 0]
 
-$ /scratch/cache/tie-step6/jroot/mnemonic-key/target/release/mk encode --keys /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/keys.txt 48 --from-md1 args --json
+$ /scratch/cache/land-tie/jroot/mnemonic-key/target/release/mk encode --keys /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/keys.txt 48 --from-md1 args --json
 note: the 11 key cards name wallet d3fa9cc3
 note: stdout is watch-only — public keys only, cannot spend
 [exit 0]
 
 note: 11 key cards -> 30 mk1 chunks (BIP-48 origins push most cards to 3)
-$ /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/build_card_index.py /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/mk-encode.json /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/keys-meta.txt /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/card-index.txt
+$ /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/build_card_index.py /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/mk-encode.json /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/keys-meta.txt /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/card-index.txt
 card-index: 30 rows, 11 cards, origins verified
 [exit 0]
 
-$ wc -l /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/card-index.txt
-30 /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/card-index.txt
+$ wc -l /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/card-index.txt
+30 /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/card-index.txt
 [exit 0]
 
-$ wc -l /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/mk-encode-raw.txt
-30 /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/mk-encode-raw.txt
+$ wc -l /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/mk-encode-raw.txt
+30 /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/mk-encode-raw.txt
 [exit 0]
 
-$ /scratch/cache/tie-step6/jroot/mnemonic-key/target/release/mk decode mk1pp9rfqpqpcqa875ucdeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp53576x6e62zml6cv mk1pp9rfqpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9y5dyz65drd866dk8nf79
+$ /scratch/cache/land-tie/jroot/mnemonic-key/target/release/mk decode mk1pp9rfqpqpcqa875ucdeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp53576x6e62zml6cv mk1pp9rfqpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9y5dyz65drd866dk8nf79
 xpub:                xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf
 origin_fingerprint:  73c5da0a
 origin_path:         48'/0'/0'/2'
@@ -132,52 +132,51 @@ printed one card and engraved a different one for the same key. The
 engraved file is now assembled from this run's own md1 chunks and key
 cards, so print and engrave cannot disagree.
 
-$ wc -l /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/backup-strings.txt
-36 /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/backup-strings.txt
+$ wc -l /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/backup-strings.txt
+36 /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/backup-strings.txt
 [exit 0]
 
 ########## 8. me bundle: validates, and prints the plate checklist
-$ /scratch/cache/tie-step6/jroot/mnemonic-engrave/target/release/me bundle --in /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/backup-strings.txt --preview /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates --png --manifest /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/manifest.json
+$ /scratch/cache/land-tie/jroot/mnemonic-engrave/target/release/me bundle --in /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/backup-strings.txt --preview /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates --png --manifest /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/manifest.json
 me: note: the keys make wallet d3fa9cc3, and 11 of 11 key cards name it: 0x27e51, 0x28d20, 0x3507e, 0x36db3, 0x38349, 0x85695, 0xb885a, 0xd1e36, 0xd4617, 0xde012, 0xfcf52
 me: note: address 0 (chain 0, index 0) is bc1qkuknuy6dsm0fq44cyyhzqy9wl3ex2n6ed39zxhx867l9wlh4yhlsejms64 — compare against your wallet software before trusting.
-me: rendered plate 1 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-1.png
-me: rendered plate 2 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-2.png
-me: rendered plate 3 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-3.png
-me: rendered plate 4 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-4.png
-me: rendered plate 5 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-5.png
-me: rendered plate 6 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-6.png
-me: rendered plate 7 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-7.png
-me: rendered plate 8 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-8.png
-me: rendered plate 9 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-9.png
-me: rendered plate 10 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-10.png
-me: rendered plate 11 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-11.png
-me: rendered plate 12 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-12.png
-me: rendered plate 13 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-13.png
-me: rendered plate 14 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-14.png
-me: rendered plate 15 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-15.png
-me: rendered plate 16 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-16.png
-me: rendered plate 17 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-17.png
-me: rendered plate 18 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-18.png
-me: rendered plate 19 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-19.png
-me: rendered plate 20 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-20.png
-me: rendered plate 21 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-21.png
-me: rendered plate 22 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-22.png
-me: rendered plate 23 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-23.png
-me: rendered plate 24 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-24.png
-me: rendered plate 25 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-25.png
-me: rendered plate 26 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-26.png
-me: rendered plate 27 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-27.png
-me: rendered plate 28 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-28.png
-me: rendered plate 29 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-29.png
-me: rendered plate 30 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-30.png
-me: rendered plate 31 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-31.png
-me: rendered plate 32 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-32.png
-me: rendered plate 33 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-33.png
-me: rendered plate 34 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-34.png
-me: rendered plate 35 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-35.png
-me: rendered plate 36 → /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-36.png
-me: replaced /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/manifest.json
-me: wrote manifest to /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/pathological/manifest.json
+me: rendered plate 1 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-1.png
+me: rendered plate 2 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-2.png
+me: rendered plate 3 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-3.png
+me: rendered plate 4 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-4.png
+me: rendered plate 5 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-5.png
+me: rendered plate 6 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-6.png
+me: rendered plate 7 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-7.png
+me: rendered plate 8 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-8.png
+me: rendered plate 9 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-9.png
+me: rendered plate 10 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-10.png
+me: rendered plate 11 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-11.png
+me: rendered plate 12 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-12.png
+me: rendered plate 13 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-13.png
+me: rendered plate 14 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-14.png
+me: rendered plate 15 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-15.png
+me: rendered plate 16 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-16.png
+me: rendered plate 17 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-17.png
+me: rendered plate 18 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-18.png
+me: rendered plate 19 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-19.png
+me: rendered plate 20 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-20.png
+me: rendered plate 21 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-21.png
+me: rendered plate 22 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-22.png
+me: rendered plate 23 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-23.png
+me: rendered plate 24 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-24.png
+me: rendered plate 25 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-25.png
+me: rendered plate 26 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-26.png
+me: rendered plate 27 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-27.png
+me: rendered plate 28 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-28.png
+me: rendered plate 29 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-29.png
+me: rendered plate 30 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-30.png
+me: rendered plate 31 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-31.png
+me: rendered plate 32 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-32.png
+me: rendered plate 33 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-33.png
+me: rendered plate 34 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-34.png
+me: rendered plate 35 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-35.png
+me: rendered plate 36 → /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/plates/plate-36.png
+me: wrote manifest to /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/pathological/manifest.json
 me: backup needs 36 public plates, plus one ms1 plate per seed you hold:
 me: NOTE — this policy declares 11 key slots. `me bundle` cannot know how many of those seeds are yours, so ms1 plates are NOT counted above: hold all 11 and you need 11 of them.
 me: NOTE — this policy has a hashlock path (sha256). Its preimage is NOT one of these plates and is not counted above: keep the phrase or the preimage plate apart, or the hashed path cannot be spent.
@@ -221,7 +220,7 @@ me: NOTE — this policy has a hashlock path (sha256). Its preimage is NOT one o
 [exit 0]
 
 ########## 9. the ids of the engraved template
-$ bash -c /scratch/cache/tie-step6/jroot/descriptor-mnemonic/target/release/md inspect md1pj25vpgq92fdsssjjtvyyw2fdssj55jmpp9ef9kzzz2fdss3ef9kzz2jjtvyyh9yksyh36e85x5vxlf md1pj25vpgxzzz2fdss3ef9kzz2j5qqcyefntvqq7sjqfntk5ymnjqjatj0sucqg70h4qd4pyullz2dm0j md1pj25vpg2r2akwukvgm42gws7xkx9k7c9xu6pzk3ssspyefntdcdhkyqfntk5ymnjqs05cuggkhv9490 md1pj25vpgvh2unu8xqz8naa2r2akwukvgm42gws7xkx9k7c9xu6pzk3sg352efntsqqqtrfsp4t8meexf md1pj25vpgs0llccy9n5e4cqzq7zdpsq5f5r8rq883w6pgtnchdq5feutks2xu79mg9ysmxfrrwkggfs9z md1pj25vpg4cdzxlzkux3r03dwrg3hchhp5gmuvzsezsq6fgv3gqdg5xg5qxqjylu9xkqlsxsf  2>/dev/null | grep -E 'policy-id|template-id'
+$ bash -c /scratch/cache/land-tie/jroot/descriptor-mnemonic/target/release/md inspect md1pj25vpgq92fdsssjjtvyyw2fdssj55jmpp9ef9kzzz2fdss3ef9kzz2jjtvyyh9yksyh36e85x5vxlf md1pj25vpgxzzz2fdss3ef9kzz2j5qqcyefntvqq7sjqfntk5ymnjqjatj0sucqg70h4qd4pyullz2dm0j md1pj25vpg2r2akwukvgm42gws7xkx9k7c9xu6pzk3ssspyefntdcdhkyqfntk5ymnjqs05cuggkhv9490 md1pj25vpgvh2unu8xqz8naa2r2akwukvgm42gws7xkx9k7c9xu6pzk3sg352efntsqqqtrfsp4t8meexf md1pj25vpgs0llccy9n5e4cqzq7zdpsq5f5r8rq883w6pgtnchdq5feutks2xu79mg9ysmxfrrwkggfs9z md1pj25vpg4cdzxlzkux3r03dwrg3hchhp5gmuvzsezsq6fgv3gqdg5xg5qxqjylu9xkqlsxsf  2>/dev/null | grep -E 'policy-id|template-id'
 wallet-descriptor-template-id: 5b48af35d4321a3ac18b43045e2523cc
 wallet-policy-id: 024a9921a467b90913bc1569d398a763
 wallet-policy-id-fingerprint: 0x024a9921
@@ -238,7 +237,7 @@ This is the FUNCTIONAL half of a round trip: the structural half proves
 the bytes survived, and this proves they mean the wallet we intended.
 Compare these against your coordinator before engraving anything.
 
-$ /scratch/cache/tie-step6/jroot/descriptor-mnemonic/target/release/md address md1p3aus9cq92fdsssjjtvyyw2fdssj55jmpp9ef9kzzz2fdss3ef9kzz2jjtvyyh9ykcggffw65gsk8nvaw2w md1p3aus9cykcggu5jmpp9f2qqvzv5e4kqq0gfqye4m2zdeeqfw4e8cwvqy08m65x4mvaevc3qad9enenm3ps7 md1p3aus9c2a2jr583433dhkpfhxsg45vyyqfx2v6mwrda3qzv6a4pxuusyh2unu8xqz8naa2rh7zykr6u87su md1p3aus9cvdtkemje3rw4fp6rc6cckmmq5mngy26xpzx3t9xdwqqq8lluvzze6v6uqpq0pxsyjadsfajws238 md1p3aus9cnqpgngxwxqw0za5zsh83w6pgnnchdq5deutks2fwrg3hc4hp5gmutts6yd79acdkqshpdf66jmlw md1p3aus9c5gmuvzsezsq6fgv3gqdg5xg5qxzmdpqthgx8egtq4pcwl6u5p2us6r6zsnl2rd072uh4lmh9u4z7 md1p3aus9ccrfpzanhaq3lcdlz64mrqgdrha0m7umapumfj075dhzfzvynh66n94j5lcxlmx9pxnj29zph3szn md1p3aus9cl5n4shwf72gejcxy50llpx82qfmryv7l68w6hzragnj3g5qrl85zeape8wq0vdc5g72qdn6nclcq md1p3aus9eqfysjj3vzpkjnmfvwrkyx47dy9h67qjg38enum27e2ttzcw4e9lwx27alfflq9qy8ptmz2s50tgu md1p3aus9exe0jdr5qcsrf3pkqq5tm9u0epplfranqnlgrly8y3fgzgreezpvh7f2n69wex2r622c7q7cjak50 md1p3aus9efujfcw0c4rkducue46yuwmgtvlrne5muv0f3whjf3js6xcunwelfxwqcmrrl24qahtlw480t43gr md1p3aus9ed5m455qyuudzq358kug5xlcrjjmrdtrjmymw39w3d0we0nmjzza0fvlgtggj3rhpj7nu63evpq22 md1p3aus9endlupc946dcczjnn9pm0wkz5duhr4fq2pwsjch4zfmsclyyxap2w2ua7583pn5t6l593yky5a4qg md1p3aus9ektcr89csx44yjeexeprfycsm9dhrv3waxk7qqfk9slckgyvf0xg2rc04tal3ejgm8tc2ea5cpz4r md1p3aus9ecd0pfug576lp8zltaht9xxts9tayzjzukf59mpctwngtxq6svts2qqk8su3z373pfdflx5vyr6x9 md1p3aus9e7e7dz4s054ug5dte8esaem8ax3a6whx8nu9x8kt9h29aqwz52ntdk9xj8phtwxl46rdu0swavt4y md1p3aus96ryfev2mmh4tzac7cnz76mlgcuq52zmxmlghaf76emsg4vx68zu9wp0mnpjp43x7x6exqnwqr2tfy md1p3aus96y5qntfgvcrfeslvhhjgat0a3mxqt7009tleph0m30euryk49prd09vtmk72we9um67pyecr58agc md1p3aus96tkh3wqhl9xyuh88m49a2r0ckeyz30g20dz8mhxdwj4tth0hyahw0uz3pswq39p0dx65qgyfgv44p md1p3aus960lgl9ezm3k3wkvkjc7g74f7hv5es0mrjvwgp8swt5uk87cmsx5tedmgpg3jz4xcqv2wz8csm3djk md1p3aus96jsetnyhhc2j7yvnr37vchl8xc05vf2pnnz46f22ey7k3pztqpglgv5eu83mm2pvg7x8f49a05l9z md1p3aus964wactsnly3vwk3r8lxg84xc4nu5s9v68kna5284cr4naswq8vzh7zfu97v2cxzskufhk7fg36crj md1p3aus966fflc35wqh0d4fp6vwh0xr9jk0pea8pgskhshw6nqffrult4ula2cj6maydu4y2nxdlzfxz4ym0f md1p3aus967n7evzcq89repad2v2msz464c802f3r66zz7qlz90d044zj8wg7gpwc7sps4qqv22cgfk4x6luj --chain 0 --count 3
+$ /scratch/cache/land-tie/jroot/descriptor-mnemonic/target/release/md address md1p3aus9cq92fdsssjjtvyyw2fdssj55jmpp9ef9kzzz2fdss3ef9kzz2jjtvyyh9ykcggffw65gsk8nvaw2w md1p3aus9cykcggu5jmpp9f2qqvzv5e4kqq0gfqye4m2zdeeqfw4e8cwvqy08m65x4mvaevc3qad9enenm3ps7 md1p3aus9c2a2jr583433dhkpfhxsg45vyyqfx2v6mwrda3qzv6a4pxuusyh2unu8xqz8naa2rh7zykr6u87su md1p3aus9cvdtkemje3rw4fp6rc6cckmmq5mngy26xpzx3t9xdwqqq8lluvzze6v6uqpq0pxsyjadsfajws238 md1p3aus9cnqpgngxwxqw0za5zsh83w6pgnnchdq5deutks2fwrg3hc4hp5gmutts6yd79acdkqshpdf66jmlw md1p3aus9c5gmuvzsezsq6fgv3gqdg5xg5qxzmdpqthgx8egtq4pcwl6u5p2us6r6zsnl2rd072uh4lmh9u4z7 md1p3aus9ccrfpzanhaq3lcdlz64mrqgdrha0m7umapumfj075dhzfzvynh66n94j5lcxlmx9pxnj29zph3szn md1p3aus9cl5n4shwf72gejcxy50llpx82qfmryv7l68w6hzragnj3g5qrl85zeape8wq0vdc5g72qdn6nclcq md1p3aus9eqfysjj3vzpkjnmfvwrkyx47dy9h67qjg38enum27e2ttzcw4e9lwx27alfflq9qy8ptmz2s50tgu md1p3aus9exe0jdr5qcsrf3pkqq5tm9u0epplfranqnlgrly8y3fgzgreezpvh7f2n69wex2r622c7q7cjak50 md1p3aus9efujfcw0c4rkducue46yuwmgtvlrne5muv0f3whjf3js6xcunwelfxwqcmrrl24qahtlw480t43gr md1p3aus9ed5m455qyuudzq358kug5xlcrjjmrdtrjmymw39w3d0we0nmjzza0fvlgtggj3rhpj7nu63evpq22 md1p3aus9endlupc946dcczjnn9pm0wkz5duhr4fq2pwsjch4zfmsclyyxap2w2ua7583pn5t6l593yky5a4qg md1p3aus9ektcr89csx44yjeexeprfycsm9dhrv3waxk7qqfk9slckgyvf0xg2rc04tal3ejgm8tc2ea5cpz4r md1p3aus9ecd0pfug576lp8zltaht9xxts9tayzjzukf59mpctwngtxq6svts2qqk8su3z373pfdflx5vyr6x9 md1p3aus9e7e7dz4s054ug5dte8esaem8ax3a6whx8nu9x8kt9h29aqwz52ntdk9xj8phtwxl46rdu0swavt4y md1p3aus96ryfev2mmh4tzac7cnz76mlgcuq52zmxmlghaf76emsg4vx68zu9wp0mnpjp43x7x6exqnwqr2tfy md1p3aus96y5qntfgvcrfeslvhhjgat0a3mxqt7009tleph0m30euryk49prd09vtmk72we9um67pyecr58agc md1p3aus96tkh3wqhl9xyuh88m49a2r0ckeyz30g20dz8mhxdwj4tth0hyahw0uz3pswq39p0dx65qgyfgv44p md1p3aus960lgl9ezm3k3wkvkjc7g74f7hv5es0mrjvwgp8swt5uk87cmsx5tedmgpg3jz4xcqv2wz8csm3djk md1p3aus96jsetnyhhc2j7yvnr37vchl8xc05vf2pnnz46f22ey7k3pztqpglgv5eu83mm2pvg7x8f49a05l9z md1p3aus964wactsnly3vwk3r8lxg84xc4nu5s9v68kna5284cr4naswq8vzh7zfu97v2cxzskufhk7fg36crj md1p3aus966fflc35wqh0d4fp6vwh0xr9jk0pea8pgskhshw6nqffrult4ula2cj6maydu4y2nxdlzfxz4ym0f md1p3aus967n7evzcq89repad2v2msz464c802f3r66zz7qlz90d044zj8wg7gpwc7sps4qqv22cgfk4x6luj --chain 0 --count 3
 note: network mainnet (--network, default mainnet): an md1 card does not record its network
 bc1qkuknuy6dsm0fq44cyyhzqy9wl3ex2n6ed39zxhx867l9wlh4yhlsejms64
 bc1q6k2emh2epd57p5qfwswnahtphjlzsuc5x92c7zphr2lnnckzrpzqjdaraf
@@ -246,7 +245,7 @@ bc1q97cvjd2wj75hu62w4at6w4ay0mz3janslla3y3zrml4lglymm38qfh70pa
 note: stdout is watch-only — public keys only, cannot spend
 [exit 0]
 
-$ /scratch/cache/tie-step6/jroot/descriptor-mnemonic/target/release/md address md1p3aus9cq92fdsssjjtvyyw2fdssj55jmpp9ef9kzzz2fdss3ef9kzz2jjtvyyh9ykcggffw65gsk8nvaw2w md1p3aus9cykcggu5jmpp9f2qqvzv5e4kqq0gfqye4m2zdeeqfw4e8cwvqy08m65x4mvaevc3qad9enenm3ps7 md1p3aus9c2a2jr583433dhkpfhxsg45vyyqfx2v6mwrda3qzv6a4pxuusyh2unu8xqz8naa2rh7zykr6u87su md1p3aus9cvdtkemje3rw4fp6rc6cckmmq5mngy26xpzx3t9xdwqqq8lluvzze6v6uqpq0pxsyjadsfajws238 md1p3aus9cnqpgngxwxqw0za5zsh83w6pgnnchdq5deutks2fwrg3hc4hp5gmutts6yd79acdkqshpdf66jmlw md1p3aus9c5gmuvzsezsq6fgv3gqdg5xg5qxzmdpqthgx8egtq4pcwl6u5p2us6r6zsnl2rd072uh4lmh9u4z7 md1p3aus9ccrfpzanhaq3lcdlz64mrqgdrha0m7umapumfj075dhzfzvynh66n94j5lcxlmx9pxnj29zph3szn md1p3aus9cl5n4shwf72gejcxy50llpx82qfmryv7l68w6hzragnj3g5qrl85zeape8wq0vdc5g72qdn6nclcq md1p3aus9eqfysjj3vzpkjnmfvwrkyx47dy9h67qjg38enum27e2ttzcw4e9lwx27alfflq9qy8ptmz2s50tgu md1p3aus9exe0jdr5qcsrf3pkqq5tm9u0epplfranqnlgrly8y3fgzgreezpvh7f2n69wex2r622c7q7cjak50 md1p3aus9efujfcw0c4rkducue46yuwmgtvlrne5muv0f3whjf3js6xcunwelfxwqcmrrl24qahtlw480t43gr md1p3aus9ed5m455qyuudzq358kug5xlcrjjmrdtrjmymw39w3d0we0nmjzza0fvlgtggj3rhpj7nu63evpq22 md1p3aus9endlupc946dcczjnn9pm0wkz5duhr4fq2pwsjch4zfmsclyyxap2w2ua7583pn5t6l593yky5a4qg md1p3aus9ektcr89csx44yjeexeprfycsm9dhrv3waxk7qqfk9slckgyvf0xg2rc04tal3ejgm8tc2ea5cpz4r md1p3aus9ecd0pfug576lp8zltaht9xxts9tayzjzukf59mpctwngtxq6svts2qqk8su3z373pfdflx5vyr6x9 md1p3aus9e7e7dz4s054ug5dte8esaem8ax3a6whx8nu9x8kt9h29aqwz52ntdk9xj8phtwxl46rdu0swavt4y md1p3aus96ryfev2mmh4tzac7cnz76mlgcuq52zmxmlghaf76emsg4vx68zu9wp0mnpjp43x7x6exqnwqr2tfy md1p3aus96y5qntfgvcrfeslvhhjgat0a3mxqt7009tleph0m30euryk49prd09vtmk72we9um67pyecr58agc md1p3aus96tkh3wqhl9xyuh88m49a2r0ckeyz30g20dz8mhxdwj4tth0hyahw0uz3pswq39p0dx65qgyfgv44p md1p3aus960lgl9ezm3k3wkvkjc7g74f7hv5es0mrjvwgp8swt5uk87cmsx5tedmgpg3jz4xcqv2wz8csm3djk md1p3aus96jsetnyhhc2j7yvnr37vchl8xc05vf2pnnz46f22ey7k3pztqpglgv5eu83mm2pvg7x8f49a05l9z md1p3aus964wactsnly3vwk3r8lxg84xc4nu5s9v68kna5284cr4naswq8vzh7zfu97v2cxzskufhk7fg36crj md1p3aus966fflc35wqh0d4fp6vwh0xr9jk0pea8pgskhshw6nqffrult4ula2cj6maydu4y2nxdlzfxz4ym0f md1p3aus967n7evzcq89repad2v2msz464c802f3r66zz7qlz90d044zj8wg7gpwc7sps4qqv22cgfk4x6luj --chain 1 --count 3
+$ /scratch/cache/land-tie/jroot/descriptor-mnemonic/target/release/md address md1p3aus9cq92fdsssjjtvyyw2fdssj55jmpp9ef9kzzz2fdss3ef9kzz2jjtvyyh9ykcggffw65gsk8nvaw2w md1p3aus9cykcggu5jmpp9f2qqvzv5e4kqq0gfqye4m2zdeeqfw4e8cwvqy08m65x4mvaevc3qad9enenm3ps7 md1p3aus9c2a2jr583433dhkpfhxsg45vyyqfx2v6mwrda3qzv6a4pxuusyh2unu8xqz8naa2rh7zykr6u87su md1p3aus9cvdtkemje3rw4fp6rc6cckmmq5mngy26xpzx3t9xdwqqq8lluvzze6v6uqpq0pxsyjadsfajws238 md1p3aus9cnqpgngxwxqw0za5zsh83w6pgnnchdq5deutks2fwrg3hc4hp5gmutts6yd79acdkqshpdf66jmlw md1p3aus9c5gmuvzsezsq6fgv3gqdg5xg5qxzmdpqthgx8egtq4pcwl6u5p2us6r6zsnl2rd072uh4lmh9u4z7 md1p3aus9ccrfpzanhaq3lcdlz64mrqgdrha0m7umapumfj075dhzfzvynh66n94j5lcxlmx9pxnj29zph3szn md1p3aus9cl5n4shwf72gejcxy50llpx82qfmryv7l68w6hzragnj3g5qrl85zeape8wq0vdc5g72qdn6nclcq md1p3aus9eqfysjj3vzpkjnmfvwrkyx47dy9h67qjg38enum27e2ttzcw4e9lwx27alfflq9qy8ptmz2s50tgu md1p3aus9exe0jdr5qcsrf3pkqq5tm9u0epplfranqnlgrly8y3fgzgreezpvh7f2n69wex2r622c7q7cjak50 md1p3aus9efujfcw0c4rkducue46yuwmgtvlrne5muv0f3whjf3js6xcunwelfxwqcmrrl24qahtlw480t43gr md1p3aus9ed5m455qyuudzq358kug5xlcrjjmrdtrjmymw39w3d0we0nmjzza0fvlgtggj3rhpj7nu63evpq22 md1p3aus9endlupc946dcczjnn9pm0wkz5duhr4fq2pwsjch4zfmsclyyxap2w2ua7583pn5t6l593yky5a4qg md1p3aus9ektcr89csx44yjeexeprfycsm9dhrv3waxk7qqfk9slckgyvf0xg2rc04tal3ejgm8tc2ea5cpz4r md1p3aus9ecd0pfug576lp8zltaht9xxts9tayzjzukf59mpctwngtxq6svts2qqk8su3z373pfdflx5vyr6x9 md1p3aus9e7e7dz4s054ug5dte8esaem8ax3a6whx8nu9x8kt9h29aqwz52ntdk9xj8phtwxl46rdu0swavt4y md1p3aus96ryfev2mmh4tzac7cnz76mlgcuq52zmxmlghaf76emsg4vx68zu9wp0mnpjp43x7x6exqnwqr2tfy md1p3aus96y5qntfgvcrfeslvhhjgat0a3mxqt7009tleph0m30euryk49prd09vtmk72we9um67pyecr58agc md1p3aus96tkh3wqhl9xyuh88m49a2r0ckeyz30g20dz8mhxdwj4tth0hyahw0uz3pswq39p0dx65qgyfgv44p md1p3aus960lgl9ezm3k3wkvkjc7g74f7hv5es0mrjvwgp8swt5uk87cmsx5tedmgpg3jz4xcqv2wz8csm3djk md1p3aus96jsetnyhhc2j7yvnr37vchl8xc05vf2pnnz46f22ey7k3pztqpglgv5eu83mm2pvg7x8f49a05l9z md1p3aus964wactsnly3vwk3r8lxg84xc4nu5s9v68kna5284cr4naswq8vzh7zfu97v2cxzskufhk7fg36crj md1p3aus966fflc35wqh0d4fp6vwh0xr9jk0pea8pgskhshw6nqffrult4ula2cj6maydu4y2nxdlzfxz4ym0f md1p3aus967n7evzcq89repad2v2msz464c802f3r66zz7qlz90d044zj8wg7gpwc7sps4qqv22cgfk4x6luj --chain 1 --count 3
 note: network mainnet (--network, default mainnet): an md1 card does not record its network
 bc1qxtlrmq23lczrtx8l9x3nsfp3u5h7vt9zjmy94m6srl354ps9amus2q56lx
 bc1q6keuktp5nwv0mtr593gj8p4yvpvt5gl4hwhzyxzuyu66mtj7leaquyk8qt
@@ -255,11 +254,11 @@ note: stdout is watch-only — public keys only, cannot spend
 [exit 0]
 
 ########## 10. the seed, and the refusal that still holds
-$ cat /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/inputs-pathological/seeds/master-A.seed
+$ cat /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/inputs-pathological/seeds/master-A.seed
 abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about
 [exit 0]
 
-$ /scratch/cache/tie-step6/jroot/mnemonic-secret/target/release/ms encode --in /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/inputs-pathological/seeds/master-A.seed
+$ /scratch/cache/land-tie/jroot/mnemonic-secret/target/release/ms encode --in /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/inputs-pathological/seeds/master-A.seed
 ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f
 word count: 12
 language: english (BIP-39 checksum valid)
@@ -267,12 +266,12 @@ passphrase: not stored in ms1 (record separately if used)
 warning: stdout carries private key material (can spend) — encrypt it (e.g. '| age -e ...') or rerun with --out FILE, which writes it owner-only
 [exit 0]
 
-$ /scratch/cache/tie-step6/jroot/mnemonic-engrave/target/release/me --in /dev/fd/63 --hex
+$ /scratch/cache/land-tie/jroot/mnemonic-engrave/target/release/me --in /dev/fd/63 --hex
 me: refusing to emit ms1 over NFC: ms1 is secret seed entropy and must never be transmitted by radio (RF eavesdropping risk). Enter it by hand on the device: New > Input Seed > CODEX32.
 [exit 2]
 
 ########## 9c. THE RESTORE TEST — what a card-only restore actually recovers
-$ python3 /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/restore_test_pathological.py
+$ python3 /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/restore_test_pathological.py
 
 A) THE OLD CARD — one shared origin, so every master is read at account 0:
   @0  master 73c5da0a  at 48'/0'/0'/2'     RECOVERED
@@ -310,7 +309,7 @@ B) THE CARD ENGRAVED NOW — each slot states its own origin:
 [exit 0]
 
 ########## 10. RESTORE FROM THE PLATES
-$ python3 /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/restore_from_plates.py pathological
+$ python3 /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/restore_from_plates.py pathological
 pathological: 37 plates in the manifest
 
 Layer 1 — the QR on each plate decodes to the string the manifest names:
@@ -332,7 +331,7 @@ Caveat: 1 plate(s) had no rendered image and were not part of this.
 Not metal: this proves the software chain, not that steel is legible.
 [exit 0]
 
-$ python3 /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/restore_from_plates.py pathological --prove-it-can-fail
+$ python3 /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/restore_from_plates.py pathological --prove-it-can-fail
 pathological: 37 plates in the manifest
 
 Layer 1 — the QR on each plate decodes to the string the manifest names:
@@ -347,7 +346,7 @@ Rebuilding from the plate-borne strings alone: 6 md1 chunk(s), 30 mk1 string(s)
 NEGATIVE CONTROL PASSED: the corrupted chunk was refused at decode.
 [exit 0]
 
-$ python3 /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/restore_from_plates.py pathological --prove-layer2-can-fail hashvault
+$ python3 /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/restore_from_plates.py pathological --prove-layer2-can-fail hashvault
 pathological: 37 plates in the manifest
 
 Layer 1 — the QR on each plate decodes to the string the manifest names:

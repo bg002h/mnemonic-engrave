@@ -40,7 +40,7 @@ struct Row {
 
 fn rows(json: &str) -> Vec<Row> {
     let v: serde_json::Value = serde_json::from_str(json).unwrap();
-    assert_eq!(v["md"], "md 0.28.0-dev");
+    assert_eq!(v["md"], "md 0.28.0");
     let strings = |v: &serde_json::Value| -> Vec<String> {
         let all = v.as_array().unwrap().iter();
         all.map(|s| s.as_str().unwrap().to_string()).collect()

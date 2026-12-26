@@ -1,6 +1,6 @@
 {
  "made_by": "scripts/bundle-notes-table.py",
- "md": "md 0.28.0-dev",
+ "md": "md 0.28.0",
  "rows": [
   {
    "name": "mainnet-fingerprint-right-tie",

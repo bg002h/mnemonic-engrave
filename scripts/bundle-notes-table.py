@@ -4,7 +4,7 @@ its mk1 cards that md seats, with every note and warning about the cards that md
 prints. `tests/bundle_notes.rs` wants the same lines, once each, from `me bundle`
 and `me sysw pack --expect descriptor,cosigner`.
 
-    MD=<md 0.28.0-dev> MK=<mk 0.24.0-dev> scripts/bundle-notes-table.py [OUT]
+    MD=<md 0.28.0> MK=<mk 0.24.0> scripts/bundle-notes-table.py [OUT]
 
 It takes the signers and helpers of `bundle-seating-table.py`. An md1 with its
 keys is judged without the mk1 cards, because md takes none with it; the lines for

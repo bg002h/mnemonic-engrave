@@ -1,6 +1,6 @@
 {
  "about": "Policies that md 0.28.0 does not mint but reads: height and time locks in one spend path, and older() numbers that are not the wait, and after() at the bound of heights and times. md-codec writes these cards. `me` and md warn in the same words, each under its own name. Signer abandon .. about, mainnet.",
- "md": "md 0.28.0-dev",
+ "md": "md 0.28.0",
  "rows": [
   {
    "name": "control-65535",

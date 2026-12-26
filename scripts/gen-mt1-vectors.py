@@ -16,7 +16,7 @@ disagree.
 
 VALIDATED BEFORE USE, and this is not optional: `--self-test` reproduces all 44
 of `mk-codec`'s committed vectors (21 regular-code, 23 long-code), from the
-copy in `scripts/test/fixtures/mk-codec-v0.1-vectors.json` (mnemonic-key 4d20b756)
+copy in `scripts/test/fixtures/mk-codec-v0.1-vectors.json` (mnemonic-key f91f77ec)
 or the file `--mk-vectors` names. A missing corpus, or one that does not verify
 as exactly 21 regular and 23 long strings, fails the self-test. If this
 implementation were wrong, every vector it emits would be wrong and the whole

@@ -1,17 +1,17 @@
 === 0. What arrived from the other operator ===
 
-$ cat /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/inputs-walletpolicy/policy.template
+$ cat /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/inputs-walletpolicy/policy.template
 tr(@0/48'/0'/0'/2'/<0;1>/*,{{pk(@1/48'/0'/1'/2'/<0;1>/*),pk(@2/48'/0'/2'/2'/<0;1>/*)},pk(@3/48'/0'/3'/2'/<0;1>/*)})
 [exit 0]
 
 Four cosigner xpubs, at accounts 0..3 under 48'/0'/0'/2''s prefix:
-$ head -c 40 /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/inputs-walletpolicy/key0.xpub
+$ head -c 40 /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/inputs-walletpolicy/key0.xpub
 xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCH[exit 0]
 
 
 === 1. The card set ===
 
-$ /scratch/cache/tie-step6/jroot/descriptor-mnemonic/target/release/md encode tr(@0/48'/0'/0'/2'/<0;1>/*,{{pk(@1/48'/0'/1'/2'/<0;1>/*),pk(@2/48'/0'/2'/2'/<0;1>/*)},pk(@3/48'/0'/3'/2'/<0;1>/*)}) --key @0=xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf --key @1=xpub6DzhyrnFFYQ1HimDiM388xHnDiRPNdZJFBmmxge3Y1WWcHLtMJLfRuhRHqnQCPbTj3fGKTuKFLHzzwpJkp5Dtc3UtLKZKaVZe1yqMBXd6Vk --key @2=xpub6EGx8sPr9FxPPE1rbZazhqWwpMXA3Hf5DYKtZbL7c4BSddzmQktp96UaTvecEkoCZysuaj79GMCFZYT1KKk7Ph2M3Kf5g8B82KZ8TZ9SKQR --key @3=xpub6E6Z3Ss5TXJYNJp4U1q3NZ3pCn82i7KXQAKUtNnzLJ3cCdchQeSdFvXemizaHUF7wNwRQAB8mPdoZhGHLiv49cWPtCnoJY3Az3E8JKxH9Mq --fingerprint @0=73c5da0a --fingerprint @1=73c5da0a --fingerprint @2=73c5da0a --fingerprint @3=73c5da0a --force-chunked
+$ /scratch/cache/land-tie/jroot/descriptor-mnemonic/target/release/md encode tr(@0/48'/0'/0'/2'/<0;1>/*,{{pk(@1/48'/0'/1'/2'/<0;1>/*),pk(@2/48'/0'/2'/2'/<0;1>/*)},pk(@3/48'/0'/3'/2'/<0;1>/*)}) --key @0=xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf --key @1=xpub6DzhyrnFFYQ1HimDiM388xHnDiRPNdZJFBmmxge3Y1WWcHLtMJLfRuhRHqnQCPbTj3fGKTuKFLHzzwpJkp5Dtc3UtLKZKaVZe1yqMBXd6Vk --key @2=xpub6EGx8sPr9FxPPE1rbZazhqWwpMXA3Hf5DYKtZbL7c4BSddzmQktp96UaTvecEkoCZysuaj79GMCFZYT1KKk7Ph2M3Kf5g8B82KZ8TZ9SKQR --key @3=xpub6E6Z3Ss5TXJYNJp4U1q3NZ3pCn82i7KXQAKUtNnzLJ3cCdchQeSdFvXemizaHUF7wNwRQAB8mPdoZhGHLiv49cWPtCnoJY3Az3E8JKxH9Mq --fingerprint @0=73c5da0a --fingerprint @1=73c5da0a --fingerprint @2=73c5da0a --fingerprint @3=73c5da0a --force-chunked
 md1p6hnz3cq9rfdsssjjtvyyw2fdssj55jmpp9e2qqvpz9zjj23tp3zqu79mg99eutks2nnchamepqqus89ps4
 md1p6hnz3c95zku79mg9pvs2pwaqcl9pvz58pmltjs9tjrg0g2z0agd4urfpzanhaq3lcdlz6uees4py72dazx
 md1p6hnz3c2hvvpp5wl4l0mn058ndxfl63kufyfsjwlt2vkk2nlqmlvch5n4shwf72txtqcj32zf25muvzjvx5
@@ -29,7 +29,7 @@ The operator carries 8 md1 chunks.
 
 === 2. What the device must prove to ===
 
-$ /scratch/cache/tie-step6/jroot/descriptor-mnemonic/target/release/md inspect md1p6hnz3cq9rfdsssjjtvyyw2fdssj55jmpp9e2qqvpz9zjj23tp3zqu79mg99eutks2nnchamepqqus89ps4 md1p6hnz3c95zku79mg9pvs2pwaqcl9pvz58pmltjs9tjrg0g2z0agd4urfpzanhaq3lcdlz6uees4py72dazx md1p6hnz3c2hvvpp5wl4l0mn058ndxfl63kufyfsjwlt2vkk2nlqmlvch5n4shwf72txtqcj32zf25muvzjvx5 md1p6hnz3c0llsnr4qya3jx00arhdt3p75feg52qpln6pv7sunhq8kxupyjz229sgx620d93ceknduf43yrg6q md1p6hnz3c3mzr2lxjzma0qfygnue7d40v4943v82ujlhr4am7jn7q2pvhex36qvgp5csmqq27e359zem4mhpp md1p6hnz3c5hktcljzr7j8mxp87s87gwfzjsys8njyze0uj4852ajv5x7fyu88u23mx7vwv6a4379v4rnjswya md1p6hnz3ccfcakske788nfhcm6vt4ujvv5x3k8ymk06fnsxxccl64grfhtfgqfec6yprg0dcpppekppssgg7s md1p6hnz3c79ph7qu5kcm2cukexm5ft5ttmktu7ussht6t86z6zy5ga7mlcrstt5m3syqgrtwmt2k3t3zs
+$ /scratch/cache/land-tie/jroot/descriptor-mnemonic/target/release/md inspect md1p6hnz3cq9rfdsssjjtvyyw2fdssj55jmpp9e2qqvpz9zjj23tp3zqu79mg99eutks2nnchamepqqus89ps4 md1p6hnz3c95zku79mg9pvs2pwaqcl9pvz58pmltjs9tjrg0g2z0agd4urfpzanhaq3lcdlz6uees4py72dazx md1p6hnz3c2hvvpp5wl4l0mn058ndxfl63kufyfsjwlt2vkk2nlqmlvch5n4shwf72txtqcj32zf25muvzjvx5 md1p6hnz3c0llsnr4qya3jx00arhdt3p75feg52qpln6pv7sunhq8kxupyjz229sgx620d93ceknduf43yrg6q md1p6hnz3c3mzr2lxjzma0qfygnue7d40v4943v82ujlhr4am7jn7q2pvhex36qvgp5csmqq27e359zem4mhpp md1p6hnz3c5hktcljzr7j8mxp87s87gwfzjsys8njyze0uj4852ajv5x7fyu88u23mx7vwv6a4379v4rnjswya md1p6hnz3ccfcakske788nfhcm6vt4ujvv5x3k8ymk06fnsxxccl64grfhtfgqfec6yprg0dcpppekppssgg7s md1p6hnz3c79ph7qu5kcm2cukexm5ft5ttmktu7ussht6t86z6zy5ga7mlcrstt5m3syqgrtwmt2k3t3zs
 template: tr(@0/<0;1>/*,{{pk(@1/<0;1>/*),pk(@2/<0;1>/*)},pk(@3/<0;1>/*)})
 n: 4
 wallet-policy-mode: true
@@ -47,14 +47,14 @@ note: stdout is watch-only — public keys only, cannot spend
 note: the fingerprints shown are privacy-sensitive: a fingerprint identifies the seed behind a key and links this card to that seed's other wallets.
 [exit 0]
 
-$ /scratch/cache/tie-step6/jroot/descriptor-mnemonic/target/release/md address --template tr(@0/48'/0'/0'/2'/<0;1>/*,{{pk(@1/48'/0'/1'/2'/<0;1>/*),pk(@2/48'/0'/2'/2'/<0;1>/*)},pk(@3/48'/0'/3'/2'/<0;1>/*)}) --key @0=xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf --key @1=xpub6DzhyrnFFYQ1HimDiM388xHnDiRPNdZJFBmmxge3Y1WWcHLtMJLfRuhRHqnQCPbTj3fGKTuKFLHzzwpJkp5Dtc3UtLKZKaVZe1yqMBXd6Vk --key @2=xpub6EGx8sPr9FxPPE1rbZazhqWwpMXA3Hf5DYKtZbL7c4BSddzmQktp96UaTvecEkoCZysuaj79GMCFZYT1KKk7Ph2M3Kf5g8B82KZ8TZ9SKQR --key @3=xpub6E6Z3Ss5TXJYNJp4U1q3NZ3pCn82i7KXQAKUtNnzLJ3cCdchQeSdFvXemizaHUF7wNwRQAB8mPdoZhGHLiv49cWPtCnoJY3Az3E8JKxH9Mq --fingerprint @0=73c5da0a --fingerprint @1=73c5da0a --fingerprint @2=73c5da0a --fingerprint @3=73c5da0a --count 2
+$ /scratch/cache/land-tie/jroot/descriptor-mnemonic/target/release/md address --template tr(@0/48'/0'/0'/2'/<0;1>/*,{{pk(@1/48'/0'/1'/2'/<0;1>/*),pk(@2/48'/0'/2'/2'/<0;1>/*)},pk(@3/48'/0'/3'/2'/<0;1>/*)}) --key @0=xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf --key @1=xpub6DzhyrnFFYQ1HimDiM388xHnDiRPNdZJFBmmxge3Y1WWcHLtMJLfRuhRHqnQCPbTj3fGKTuKFLHzzwpJkp5Dtc3UtLKZKaVZe1yqMBXd6Vk --key @2=xpub6EGx8sPr9FxPPE1rbZazhqWwpMXA3Hf5DYKtZbL7c4BSddzmQktp96UaTvecEkoCZysuaj79GMCFZYT1KKk7Ph2M3Kf5g8B82KZ8TZ9SKQR --key @3=xpub6E6Z3Ss5TXJYNJp4U1q3NZ3pCn82i7KXQAKUtNnzLJ3cCdchQeSdFvXemizaHUF7wNwRQAB8mPdoZhGHLiv49cWPtCnoJY3Az3E8JKxH9Mq --fingerprint @0=73c5da0a --fingerprint @1=73c5da0a --fingerprint @2=73c5da0a --fingerprint @3=73c5da0a --count 2
 bc1p2cycz66cyzltrvy5xd6v6g0jz3m5f9tjtz0aqkx9a5xet23su5rsa4mewu
 bc1pa4sqhg0qw69zhqyaw3wv75ke49rwdf9cdc4taah3z5p58lp3zc8se4amnr
 note: network mainnet (--network, default mainnet)
 note: stdout is watch-only — public keys only, cannot spend
 [exit 0]
 
-$ /scratch/cache/tie-step6/jroot/descriptor-mnemonic/target/release/md address --template tr(@0/48'/0'/0'/2'/<0;1>/*,{{pk(@1/48'/0'/1'/2'/<0;1>/*),pk(@2/48'/0'/2'/2'/<0;1>/*)},pk(@3/48'/0'/3'/2'/<0;1>/*)}) --key @0=xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf --key @1=xpub6DzhyrnFFYQ1HimDiM388xHnDiRPNdZJFBmmxge3Y1WWcHLtMJLfRuhRHqnQCPbTj3fGKTuKFLHzzwpJkp5Dtc3UtLKZKaVZe1yqMBXd6Vk --key @2=xpub6EGx8sPr9FxPPE1rbZazhqWwpMXA3Hf5DYKtZbL7c4BSddzmQktp96UaTvecEkoCZysuaj79GMCFZYT1KKk7Ph2M3Kf5g8B82KZ8TZ9SKQR --key @3=xpub6E6Z3Ss5TXJYNJp4U1q3NZ3pCn82i7KXQAKUtNnzLJ3cCdchQeSdFvXemizaHUF7wNwRQAB8mPdoZhGHLiv49cWPtCnoJY3Az3E8JKxH9Mq --fingerprint @0=73c5da0a --fingerprint @1=73c5da0a --fingerprint @2=73c5da0a --fingerprint @3=73c5da0a --change --count 2
+$ /scratch/cache/land-tie/jroot/descriptor-mnemonic/target/release/md address --template tr(@0/48'/0'/0'/2'/<0;1>/*,{{pk(@1/48'/0'/1'/2'/<0;1>/*),pk(@2/48'/0'/2'/2'/<0;1>/*)},pk(@3/48'/0'/3'/2'/<0;1>/*)}) --key @0=xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf --key @1=xpub6DzhyrnFFYQ1HimDiM388xHnDiRPNdZJFBmmxge3Y1WWcHLtMJLfRuhRHqnQCPbTj3fGKTuKFLHzzwpJkp5Dtc3UtLKZKaVZe1yqMBXd6Vk --key @2=xpub6EGx8sPr9FxPPE1rbZazhqWwpMXA3Hf5DYKtZbL7c4BSddzmQktp96UaTvecEkoCZysuaj79GMCFZYT1KKk7Ph2M3Kf5g8B82KZ8TZ9SKQR --key @3=xpub6E6Z3Ss5TXJYNJp4U1q3NZ3pCn82i7KXQAKUtNnzLJ3cCdchQeSdFvXemizaHUF7wNwRQAB8mPdoZhGHLiv49cWPtCnoJY3Az3E8JKxH9Mq --fingerprint @0=73c5da0a --fingerprint @1=73c5da0a --fingerprint @2=73c5da0a --fingerprint @3=73c5da0a --change --count 2
 bc1pq67e92udm4tldq48jjdaravtekrw6k7u9apf6alhq2sfe8m9t6hsseycm5
 bc1pf0lcpa0n7whukgcapvl022964qyu40h4cq7uc06puphjl28ntf3q9uck2h
 note: network mainnet (--network, default mainnet)
@@ -63,7 +63,7 @@ note: stdout is watch-only — public keys only, cannot spend
 
 === 3. Read the card set back, as the device will ===
 
-$ /scratch/cache/tie-step6/jroot/descriptor-mnemonic/target/release/md decode md1p6hnz3cq9rfdsssjjtvyyw2fdssj55jmpp9e2qqvpz9zjj23tp3zqu79mg99eutks2nnchamepqqus89ps4 md1p6hnz3c95zku79mg9pvs2pwaqcl9pvz58pmltjs9tjrg0g2z0agd4urfpzanhaq3lcdlz6uees4py72dazx md1p6hnz3c2hvvpp5wl4l0mn058ndxfl63kufyfsjwlt2vkk2nlqmlvch5n4shwf72txtqcj32zf25muvzjvx5 md1p6hnz3c0llsnr4qya3jx00arhdt3p75feg52qpln6pv7sunhq8kxupyjz229sgx620d93ceknduf43yrg6q md1p6hnz3c3mzr2lxjzma0qfygnue7d40v4943v82ujlhr4am7jn7q2pvhex36qvgp5csmqq27e359zem4mhpp md1p6hnz3c5hktcljzr7j8mxp87s87gwfzjsys8njyze0uj4852ajv5x7fyu88u23mx7vwv6a4379v4rnjswya md1p6hnz3ccfcakske788nfhcm6vt4ujvv5x3k8ymk06fnsxxccl64grfhtfgqfec6yprg0dcpppekppssgg7s md1p6hnz3c79ph7qu5kcm2cukexm5ft5ttmktu7ussht6t86z6zy5ga7mlcrstt5m3syqgrtwmt2k3t3zs
+$ /scratch/cache/land-tie/jroot/descriptor-mnemonic/target/release/md decode md1p6hnz3cq9rfdsssjjtvyyw2fdssj55jmpp9e2qqvpz9zjj23tp3zqu79mg99eutks2nnchamepqqus89ps4 md1p6hnz3c95zku79mg9pvs2pwaqcl9pvz58pmltjs9tjrg0g2z0agd4urfpzanhaq3lcdlz6uees4py72dazx md1p6hnz3c2hvvpp5wl4l0mn058ndxfl63kufyfsjwlt2vkk2nlqmlvch5n4shwf72txtqcj32zf25muvzjvx5 md1p6hnz3c0llsnr4qya3jx00arhdt3p75feg52qpln6pv7sunhq8kxupyjz229sgx620d93ceknduf43yrg6q md1p6hnz3c3mzr2lxjzma0qfygnue7d40v4943v82ujlhr4am7jn7q2pvhex36qvgp5csmqq27e359zem4mhpp md1p6hnz3c5hktcljzr7j8mxp87s87gwfzjsys8njyze0uj4852ajv5x7fyu88u23mx7vwv6a4379v4rnjswya md1p6hnz3ccfcakske788nfhcm6vt4ujvv5x3k8ymk06fnsxxccl64grfhtfgqfec6yprg0dcpppekppssgg7s md1p6hnz3c79ph7qu5kcm2cukexm5ft5ttmktu7ussht6t86z6zy5ga7mlcrstt5m3syqgrtwmt2k3t3zs
 tr(@0/<0;1>/*,{{pk(@1/<0;1>/*),pk(@2/<0;1>/*)},pk(@3/<0;1>/*)})
 note: key origins carried by this card (not shown in the template):
   @0: [73c5da0a/48'/0'/0'/2']
@@ -75,10 +75,10 @@ note: the fingerprints shown are privacy-sensitive: a fingerprint identifies the
 [exit 0]
 
 === Artifacts for the device half ===
-$ ls -la /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/walletpolicy.md1.txt /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/walletpolicy.id.txt /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/walletpolicy.receive.txt /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/walletpolicy.change.txt
--rw-r--r-- 1 bcg bcg 126 Dec 25 11:30 /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/walletpolicy.change.txt
--rw-r--r-- 1 bcg bcg 115 Dec 25 11:30 /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/walletpolicy.id.txt
--rw-r--r-- 1 bcg bcg 692 Dec 25 11:30 /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/walletpolicy.md1.txt
--rw-r--r-- 1 bcg bcg 126 Dec 25 11:30 /scratch/cache/tie-step6/jroot/mnemonic-engrave/design/journeys/out/walletpolicy.receive.txt
+$ ls -la /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/walletpolicy.md1.txt /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/walletpolicy.id.txt /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/walletpolicy.receive.txt /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/walletpolicy.change.txt
+-rw-r--r-- 1 bcg bcg 126 Dec 26 03:57 /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/walletpolicy.change.txt
+-rw-r--r-- 1 bcg bcg 115 Dec 26 03:57 /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/walletpolicy.id.txt
+-rw-r--r-- 1 bcg bcg 692 Dec 26 03:57 /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/walletpolicy.md1.txt
+-rw-r--r-- 1 bcg bcg 126 Dec 26 03:57 /scratch/cache/land-tie/jroot/mnemonic-engrave/design/journeys/out/walletpolicy.receive.txt
 [exit 0]
 

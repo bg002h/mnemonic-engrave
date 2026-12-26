@@ -2,7 +2,7 @@
 """Make crates/me-cli/tests/vectors/wallet_tie_cards.txt: the key cards and the policy
 cards of `tests/wallet_tie.rs`.
 
-    MD=<md 0.28.0-dev> MK=<mk 0.24.0-dev> MD_REPO=<descriptor-mnemonic at that version> \\
+    MD=<md 0.28.0> MK=<mk 0.24.0> MD_REPO=<descriptor-mnemonic at that version> \\
         scripts/wallet-tie-cards.py [OUT]
 
 The key cards are descriptor-mnemonic's own fixture (its scripts/wallet-tie-oracle.py, a

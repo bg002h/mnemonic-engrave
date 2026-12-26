@@ -3,7 +3,7 @@
 random sets of an md1 card and mk1 cards: the verdict, the cards warned about and
 every note. Then sets of several md1 cards, which must always be refused.
 
-    ME=<me> MD=<md 0.28.0-dev> MK=<mk 0.24.0-dev> scripts/bundle-random-compare.py
+    ME=<me> MD=<md 0.28.0> MK=<mk 0.24.0> scripts/bundle-random-compare.py
         [--sets N] [--several N] [--odd N] [--seed S] [--jobs J] [--save FILE]
         [--core "bitcoin-cli -regtest ..."]
     MD=... MK=... scripts/bundle-random-compare.py --table [OUT]
