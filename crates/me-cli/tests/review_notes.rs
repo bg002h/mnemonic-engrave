@@ -296,11 +296,8 @@ fn the_sentences_say_what_is_so() {
     );
 
     // The md command of the digest-looking phrase has the flags md has.
-    let phrase: String = "sha256,"
-        .bytes()
-        .chain("ab".repeat(32).bytes())
-        .map(|b| format!("{b:02x}"))
-        .collect();
+    // `sha256,` and 64 times `61` or `62`: a phrase that looks like a digest.
+    let phrase = format!("7368613235362c{}", "6162".repeat(32));
     let mut args = PACK.to_vec();
     args.push("--pack-preimage");
     let r = me(d.path(), &args, &format!("phrase:{phrase}"));
