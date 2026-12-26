@@ -1430,6 +1430,11 @@ mod tests {
             .into_iter()
             .filter(|n| n != "card.txt")
             .collect();
+        // macOS does not always leave the temp file: the killed writer can still
+        // get to remove it. The old file is intact either way.
+        if cfg!(target_os = "macos") && others.is_empty() {
+            return;
+        }
         assert_eq!(others.len(), 1, "entries: {others:?}");
         let n = &others[0];
         let mid = n
