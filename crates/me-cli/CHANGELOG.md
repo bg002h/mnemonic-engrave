@@ -16,7 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   record or an `mt1` set; it was called signed. `--allow-unsigned-inputs` admits it, and `me sysw show` marks it.
 - `me sysw pack`: a multisig input with fewer signatures than its script asks for (what Bitcoin Core writes when it has
   too few keys for the input) is not fully signed; it was called signed. So is an input whose scriptSig or witness holds
-  only empty items.
+  only empty items, and one whose scriptSig or witness holds its script alone: Bitcoin Core writes that for a timelock whose
+  sequence number is not set, and for a script it has not all the keys for.
+- An extended key at depth 0 that names a parent key or a child number is refused, as BIP-32 and Bitcoin Core do.
 - Every text about such an input says it "is not fully signed (no signature, or fewer than its script asks for)".
 - `me sysw pack` and `me seal`: a passphrase that `me` made and cannot show (standard error closed or read-only; for
   `seal` also a failed write) is exit 32 and writes no payload; before, a payload was written that nobody could open.
@@ -38,6 +40,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that the passphrase opens nothing. So does `me sysw pack` when the payload goes to standard output and that write fails.
 - The command-line refusal of an ms1-shaped argument says how to give a file with such a name: by its full path.
 - The command-line refusal of words that are not a phrase now says that one "has an extra word beside it" may be the cause.
+- The refusal of a readable file on standard output says that `umask 077` needs a new file name: `>` keeps the permissions of
+  a file that is there, so the same command was refused again.
+- `me bundle --preview` of a folder that does not exist says so and says to make it first. The README example makes it.
+- The `cp` line for an old `me-preview` gives the full path as one shell word, so it works in a folder with a space.
+- A multisig that names one key twice: the refusal no longer offers to take one out, which is another wallet.
 - `me gui-schema` offers `random`, `zeros` and `ones` for `sysw wipe --fill`.
 - **`me sysw pack` of a descriptor shows the first two receive addresses** (`address 0:` and `address 1:`) and asks for
   both to be compared; before, it showed address 0 alone, and `wsh(multi(…))` and `wsh(sortedmulti(…))` of the same keys

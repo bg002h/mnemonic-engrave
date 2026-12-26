@@ -3392,7 +3392,8 @@ fn wire_previews(
                  not follow a `cargo install` of `me`. From the mnemonic-engrave checkout:\n      \
                  \x20   ./scripts/build-preview.sh\n      \
                  \x20   cp target/release/me-preview {}",
-                sidecar.display()
+                // The command is run in the checkout, not here.
+                shell_word(&std::path::absolute(&sidecar).unwrap_or(sidecar))
             );
             return Some(EXIT_IO);
         }
@@ -3404,7 +3405,10 @@ fn wire_previews(
 
     // The output directory must exist and be writable.
     if !dir.is_dir() {
-        eprintln!("me: the --preview directory is not a writable directory");
+        eprintln!(
+            "me: the --preview directory does not exist or is not a directory. Make it first \
+             (`mkdir`), then run the command again"
+        );
         return Some(EXIT_IO);
     }
 
@@ -3823,7 +3827,8 @@ fn refuse_world_readable_stdout(mode: u32) {
          Anyone who can read that file can use what is in it. Three ways on:\n\
          \n\
            --out <FILE>              me creates it owner-only (0600)\n\
-           umask 077                 then re-run, and the shell creates it 0600\n\
+           umask 077                 then re-run with `>` to a NEW file name: a file\n\
+                                     that is already there keeps its permissions\n\
            --allow-world-readable    proceed anyway"
     );
 }

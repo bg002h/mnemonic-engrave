@@ -487,6 +487,32 @@ fn the_curve_check_agrees_with_the_devices_own_parser() {
     }
 }
 
+/// The public keys of BIP-32's test vector 5, "invalid extended keys": each
+/// one must be refused. Bitcoin Core refuses a descriptor that holds one, so a
+/// plate with it could not be restored there.
+#[test]
+fn the_public_keys_bip32_calls_invalid_are_refused() {
+    const CASES: &[(&str, &str)] = &[
+        ("pubkey version / prvkey mismatch", "xpub661MyMwAqRbcEYS8w7XLSVeEsBXy79zSzH1J8vCdxAZningWLdN3zgtU6LBpB85b3D2yc8sfvZU521AAwdZafEz7mnzBBsz4wKY5fTtTQBm"),
+        ("pubkey prefix 04", "xpub661MyMwAqRbcEYS8w7XLSVeEsBXy79zSzH1J8vCdxAZningWLdN3zgtU6Txnt3siSujt9RCVYsx4qHZGc62TG4McvMGcAUjeuwZdduYEvFn"),
+        ("pubkey prefix 01", "xpub661MyMwAqRbcEYS8w7XLSVeEsBXy79zSzH1J8vCdxAZningWLdN3zgtU6N8ZMMXctdiCjxTNq964yKkwrkBJJwpzZS4HS2fxvyYUA4q2Xe4"),
+        ("zero depth, parent fingerprint", "xpub661no6RGEX3uJkY4bNnPcw4URcQTrSibUZ4NqJEw5eBkv7ovTwgiT91XX27VbEXGENhYRCf7hyEbWrR3FewATdCEebj6znwMfQkhRYHRLpJ"),
+        ("zero depth, index", "xpub661MyMwAuDcm6CRQ5N4qiHKrJ39Xe1R1NyfouMKTTWcguwVcfrZJaNvhpebzGerh7gucBvzEQWRugZDuDXjNDRmXzSZe4c7mnTK97pTvGS8"),
+        ("pubkey 02 00..07", "xpub661MyMwAqRbcEYS8w7XLSVeEsBXy79zSzH1J8vCdxAZningWLdN3zgtU6Q5JXayek4PRsn35jii4veMimro1xefsM58PgBMrvdYre8QyULY"),
+    ];
+    let admitted: Vec<&str> = CASES
+        .iter()
+        .filter(|(_, key)| {
+            cascade(&normalise(&format!("wpkh({key}/<0;1>/*)"))).is_ok()
+                || cascade(&normalise(key)).is_ok()
+        })
+        .map(|(what, _)| *what)
+        .collect();
+    assert!(admitted.is_empty(), "packed: {admitted:?}");
+    // Control: BIP-32 vector 1, chain m, a master key as it must be.
+    ok("wpkh(xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8/<0;1>/*)");
+}
+
 // ── The canonical re-encoding ──────────────────────────────────────────────
 
 /// §7 requirement 4's fixed point, on the side that produces it. The fork's own

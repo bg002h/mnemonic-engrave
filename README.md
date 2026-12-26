@@ -153,8 +153,11 @@ can never be handed your public payload or write into the preview directory. For
 non-standard install, point at the sidecar explicitly:
 
 ```sh
+mkdir plates
 ME_PREVIEW_BIN=/path/to/me-preview me bundle --preview ./plates
 ```
+
+`me` does not make the folder, and refuses one that already holds plates.
 
 If no sidecar is found, previews are skipped (a note is printed) and the manifest
 is still emitted. A set-but-missing `ME_PREVIEW_BIN` is a hard error (exit 32). A `--manifest` that is one of the plate previews is refused (exit 8).

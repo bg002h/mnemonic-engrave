@@ -591,6 +591,11 @@ fn describe_key(e: &KeyError) -> String {
         KeyError::UnknownVersion(v) => format!("the version bytes `{v:08x}` name no known key"),
         KeyError::PrivateKey => PRIVATE_KEY.to_string(),
         KeyError::NotAPublicPoint => "the key bytes are not a public key on the curve".to_string(),
+        KeyError::MasterWithParent => {
+            "it is a depth-0 (master) key that names a parent key or a child number, which BIP-32 \
+             calls invalid; Bitcoin Core refuses it too"
+                .to_string()
+        }
     }
 }
 

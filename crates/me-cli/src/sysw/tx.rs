@@ -259,6 +259,19 @@ fn is_public_key(item: &[u8]) -> bool {
     )
 }
 
+/// An item that signs an input all by itself in a witness: a taproot key path
+/// signature, 64 bytes, or 65 with one of BIP-341's sighash types. Any other
+/// lone item is a witness script with nothing beside it, which is what Bitcoin
+/// Core writes for a P2WSH input it cannot sign: a timelock that is not over, a
+/// key that is not in the wallet, one signature of two.
+fn is_key_path_signature(item: &[u8]) -> bool {
+    match item.len() {
+        64 => !(item[0] == 0x21 && matches!(item[1], 2 | 3) && matches!(item[34], 0xac | 0xad)),
+        65 => matches!(item[64], 1..=3 | 0x81..=0x83),
+        _ => false,
+    }
+}
+
 /// What an input puts on the stack, read item by item.
 #[derive(Default)]
 struct Items<'a> {
@@ -373,6 +386,8 @@ fn read_script_sig(script_sig: &[u8]) -> ScriptSig {
     match script_sig_items(script_sig) {
         None => ScriptSig::Signed,
         Some(items) if items.is_unsigned() => ScriptSig::Unsigned,
+        // P2PK: a signature alone. Any other lone push is a redeem script.
+        Some(items) if items.count == 1 && !is_signature(items.last) => ScriptSig::Unsigned,
         Some(items) if !items.is_bare_multisig() => ScriptSig::Signed,
         Some(items) if items.count - items.filled > 1 => ScriptSig::Unsigned,
         Some(items) => ScriptSig::CountUnknown(items.signatures),
@@ -437,7 +452,9 @@ pub fn parse(bytes: &[u8]) -> Result<TxSummary, TxError> {
             }
             any_item |= n_items > 0;
             witness_empty[i] = n_items == 0;
-            witness_signed[i] = n_items > 0 && !items.is_unsigned();
+            witness_signed[i] = n_items > 0
+                && !items.is_unsigned()
+                && (n_items > 1 || is_key_path_signature(items.last));
         }
         // P5 M-6 — the marker CLAIMS witness data. All-empty stacks means the
         // bytes are neither a valid segwit transaction (Core: "Superfluous
@@ -517,7 +534,7 @@ pub(crate) mod tests {
     /// removed. **A whole-transaction test passes this** — some input is signed
     /// — while input 1 is unspendable. Only the PER-INPUT predicate catches it,
     /// and mutation testing is what proved the difference is real.
-    pub const MIXED_STRIPPED_HEX: &str = "020000000211111111111111111111111111111111111111111111111111111111111111110000000048473030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030ffffffff22222222222222222222222222222222222222222222222222222222222222220100000000ffffffff0150c3000000000000160014333333333333333333333333333333333333333300000000";
+    pub const MIXED_STRIPPED_HEX: &str = "020000000211111111111111111111111111111111111111111111111111111111111111110000000048473044022030303030303030303030303030303030303030303030303030303030303030300220303030303030303030303030303030303030303030303030303030303030303001ffffffff22222222222222222222222222222222222222222222222222222222222222220100000000ffffffff0150c3000000000000160014333333333333333333333333333333333333333300000000";
     pub const EVEN_TXID: &str = "2dcf2b973d52044b1e58c988a5a59d388073ff05598b0a1e93eeb04c72ebf630";
 
     pub fn unhex(s: &str) -> Vec<u8> {
@@ -722,8 +739,7 @@ mod signature_predicate_tests {
             assert_eq!(t.unsigned_inputs, vec![0], "{redeem:02x?}");
         }
         // THE CONTROL: a legacy scriptSig (signature, then public key).
-        let mut legacy = vec![0x47];
-        legacy.extend_from_slice(&[0x30; 0x47]);
+        let mut legacy = unhex(&format!("47{}", one_signature()));
         legacy.push(0x21);
         legacy.extend_from_slice(&[0x02; 0x21]);
         assert!(parse(&body(&legacy)).unwrap().every_input_signed);
@@ -751,6 +767,60 @@ mod signature_predicate_tests {
         let (_, p2wsh) = KEYLESS_MULTISIG[1];
         let t = parse(&unhex(&p2wsh.replace("53ae00000000", "53ac00000000"))).unwrap();
         assert!(t.every_input_signed);
+    }
+
+    /// What Bitcoin Core 31.1 `signrawtransactionwithwallet` returns
+    /// ("complete": false) for an input it cannot sign: the witness script or
+    /// the redeem script alone, whatever signatures it could make. Its
+    /// `testmempoolaccept` refuses every row.
+    const LONE_SCRIPT: [(&str, &str); 9] = [
+        ("p2wsh_older_too_early", "020000000001016ba1300cc64f7b9610fd1756873a0e6fdbdbba093df5e60ecbd017c168b7c1ef0000000000fdffffff01f0b9f505000000001600144bf8fa1d7a84ed04f4561ccf02e55bbc672ab56b0125210279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798ad5ab200000000"),
+        ("p2wsh_and_v_one_key_of_two", "02000000000101514a33829b8951920ea81750a66735e9a237bc060e908ad64ee9db61f77048c90100000000fdffffff01f0b9f505000000001600144bf8fa1d7a84ed04f4561ccf02e55bbc672ab56b0146210279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798ad2102c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5ac00000000"),
+        ("p2wsh_older_key_not_here", "0200000000010133c8fbb222b524c332a9678fe326c53c040ca0ffafd74b8353b334c963306b1f01000000000100000001f0b9f505000000001600144bf8fa1d7a84ed04f4561ccf02e55bbc672ab56b01252102c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5ad51b200000000"),
+        ("p2sh_p2wsh_older_too_early", "02000000000101e132e21edd683ce3b75b5a974af886ec5cec74d1559f3fe24d578170960cd9ed0000000023220020c1cf2070a1d3b3192622394e4220c261d423b9550abbd53543c8c9da95d868c3fdffffff01f0b9f505000000001600144bf8fa1d7a84ed04f4561ccf02e55bbc672ab56b0125210279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798ad5ab200000000"),
+        ("p2sh_pkh_key_not_here", "0200000001ac39fc737716b35d0dd8e1461d66dbab3f84eeb5cac1ce4c6f0e6dce5672b868010000001a1976a914751e76e8199196d454941c45d1b3a323f1433bd688acfdffffff01f0b9f505000000001600144bf8fa1d7a84ed04f4561ccf02e55bbc672ab56b00000000"),
+        ("p2sh_pk_key_not_here", "0200000001f06edbed629a7d12353105d7fed7c2f2f24b365017ab4efab69a5bf277a13299010000002423210279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798acfdffffff01f0b9f505000000001600144bf8fa1d7a84ed04f4561ccf02e55bbc672ab56b00000000"),
+        ("p2wsh_pk_key_not_here", "0200000000010121ad9a987ee61193804cf965614258efef04935d519425dc84a0adfc1dc036190000000000fdffffff01f0b9f505000000001600144bf8fa1d7a84ed04f4561ccf02e55bbc672ab56b0123210279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798ac00000000"),
+        ("p2wsh_pkh_key_not_here", "02000000000101a147f6508b79ad11c460e41beb5dbe7eaf2022983ae0728f38cf75fa4538906f0100000000fdffffff01f0b9f505000000001600144bf8fa1d7a84ed04f4561ccf02e55bbc672ab56b011976a914751e76e8199196d454941c45d1b3a323f1433bd688ac00000000"),
+        ("p2wsh_thresh_decaying_too_early", "020000000001017e8417e558c323b63f904669fa6a97bbde37320f502bdb17141412b5dfc64ff90100000000fdffffff01f0b9f505000000001600144bf8fa1d7a84ed04f4561ccf02e55bbc672ab56b0153210279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798ac7c2102c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5ac937c6300675ab2926893528700000000"),
+    ];
+
+    #[test]
+    fn a_script_with_nothing_beside_it_is_unsigned() {
+        let mut wrong = vec![];
+        for (name, raw) in LONE_SCRIPT {
+            if parse(&unhex(raw)).expect(name).unsigned_inputs != [0] {
+                wrong.push(name);
+            }
+        }
+        // Scripts as long as a taproot signature: `or_d(pk(A),and_v(v:pkh(B),
+        // older(10)))` has 65 bytes, `and_v(and_v(v:pk(A),v:hash160(H)),older(10))` 64.
+        let key = format!("21{}", "02".repeat(33));
+        let script_65 = format!("{key}ac736476a914{}88ad5ab268", "33".repeat(20));
+        let script_64 = format!("{key}ad82012088a914{}885ab2", "33".repeat(20));
+        for (name, script) in [("script_65", script_65), ("script_64", script_64)] {
+            let witness = format!("01{:02x}{script}", script.len() / 2);
+            if parse(&one_input("00", Some(&witness)))
+                .unwrap()
+                .unsigned_inputs
+                != [0]
+            {
+                wrong.push(name);
+            }
+        }
+        assert!(wrong.is_empty(), "called signed: {wrong:#?}");
+        // THE CONTROLS: one item that is a signature. BIP-340 test vector 1, bare
+        // and with SIGHASH_ALL, and a P2PK scriptSig (block 170).
+        let schnorr = "6896bd60eeae296db48a229ff71dfe071bde413e6d43f917dc8dcf8c78de33418906d11ac976abccb20b091292bff4ea897efcb639ea871cfa95f6de339e4b0a";
+        for witness in [format!("0140{schnorr}"), format!("0141{schnorr}01")] {
+            assert!(
+                parse(&one_input("00", Some(&witness)))
+                    .unwrap()
+                    .every_input_signed
+            );
+        }
+        let p2pk = "4847304402204e45e16932b8af514961a1d3a1a25fdf3f4f7732e9d624c6c61548ab5fb8cd410220181522ec8eca07de4860a4acdd12909d831cc56cbbac4622082221a8768d1d0901";
+        assert!(parse(&one_input(p2pk, None)).unwrap().every_input_signed);
     }
 
     /// Multisig inputs with every number of signatures, in P2SH, P2WSH and
@@ -1013,7 +1083,8 @@ mod signature_predicate_tests {
             [0]
         );
         // One item alone: a taproot signature of 65 bytes may begin with 04.
-        assert!(wit(&format!("0141{long}")).every_input_signed);
+        let taproot = format!("04{}01", "11".repeat(63));
+        assert!(wit(&format!("0141{taproot}")).every_input_signed);
         // A script with a timelock branch, and a key beside anything with bytes.
         assert!(wit("02000451b27551").every_input_signed);
         assert!(wit(&format!("0300010121{short}")).every_input_signed);
@@ -1043,9 +1114,9 @@ mod signature_predicate_tests {
             let t = parse(&one_input(script_sig, None)).expect(script_sig);
             assert_eq!(t.unsigned_inputs, vec![0], "{script_sig}");
         }
-        // THE CONTROL: one item with a byte in it is left as it was.
+        // THE CONTROL: two items with a byte in them are left as they were.
         assert!(
-            parse(&one_input("020151", None))
+            parse(&one_input("0401510151", None))
                 .unwrap()
                 .every_input_signed
         );
@@ -1058,7 +1129,7 @@ mod signature_predicate_tests {
             assert_eq!(t.unsigned_inputs, vec![0], "{witness}");
         }
         assert!(
-            parse(&one_input("00", Some("010151")))
+            parse(&one_input("00", Some("0201510151")))
                 .unwrap()
                 .every_input_signed
         );

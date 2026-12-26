@@ -1083,8 +1083,10 @@ pub fn key_identity_duplicate(i: usize, j: usize) -> Refusal {
         format!(
             "keys {i} and {j} are the same key at the same derivation -- a threshold \
              that needs the same key twice is not the multisig this file describes, \
-             and it lets one holder produce two of the required signatures. Remove \
-             the duplicate line, or supply the missing cosigner's key."
+             and it lets one holder produce two of the required signatures. The key of \
+             another cosigner is missing: export the wallet description again, or put that \
+             key in place of one of the two. Do not only take one out: with fewer keys it is \
+             another wallet, with other addresses."
         ),
     )
 }

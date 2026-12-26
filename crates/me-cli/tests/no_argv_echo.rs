@@ -396,7 +396,8 @@ fn a_preview_directory_me_cannot_use_is_named_by_its_flag() {
     assert_eq!(o.status.code(), Some(32), "{err}");
     assert_eq!(
         err,
-        "me: the --preview directory is not a writable directory\n"
+        "me: the --preview directory does not exist or is not a directory. Make it first \
+         (`mkdir`), then run the command again\n"
     );
 
     // A directory me may enter but not list (root reads it anyway: skipped).
