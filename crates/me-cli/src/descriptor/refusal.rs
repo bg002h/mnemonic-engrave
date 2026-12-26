@@ -316,6 +316,42 @@ pub fn quote_operator(s: &str) -> String {
     out
 }
 
+/// A name out of the person's file (a header, a script type): shown only when it
+/// is one short token. Anything else may be a secret on the wrong line.
+pub fn quote_token(s: &str) -> &str {
+    let token = (1..=TOKEN_MAX).contains(&s.len())
+        && s.bytes()
+            .all(|c| c.is_ascii_alphanumeric() || c == b'-' || c == b'_');
+    if token {
+        s
+    } else {
+        "…"
+    }
+}
+
+/// A path out of the person's file, escaped like [`quote_operator`]. Of a text
+/// with a space or a line break in it, only a first part that has a path's
+/// characters is shown; and nothing of one with a step no path has room for.
+pub fn quote_path(s: &str) -> String {
+    let first = s.split(char::is_whitespace).next().unwrap_or_default();
+    if first
+        .split('/')
+        .any(|step| step.chars().count() > TOKEN_MAX)
+    {
+        return "…".to_string();
+    }
+    if first.len() == s.len() {
+        return quote_operator(s);
+    }
+    let path = first
+        .bytes()
+        .all(|c| c.is_ascii_digit() || b"mhH'/*<>;".contains(&c));
+    format!("{}…", if path { first } else { "" })
+}
+
+/// The longest header or script name, or path step, that is shown.
+const TOKEN_MAX: usize = 16;
+
 /// The bound on a quoted fragment, in CHARACTERS.
 ///
 /// Not columns: `width` accumulates `chars().count()`, so 48 CJK glyphs occupy
@@ -475,7 +511,9 @@ pub fn bluewallet_no_format() -> Refusal {
     Refusal::new(
         Row::BlueWalletNoFormat,
         "this BlueWallet setup file has no `Format:` header, so the script type is \
-         undefined. Add `Format: P2WSH` (or `P2SH`, or `P2WSH-P2SH`).",
+         undefined. `P2WSH`, `P2SH-P2WSH` and `P2SH` make three different wallets: \
+         look the script type up in your wallet software and add that one as \
+         `Format: <type>`. A Coldcard leaves the line out only for `P2SH`.",
     )
 }
 
@@ -494,8 +532,22 @@ pub fn bluewallet_policy_count(policy: &str, declared: usize, found: usize) -> R
     Refusal::new(
         Row::BlueWalletPolicyCount,
         format!(
-            "`Policy: {policy}` declares {declared} cosigners; the file has {found}. \
-             Cosigner lines are `<8-hex-fingerprint>: <xpub>`."
+            "`Policy: {}` declares {declared} cosigners; the file has {found}. \
+             Cosigner lines are `<8-hex-fingerprint>: <xpub>`.",
+            quote_operator(policy)
+        ),
+    )
+}
+
+/// Row 10's other half: the file has no `Policy:` line to be wrong about.
+pub fn bluewallet_no_policy(found: usize) -> Refusal {
+    Refusal::new(
+        Row::BlueWalletPolicyCount,
+        format!(
+            "this BlueWallet setup file has no `Policy:` header, so nothing says how many \
+             of its {found} cosigners must sign. Look the number up in your wallet \
+             software and add the line `Policy: <k> of {found}`. Another number is another \
+             wallet."
         ),
     )
 }
@@ -514,7 +566,9 @@ pub fn bluewallet_no_origin(fingerprint: u32, after_keys: bool) -> Refusal {
         format!(
             "cosigner `{fingerprint:08x}` has no derivation path -- {where_}. The \
              descriptor this file produces cannot be re-read by the device. Put \
-             `Derivation: <path>` above the first cosigner line."
+             `Derivation: <path>` above the first cosigner line, or, where the \
+             cosigners have different paths, `Derivation: <path>` above each cosigner's \
+             line."
         ),
     )
 }
@@ -534,8 +588,13 @@ pub fn bluewallet_bad_fingerprint(line: &str) -> Refusal {
 
 fn elide_line(line: &str) -> String {
     match line.split_once(": ") {
-        Some((k, v)) => format!("{k}: {}", short_key(v)),
-        None => short_key(line),
+        // A BlueWallet backup has `seed: <words> - <passphrase>`: nothing of a
+        // value that is not a public key is shown.
+        Some((k, v)) if super::cascade::reads_as_public_key(v).is_ok() => {
+            format!("{}: {}", quote_token(k), short_key(v))
+        }
+        Some((k, _)) => format!("{}: …", quote_token(k)),
+        None => "…".to_string(),
     }
 }
 
@@ -568,8 +627,9 @@ pub fn json_inner_malformed(label: &str, inner: &str) -> Refusal {
         Row::JsonInnerMalformed,
         format!(
             "the `{{label, descriptor}}` JSON parsed, and its `descriptor` field did \
-             not: {inner}. The label was \"{label}\". The problem is in the descriptor \
-             string, not the JSON."
+             not: {inner}. The label was \"{}\". The problem is in the descriptor \
+             string, not the JSON.",
+            quote_operator(label)
         ),
     )
 }
@@ -590,9 +650,10 @@ pub fn json_missing_descriptor(label: &str, keys: &str) -> Refusal {
         Row::JsonInnerMalformed,
         format!(
             "the `{{label, descriptor}}` JSON parsed and carries no `descriptor` \
-             field -- {keys_line}. The label was \"{label}\". The problem is the \
+             field -- {keys_line}. The label was \"{}\". The problem is the \
              missing field, not a descriptor string: re-export from your wallet \
-             software with the descriptor included."
+             software with the descriptor included.",
+            quote_operator(label)
         ),
     )
 }
@@ -646,7 +707,18 @@ pub fn miniscript(fragment: &str) -> Refusal {
 /// testnet MULTISIG accounts with no single-key form at all. One template
 /// cannot serve five, and four of the five are testnet — an `xpub` remedy would
 /// name a mainnet wallet the operator does not hold.
+///
+/// A BARE key only: inside a descriptor the script is the one written there
+/// ([`unsupported_key_version_in_place`]). A path that names a script wins over
+/// the version byte, as it does for every other bare key.
 pub fn remedy_for_version(v: KeyVersion, converted: &str, origin: Option<&str>) -> String {
+    if let Some(d) = origin.and_then(|o| {
+        let text = format!("{o}{converted}");
+        let k = super::cascade::parse_key(None, &text).ok()?;
+        suggested_descriptor_for(&k.origin, &k)
+    }) {
+        return d;
+    }
     match v {
         KeyVersion::Ypub => match origin {
             // With an origin the operator's own fingerprint and path carry over.
@@ -698,6 +770,30 @@ pub fn unsupported_key_version(v: KeyVersion, converted: &str, origin: Option<&s
 // §4.5 — the promotion rows
 // ───────────────────────────────────────────────────────────────────────────
 
+/// The same row for a key inside a descriptor or a setup file (`inside` is the
+/// word for it): the script around the key is the person's own, so only the key is
+/// replaced.
+pub fn unsupported_key_version_in_place(v: KeyVersion, converted: &str, inside: &str) -> Refusal {
+    let target = match v {
+        KeyVersion::Ypub => "xpub",
+        _ => "tpub",
+    };
+    let checksum = if inside == "descriptor" {
+        ", and delete a `#` checksum at its end, if there is one"
+    } else {
+        ""
+    };
+    Refusal::new(
+        Row::UnsupportedKeyVersion,
+        format!(
+            "`me` admits exactly `xpub`, `tpub`, `zpub`, `Ypub`, `Zpub`. This {inside} \
+             has a `{}` key. The same key as `{target}` is `{converted}`: put that in \
+             its place and leave the rest of the {inside} as it is{checksum}.",
+            v.spelling()
+        ),
+    )
+}
+
 /// §6 row 24. The path is quoted back and the three that qualify are listed,
 /// then the descriptor is printed with the operator's own key substituted in.
 pub fn promotion_path_not_inferable(k: &Key, suggested: Option<&str>) -> Refusal {
@@ -747,43 +843,36 @@ pub fn promotion_account_not_zero(k: &Key, suggested: Option<&str>) -> Refusal {
 }
 
 /// §6 row 26.
-/// The full-origin key §6's fingerprint-no-path row tells the operator to run.
-/// Extracted so the §6h gate can feed it back through the cascade rather than
-/// scraping it out of a sentence.
-pub fn remedy_full_origin(supplied: &str) -> String {
-    let fp = supplied
+/// The path is the operator's to look up: `me` cannot know it, and each path
+/// (and each version byte, with the brackets dropped) is another wallet.
+/// `None` when the key is a PRIVATE one, which has its own refusal. The rest of
+/// the text is shown only where it is a fingerprint and a public key.
+pub fn promotion_fingerprint_no_path(supplied: &str) -> Option<Refusal> {
+    let (fp, rest) = supplied
         .strip_prefix('[')
         .and_then(|s| s.split_once(']'))
-        .map(|(f, _)| f.to_string())
         .unwrap_or_default();
-    let key = supplied
-        .split_once(']')
-        .map(|(_, k)| k.to_string())
-        .unwrap_or_else(|| supplied.to_string());
-    format!("[{fp}/84h/0h/0h]{key}")
-}
-
-pub fn promotion_fingerprint_no_path(supplied: &str) -> Refusal {
-    let fp = supplied
-        .strip_prefix('[')
-        .and_then(|s| s.split_once(']'))
-        .map(|(f, _)| f.to_string())
-        .unwrap_or_default();
-    let key = supplied
-        .split_once(']')
-        .map(|(_, k)| k.to_string())
-        .unwrap_or_else(|| supplied.to_string());
-    Refusal::new(
+    let fp = if super::cascade::is_8_hex(fp) {
+        fp
+    } else {
+        "<fingerprint>"
+    };
+    let key = rest.split_whitespace().next().unwrap_or_default();
+    let key = match super::cascade::reads_as_public_key(key) {
+        Ok(()) => key,
+        Err(true) => return None,
+        Err(false) => "<key>",
+    };
+    Some(Refusal::new(
         Row::PromotionFingerprintNoPath,
         format!(
             "`[{fp}]{}` gives a fingerprint with no derivation path, so there is \
-             nothing to match a script against. Either give the full origin -- \
-             `{}` -- or drop the brackets entirely, in which case the key's version \
-             byte decides.",
-            short_key(&key),
-            remedy_full_origin(supplied)
+             nothing to match a script against. Look the key's path up in your wallet \
+             software and write it in, without its `m/`: `[{fp}/<path>]{key}`. Another \
+             path is another wallet. Or supply the descriptor your wallet software shows.",
+            short_key(key)
         ),
-    )
+    ))
 }
 
 /// §6 row 27 — forms per `Script.DerivationPath()`.
@@ -1403,6 +1492,33 @@ pub fn multi_record_descriptor(index: usize) -> Refusal {
              records pack without `--as`, as usual."
         ),
     )
+}
+
+/// A descriptor with one fixed chain. In a wallet export `/0/*` stands for the
+/// receive AND the change addresses (Fully Noded's Wallet-Export-Spec, BDK's
+/// `change_descriptor()`); the record holds what is written, and `me` says so.
+pub fn one_chain_warning(d: &Parsed) -> Option<String> {
+    let one = |k: &Key| match k.children.as_slice() {
+        [Derivation::Child { index, .. }, Derivation::Wildcard { .. }] => Some(*index),
+        _ => None,
+    };
+    let chain = one(d.keys.first()?)?;
+    if d.keys.iter().any(|k| one(k) != Some(chain)) {
+        return None;
+    }
+    Some(if chain == 0 {
+        "warning: this descriptor makes the receive addresses only (`/0/*`). The wallet's \
+         change addresses (`/1/*`) are NOT in it: a wallet restored from this plate alone \
+         does not show the money there. If your wallet software can give the descriptor \
+         with `<0;1>/*`, pack that one instead; if not, make a second plate from its \
+         change descriptor (`/1/*`)."
+            .to_string()
+    } else {
+        format!(
+            "warning: this descriptor makes only the addresses under `/{chain}/*`. A wallet \
+             restored from this plate alone does not show money at any other address."
+        )
+    })
 }
 
 /// The descriptor `me` suggests for a bare key its promotion refused — the

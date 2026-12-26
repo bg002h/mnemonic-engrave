@@ -3563,6 +3563,30 @@ fn out_state(path: &std::path::Path) -> OutState {
     }
 }
 
+/// `write_private` asks for 0600, and a file system without modes (FAT, exFAT: a
+/// USB stick) drops it and reports success. So the mode is read back after the
+/// write: one line when others can reach the file, in the toolkit's words. The file
+/// is named by its flag, as in [`write_out`].
+#[cfg(unix)]
+fn open_mode_line(path: &std::path::Path, flag: &str) -> Option<String> {
+    use std::os::unix::fs::PermissionsExt;
+    if !matches!(out_state(path), OutState::Regular(..)) {
+        return None;
+    }
+    let mode = std::fs::metadata(path).ok()?.permissions().mode();
+    (mode & 0o077 != 0).then(|| {
+        format!(
+            "me: warning: file permissions not restricted on this filesystem; protect the \
+             {flag} file"
+        )
+    })
+}
+
+#[cfg(not(unix))]
+fn open_mode_line(_path: &std::path::Path, _flag: &str) -> Option<String> {
+    None
+}
+
 /// `--out`, `--manifest`, `seal --out`: `write_private`, and on failure the W2
 /// line (ruling T6 with R5 as amended): one last stderr line, exit 32 (IO). The state
 /// sentence is said only when a second look confirms it. The file is named by
@@ -3589,6 +3613,12 @@ fn write_out_checked(
         // said, right after the write and before any line printed after it.
         if matches!(before, OutState::Regular(..)) {
             eprintln!("{}", replaced_line(path, flag));
+        }
+        // A wipe image holds nothing to protect.
+        if payload != Some(PayloadKind::CarriesNoSecret) {
+            if let Some(line) = open_mode_line(path, flag) {
+                eprintln!("{line}");
+            }
         }
         return Ok(());
     };
@@ -3998,6 +4028,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             if *allow_unsigned_inputs {
                 report_unsigned_overrides(&recs);
             }
+            report_unknown_signature_counts(&recs);
             // H6 §3.3 warnings 1-3, HERE and not in `admit_check`: all three are
             // payload-wide, so none belongs in a per-record admission rule, and
             // all three print BEFORE the passphrase ceremony for F-246's reason
@@ -4895,6 +4926,57 @@ fn name_inputs(idx: &[usize]) -> String {
     }
 }
 
+/// One warning for each input whose signatures `me` can count and whose script it
+/// cannot see. `me` never has the coin, so it cannot say more.
+fn signature_count_warnings(t: &mnemonic_engrave::sysw::tx::TxSummary) -> Vec<String> {
+    t.signature_count_unknown
+        .iter()
+        .map(|(input, held)| {
+            format!(
+                "warning: `me` cannot see how many signatures input {input} needs. It holds \
+                 {held} signature{}, and the script that says how many are needed is in the \
+                 coin it spends. If that script needs more, the input is half-signed and no \
+                 node will accept this transaction. To find out, run `mt inspect` on the \
+                 transaction with a node that has the coin, or on its finalized PSBT: it warns \
+                 if the input is half-signed.",
+                if *held == 1 { "" } else { "s" }
+            )
+        })
+        .collect()
+}
+
+/// [`signature_count_warnings`] at pack time, for `tx:` records and for the mt1
+/// sets that confirm.
+fn report_unknown_signature_counts(records: &[String]) {
+    use mnemonic_engrave::sysw;
+    for (i, r) in records.iter().enumerate() {
+        if !r.starts_with(sysw::record::TX_PREFIX) {
+            continue;
+        }
+        let Ok(body) = sysw::record::decode_body(r) else {
+            continue;
+        };
+        let Ok(t) = sysw::tx::parse(&body) else {
+            continue;
+        };
+        for w in signature_count_warnings(&t) {
+            eprintln!("me: record {i}, as given (records count from 0): {w}");
+        }
+    }
+    for (csid, idxs, problem) in sysw::mt::set_problems(records) {
+        if problem.is_some() {
+            continue;
+        }
+        let set: Vec<String> = idxs.iter().map(|&i| records[i].clone()).collect();
+        let Some((_, t)) = sysw::mt::decode_confirmed(&set) else {
+            continue;
+        };
+        for w in signature_count_warnings(&t) {
+            eprintln!("me: mt1 set {csid:05x}: {w}");
+        }
+    }
+}
+
 /// `--allow-unsigned-inputs` (G-P3.3): one loud line per record the override
 /// actually admitted, naming the failing inputs.
 ///
@@ -5048,6 +5130,9 @@ fn print_tx_line(i: usize, r: &str) {
             t.txid_display,
             t.size
         );
+        for w in signature_count_warnings(&t) {
+            outln!("      {w}");
+        }
         return;
     }
     outln!(
@@ -5210,6 +5295,9 @@ fn print_mt_sets(records: &[String]) {
                     t.outputs,
                     set.len()
                 );
+                for w in signature_count_warnings(&t) {
+                    outln!("      {w}");
+                }
             }
             Some(p) => outln!(
                 "  mt set {csid:05x}: INCOMPLETE — {} string(s) present. {}",
@@ -6475,6 +6563,12 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
                     // the shell's history (fixdoc28-n1, s3-remedy-argv).
                     if *prefix == "pass:" {
                         head
+                    } else if *prefix == "tx:" {
+                        format!(
+                            "{head} Give the transaction's own hex and nothing else after \
+                             `tx:`: write the letters A to F small, and take out any other \
+                             character. Or make the record with `mt encode --qr`."
+                        )
                     } else {
                         format!(
                             "{head} Encode the body first:\n      \
@@ -6599,9 +6693,12 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
                      {:?} characters (entropy) or {:?} (mnemonic), and the 4-character id must \
                      be `entr` (a seed) or `hash` (a hashlock preimage plate, which is refused \
                      for its kind). This one is {len} characters.\n      \
-                     Plain BIP-93 secrets are usually 48 or 74 characters and BIP-93 SHARES carry \
-                     their own id, so neither is a constellation record — re-encode the \
-                     entropy as `ms1` rather than editing the string.",
+                     A plain codex32 secret holds a BIP-32 master seed, which is not the BIP-39 \
+                     entropy an `ms1` holds: an `ms1` made from its bytes is ANOTHER wallet. Keep \
+                     that card; `me` cannot pack it.\n      \
+                     A share made by `ms split` is no secret by itself: put the shares, one per \
+                     line, in a file, run `ms combine --to ms1 --in FILE`, and pack the `ms1` that \
+                     it prints.",
                     ms_codec::consts::VALID_STR_LENGTHS,
                     ms_codec::consts::VALID_MNEM_STR_LENGTHS,
                 ),
@@ -6609,6 +6706,13 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
                 U::OtherLanguage(language) => format!(
                     "record {i}, as given (records count from 0) is {}",
                     mnemonic_engrave::seal::passphrase::other_language_sentence(language)
+                ),
+                U::WrongChecksum(words) => format!(
+                    "record {i}, as given (records count from 0) is {words} words of the BIP-39 \
+                     English list, but their checksum does not hold: a word is wrong, or words \
+                     have changed places. Compare each word and its place with your backup. Do \
+                     not try words until one fits: another phrase whose checksum holds is \
+                     another wallet."
                 ),
                 U::Unrecognised => format!(
                     "record {i}, as given (records count from 0) is not a form this container can \
@@ -6688,6 +6792,34 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
 
 #[cfg(test)]
 mod tests {
+    /// `write_private` asks for 0600. A FAT stick drops the mode and reports
+    /// success, so the mode is read back; here a file with an open mode stands for
+    /// one on such a stick.
+    #[cfg(unix)]
+    #[test]
+    fn a_written_file_that_others_can_read_gets_one_line() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("p.bin");
+        std::fs::write(&file, b"x").unwrap();
+        let line = |mode: u32| {
+            std::fs::set_permissions(&file, std::fs::Permissions::from_mode(mode)).unwrap();
+            super::open_mode_line(&file, "--out")
+        };
+        let said = "me: warning: file permissions not restricted on this filesystem; \
+                    protect the --out file";
+        for open in [0o755, 0o644, 0o640, 0o601, 0o620] {
+            assert_eq!(line(open).as_deref(), Some(said), "{open:o}");
+        }
+        for private in [0o600, 0o700, 0o400] {
+            assert_eq!(line(private), None, "{private:o}");
+        }
+        for other in ["/dev/null", "/dev/stdout", "/no/such/file"] {
+            let path = std::path::Path::new(other);
+            assert_eq!(super::open_mode_line(path, "--out"), None, "{other}");
+        }
+    }
+
     #[test]
     fn record_summary_recognises_uppercase_card_prefixes() {
         use mnemonic_engrave::sysw::record::Class;

@@ -519,6 +519,8 @@ fn the_canonical_normalises_a_slip132_version_to_xpub() {
 /// elision introduced in either of the other two would have passed the whole
 /// 485-test suite. The loop now runs all three and its floor counts them, so a
 /// dropped generator reds the suite instead of shrinking the coverage silently.
+/// Generator 2 leaves `<path>` for the operator: `me` cannot know the path, and
+/// a made-up one was another wallet.
 #[test]
 fn every_remedy_me_prints_is_an_input_me_admits() {
     const ZPUB: &str = "zpub6qpFgGWoG7bKmDDMvmwHBvg6inZAb2KF2Vg8h4fKJ2ickSZ71PsMmRg1FyRWAS6PqPCSzd5CB6PHixx64k6q5svZNZd9bEoCWJuMSkSRzJx";
@@ -555,20 +557,20 @@ fn every_remedy_me_prints_is_an_input_me_admits() {
         executable += 1;
     }
 
-    // Generator 2 — `promotion_fingerprint_no_path`'s full-origin key.
+    // Generator 2 — `promotion_fingerprint_no_path`'s key, its path written in.
     for supplied in [format!("[4bbaa801]{XPUB}"), format!("[4bbaa801]{ZPUB}")] {
-        let remedy = crate::descriptor::refusal::remedy_full_origin(&supplied);
+        // The row must QUOTE the key in full, with only the path left open.
+        let printed = crate::descriptor::refusal::promotion_fingerprint_no_path(&supplied).unwrap();
+        let open = supplied.replace("[4bbaa801]", "[4bbaa801/<path>]");
+        assert!(
+            printed.text.contains(&format!("`{open}`")),
+            "generator 2: the row does not quote the key:\n{}",
+            printed.text
+        );
+        let remedy = open.replace("<path>", "84'/0'/0'");
         assert!(
             crate::descriptor::host_admits(&remedy),
             "generator 2: the remedy is not an input `me` admits: {remedy}"
-        );
-        // And the row's own text must QUOTE the remedy it built, or the two can
-        // drift into an elided copy of an executable string.
-        let printed = crate::descriptor::refusal::promotion_fingerprint_no_path(&supplied);
-        assert!(
-            printed.text.contains(&remedy),
-            "generator 2: the row prints a remedy it did not build:\n{}",
-            printed.text
         );
         executable += 1;
     }
