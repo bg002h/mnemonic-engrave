@@ -367,7 +367,9 @@ fn row_bluewallet_no_format() {
         &["--as", "md1"],
         2,
         "this BlueWallet setup file has no `Format:` header, so the script type is \
-         undefined. Add `Format: P2WSH` (or `P2SH`, or `P2WSH-P2SH`).",
+         undefined. `P2WSH`, `P2SH-P2WSH` and `P2SH` make three different wallets: look \
+         the script type up in your wallet software and add that one as `Format: <type>`. A \
+         Coldcard leaves the line out only for `P2SH`.",
     );
 }
 
@@ -405,7 +407,9 @@ fn row_bluewallet_no_origin() {
         2,
         "cosigner `dc567276` has no derivation path -- the `Derivation:` header appears \
          after the cosigner lines. The descriptor this file produces cannot be re-read \
-         by the device. Put `Derivation: <path>` above the first cosigner line.",
+         by the device. Put `Derivation: <path>` above the first cosigner line, or, where \
+         the cosigners have different paths, `Derivation: <path>` above each cosigner's \
+         line.",
     );
 }
 
@@ -691,8 +695,8 @@ fn row_mixed_network() {
     );
 }
 
-/// The remedy names the **per-version** target — one template cannot serve
-/// five, and four of the five are TESTNET keys.
+/// Inside a descriptor only the key is replaced, by its **per-version** target
+/// — four of the five are TESTNET keys. The script stays the operator's.
 #[test]
 fn row_unsupported_key_version() {
     assert_row(
@@ -700,8 +704,8 @@ fn row_unsupported_key_version() {
         &vector_input("version-gap/full-origin-ypub"),
         &["--as", "md1"],
         2,
-        "`me` admits exactly `xpub`, `tpub`, `zpub`, `Ypub`, `Zpub`. This key is \
-         `ypub`, whose equivalent is `xpub`: sh(wpkh([4bbaa801/49h/0h/0h]",
+        "`me` admits exactly `xpub`, `tpub`, `zpub`, `Ypub`, `Zpub`. This descriptor has \
+         a `ypub` key. The same key as `xpub` is `xpub6C9j4",
     );
 }
 
@@ -826,7 +830,8 @@ fn row_promotion_fingerprint_no_path() {
         &[],
         2,
         "gives a fingerprint with no derivation path, so there is nothing to match a \
-         script against. Either give the full origin -- `[4bbaa801/84h/0h/0h]xpub6C9j4",
+         script against. Look the key's path up in your wallet software and write it in, \
+         without its `m/`: `[4bbaa801/<path>]xpub6C9j4",
     );
 }
 

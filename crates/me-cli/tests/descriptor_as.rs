@@ -323,11 +323,16 @@ fn item_1_every_format_packs_one_descriptor_record() {
         // §5.3(b): the label is display-only and does not travel, and the
         // operator hears so on the path that packs.
         match e.label {
+            // `/0/*` leaves the change addresses out as well, and that is said.
             Some(l) => assert!(
                 err.contains(&format!(
                     "warning: the wallet's name \"{l}\" is only a label: it will not \
-                     appear in the payload, on the device, or on the engraved plate. \
-                     Nothing else is lost."
+                     appear in the payload, on the device, or on the engraved plate.{}",
+                    if err.contains("(`/1/*`) are NOT in it") {
+                        "\n"
+                    } else {
+                        " Nothing else is lost.\n"
+                    }
                 )),
                 "{}: no label warning. stderr:\n{err}",
                 e.what

@@ -418,6 +418,10 @@ fn bluewallet_row(e: &BlueWalletError) -> Refusal {
             after_keys,
         } => refusal::bluewallet_no_origin(*fingerprint, *after_keys),
         E::BadFingerprint(line) => refusal::bluewallet_bad_fingerprint(line),
+        E::UnsupportedKey { version, converted } => {
+            refusal::unsupported_key_version_in_place(*version, converted, "file")
+        }
+        E::NoPolicy(found) => refusal::bluewallet_no_policy(*found),
         other => refusal::unparseable(Some((Branch::BlueWallet, describe_bluewallet(other)))),
     }
 }
@@ -425,10 +429,8 @@ fn bluewallet_row(e: &BlueWalletError) -> Refusal {
 fn bip380_row(e: &Bip380Error) -> Refusal {
     match e {
         Bip380Error::Key(KeyError::UnsupportedVersion {
-            version,
-            converted,
-            origin,
-        }) => refusal::unsupported_key_version(*version, converted, origin.as_deref()),
+            version, converted, ..
+        }) => refusal::unsupported_key_version_in_place(*version, converted, "descriptor"),
         Bip380Error::UnknownScriptType(name) if is_miniscript_fragment(name) => {
             refusal::miniscript(name)
         }
@@ -494,25 +496,34 @@ fn is_miniscript_fragment(name: &str) -> bool {
 // Branch error text — the reason the device DISCARDS
 // ───────────────────────────────────────────────────────────────────────────
 
+/// Said of an `xprv` and its like. Nothing of the key is shown.
+const PRIVATE_KEY: &str = "it holds a PRIVATE extended key, and whoever has that can spend. `me` \
+                           packs public keys only. Export the public descriptor from your wallet \
+                           software";
+
 fn describe_bluewallet(e: &BlueWalletError) -> String {
     use BlueWalletError as E;
     match e {
-        E::InvalidHeaderLine(l) => {
-            format!("a line is not `Key: value`: `{}`", refusal::short_key(l))
-        }
+        // Nothing of the line is shown: it may be a seed phrase.
+        E::InvalidHeaderLine => "a line of it is not `Key: value`".to_string(),
+        E::SeedLine => "it holds a SEED (its `seed:` line), and whoever has that can spend. \
+                        `me` takes the setup file that holds public keys only: in BlueWallet \
+                        it is \"Export Coordination Setup\""
+            .to_string(),
+        E::PrivateKey => PRIVATE_KEY.to_string(),
+        E::TwoPaths => "it gives two different `Derivation:` paths with no cosigner line \
+                        between them. Put each path above the cosigner lines it is for"
+            .to_string(),
         E::InconsistentHeader(k) => format!("the `{k}` header appears twice with different values"),
         E::InvalidPolicy(v) => format!("the `Policy:` header is not `k of n`: `{v}`"),
         E::InvalidDerivation(v) => format!("the `Derivation:` header is not a path: `{v}`"),
         E::UnknownFormat(v) => {
-            format!("`Format: {v}` is not one of `P2WSH`, `P2SH`, `P2WSH-P2SH`")
+            format!("`Format: {v}` is not one of `P2WSH`, `P2SH`, `P2SH-P2WSH`")
         }
-        E::InvalidCosignerKey(v) => {
-            format!(
-                "a cosigner line's value is not an extended key: `{}`",
-                refusal::short_key(v)
-            )
+        E::InvalidCosignerKey(fp) => {
+            format!("what stands after `{fp}: ` is not an extended public key")
         }
-        // The six rows above are the ones with no §6 row of their own; the rest
+        // The rows above are the ones with no §6 row of their own; the rest
         // never reach this function.
         _ => "the BlueWallet file was refused".to_string(),
     }
@@ -564,6 +575,7 @@ fn describe_key(e: &KeyError) -> String {
             )
         }
         KeyError::UnknownVersion(v) => format!("the version bytes `{v:08x}` name no known key"),
+        KeyError::PrivateKey => PRIVATE_KEY.to_string(),
         KeyError::NotAPublicPoint => "the key bytes are not a public key on the curve".to_string(),
     }
 }

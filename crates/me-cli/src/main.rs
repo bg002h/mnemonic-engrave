@@ -6599,9 +6599,12 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
                      {:?} characters (entropy) or {:?} (mnemonic), and the 4-character id must \
                      be `entr` (a seed) or `hash` (a hashlock preimage plate, which is refused \
                      for its kind). This one is {len} characters.\n      \
-                     Plain BIP-93 secrets are usually 48 or 74 characters and BIP-93 SHARES carry \
-                     their own id, so neither is a constellation record — re-encode the \
-                     entropy as `ms1` rather than editing the string.",
+                     A plain codex32 secret holds a BIP-32 master seed, which is not the BIP-39 \
+                     entropy an `ms1` holds: an `ms1` made from its bytes is ANOTHER wallet. Keep \
+                     that card; `me` cannot pack it.\n      \
+                     A share made by `ms split` is no secret by itself: put the shares, one per \
+                     line, in a file, run `ms combine --to ms1 --in FILE`, and pack the `ms1` that \
+                     it prints.",
                     ms_codec::consts::VALID_STR_LENGTHS,
                     ms_codec::consts::VALID_MNEM_STR_LENGTHS,
                 ),

@@ -114,8 +114,10 @@ pub fn run(form: Form, document: &str) -> Run {
                 .filter_map(|(i, k)| refusal::dropped_origin_warning(i, k))
                 .collect(),
         };
-        let path_dropped = !dropped.is_empty();
+        let one_chain = refusal::one_chain_warning(&d);
+        let path_dropped = !dropped.is_empty() || one_chain.is_some();
         notes.extend(dropped);
+        notes.extend(one_chain);
         notes.extend(refusal::added_path_note(&d, form));
         if let (Form::Descriptor, Decision::Pack(records)) = (form, &decision) {
             let test = md1::network(&d) != bitcoin::Network::Bitcoin;

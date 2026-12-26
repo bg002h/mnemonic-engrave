@@ -166,7 +166,8 @@ pub const MATERIALISED_NOTE: &str =
 /// **The label is the operator's own bytes**, so it is quoted through
 /// [`refusal::quote_operator`]: escaped and bounded. This warning sits beside
 /// `address 0:` and must never be able to move it.
-/// `path_dropped`: a line above names an origin path that is lost too.
+/// `path_dropped`: a line above names an origin path, or the change addresses,
+/// as lost too.
 pub fn label_warning(label: &str, path_dropped: bool) -> String {
     let rest = if path_dropped {
         ""
