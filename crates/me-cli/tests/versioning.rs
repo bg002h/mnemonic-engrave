@@ -447,6 +447,11 @@ fn versioning_me_container() {
         (8, 2, version(2)),
         (8, 255, version(255)),
         (11, 1, "me: payload: reserved bits are not 0\n".to_string()),
+        (
+            43,
+            1,
+            "me: payload: iv must be zero when nothing is encrypted\n".to_string(),
+        ),
     ] {
         let mut bad = good.clone();
         bad[offset] = value;

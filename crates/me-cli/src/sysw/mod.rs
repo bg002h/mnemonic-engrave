@@ -159,6 +159,7 @@ impl SyswError {
                 | wire::WireError::UnknownKdf(_)
                 | wire::WireError::UnknownAead(_)
                 | wire::WireError::ReservedBits
+                | wire::WireError::UnsealedField(_)
                 | wire::WireError::SectionTooLong,
             ) => exit::INVALID,
             SyswError::Unclassifiable(_, reason) => match reason {
@@ -990,6 +991,7 @@ mod tests {
                 wire::WireError::UnknownKdf(_) => "Wire::UnknownKdf",
                 wire::WireError::UnknownAead(_) => "Wire::UnknownAead",
                 wire::WireError::ReservedBits => "Wire::ReservedBits",
+                wire::WireError::UnsealedField(_) => "Wire::UnsealedField",
                 wire::WireError::SectionTooLong => "Wire::SectionTooLong",
                 wire::WireError::Iterations(_) => "Wire::Iterations",
             },

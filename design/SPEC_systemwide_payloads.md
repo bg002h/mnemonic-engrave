@@ -591,6 +591,14 @@ words "payload unreadable"**, because EPD§2.2 item 4 trains operators to read t
 exact phrase as *tampering*. A wrong file in the region is not an attack and
 must not be reported as one.
 
+**The fields that only a sealed container uses are zero (ruled 2026-12-25).** When
+`ct_len` is 0, bytes 9 to 43 of the header (kdf, aead, reserved, iterations, salt,
+iv) MUST all be zero, and a reader refuses anything else, as EPD§6.2 does for
+`MNEMBLOB`. So one payload has one container and one identity (§12.3). The host and
+the device say "payload: `<field>` must be zero when nothing is encrypted"; a set
+byte 11 keeps its own sentence. Vectors: `testdata/sysw_header_vectors.json`, one row
+for each byte.
+
 ### 5.3 Widened admission — NORMATIVE, Rust first
 
 Today the public section admits **`ClassMDMK` only** (`seal/record.go`'s own

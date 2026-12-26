@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sequence number is not set, and for a script it has not all the keys for. The rule is that of `mt encode`: no item shaped
   like a signature, where one can stand, is no signature. An input that needs none (a timelock or a preimage alone) is
   refused too, and `--allow-unsigned-inputs` packs it.
+- An unsealed payload with a byte set in a header field that only a sealed one uses (kdf, aead, iterations, salt, iv) is
+  refused by `me sysw show` (exit 2), and by the device. `me` always wrote zeros there.
 - An extended key at depth 0 that names a parent key or a child number is refused, as BIP-32 and Bitcoin Core do.
 - Every text about such an input says it "is not fully signed (no signature, or fewer than its script asks for)".
 - `me sysw pack` and `me seal`: a passphrase that `me` made and cannot show (standard error closed or read-only; for
