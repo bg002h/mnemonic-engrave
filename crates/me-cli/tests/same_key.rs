@@ -560,6 +560,44 @@ fn a_card_without_keys_that_puts_one_origin_at_two_branches_is_no_backup() {
     assert!(said.contains("only one key there"), "{said}");
 }
 
+/// Three places of one origin: the two that meet are named wherever they stand, and
+/// the wallet is called good only when no two of the three meet.
+#[test]
+fn of_three_places_of_one_origin_the_two_that_meet_are_named() {
+    let x = key(X);
+    let three = |steps: [&str; 3], keys: bool| {
+        let seats = steps.map(|s| (x, origin("48'/1'/0'"), use_site(s)));
+        card_of(&seats, keys).unwrap()
+    };
+    let bundle = |strings: &[String], code: i32| {
+        let out = me(&["bundle"], &(strings.join("\n") + "\n"));
+        let said = text(&out.stderr);
+        assert_eq!(out.status.code(), Some(code), "{said}");
+        said
+    };
+    let (a, b, c) = ("<0;1>/*", "<2;3>/*", "<4;5>/*");
+    for (steps, pair) in [([a, b, a], "@0 and @2"), ([b, a, a], "@1 and @2")] {
+        let said = bundle(&three(steps, false), 8);
+        let want = format!("the policy gives the keys {pair} the same origin, ");
+        assert!(said.contains(&want), "{said}");
+        assert!(said.contains("only one key there"), "{said}");
+        assert!(!said.contains("is good"), "{said}");
+    }
+    // THE CONTROL: no two of the three meet.
+    let said = bundle(&three([a, b, c], false), 8);
+    says_that_the_wallet_is_good(&said);
+    assert!(said.contains("@0 and @1"), "{said}");
+    assert!(!said.contains("only one key there"), "{said}");
+    // With the keys on the md1 card.
+    let strings = three([a, b, a], true);
+    every_road_refuses(
+        &strings,
+        "@0 and @2 give the same key at the same address: ",
+    );
+    let said = bundle(&strings, 2);
+    assert!(!said.contains("is good"), "{said}");
+}
+
 /// Cards that md minted before it had its rule (`tests/fixtures/n1` of
 /// descriptor-mnemonic): one placeholder in two places, in a sortedmulti and in a
 /// taproot wallet with a leaf. md restores no wallet from them.

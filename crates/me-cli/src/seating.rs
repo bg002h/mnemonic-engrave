@@ -677,34 +677,37 @@ fn repeated_key(d: &Descriptor, slots: &[Slot]) -> Option<Why> {
             KEY_IN_TWO_PLACES,
         ));
     }
-    for (n, a) in slots.iter().enumerate() {
-        let twin = slots[n + 1..].iter().find(|b| {
-            a.fingerprint.is_some() && a.fingerprint == b.fingerprint && a.path == b.path
-        });
-        // One key at steps that do not meet: any 65 bytes stand for it here.
-        let at = |slot: &Slot| KeyAtSteps::on_card([0; 65], path_of(d, slot.index));
-        if let Some(b) = twin.filter(|b| !at(a).same_key_as(&at(b))) {
-            return Some(Why {
-                facts: vec![two_branches(d, a.index, b.index)],
-                remedies: vec![keep_the_text(d).into()],
+    // Every two slots of one fingerprint and path, in slot order.
+    let pairs = || {
+        slots.iter().enumerate().flat_map(|(n, a)| {
+            let later = slots[n + 1..].iter().filter(|b| {
+                a.fingerprint.is_some() && a.fingerprint == b.fingerprint && a.path == b.path
             });
-        }
-        if let Some(b) = twin {
-            return Some(Why::one(
-                format!(
-                    "the policy gives the keys @{} and @{} the same origin, {}, and one signer has \
-                     only one key there",
-                    a.index,
-                    b.index,
-                    a.origin()
-                ),
-                "Look up the fingerprints and paths of both keys in the wallet software or, for a \
-                 new wallet, on the signers. Then make the md1 card again, and every mk1 card for \
-                 the new md1.",
-            ));
-        }
+            later.map(move |b| (a, b))
+        })
+    };
+    // One key at steps that do not meet: any 65 bytes stand for it here.
+    let at = |slot: &Slot| KeyAtSteps::on_card([0; 65], path_of(d, slot.index));
+    // Two that meet are one key in two seats, wherever they stand.
+    if let Some((a, b)) = pairs().find(|(a, b)| at(a).same_key_as(&at(b))) {
+        return Some(Why::one(
+            format!(
+                "the policy gives the keys @{} and @{} the same origin, {}, and one signer has \
+                 only one key there",
+                a.index,
+                b.index,
+                a.origin()
+            ),
+            "Look up the fingerprints and paths of both keys in the wallet software or, for a \
+             new wallet, on the signers. Then make the md1 card again, and every mk1 card for \
+             the new md1.",
+        ));
     }
-    None
+    let (a, b) = pairs().next()?;
+    Some(Why {
+        facts: vec![two_branches(d, a.index, b.index)],
+        remedies: vec![keep_the_text(d).into()],
+    })
 }
 
 fn count_uses(node: &Node, uses: &mut BTreeMap<u8, usize>) {
