@@ -1,6 +1,6 @@
 # SPEC — encrypted payload delivery to the SeedHammer II
 
-Status: **DRAFT, pre-R0.** No code until this passes an architect R0 review at
+Status: **IN FORCE** (`me seal`, `me hash` and the device follow it). Written as a draft: no code until this passes an architect R0 review at
 0 Critical / 0 Important.
 
 **Amended 2026-11-22 by §14 (MNEMBLOB v2, spec S1b, originally pre-R0).** A payload with

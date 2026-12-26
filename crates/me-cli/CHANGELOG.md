@@ -25,6 +25,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   in flash. `me seal` says the same with its `wipe:` line. `me sysw show` says how many bytes follow the container in a file.
 - A card in capitals (`md1`, `mk1`, `ms1`, `mt1`, `mr1`) is read by `me sysw pack`, `me seal` and `me hash`, as it is by the
   other verbs: the payload and its number are those of the card in lowercase.
+- `me sysw pack` says when a record is given twice, and for a payload that is too long whether splitting can help. It uses the
+  clock for a `now:` record up to 2038-01-19, the last time that such a record takes. `--passphrase-ask` without a terminal says so.
+- `me bundle` says which strings of a set are missing, that the strings of an md1 card were given more than once, on which line
+  a bad string stands, and that others can read the file the manifest went to. A preview that fails takes away the plates it
+  drew, so the same command works again.
+- A testnet key with its origin and no script is told that the script is missing. `me sysw show` calls a set of mt1 strings
+  INCOMPLETE only when a string is missing, else NOT FULLY SIGNED or FAULTY. `me seal` says "encrypted section" where it said
+  "secret section".
 - An unsealed payload with a byte set in a header field that only a sealed one uses (kdf, aead, iterations, salt, iv) is
   refused by `me sysw show` (exit 2), and by the device. `me` always wrote zeros there.
 - A `now:` record with a zero in front of its seconds or its height is refused, so that one time has one record. `me` never

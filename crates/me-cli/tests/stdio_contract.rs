@@ -538,7 +538,7 @@ fn stdio_r56_second_bom_kept() {
     assert_eq!(r.code, 2, "{r:?}");
     assert!(
         r.stderr
-            .starts_with("me: cannot classify input: unrecognized HRP"),
+            .starts_with("me: line 1: cannot classify input: unrecognized HRP"),
         "{r:?}"
     );
 }

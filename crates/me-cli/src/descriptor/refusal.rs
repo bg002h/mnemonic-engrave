@@ -893,7 +893,25 @@ pub fn promotion_multisig_cosigner_key(v: KeyVersion) -> Refusal {
 }
 
 /// §6 row 28 — §4.5's ruling, and the reason is stated rather than implied.
-pub fn promotion_testnet_key() -> Refusal {
+/// `document` is the key as supplied: with an origin in front, what is missing is
+/// the script around it.
+pub fn promotion_testnet_key(document: &str) -> Refusal {
+    let key = document.trim();
+    let origin = key.starts_with('[') && key.split(']').next().is_some_and(|o| o.contains('/'));
+    if origin {
+        // The key's own path after it, if it has one, is kept.
+        let has_path = key.split_once(']').is_some_and(|(_, k)| k.contains('/'));
+        let path = if has_path { "" } else { "/<0;1>/*" };
+        return Refusal::new(
+            Row::PromotionTestnetKey,
+            format!(
+                "this is a testnet key without a script around it, and a testnet key does not say \
+                 which script its wallet uses. Supply the descriptor that your wallet software \
+                 shows. For a wallet of this one key whose addresses begin with tb1q it is \
+                 `wpkh({key}{path})`; another script is another wallet."
+            ),
+        );
+    }
     Refusal::new(
         Row::PromotionTestnetKey,
         "this is a testnet key. Its version byte would map to the MAINNET path \

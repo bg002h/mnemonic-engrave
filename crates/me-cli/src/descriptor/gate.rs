@@ -460,7 +460,7 @@ fn promotion_row(document: &str, e: &PromotionError) -> Refusal {
             refusal::suggested_descriptor_for(&k.origin, k).as_deref(),
         ),
         E::MultisigCosignerKey(v) => refusal::promotion_multisig_cosigner_key(*v),
-        E::TestnetKey => refusal::promotion_testnet_key(),
+        E::TestnetKey => refusal::promotion_testnet_key(document),
     }
 }
 

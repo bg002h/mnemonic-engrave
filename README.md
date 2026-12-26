@@ -2,7 +2,7 @@
 
 Bridges the m-format constellation onto a [SeedHammer II](https://seedhammer.com) engraving machine. `me sysw pack` builds the payload the machine engraves from flash (wallet backups, `mt1` transaction strings, `tx:` records); with no subcommand, `me` turns one **public** string — [`md1`](https://github.com/bg002h/descriptor-mnemonic) (wallet descriptor / policy), [`mk1`](https://github.com/bg002h/mnemonic-key) (xpubs) or [`mt1`](https://github.com/bg002h/mnemonic-transaction) (a signed transaction) — into an NFC NDEF payload the device can scan, and **refuses** the secret [`ms1`](https://github.com/bg002h/mnemonic-secret) so seed entropy never travels over RF.
 
-> **Status: `me` 0.16.0 (latest release `v0.16.0`). No released SeedHammer II firmware supports the new `md1` and `mr1` cards yet: see `crates/me-cli/CHANGELOG.md`.**
+> **Status: `me` 0.17.0 (latest release `v0.17.0`). No released SeedHammer II firmware supports the new `md1` and `mr1` cards yet: see `crates/me-cli/CHANGELOG.md`.**
 > The host-side converter validates a constellation string with the sibling
 > codecs and emits a TLV-wrapped NDEF Text record for `md1`/`mk1`/`mt1`; `ms1` is
 > refused over RF (enter it by hand on the device's air-gapped CODEX32 keypad,
@@ -115,6 +115,25 @@ and the whole-diff review that reads all three phases at once is deliberately
 scheduled *after* this release. Review effort is not a substitute for the
 remaining work, and this section exists so the gap is visible to anyone using
 the build rather than only to whoever reads the follow-up file.
+
+## Install
+
+Take the archive for your computer from the
+[releases](https://github.com/bg002h/mnemonic-engrave/releases), check it as
+[Verifying releases](#verifying-releases) says, and put the two programs in it, `me`
+and `me-preview`, together into one folder of your `PATH`. The macOS programs are not
+signed with an Apple certificate: macOS stops them on the first start until you allow
+them under System Settings, Privacy & Security. Check the archive first.
+
+From source, with Rust:
+
+```sh
+cargo install --locked --git https://github.com/bg002h/mnemonic-engrave --tag v0.17.0 mnemonic-engrave
+```
+
+This gives `me` alone. For plate previews build `me-preview` too, with Go, in a checkout
+of the same tag: `./scripts/build-preview.sh`, then copy `target/release/me-preview` into
+the folder that holds `me`.
 
 ## What it does
 

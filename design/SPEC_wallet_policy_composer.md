@@ -277,7 +277,7 @@ secret.
 | record | body | decoded meaning | class |
 | --- | --- | --- | --- |
 | `key:<hex>` | hex of the UTF-8 text `[fingerprint/path]xpub` (BIP-380 key-origin notation, the key form `md decompose` prints) | one candidate key for seating | `ClassKey` NEW |
-| `hash:<hex>` | the 32-byte digest itself, 64 lowercase hex | one candidate `sha256` hashlock | `ClassHash` NEW |
+| `hash:<hex>`, or `hash:<kind>:<hex>` for `hash256`, `ripemd160`, `hash160` (SPEC_hashlock_kinds §6) | the 32-byte digest itself, 64 lowercase hex (20 bytes, 40 hex, for the last two) | one candidate `sha256` hashlock | `ClassHash` NEW |
 | `now:<hex>` | hex of the UTF-8 text `<unix-seconds>[,<block-height>]` | the PACK time and optional height: a LOWER BOUND on the present (C24) | `ClassNow` NEW |
 
 **Body validation after hex-decoding, each failure `ClassUnknown` and refused with

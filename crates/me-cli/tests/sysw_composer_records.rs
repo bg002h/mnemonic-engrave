@@ -308,6 +308,27 @@ fn now_must_be_seconds_and_optional_height_in_range() {
     );
 }
 
+/// `me` writes no `now:` record that it would refuse itself: its clock is used
+/// up to 2038-01-19 and not after.
+#[test]
+fn the_pack_time_is_one_that_a_now_record_takes() {
+    use mnemonic_engrave::sysw::composer_records::pack_time;
+    for (clock, want) in [
+        (0, None),
+        (1, Some(1)),
+        (1_766_700_000, Some(1_766_700_000)),
+        (2_147_483_647, Some(2_147_483_647)),
+        (2_147_483_648, None),
+        (u64::from(u32::MAX), None),
+        (u64::MAX, None),
+    ] {
+        assert_eq!(pack_time(clock), want, "{clock}");
+        if let Some(s) = pack_time(clock) {
+            assert!(matches!(parse(&now_record(s, None)), Some(Ok(_))));
+        }
+    }
+}
+
 #[test]
 fn now_indices_counts_only_valid_now_records() {
     let recs = vec![

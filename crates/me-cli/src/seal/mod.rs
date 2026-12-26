@@ -69,7 +69,7 @@ pub enum SealError {
     /// as a whole failed to decode).
     Record(record::RecordError),
     /// A record-level error at a known position: `index` counts from 0 within
-    /// `section` (`"public"` or `"secret"`), the way `me sysw pack` counts
+    /// `section` (`"public"` or `"encrypted"`), the way `me sysw pack` counts
     /// (F-489) -- so an operator holding a multi-record file knows which line
     /// to remove.
     RecordAt {
@@ -373,7 +373,7 @@ pub(crate) fn seal_deterministic(
         // knows nothing about position, so the index is attached here.
         record_or_mnemonic(r).map_err(|e| match e {
             SealError::Record(source) => SealError::RecordAt {
-                section: "secret",
+                section: "encrypted",
                 index: i,
                 source,
             },
@@ -506,7 +506,7 @@ impl std::fmt::Display for OpenError {
             OpenError::Container(e) => write!(f, "{e}"),
             OpenError::Record { index, source } => write!(
                 f,
-                "record {index} (records count from 0) in the secret section: {source}"
+                "record {index} (records count from 0) in the encrypted section: {source}"
             ),
             OpenError::Titles(e) => write!(f, "{e}"),
         }
@@ -722,7 +722,7 @@ pub(crate) fn seal_v2_deterministic(
     }
     check_secret_section(&records, true).map_err(|e| match e {
         SecretSectionError::Record { index, source } => SealError::RecordAt {
-            section: "secret",
+            section: "encrypted",
             index,
             source,
         },
@@ -889,7 +889,7 @@ mod tests {
             (SealError::Record(record::RecordError::NotLowercase(0)), 2),
             (
                 SealError::RecordAt {
-                    section: "secret",
+                    section: "encrypted",
                     index: 0,
                     source: record::RecordError::NotLowercase(0),
                 },

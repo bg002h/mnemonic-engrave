@@ -1,6 +1,6 @@
 # SPEC — systemwide payloads: NFC and flash delivery for every program
 
-Status: **DRAFT, pre-R0.** Written 2026-08-11 from a brainstorm with the
+Status: **IN FORCE** (`me sysw` and the device follow it). Written 2026-08-11 from a brainstorm with the
 operator. No code has been written and none may be until this passes the R0
 gate at 0 Critical / 0 Important (project rule: risk-set work, and this is
 squarely in it — secrets, admission behaviour, eight programs as ruled in 2026-08 and a ninth since 2026-09-02, two repos).

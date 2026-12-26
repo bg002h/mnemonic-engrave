@@ -138,7 +138,7 @@ fn hunt_f1_a_damaged_string_is_not_called_missing() {
     let r = seal(&[MD1[0], MD1[1], &bad]);
     assert_refused(
         &r,
-        &["record 2 (records count from 0) in the secret section"],
+        &["record 2 (records count from 0) in the encrypted section"],
     );
     assert!(!r.err().contains("missing"), "{}", r.err());
 }

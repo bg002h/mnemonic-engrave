@@ -55,12 +55,12 @@ pub enum BundleError {
     /// An md1 chunk header could not be read for another reason.
     Md1HeaderRead(String, md_codec::Error),
     /// An mk1 chunk set failed reassembly/integrity.
-    SetIncompleteMk(String, mk_codec::Error),
+    SetIncompleteMk(String, mk_codec::Error, String),
     /// An mk1 chunk set that failed reassembly and holds two equal strings:
     /// the card was given twice, or one line of it was.
-    Mk1StringsRepeated(String),
+    StringsRepeated(String),
     /// An md1 chunk set failed reassembly/integrity.
-    SetIncompleteMd(String, md_codec::Error),
+    SetIncompleteMd(String, md_codec::Error, String),
 }
 
 impl BundleError {
@@ -84,7 +84,7 @@ impl BundleError {
             | BundleError::Md1MissingOrigin(..)
             | BundleError::Md1HeaderRead(..)
             | BundleError::SetIncompleteMk(..)
-            | BundleError::Mk1StringsRepeated(_)
+            | BundleError::StringsRepeated(_)
             | BundleError::SetIncompleteMd(..) => exit::INVALID,
         }
     }
@@ -153,19 +153,22 @@ impl std::fmt::Display for BundleError {
                  can be stated for it"
             ),
             BundleError::Md1HeaderRead(_, e) => write!(f, "cannot read md1 chunk header: {e}"),
-            BundleError::SetIncompleteMk(id, e) => {
-                write!(f, "mk1 set {id} is incomplete/inconsistent: {e}")
+            BundleError::SetIncompleteMk(id, e, missing) => {
+                write!(f, "mk1 set {id} is incomplete/inconsistent: {e}{missing}")
             }
-            BundleError::Mk1StringsRepeated(id) => write!(
+            BundleError::StringsRepeated(id) => write!(
                 f,
                 "the strings of card {id} were given more than once; give each once"
             ),
             // A whole card that md-codec does not read because money sent to it
             // can never be spent is not an incomplete set: say what the other
             // verbs say.
-            BundleError::SetIncompleteMd(id, e) => match crate::seating::unspendable(e) {
+            BundleError::SetIncompleteMd(id, e, missing) => match crate::seating::unspendable(e) {
                 Some(words) => write!(f, "{}", words.refusal),
-                None => write!(f, "md1 set {id} is incomplete/inconsistent: {e}"),
+                None => write!(
+                    f,
+                    "md1 set {id} is incomplete/inconsistent: {e}{missing}"
+                ),
             },
         }
     }
@@ -335,6 +338,50 @@ fn descriptor_hash_kinds(d: &md_codec::Descriptor) -> Vec<&'static str> {
     out
 }
 
+/// The line (from 1) of the first string that is no good by itself.
+pub fn bad_line(input: &str) -> Option<usize> {
+    input
+        .lines()
+        .position(|l| !l.trim().is_empty() && parse_line(l).is_err())
+        .map(|i| i + 1)
+}
+
+/// The md1 card of one string that stands on two lines: the later and the first.
+pub fn repeated_card(input: &str) -> Option<(usize, usize)> {
+    let mut seen = std::collections::HashMap::new();
+    for (i, l) in input.lines().enumerate() {
+        if let Ok(Parsed::Md1Single { s }) = parse_line(l) {
+            if let Some(first) = seen.insert(s.to_ascii_lowercase(), i + 1) {
+                return Some((i + 1, first));
+            }
+        }
+    }
+    None
+}
+
+/// What the end of a set's refusal says of the strings it lacks, or nothing when
+/// it lacks none or its strings do not agree on their number.
+fn missing_strings(chunks: &[(u8, u8)]) -> String {
+    let Some(&(_, total)) = chunks.first() else {
+        return String::new();
+    };
+    if chunks.iter().any(|&(i, t)| t != total || i >= t) {
+        return String::new();
+    }
+    let missing: Vec<String> = (0..total)
+        .filter(|i| !chunks.iter().any(|(j, _)| i == j))
+        .map(|i| (i + 1).to_string())
+        .collect();
+    match &missing[..] {
+        [] => String::new(),
+        [one] => format!("; string {one} of {total} is missing"),
+        [init @ .., last] => format!(
+            "; strings {} and {last} of {total} are missing",
+            init.join(", ")
+        ),
+    }
+}
+
 pub fn run_bundle(input: &str) -> Result<Manifest, BundleError> {
     let raw: Vec<&str> = input
         .lines()
@@ -375,6 +422,7 @@ pub fn run_bundle(input: &str) -> Result<Manifest, BundleError> {
     let mut md1_singles: Vec<String> = Vec::new();
     let mut md1_groups: BTreeMap<u32, Vec<(u8, String)>> = BTreeMap::new();
     let mut mk1_groups: BTreeMap<u32, Vec<(u8, String)>> = BTreeMap::new();
+    let mut declared: BTreeMap<(bool, u32), Vec<(u8, u8)>> = BTreeMap::new();
     let mut md1_order: Vec<u32> = Vec::new();
     let mut mk1_order: Vec<u32> = Vec::new();
     for p in parsed {
@@ -383,9 +431,13 @@ pub fn run_bundle(input: &str) -> Result<Manifest, BundleError> {
             Parsed::Md1Chunk {
                 s,
                 chunk_set_id,
+                total,
                 index,
-                ..
             } => {
+                declared
+                    .entry((false, chunk_set_id))
+                    .or_default()
+                    .push((index, total));
                 if !md1_groups.contains_key(&chunk_set_id) {
                     md1_order.push(chunk_set_id);
                 }
@@ -394,9 +446,13 @@ pub fn run_bundle(input: &str) -> Result<Manifest, BundleError> {
             Parsed::Mk1Chunk {
                 s,
                 chunk_set_id,
+                total,
                 index,
-                ..
             } => {
+                declared
+                    .entry((true, chunk_set_id))
+                    .or_default()
+                    .push((index, total));
                 if !mk1_groups.contains_key(&chunk_set_id) {
                     mk1_order.push(chunk_set_id);
                 }
@@ -484,7 +540,27 @@ pub fn run_bundle(input: &str) -> Result<Manifest, BundleError> {
             e @ (md_codec::Error::VersionDisagrees { .. } | md_codec::Error::UnknownTlv { .. }) => {
                 BundleError::Md1Unread(fmt_chunk_set_id(id), e)
             }
-            e => BundleError::SetIncompleteMd(fmt_chunk_set_id(id), e),
+            e => {
+                let id_text = fmt_chunk_set_id(id);
+                let mut seen = std::collections::HashSet::new();
+                let once: Vec<&str> = refs.iter().copied().filter(|s| seen.insert(*s)).collect();
+                if once.len() == refs.len() {
+                    BundleError::SetIncompleteMd(
+                        id_text,
+                        e,
+                        missing_strings(&declared[&(false, id)]),
+                    )
+                } else {
+                    match md_codec::chunk::reassemble(&once) {
+                        Ok(_) => BundleError::StringsRepeated(id_text),
+                        Err(e) => BundleError::SetIncompleteMd(
+                            id_text,
+                            e,
+                            missing_strings(&declared[&(false, id)]),
+                        ),
+                    }
+                }
+            }
         })?;
         // F-557: the checklist makes a COMPLETENESS claim ("backup needs N
         // plates"), and for a hashlock wallet the plate it does not count is
@@ -535,13 +611,14 @@ pub fn run_bundle(input: &str) -> Result<Manifest, BundleError> {
             // not, the error of the strings given once is the one to show.
             let mut seen = std::collections::HashSet::new();
             let once: Vec<&str> = refs.iter().copied().filter(|s| seen.insert(*s)).collect();
+            let missing = missing_strings(&declared[&(true, id)]);
             let id = fmt_chunk_set_id(id);
             if once.len() == refs.len() {
-                return BundleError::SetIncompleteMk(id, e);
+                return BundleError::SetIncompleteMk(id, e, missing);
             }
             match mk_codec::decode(&once) {
-                Ok(_) => BundleError::Mk1StringsRepeated(id),
-                Err(e) => BundleError::SetIncompleteMk(id, e),
+                Ok(_) => BundleError::StringsRepeated(id),
+                Err(e) => BundleError::SetIncompleteMk(id, e, missing),
             }
         })?;
 
@@ -769,11 +846,15 @@ mod tests {
                 BundleError::SetIncompleteMk(
                     "mk1x".into(),
                     mk_codec::Error::InvalidHrp("x".into()),
+                    String::new(),
                 ),
                 2,
             ),
-            (BundleError::SetIncompleteMd("md1x".into(), md()), 2),
-            (BundleError::Mk1StringsRepeated("mk1x".into()), 2),
+            (
+                BundleError::SetIncompleteMd("md1x".into(), md(), String::new()),
+                2,
+            ),
+            (BundleError::StringsRepeated("mk1x".into()), 2),
         ];
         let mut seen = std::collections::BTreeSet::new();
         for (e, want) in &table {
@@ -791,7 +872,7 @@ mod tests {
                 BundleError::Md1HeaderRead(..) => "Md1HeaderRead",
                 BundleError::SetIncompleteMk(..) => "SetIncompleteMk",
                 BundleError::SetIncompleteMd(..) => "SetIncompleteMd",
-                BundleError::Mk1StringsRepeated(_) => "Mk1StringsRepeated",
+                BundleError::StringsRepeated(_) => "StringsRepeated",
             });
             assert_eq!(e.exit_code(), *want, "{e:?}");
         }
@@ -980,7 +1061,7 @@ mod tests {
         assert_eq!(e.to_string(), once.to_string());
         // THE CONTROL: one line of a whole card given twice.
         let e = run_bundle(&lines(&[MK1_A, MK1_B, MK1_B])).unwrap_err();
-        assert!(matches!(e, BundleError::Mk1StringsRepeated(_)), "{e}");
+        assert!(matches!(e, BundleError::StringsRepeated(_)), "{e}");
     }
 
     #[test]

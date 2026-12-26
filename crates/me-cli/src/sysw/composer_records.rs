@@ -377,6 +377,14 @@ pub fn phrase_record(method: HashlockMethod, phrase: &str) -> zeroize::Zeroizing
     out
 }
 
+/// The clock as the seconds of a `now:` record, or `None` outside the range that
+/// [`parse`] takes (from 2038-01-19 on, or a clock that was never set).
+pub fn pack_time(unix_seconds: u64) -> Option<u32> {
+    u32::try_from(unix_seconds)
+        .ok()
+        .filter(|s| (1..=MAX_SECONDS).contains(s))
+}
+
 /// `now:` + hex of `<seconds>[,<height>]`.
 pub fn now_record(seconds: u32, height: Option<u32>) -> String {
     let text = match height {

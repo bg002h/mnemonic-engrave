@@ -1,6 +1,6 @@
 # SPEC — SeedHammer II `sysw` consumption, including transactions
 
-**Status:** DRAFT, pre-R0. Written 2026-08-27 against the working trees at
+**Status:** IN FORCE (the device follows it). Written 2026-08-27 against the working trees at
 `mnemonic-engrave` `master` = `25102c5` and `seedhammer` `main` = `0b656d7`.
 
 **Every fact in §1 was produced by running a command, and the command is beside
@@ -77,7 +77,8 @@ assertions in Go (`var _ [RegionLen - (HeaderLen + 2*MaxSectionLen + TagLen)]str
 `crates/me-cli/src/sysw/record.rs:45-64`:
 
 `Mnemonic`, `Codex32Secret`, `Passphrase`, `FreeText`, `Descriptor`, `MdMk`,
-`Mt`, `Tx`, `Address`, `Unknown`.
+`Mt`, `Tx`, `Address`, `Unknown`; since then also `Mr`, `Key`, `Hash`, `Now`,
+`Preimage` and `Phrase`, of which `Preimage` and `Phrase` are secret.
 
 Three predicates, all in `record.rs:74-108`:
 
@@ -263,7 +264,7 @@ ciphertext's framing would let an attacker swap a public record for one encoding
 their xpub with the tag still verifying.
 
 **N9. Reserved prefixes fail closed.** `text:`, `pass:`, `tx:` and, since the
-composer's Stage 1, `key:`, `hash:` and `now:` require
+composer's Stage 1, `key:`, `hash:`, `now:` and `phrase:` require
 **lowercase** hex bodies; a body that is not is `Unknown` and refused, never
 quietly treated as free text. Uppercase is rejected because the digest is taken
 over the record as it appears on the wire, so two spellings would be two digests.

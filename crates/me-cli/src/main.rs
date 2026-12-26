@@ -235,7 +235,8 @@ enum Command {
         /// argv is a public channel: /proc/<pid>/cmdline is world-readable
         /// without hidepid, `ps` shows it, and a shell records it in history
         /// that outlives the machine. Prefer --in or stdin for anything real;
-        /// a seed passed here is warned about and cannot be un-leaked (F-102).
+        /// a seed passed here is refused unless --allow-argv-secret is given,
+        /// and it cannot be un-leaked (F-102).
         payload: Vec<String>,
 
         /// Read newline-separated records to ENCRYPT from this file, or from
@@ -2929,7 +2930,12 @@ fn run_bundle_cli(
             if input.lines().any(possible_secret) {
                 warn_possible_secret();
             }
-            eprintln!("me: {e}");
+            // A string that is no good by itself is named by its line. An ms1
+            // is refused whatever else is there.
+            match mnemonic_engrave::bundle::bad_line(&input) {
+                Some(n) if !lines.iter().any(|l| is_ms(l)) => eprintln!("me: line {n}: {e}"),
+                _ => eprintln!("me: {e}"),
+            }
             return i32::from(e.exit_code());
         }
     };
@@ -2966,6 +2972,12 @@ fn run_bundle_cli(
         return code;
     }
     print_notes(&notes);
+    if let Some((line, first)) = mnemonic_engrave::bundle::repeated_card(&input) {
+        eprintln!(
+            "me: note — the md1 card on line {line} is the same as the one on line {first}, so its \
+             plate is counted twice. If you did not mean that, give it once."
+        );
+    }
 
     // Phase B: optional plate previews via the `me-preview` sidecar. Without
     // --preview this block is skipped entirely → byte-for-byte Phase A output.
@@ -3023,6 +3035,14 @@ fn run_bundle_cli(
         }
     } else {
         outln!("{json}");
+        if let Some(mode) = stdout_world_readable_mode() {
+            eprintln!(
+                "me: WARNING — others on this computer can read the file the manifest went to \
+                 (mode {mode:04o}). It names the wallet's public keys: whoever has them sees its \
+                 addresses and balance, and cannot spend. `chmod 600` on that file closes it; \
+                 `me bundle --manifest <file>` writes a file that only you can read."
+            );
+        }
     }
     eprint!("{}", manifest.checklist());
     EXIT_OK
@@ -3445,6 +3465,7 @@ fn wire_previews(
     }
 
     // Render each PUBLIC plate; ms1 is never rendered (no secret leaves `me`).
+    let planned = planned_plate_paths(manifest, dir, png);
     for plate in manifest.plates.iter_mut() {
         if plate.kind == PlateKind::Ms1 {
             continue;
@@ -3459,6 +3480,16 @@ fn wire_previews(
             }
             Err(e) => {
                 eprintln!("me: {e}");
+                // The folder held no plate file before (checked above), so these
+                // are this run's own, and the next run is not refused for them.
+                let ours = planned.iter().filter(|(n, _)| *n <= plate.plate);
+                let gone = ours.filter(|(_, p)| std::fs::remove_file(p).is_ok());
+                if gone.filter(|(n, _)| *n < plate.plate).count() > 0 {
+                    eprintln!(
+                        "me: the plates drawn before it were taken away again, so the folder is \
+                         as it was"
+                    );
+                }
                 // A sidecar that was found and failed -- to spawn, to render,
                 // or to produce a usable file -- is IO (32): exit-code spec §7e.
                 return Some(i32::from(e.exit_code()));
@@ -3824,7 +3855,8 @@ fn refuse_terminal_fill_image(len: usize) {
 fn refuse_world_readable_stdout(mode: u32) {
     eprintln!(
         "me: stdout is a file of mode {mode:04o} — its permissions grant read to \
-         group or others — and this payload is BEARER.\n\
+         group or others. A payload can hold a seed, or a transaction that whoever \
+         has it can send.\n\
          \n\
          Only the file's OWN mode was checked (F-252). If a directory above it \
          denies search to others — a 0700 home directory does — nobody else can \
@@ -3872,7 +3904,15 @@ fn ask_passphrase(prompt: &str) -> Result<Zeroizing<String>, i32> {
     rpassword::prompt_password(prompt)
         .map(Zeroizing::new)
         .map_err(|e| {
-            eprintln!("me: reading the passphrase: {e}");
+            if std::fs::File::open("/dev/tty").is_err() && cfg!(unix) {
+                eprintln!(
+                    "me: --passphrase-ask reads the passphrase at a terminal, and there is none \
+                     here. Run the command in a terminal, or leave the flag out and `me` makes a \
+                     passphrase."
+                );
+            } else {
+                eprintln!("me: reading the passphrase: {e}");
+            }
             // End of input at a prompt is empty input (2, exit-code spec
             // decision 9); anything else is the terminal failing (32).
             if e.kind() == std::io::ErrorKind::UnexpectedEof {
@@ -4200,6 +4240,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                 eprintln!("me: {}", sysw_error(&e));
                 return i32::from(e.exit_code());
             }
+            report_repeated(&recs);
 
             // Uniformity spec §6j J4: a `pass:` record is a passphrase being
             // made, so it is judged here, before the passphrase ceremony. No
@@ -4431,8 +4472,8 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                     .duration_since(std::time::UNIX_EPOCH)
                     .map(|d| d.as_secs())
                     .unwrap_or(0);
-                match u32::try_from(secs) {
-                    Ok(s) if s >= 1 => {
+                match mnemonic_engrave::sysw::composer_records::pack_time(secs) {
+                    Some(s) => {
                         recs.push(mnemonic_engrave::sysw::composer_records::now_record(
                             s, None,
                         ));
@@ -4443,7 +4484,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                              Payloads without a key:/hash: record get none unless --now is passed."
                         );
                     }
-                    _ => eprintln!(
+                    None => eprintln!(
                         "me: the system clock is outside the now: band; no now: record appended"
                     ),
                 }
@@ -4465,6 +4506,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             report_kit(&recs, &unconfirmed);
 
             let contents = pack_contents(&recs, passphrase.is_some(), admission);
+            let long = too_long(&recs);
             let blob = match sysw::pack_with(
                 take(recs),
                 passphrase.as_ref().map(|p| p.as_str()),
@@ -4478,11 +4520,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                     // more than a section can hold. Saying it the reader's way
                     // sends them looking for a corrupt file they do not have.
                     if e == sysw::SyswError::Wire(sysw::wire::WireError::SectionTooLong) {
-                        eprintln!(
-                            "me: these records are too long for one payload: a section caps at \
-                             {} bytes. Split them across two payloads.",
-                            sysw::wire::MAX_SECTION_LEN
-                        );
+                        eprintln!("me: {long}{}", passphrase_void());
                     } else {
                         eprintln!("me: {}", sysw_error(&e));
                     }
@@ -4787,7 +4825,14 @@ fn print_pack_card(
     }
     let file = out.map_or_else(|| SHELL_WORD_PLACEHOLDER.to_string(), |p| out_word(p));
     print_digest(blob);
-    eprintln!("          re-print it with: me sysw show {file}");
+    // Without a public section there is no digest to print again.
+    let has_digest =
+        mnemonic_engrave::sysw::wire::Header::parse(blob).map_or(true, |h| h.pub_len > 0);
+    if has_digest {
+        eprintln!("          re-print it with: me sysw show {file}");
+    } else {
+        eprintln!("          what it says of itself: me sysw show {file}");
+    }
     eprintln!("me: to load it, with the machine in BOOTSEL:");
     if filled {
         eprintln!("          {}", load_line(&file));
@@ -4797,10 +4842,70 @@ fn print_pack_card(
         eprintln!("          {}", load_line(&file));
         eprintln!(
             "    Erase first: a load writes only this payload's own bytes, so the end of an older,\n    \
-             longer payload stays in flash. Packed with --no-passphrase, that end can hold a seed\n    \
-             in clear."
+             longer payload stays in flash. If the older one was packed with --no-passphrase, that\n    \
+             end can hold a seed in clear."
         );
     }
+}
+
+/// Records that no payload holds: one that is too long by itself cannot be split,
+/// several can.
+fn too_long(records: &[String]) -> String {
+    use mnemonic_engrave::sysw::wire::MAX_SECTION_LEN as MAX;
+    match records.iter().position(|r| r.len() > MAX) {
+        Some(i) => format!(
+            "record {i} (records count from 0) is {} bytes long, and a section of a payload holds \
+             at most {MAX}. One record cannot be split, so it does not fit.",
+            records[i].len()
+        ),
+        None => format!(
+            "these records are too long for one payload: a section caps at {MAX} bytes. Split \
+             them across two payloads, with all strings of a card in the same one."
+        ),
+    }
+}
+
+/// The end of a refusal that comes after a passphrase was shown and before any
+/// payload was written.
+fn passphrase_void() -> &'static str {
+    if PASSPHRASE_SHOWN.load(Ordering::Relaxed) {
+        " The passphrase above opens nothing: cross it out."
+    } else {
+        ""
+    }
+}
+
+/// Says which records are the same as an earlier one, by place only. The strings
+/// of a kit are left out: a kit may hold a card twice.
+fn report_repeated(records: &[String]) {
+    let mut first = std::collections::HashMap::new();
+    let (mut again, mut before) = (Vec::new(), Vec::new());
+    for (i, r) in records.iter().enumerate() {
+        if mnemonic_engrave::sysw::mr::is_candidate(r) {
+            continue;
+        }
+        match first.entry(r.as_str()) {
+            std::collections::hash_map::Entry::Occupied(e) => {
+                again.push(i);
+                before.push(*e.get());
+            }
+            std::collections::hash_map::Entry::Vacant(e) => {
+                e.insert(i);
+            }
+        }
+    }
+    if again.is_empty() {
+        return;
+    }
+    let s = if again.len() == 1 { "" } else { "s" };
+    let is = if again.len() == 1 { "is" } else { "are" };
+    let it = if again.len() == 1 { "it" } else { "them" };
+    eprintln!(
+        "me: note — record{s} {} {is} the same as record{s} {} (records count from 0), so the \
+         payload holds {it} twice. If you did not mean that, leave one of them out.",
+        index_list(&again),
+        index_list(&before)
+    );
 }
 
 /// The command that writes `file` to the systemwide region.
@@ -4912,6 +5017,16 @@ fn report_kit(records: &[String], unconfirmed: &[usize]) {
             "me: this payload is not a kit the device will engrave: {}",
             mr_sentence(r.reason, &r.detail, records)
         );
+    }
+}
+
+/// The word for a set that is no good: only one with a string too few is INCOMPLETE.
+fn set_state(p: &mnemonic_engrave::sysw::mt::SetProblem) -> &'static str {
+    use mnemonic_engrave::sysw::mt::SetProblem as P;
+    match p {
+        P::Missing { .. } => "INCOMPLETE",
+        P::UnsignedInputs { .. } => "NOT FULLY SIGNED",
+        P::DoesNotReassemble | P::NotATransaction | P::TxidDoesNotBind { .. } => "FAULTY",
     }
 }
 
@@ -5370,7 +5485,8 @@ fn print_mt_sets(records: &[String]) {
                 }
             }
             Some(p) => outln!(
-                "  mt set {csid:05x}: INCOMPLETE — {} string(s) present. {}",
+                "  mt set {csid:05x}: {} — {} string(s) present. {}",
+                set_state(&p),
                 set.len(),
                 describe_set_problem(&p)
             ),
@@ -6611,7 +6727,7 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
              \n\
              If you already hold a DIGEST, it is finished -- do not pack it as a \
              phrase. Use it directly:\n\
-             \x20 md compose --path '...,<kind>=<digest>'\n\
+             \x20 md compose --wrapper <wrapper> --spend-path '<k>of<n>,<kind>=<digest>'\n\
              \x20 me sysw pack 'hash:[<kind>:]<digest>'\n\
              \n\
              If you really meant this as a phrase, re-run with \
@@ -6803,7 +6919,7 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
                 U::Composer(e) => format!(
                     "record {i}, as given (records count from 0) is a `key:`/`hash:`/`now:`/`phrase:` \
                      record whose body fails its rule ({}).\n      {}\n      Build the record \
-                     with `me sysw pack`'s helpers: a key record is `key:` + the hex of \
+                     yourself: a key record is `key:` + the hex of \
                      `[fingerprint/path]xpub` exactly as `md decompose` prints it; a hash record \
                      is `hash:` + a sha256 digest as 64 lowercase hex, or `hash:<kind>:` + that \
                      kind's digest for hash256, ripemd160 or hash160 — IF A RECORD ALREADY \
@@ -6890,6 +7006,39 @@ mod tests {
         for other in ["/dev/null", "/dev/stdout", "/no/such/file"] {
             let path = std::path::Path::new(other);
             assert_eq!(super::open_mode_line(path, "--out"), None, "{other}");
+        }
+    }
+
+    #[test]
+    fn only_a_set_that_lacks_a_string_is_called_incomplete() {
+        use mnemonic_engrave::sysw::mt::SetProblem as P;
+        let txid = String::from("00");
+        for (p, want) in [
+            (
+                P::Missing {
+                    count: 2,
+                    missing: vec![1],
+                },
+                "INCOMPLETE",
+            ),
+            (P::DoesNotReassemble, "FAULTY"),
+            (P::NotATransaction, "FAULTY"),
+            (
+                P::TxidDoesNotBind {
+                    txid: txid.clone(),
+                    csid: 1,
+                },
+                "FAULTY",
+            ),
+            (
+                P::UnsignedInputs {
+                    txid,
+                    inputs: vec![0],
+                },
+                "NOT FULLY SIGNED",
+            ),
+        ] {
+            assert_eq!(super::set_state(&p), want, "{p:?}");
         }
     }
 

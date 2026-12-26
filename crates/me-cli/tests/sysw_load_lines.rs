@@ -52,8 +52,8 @@ me: to load it, with the machine in BOOTSEL:
           picotool erase -r 0x10D00000 0x10D10000
           picotool load --verify 'my payload.bin' -t bin -o 0x10D00000
     Erase first: a load writes only this payload's own bytes, so the end of an older,
-    longer payload stays in flash. Packed with --no-passphrase, that end can hold a seed
-    in clear.
+    longer payload stays in flash. If the older one was packed with --no-passphrase, that
+    end can hold a seed in clear.
 ";
     assert!(r.stderr.contains(want), "{}", r.stderr);
 }
