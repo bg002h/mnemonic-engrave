@@ -69,6 +69,7 @@ fn zsh_session(lines: &str) -> String {
         .arg("-qec")
         .arg(format!("{} -i -s < '{}'", zsh_bin(), input.display()))
         .arg("/dev/null")
+        .current_dir(d)
         .env("ZDOTDIR", d)
         .env("HOME", d)
         .env("PATH", path_with(&assert_cmd::cargo::cargo_bin("me")))
@@ -221,6 +222,7 @@ fn bash_session(lines: &str) -> String {
             input.display()
         ))
         .arg("/dev/null")
+        .current_dir(d)
         .env("HOME", d)
         .env("PATH", path_with(&assert_cmd::cargo::cargo_bin("me")))
         .env_remove("HISTFILE")
@@ -331,6 +333,9 @@ fn no_way_to_type_the_line_hides_it_from_the_recipe() {
         format!("me sysw \\\npack '{seed}'"),
         format!("me  sysw   pack '{seed}'"),
         format!("me 'sysw' \"pack\" '{seed}'"),
+        format!("me sysw >&- pack '{seed}'"),
+        format!("me >- sysw pack '{seed}'"),
+        format!("me sysw $_ pack '{seed}'"),
     ];
     std::thread::scope(|s| {
         for typed in &lines {
@@ -368,18 +373,18 @@ fn the_text_says_what_else_goes_and_how_to_check() {
     for say in [
         "EVERY command with `me` in it",
         "run `history`",
-        r"between its two `\b`",
+        "not secret in place of `me`",
     ] {
         assert!(block.contains(say), "{say}\n{block}");
     }
-    // The way out as printed: the alias between the two `\b`.
+    // The way out as printed: the alias in place of `me`.
     let recipe = printed_recipe(
         "me ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f",
         "zsh",
     );
     let session = |last: &str| zsh_session(&format!("alias m1=me\nm1 {SECRET}\n{last}"));
     assert!(session(&recipe).contains(SECRET));
-    let again = recipe.replace("\\bme\\b", "\\bm1\\b");
+    let again = recipe.replace(")me(", ")m1(");
     assert_ne!(again, recipe);
     assert!(!session(&again).contains(SECRET), "{again}");
 }
