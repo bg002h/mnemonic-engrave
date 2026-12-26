@@ -60,3 +60,32 @@ User-visible texts, verbatim, for one later review. Append only.
 - SH53-M2 PROPOSED, gui/singlesig_verify.go: was "Watch-only plates match the seed. The seed plate was not checked." now "Watch-only plates match the seed. This set has no seed plate."
 - SH53-M3 PROPOSED, gui/template_engrave.go: was "For mnemonic restore keep the seed\nand one receive address or wallet ID." now "For mnemonic restore keep the seed\nand note one receive address."
 - SH53-M4 PROPOSED, gui/composer_flow.go, refused preset, title "Time lock": "This template's time lock is before this payload was packed.\nPick another template, or choose \"Build my own paths\"." (replaces the advice "Choose a later height.")
+
+## Wallet tie (mk1 version 1): me (finish-tie-step6-1225)
+
+- TIE6-W1 md's words, `seating/ties.rs` (no card tied, one or several): ... Compare the first two addresses with ones you know before you trust it.
+- TIE6-W2 md's words, `seating/ties.rs` (card names another wallet): ... Compare the first two addresses with ones you know before you trust it.
+- TIE6-W3 md's words, `seating/ties.rs` (refusal ends): ... compare the first two addresses before you trust it. / Compare the first two addresses before you trust it.
+- TIE6-W4 md's words, `seating/ties.rs` (too many cards, none tied): ... try <n> card(s) at a time and compare the first two addresses with ones you know.
+- TIE6-W5 approved by the coordinator, `crates/me-cli/CHANGELOG.md`: With such a warning, addresses 0 and 1 are shown (not for an md1 with all its keys, which shows none). Every line that asks for a comparison asks for the first two addresses: `multi` in place of `sortedmulti` can share the first.
+- TIE6-W6 approved by the coordinator; the paragraph around it is rewritten below, `README.md`: ... address 0 to compare with the wallet software (and address 1 when no card names a wallet, or a card names another one) ...
+- TIE6-W7 ruled by the coordinator, `descriptor/identify.rs`: `address 1: <a>`
+- TIE6-W8 ruled by the coordinator (verbatim ending), `descriptor/identify.rs`: compare against your wallet software's first two receive addresses before engraving.
+- TIE6-W9 ruled by the coordinator (verbatim), `descriptor/identify.rs`: wallet-id: none -- this wallet has no md1 policy form; identify it by the checksum in the descriptor line and by addresses 0 and 1.
+- TIE6-W10 ruled by the coordinator (the change); words mine, `crates/me-cli/CHANGELOG.md`: **`me sysw pack` of a descriptor shows the first two receive addresses** (`address 0:` and `address 1:`) and asks for both to be compared; before, it showed address 0 alone, and `wsh(multi(…))` and `wsh(sortedmulti(…))` of the same keys can share that one. A wallet with no wildcard has one address and is shown as before. The line `wallet-id: none` says "by addresses 0 and 1".
+- TIE6-W11 ruled by the coordinator (the change); words mine, `README.md`, `me sysw pack`: ... `me` prints the wallet it read from it, with its first two receive addresses (one, for a wallet with no wildcard) to compare with the wallet software before you engrave.
+- TIE6-W12 ruled by the coordinator (mend it); words mine, `README.md`, `me bundle`: For a backup it prints on stderr what `md address --from-mk1` says about the cards. With a key-less md1: the id of the wallet that the keys make and which key cards name it, each key card that names no wallet or another one, address 0 to compare with the wallet software (and address 1 when no key card names a wallet, or one names another one), and a spend path that needs no key or could not be checked. Where key cards name a wallet and none of them names the one these keys make, nothing is written (exit 8, no flag). With an md1 that carries all its keys there is no wallet line and no address: only each mk1 card given that names no wallet or another one, and the spend-path warnings.
+- TIE6-W13 ruled by the coordinator (the change where it is a proof); words mine, `demo/sh2` (`index.html`, `CLI_SPINE.md`): Before you trust a repaired card, derive the first two receive addresses of the wallet with it and the wallet's keys, and compare them with ones you already know.
+- TIE6-W14 ruled by the coordinator; words mine, `design/SPEC_descriptor_input.md` 5.4: amendment of 2026-12-25: two addresses; one for a wallet with no wildcard; never one of two
+
+## Wallet tie: SeedHammer rows (join-tie-step5-1225, repo seedhammer)
+
+- TIE5-W1 approved, `gui/wallet_tie.go` (G2): Key card <id> names another wallet. Compare the first two addresses with ones you know.
+- TIE5-W2 approved, `gui/wallet_policy.go` (G3): These key cards are not of one wallet. A card of another wallet may be among them. Check them, or continue without address proof and compare the first two addresses on your computer before you trust it.
+- TIE5-W3 approved, `gui/wallet_policy.go` (slots without a card): Some slots have no key card yet. Gather one card per slot, or skip and continue without address proof, and compare the first two addresses on your computer.
+- TIE5-W4 approved, `gui/template_engrave.go`: Note the first two receive addresses from your wallet app, to check a restore.
+- TIE5-W5 approved, `gui/composer_copy.go`: Nothing outside this device has checked this policy. Before you fund it, restore these plates in your coordinator and compare your own first two receive addresses.
+- TIE5-W6 approved, `gui/multisig_build.go`: ... own first two receive addresses.
+- TIE5-W7 approved, `gui/multisig.go` (I-3 of the review): This seed is not a cosigner of the supplied policy. Check the words, the passphrase (mistyped or left out), and that the policy card is not of another wallet.
+- TIE5-W8 PROPOSED (main's sentence without its half on one address), `gui/template_engrave.go`: For mnemonic restore keep the seed.
+- TIE5-W9 PROPOSED (main's first half, the approved second half), `gui/composer_copy.go` (keyless): Nothing outside this device has checked this template. It has no keys, so it has no addresses. On your computer, use a current md and run md inspect on its md1 strings and compare the Template-ID. Before you fund the wallet, restore it with its key cards and compare the first two receive addresses.
