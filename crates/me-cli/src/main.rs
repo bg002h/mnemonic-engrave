@@ -3563,6 +3563,30 @@ fn out_state(path: &std::path::Path) -> OutState {
     }
 }
 
+/// `write_private` asks for 0600, and a file system without modes (FAT, exFAT: a
+/// USB stick) drops it and reports success. So the mode is read back after the
+/// write: one line when others can reach the file, in the toolkit's words. The file
+/// is named by its flag, as in [`write_out`].
+#[cfg(unix)]
+fn open_mode_line(path: &std::path::Path, flag: &str) -> Option<String> {
+    use std::os::unix::fs::PermissionsExt;
+    if !matches!(out_state(path), OutState::Regular(..)) {
+        return None;
+    }
+    let mode = std::fs::metadata(path).ok()?.permissions().mode();
+    (mode & 0o077 != 0).then(|| {
+        format!(
+            "me: warning: file permissions not restricted on this filesystem; protect the \
+             {flag} file"
+        )
+    })
+}
+
+#[cfg(not(unix))]
+fn open_mode_line(_path: &std::path::Path, _flag: &str) -> Option<String> {
+    None
+}
+
 /// `--out`, `--manifest`, `seal --out`: `write_private`, and on failure the W2
 /// line (ruling T6 with R5 as amended): one last stderr line, exit 32 (IO). The state
 /// sentence is said only when a second look confirms it. The file is named by
@@ -3589,6 +3613,12 @@ fn write_out_checked(
         // said, right after the write and before any line printed after it.
         if matches!(before, OutState::Regular(..)) {
             eprintln!("{}", replaced_line(path, flag));
+        }
+        // A wipe image holds nothing to protect.
+        if payload != Some(PayloadKind::CarriesNoSecret) {
+            if let Some(line) = open_mode_line(path, flag) {
+                eprintln!("{line}");
+            }
         }
         return Ok(());
     };
@@ -6749,6 +6779,34 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
 
 #[cfg(test)]
 mod tests {
+    /// `write_private` asks for 0600. A FAT stick drops the mode and reports
+    /// success, so the mode is read back; here a file with an open mode stands for
+    /// one on such a stick.
+    #[cfg(unix)]
+    #[test]
+    fn a_written_file_that_others_can_read_gets_one_line() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("p.bin");
+        std::fs::write(&file, b"x").unwrap();
+        let line = |mode: u32| {
+            std::fs::set_permissions(&file, std::fs::Permissions::from_mode(mode)).unwrap();
+            super::open_mode_line(&file, "--out")
+        };
+        let said = "me: warning: file permissions not restricted on this filesystem; \
+                    protect the --out file";
+        for open in [0o755, 0o644, 0o640, 0o601, 0o620] {
+            assert_eq!(line(open).as_deref(), Some(said), "{open:o}");
+        }
+        for private in [0o600, 0o700, 0o400] {
+            assert_eq!(line(private), None, "{private:o}");
+        }
+        for other in ["/dev/null", "/dev/stdout", "/no/such/file"] {
+            let path = std::path::Path::new(other);
+            assert_eq!(super::open_mode_line(path, "--out"), None, "{other}");
+        }
+    }
+
     #[test]
     fn record_summary_recognises_uppercase_card_prefixes() {
         use mnemonic_engrave::sysw::record::Class;
