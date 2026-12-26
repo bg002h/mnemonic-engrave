@@ -47,7 +47,9 @@
 //! entire history, an unrelated neighbouring command included — asserted below,
 //! and stated in the emitted text, because a remedy that silently destroys more
 //! than it was asked to is how an operator stops trusting the next one.
-#![cfg(unix)]
+// Linux only: the pty comes from the util-linux `script`, the limit from `/usr/bin/timeout` and fish
+// from `/usr/bin/fish`, and macOS has none of the three. The fish step is one builtin command.
+#![cfg(target_os = "linux")]
 
 use mnemonic_io_lib::remedy;
 use std::process::{Command, Stdio};
