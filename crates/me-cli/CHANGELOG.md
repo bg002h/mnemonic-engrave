@@ -69,8 +69,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   file named `.bin` as it stands to the start of the flash, over the firmware.
 - A signature is read as a script only when it is one that a wallet writes. That took a signed input for one without a signature
   in 1 of 15 million cases of a 64-byte taproot signature, now in 1 of 380,000 million.
-- The recipe that takes a leaked command out of the history finds it also when it was typed on several lines, with quotes or
-  more blanks. The text says that every command with those words goes, and how to look for one typed with an alias or a variable.
+- The text about a secret in the shell history no longer prints a script that rewrites the history, and no longer promises
+  that the secret is gone. It says that the shell may have kept the command and the secret; that for a secret that guards real
+  money the safe way is a new one, since copies can stay behind that nobody finds; one line for bash and zsh and one for fish,
+  to take the command out (in fish the answer is the number typed twice with two dots, as in `1..1`); on macOS, to do the
+  same in the files of Terminal; and that your editor, your shell or a backup can hold a copy.
 - The release archives hold `LICENSE`, `UNLICENSE` and the licence texts of the Rust crates, of the Rust and Go standard
   libraries and of musl; `VERIFY.txt` says in which folder its commands are run. The programs are built with `--locked`.
 - An unsealed payload with a byte set in a header field that only a sealed one uses (kdf, aead, iterations, salt, iv) is

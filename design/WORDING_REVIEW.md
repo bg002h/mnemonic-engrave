@@ -181,3 +181,12 @@ W6 and W7 as the code has them after the review.
 | `Then run history and look: the secret must be gone. If it still stands in a line without VERB (an alias or a variable), run the recipe again with a word of that line that is not secret between its two \b.` | history recipe |
 | `load:  picotool load --verify FILE -t uf2   (machine in BOOTSEL)`, for a name without `.uf2` | `seal` |
 | `No flag takes a passphrase, ...`, now also for `--pasphrase`, `--pwd`, `--passphrase-ask=...` | `sysw pack`, `seal` |
+
+## SeedHammer batch (build and finish of sh-batch-1226, repo seedhammer): approved by the coordinator
+
+| id | screen | text |
+|---|---|---|
+| SHB26-W1 | every road, a bare sh() card over 520 bytes | "This md1 is a script of more than 520 bytes, so money sent to it can never be spent. Do not use it." |
+| SHB26-W2 | scan of a wallet file, title | "Paths on the plate" |
+| SHB26-W3 | the same, first line | "Compare these paths with your wallet before you engrave." |
+| SHB26-W4 | the same, one line for each key | "Key 1: [fingerprint/path]" |
