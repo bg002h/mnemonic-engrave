@@ -81,6 +81,17 @@ pub fn is_valid(s: &str) -> bool {
     Mnemonic::parse_in(Language::English, &*normalise(s)).is_ok()
 }
 
+/// How many words `s` has, when they are all in the English list, are as many as a
+/// seed phrase has, and their checksum does not hold.
+pub fn wrong_checksum(s: &str) -> Option<usize> {
+    let s = normalise(s);
+    matches!(
+        Mnemonic::parse_in(Language::English, &*s),
+        Err(bip39::Error::InvalidChecksum)
+    )
+    .then(|| s.split(' ').count())
+}
+
 /// The BIP-39 list other than English in which `s` is a checksum-valid seed
 /// phrase, as `ms encode --language` spells it. `None` for an English phrase.
 /// A phrase valid in both Chinese lists is named by the first: `ms` gives the

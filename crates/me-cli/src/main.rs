@@ -6563,6 +6563,12 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
                     // the shell's history (fixdoc28-n1, s3-remedy-argv).
                     if *prefix == "pass:" {
                         head
+                    } else if *prefix == "tx:" {
+                        format!(
+                            "{head} Give the transaction's own hex and nothing else after \
+                             `tx:`: write the letters A to F small, and take out any other \
+                             character. Or make the record with `mt encode --qr`."
+                        )
                     } else {
                         format!(
                             "{head} Encode the body first:\n      \
@@ -6700,6 +6706,13 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
                 U::OtherLanguage(language) => format!(
                     "record {i}, as given (records count from 0) is {}",
                     mnemonic_engrave::seal::passphrase::other_language_sentence(language)
+                ),
+                U::WrongChecksum(words) => format!(
+                    "record {i}, as given (records count from 0) is {words} words of the BIP-39 \
+                     English list, but their checksum does not hold: a word is wrong, or words \
+                     have changed places. Compare each word and its place with your backup. Do \
+                     not try words until one fits: another phrase whose checksum holds is \
+                     another wallet."
                 ),
                 U::Unrecognised => format!(
                     "record {i}, as given (records count from 0) is not a form this container can \

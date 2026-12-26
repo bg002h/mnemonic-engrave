@@ -170,6 +170,7 @@ impl SyswError {
                 | UnknownReason::TagKindMismatch
                 | UnknownReason::Ms1Unread(_)
                 | UnknownReason::OtherLanguage(_)
+                | UnknownReason::WrongChecksum(_)
                 | UnknownReason::Unrecognised
                 | UnknownReason::Composer(_)
                 | UnknownReason::Mr(_) => exit::INVALID,
@@ -317,6 +318,9 @@ pub enum UnknownReason {
     /// A checksum-valid seed phrase of another BIP-39 list. Carries the
     /// language, never a word.
     OtherLanguage(&'static str),
+    /// Words of the English BIP-39 list, as many as a seed phrase has, whose
+    /// checksum does not hold. Carries how many, never a word.
+    WrongChecksum(usize),
     /// No reserved prefix, not a BIP-39 mnemonic, and not a constellation
     /// string. This is the case the address gap belongs to — and, since S2,
     /// the case a descriptor `me` REFUSES lands in: the descriptor arm places
@@ -408,6 +412,9 @@ fn unknown_reason(record: &str) -> UnknownReason {
     }
     if let Some(language) = crate::seal::passphrase::other_language(record) {
         return UnknownReason::OtherLanguage(language);
+    }
+    if let Some(words) = crate::seal::passphrase::wrong_checksum(record) {
+        return UnknownReason::WrongChecksum(words);
     }
     UnknownReason::Unrecognised
 }
@@ -997,6 +1004,7 @@ mod tests {
                 UnknownReason::TagKindMismatch => "Unclassifiable::TagKindMismatch",
                 UnknownReason::Ms1Unread(_) => "Unclassifiable::Ms1Unread",
                 UnknownReason::OtherLanguage(_) => "Unclassifiable::OtherLanguage",
+                UnknownReason::WrongChecksum(_) => "Unclassifiable::WrongChecksum",
                 UnknownReason::Unrecognised => "Unclassifiable::Unrecognised",
                 UnknownReason::Composer(_) => "Unclassifiable::Composer",
                 UnknownReason::Mr(_) => "Unclassifiable::Mr",
@@ -1050,6 +1058,7 @@ mod tests {
             (un(U::TagKindMismatch), 2),
             (un(U::Ms1Unread("x".into())), 2),
             (un(U::OtherLanguage("french")), 2),
+            (un(U::WrongChecksum(12)), 2),
             (un(U::Unrecognised), 2),
             (
                 un(U::Composer(
@@ -1092,7 +1101,7 @@ mod tests {
         let names: std::collections::BTreeSet<_> =
             table.iter().map(|(e, _)| sysw_variant(e)).collect();
         assert_eq!(names.len(), table.len(), "a variant is listed twice");
-        assert_eq!(names.len(), 34, "the table must list every variant");
+        assert_eq!(names.len(), 35, "the table must list every variant");
         for (e, want) in table {
             assert_eq!(e.exit_code(), want, "{e:?}");
         }
