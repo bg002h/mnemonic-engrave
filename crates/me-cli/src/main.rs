@@ -4,6 +4,7 @@ use mnemonic_engrave::seating::{Judged, Verdict};
 use std::fmt::Write as _;
 use std::io::Read;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use clap::{CommandFactory, Parser, Subcommand};
 use mnemonic_engrave::{convert, ConvertError};
@@ -12,8 +13,8 @@ use zeroize::Zeroizing;
 // Diagnostics are best effort. A reader closing stderr must not change the
 // command's status. Keep stdout on its separate, checked output path.
 // One exception: a passphrase `me` made is no diagnostic (`show_passphrase`).
-// If it cannot be written, `me sysw pack` and `me seal` exit 32; `sysw pack`
-// writes no payload, `seal` has already written its UF2.
+// If it cannot be written, `me sysw pack` and `me seal` exit 32 and write no
+// payload.
 macro_rules! eprint {
     ($($arg:tt)*) => {{
         use std::io::Write as _;
@@ -417,13 +418,14 @@ enum SyswCmd {
         /// kept so existing invocations keep working.
         #[arg(long)]
         allow_weak: bool,
-        /// Admit a `tx:` record with an input carrying NEITHER a scriptSig NOR
-        /// a witness (FORWARD_PLAN §2.1).
+        /// Admit a `tx:` record with an input that is not fully signed (no
+        /// signature, or fewer than its script asks for) (FORWARD_PLAN §2.1).
         ///
         /// The predicate this overrides has honest false positives -- a P2A
-        /// anchor-spend input carries neither and is perfectly valid -- so the
-        /// escape hatch exists rather than a check nobody can get past. Every
-        /// admitted record is named on stderr, with the failing input indices.
+        /// anchor-spend input carries no scriptSig and no witness and is
+        /// perfectly valid -- so the escape hatch exists rather than a check
+        /// nobody can get past. Every admitted record is named on stderr, with
+        /// the failing input indices.
         ///
         /// It loosens NOTHING else: the body must still be lowercase hex and
         /// must still parse as one serialized transaction. It also does not
@@ -1370,7 +1372,25 @@ fn argv_refusal(
 /// architect-me-bip93-r1-1208 Q1). `argv_refusal`'s remedies cannot be
 /// printed for it: `classify` does not place it, so `sysw pack` and `seal`
 /// refuse it from a file too, and `--allow-argv-secret` does not lift it.
+///
+/// A file name can have the shape too (Q1 of review H68). Its path is not
+/// refused when a folder stands before it, so the refusal says so, but only
+/// where it helps: not for a string whose checksum verifies, and not for a name
+/// its folder does not lift (`my ms1…`, read again from each word on).
 fn argv_refusal_ms1_shaped(argv: &[String], i: usize) -> String {
+    let token = argv[i].as_str();
+    let value = match token.split_once('=') {
+        Some((flag, v)) if flag.starts_with("--") => v,
+        _ => token,
+    };
+    let caught = |c: &str| (argv_ms1_shaped(c) || argv_ms1_inside(c)).then_some(());
+    let is_card = argv_candidates(token, |c| argv_ms1_inside(c).then_some(())).is_some();
+    let hint = if is_card || argv_candidates(&format!("/f/{value}"), caught).is_some() {
+        ""
+    } else {
+        "If it is the name of a file, give the file's full path, with its folder in \
+         front: /home/me/cards/NAME.\n\n      "
+    };
     let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
     format!(
         "argument {i} on ARGV (arguments count from 0, and 0 is `me` itself) is SECRET \
@@ -1386,7 +1406,7 @@ fn argv_refusal_ms1_shaped(argv: &[String], i: usize) -> String {
          `me seal` place only constellation `ms1` records, and `me`, `me ndef` \
          and `me bundle` refuse every `ms1`. `--allow-argv-secret` does not lift \
          this refusal. Keep it off argv.\n\n      \
-         {purge}"
+         {hint}{purge}"
     )
 }
 
@@ -1439,9 +1459,9 @@ fn argv_refusal_not_a_phrase(argv: &[String], subject: &str) -> String {
     let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
     format!(
         "{subject} SECRET key material -- twelve or more BIP-39 words that are not a \
-         phrase whose checksum verifies (a damaged or mistyped copy of one). A phrase \
-         with a word wrong is easy to repair, and then it can spend everything derived \
-         from it, forever.\n      \
+         phrase whose checksum verifies (a copy of one that is damaged or mistyped, or \
+         has an extra word beside it). A phrase with a word wrong is easy to repair, \
+         and then it can spend everything derived from it, forever.\n      \
          Refused BEFORE the command line was parsed; nothing was read and \
          nothing was written.\n      \
          argv is public: /proc, `ps` and your shell history all keep a \
@@ -3170,6 +3190,13 @@ fn run_seal_cli(
     };
 
     let uf2 = seal::uf2::to_uf2(&sealed.blob);
+    // Before the write: with no passphrase shown there is no payload.
+    if let Some(p) = &sealed.passphrase {
+        if let Err(code) = show_passphrase(p) {
+            return code;
+        }
+        eprintln!();
+    }
     if let Err(code) = write_out(out, "--out", &uf2) {
         return code;
     }
@@ -3198,12 +3225,6 @@ fn run_seal_cli(
         eprintln!("    {}", pubhash::format_hash(&h));
         eprintln!("RECORD THIS WHOLE LINE. The device shows the same value; if it");
         eprintln!("differs, the payload has been altered or its encryption removed.");
-    }
-    if let Some(p) = &sealed.passphrase {
-        eprintln!();
-        if let Err(code) = show_passphrase(p) {
-            return code;
-        }
     }
     eprintln!();
     eprintln!(
@@ -3587,7 +3608,14 @@ fn write_out_checked(
         (OutState::Absent, OutState::Absent) => ". Nothing was written.".to_string(),
         _ => String::new(),
     };
-    eprintln!("me: cannot write the output: the {flag} file: {e}{tail}");
+    // The passphrase is shown before the write, so it is on the screen with no
+    // payload it belongs to, perhaps beside an older file with its own.
+    let void = if !tail.is_empty() && PASSPHRASE_SHOWN.load(Ordering::Relaxed) {
+        " The passphrase above opens nothing: cross it out."
+    } else {
+        ""
+    };
+    eprintln!("me: cannot write the output: the {flag} file: {e}{tail}{void}");
     Err(EXIT_WRITE)
 }
 use mnemonic_engrave::io::{no_records_guard, split_record_stream, write_block, WriteBlock};
@@ -4828,13 +4856,27 @@ fn describe_set_problem(p: &mnemonic_engrave::sysw::mt::SetProblem) -> String {
         ),
         P::UnsignedInputs { txid, inputs } => format!(
             "The set is complete, reassembles, parses and binds to its set id -- and {} \n      \
-             carr{} NEITHER a scriptSig NOR a witness. Nothing else here can see that: \n      \
+             {} {NOT_FULLY_SIGNED}. \n      \
+             Nothing else here can see that: \n      \
              stripping the signatures leaves the txid ({txid}) unchanged, which is \n      \
              precisely what the txid is defined to ignore. Re-export the FINALIZED \n      \
              transaction from your signer.",
             name_inputs(inputs),
-            if inputs.len() == 1 { "ies" } else { "y" }
+            is_or_are(inputs)
         ),
+    }
+}
+
+/// What every host text says of an input with no signature, or with fewer than
+/// its script asks for.
+const NOT_FULLY_SIGNED: &str = "not fully signed (no signature, or fewer than its script asks for)";
+
+/// The verb after [`name_inputs`].
+fn is_or_are(idx: &[usize]) -> &'static str {
+    if idx.len() == 1 {
+        "is"
+    } else {
+        "are"
     }
 }
 
@@ -4877,17 +4919,13 @@ fn report_unsigned_overrides(records: &[String]) {
         }
         eprintln!(
             "me: WARNING — record {i}, as given (records count from 0): {} of this \n      \
-             transaction carr{} neither a scriptSig nor a witness. ADMITTED because you \n      \
-             passed --allow-unsigned-inputs.\n      \
+             transaction {} {NOT_FULLY_SIGNED}. \n      \
+             ADMITTED because you passed --allow-unsigned-inputs.\n      \
              txid {} — the SAME txid a fully signed version would have, because \n      \
              stripping signatures is exactly what the txid ignores. If those inputs are \n      \
              not honestly empty, the plate you are about to cut can never be broadcast.",
             name_inputs(&t.unsigned_inputs),
-            if t.unsigned_inputs.len() == 1 {
-                "ies"
-            } else {
-                "y"
-            },
+            is_or_are(&t.unsigned_inputs),
             t.txid_display,
         );
     }
@@ -5014,16 +5052,12 @@ fn print_tx_line(i: usize, r: &str) {
     }
     outln!(
         "public record {i}: raw transaction with UNSIGNED input(s) — txid {}, {} \
-         bytes; {} carr{} neither a scriptSig nor a witness, so a plate cut from \
+         bytes; {} {} {NOT_FULLY_SIGNED}, so a plate cut from \
          this can never be broadcast. It was packed with --allow-unsigned-inputs.",
         t.txid_display,
         t.size,
         name_inputs(&t.unsigned_inputs),
-        if t.unsigned_inputs.len() == 1 {
-            "ies"
-        } else {
-            "y"
-        },
+        is_or_are(&t.unsigned_inputs),
     );
 }
 
@@ -5667,17 +5701,25 @@ fn class_name(c: mnemonic_engrave::sysw::record::Class) -> &'static str {
     c.name()
 }
 
+/// Set by [`show_passphrase`], read by [`write_out_checked`].
+static PASSPHRASE_SHOWN: AtomicBool = AtomicBool::new(false);
+
 /// Show a passphrase `me` made. It is no diagnostic: this is its only copy, so a
 /// failed write is the command's failure and not best effort.
 fn show_passphrase(p: &str) -> Result<(), i32> {
     use std::io::Write as _;
+    if stdout_out::stderr_cannot_show() {
+        return Err(EXIT_IO);
+    }
     let text = Zeroizing::new(format!(
         "passphrase — write this down and store it APART from the machine:\n\n    {p}\n"
     ));
     std::io::stderr()
         .lock()
         .write_all(text.as_bytes())
-        .map_err(|_| EXIT_IO)
+        .map_err(|_| EXIT_IO)?;
+    PASSPHRASE_SHOWN.store(true, Ordering::Relaxed);
+    Ok(())
 }
 
 fn report_strength(passphrase: Option<&str>, records: &[String]) {
@@ -6123,7 +6165,13 @@ fn emit(
         },
         // A failed stdout write ends the verb inside the writer (S1a-S1d).
         None => {
-            stdout_out::write(bytes);
+            // As for a file: the passphrase is on the screen before the write.
+            let void = if PASSPHRASE_SHOWN.load(Ordering::Relaxed) {
+                ". The passphrase above opens nothing: cross it out."
+            } else {
+                ""
+            };
+            stdout_out::write_saying(bytes, void);
             EXIT_OK
         }
     }
@@ -6442,7 +6490,7 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
                 ),
                 U::UnsignedInputs(idx) => format!(
                     "record {i}, as given (records count from 0) is a `tx:` record whose transaction \
-                     parses but whose {} carries NEITHER a scriptSig NOR a witness — it is \
+                     parses but whose {} {} {NOT_FULLY_SIGNED} — it is \
                      unsigned, or its signatures were stripped in transit.\n      \
                      This is refused because the txid does NOT change when signatures are \
                      removed: the record would show the txid you expect, and the plate cut \
@@ -6450,7 +6498,8 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
                      Re-export the FINALIZED transaction from your signer.\n      \
                      If those inputs are honestly empty (a P2A anchor spend and similar \
                      exotica), pass --allow-unsigned-inputs.",
-                    name_inputs(idx)
+                    name_inputs(idx),
+                    is_or_are(idx)
                 ),
                 // Named separately from Unrecognised because Unrecognised's
                 // text is FALSE here: it says "not an md1/mk1/ms1/mt1 string",

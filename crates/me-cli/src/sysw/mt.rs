@@ -107,8 +107,9 @@ pub enum SetProblem {
     /// Parses, and the derived txid does not carry the set id every chunk
     /// declares. 1 in 2^20 by accident; deliberate the rest of the time.
     TxidDoesNotBind { txid: String, csid: u32 },
-    /// Parses and binds, and an input carries neither a scriptSig nor a
-    /// witness. **Nothing else in this walk can see it**: stripping the
+    /// Parses and binds, and an input carries no signature
+    /// ([`super::tx::TxSummary::every_input_signed`]).
+    /// **Nothing else in this walk can see it**: stripping the
     /// witnesses leaves the txid unchanged, so the binding still holds.
     UnsignedInputs { txid: String, inputs: Vec<usize> },
 }

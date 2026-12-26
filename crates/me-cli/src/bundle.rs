@@ -56,6 +56,9 @@ pub enum BundleError {
     Md1HeaderRead(String, md_codec::Error),
     /// An mk1 chunk set failed reassembly/integrity.
     SetIncompleteMk(String, mk_codec::Error),
+    /// An mk1 chunk set that failed reassembly and holds two equal strings:
+    /// the card was given twice, or one line of it was.
+    Mk1StringsRepeated(String),
     /// An md1 chunk set failed reassembly/integrity.
     SetIncompleteMd(String, md_codec::Error),
 }
@@ -81,6 +84,7 @@ impl BundleError {
             | BundleError::Md1MissingOrigin(..)
             | BundleError::Md1HeaderRead(..)
             | BundleError::SetIncompleteMk(..)
+            | BundleError::Mk1StringsRepeated(_)
             | BundleError::SetIncompleteMd(..) => exit::INVALID,
         }
     }
@@ -152,6 +156,10 @@ impl std::fmt::Display for BundleError {
             BundleError::SetIncompleteMk(id, e) => {
                 write!(f, "mk1 set {id} is incomplete/inconsistent: {e}")
             }
+            BundleError::Mk1StringsRepeated(id) => write!(
+                f,
+                "the strings of card {id} were given more than once; give each once"
+            ),
             // A whole card that md-codec does not read because money sent to it
             // can never be spent is not an incomplete set: say what the other
             // verbs say.
@@ -522,8 +530,20 @@ pub fn run_bundle(input: &str) -> Result<Manifest, BundleError> {
         // plates otherwise cannot tell. Since F-608 the plate ORDER is the input
         // order too, but the origin line stays load-bearing: two cards can share
         // a path, and the operator's input list is not on the plate.
-        let card = mk_codec::decode(&refs)
-            .map_err(|e| BundleError::SetIncompleteMk(fmt_chunk_set_id(id), e))?;
+        let card = mk_codec::decode(&refs).map_err(|e| {
+            // "Give each once" helps only when that makes the card whole. If
+            // not, the error of the strings given once is the one to show.
+            let mut seen = std::collections::HashSet::new();
+            let once: Vec<&str> = refs.iter().copied().filter(|s| seen.insert(*s)).collect();
+            let id = fmt_chunk_set_id(id);
+            if once.len() == refs.len() {
+                return BundleError::SetIncompleteMk(id, e);
+            }
+            match mk_codec::decode(&once) {
+                Ok(_) => BundleError::Mk1StringsRepeated(id),
+                Err(e) => BundleError::SetIncompleteMk(id, e),
+            }
+        })?;
 
         // R2/R6 (`design/agent-reports/impl-me-cli-csid-warning.md`): the
         // card just reassembled cleanly, so recompute-and-warn on a
@@ -753,6 +773,7 @@ mod tests {
                 2,
             ),
             (BundleError::SetIncompleteMd("md1x".into(), md()), 2),
+            (BundleError::Mk1StringsRepeated("mk1x".into()), 2),
         ];
         let mut seen = std::collections::BTreeSet::new();
         for (e, want) in &table {
@@ -770,10 +791,11 @@ mod tests {
                 BundleError::Md1HeaderRead(..) => "Md1HeaderRead",
                 BundleError::SetIncompleteMk(..) => "SetIncompleteMk",
                 BundleError::SetIncompleteMd(..) => "SetIncompleteMd",
+                BundleError::Mk1StringsRepeated(_) => "Mk1StringsRepeated",
             });
             assert_eq!(e.exit_code(), *want, "{e:?}");
         }
-        assert_eq!(seen.len(), 13, "the table must list every variant");
+        assert_eq!(seen.len(), 14, "the table must list every variant");
     }
 
     #[test]
@@ -911,14 +933,54 @@ mod tests {
         ));
     }
 
+    /// A good card scanned twice is not an incomplete card: say that its
+    /// strings are there twice.
     #[test]
-    fn duplicate_mk1_chunk_index_fails() {
-        // MK1_A twice (same chunk_index 0) → reassembly dup detection.
-        let input = lines(&[MK1_A, MK1_A]);
-        assert!(matches!(
-            run_bundle(&input),
-            Err(BundleError::SetIncompleteMk(..))
-        ));
+    fn a_card_whose_strings_are_given_twice_says_so() {
+        let input = lines(&[MD1_UNCHUNKED, MK1_A, MK1_B, MK1_A, MK1_B]);
+        let e = run_bundle(&input).unwrap_err();
+        assert_eq!(e.exit_code(), 2);
+        assert_eq!(
+            e.to_string(),
+            "the strings of card 0x12345 were given more than once; give each once"
+        );
+        // THE CONTROL: a string that is missing, none repeated.
+        let e = run_bundle(&lines(&[MK1_A])).unwrap_err();
+        assert!(
+            e.to_string()
+                .starts_with("mk1 set 0x12345 is incomplete/inconsistent: "),
+            "{e}"
+        );
+    }
+
+    /// "Give each once" is said only of a card that is whole when each string is
+    /// given once. A set that is short or mixed as well keeps its own message,
+    /// and that message counts each string once.
+    #[test]
+    fn a_damaged_or_mixed_set_is_not_explained_away_as_repeated() {
+        let other = {
+            // Another card under the same chunk_set_id, 0x12345.
+            let mut card = mk_codec::decode(&[MK1_A, MK1_B]).unwrap();
+            card.wallet_ties[0][0] ^= 1;
+            mk_codec::encode_with_chunk_set_id(&card, 0x12345).unwrap()
+        };
+        let other: Vec<&str> = other.iter().map(String::as_str).collect();
+        for set in [
+            vec![MK1_A, MK1_A],
+            vec![MK1_B, MK1_B, MK1_B],
+            vec![MK1_A, MK1_A, other[1]],
+            vec![MK1_A, MK1_B, other[0], MK1_A],
+        ] {
+            let e = run_bundle(&lines(&set)).unwrap_err();
+            assert!(matches!(e, BundleError::SetIncompleteMk(..)), "{e}");
+            assert_eq!(e.exit_code(), 2);
+        }
+        let e = run_bundle(&lines(&[MK1_A, MK1_A])).unwrap_err();
+        let once = run_bundle(&lines(&[MK1_A])).unwrap_err();
+        assert_eq!(e.to_string(), once.to_string());
+        // THE CONTROL: one line of a whole card given twice.
+        let e = run_bundle(&lines(&[MK1_A, MK1_B, MK1_B])).unwrap_err();
+        assert!(matches!(e, BundleError::Mk1StringsRepeated(_)), "{e}");
     }
 
     #[test]

@@ -408,7 +408,7 @@ phrase (`abandon` x11 `about`); `seal` rows filter the generated passphrase line
 | R30 | `printf old > r.bin; … --out r.bin 2>&1 >/dev/null \| grep -c '^me: replaced r.bin$'` (J8 test form) | `0` | `1` |
 | R31 | the same, full stderr | 8 card lines | `sealing:` 3 lines, `strength: …`, `me: replaced r.bin`, `packed:   1 record`, the record line, `digest: …`, `re-print it with: me sysw show r.bin` |
 | R32 | `printf old > r.ndef; … \| me --out r.ndef` | `me: wrote 32 NDEF bytes to r.ndef` | `me: replaced r.ndef`, then that line |
-| R33 | `printf old > r.uf2; … \| me seal --out r.uf2 … \| head -3` | `me: wrote 512 bytes to r.uf2`, blank, `passphrase — …` | `me: replaced r.uf2`, `me: wrote 512 bytes to r.uf2`, blank |
+| R33 | `printf old > r.uf2; … \| me seal --out r.uf2 … \| head -3` | `me: wrote 512 bytes to r.uf2`, blank, `passphrase — …` | `me: replaced r.uf2`, `me: wrote 512 bytes to r.uf2`, blank. Changed 2026-12-25 (me-passphrase-closed-stderr, the passphrase is shown before the write): `head -6`, and `passphrase — …`, blank, blank come first |
 | R34 | `printf old > w.bin; me sysw wipe --fill zeros --out w.bin` | stderr empty, `65536` | stderr `me: replaced w.bin`, `65536` |
 | R35 | `printf old > m.json; … \| me bundle --manifest m.json 2>&1 \| head -2` | `me: wrote manifest to m.json`, `me: backup needs …` | `me: replaced m.json`, `me: wrote manifest to m.json` |
 | R36 | `--out new.bin` (absent) `\| grep -c replaced` (pin) | `0` | `0` |

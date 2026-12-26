@@ -255,9 +255,9 @@ pub enum UnknownReason {
     /// transaction. Carries the structural reason — which names no operator
     /// data, only a shape.
     NotATransaction(tx::TxError),
-    /// A `tx:` body that parses as a transaction but has an input carrying
-    /// NEITHER a scriptSig NOR a witness — it is unsigned, or its signatures
-    /// were stripped. **The txid is unchanged by stripping**, so this is the
+    /// A `tx:` body that parses as a transaction but has an input carrying no
+    /// signature ([`tx::TxSummary::every_input_signed`]) — it is unsigned, or
+    /// its signatures were stripped. **The txid is unchanged by stripping**, so this is the
     /// only signal there is, and a plate cut from such a body can never be
     /// broadcast.
     ///
@@ -429,7 +429,7 @@ fn unknown_reason(record: &str) -> UnknownReason {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Admission {
     /// Admit a `tx:` record whose transaction parses but has at least one
-    /// input carrying neither a scriptSig nor a witness.
+    /// input carrying no signature.
     pub allow_unsigned_inputs: bool,
     /// Admit a hashlock PREIMAGE into this payload: an `ms1` kind-`0x03` plate
     /// string, or a `phrase:` record.

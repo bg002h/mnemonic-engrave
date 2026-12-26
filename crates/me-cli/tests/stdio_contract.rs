@@ -418,9 +418,12 @@ fn stdio_r32_replaced_line_converter() {
 
 #[test]
 fn stdio_r33_replaced_line_seal() {
+    // Row me-passphrase-closed-stderr: the passphrase is shown before the
+    // write, so its notice comes before the replaced line.
     assert_eq!(
         run("R33").stdout,
-        "me: replaced r.uf2\nme: wrote 512 bytes to r.uf2\n\n"
+        "passphrase — write this down and store it APART from the machine:\n\n\n\
+         me: replaced r.uf2\nme: wrote 512 bytes to r.uf2\n\n"
     );
 }
 
@@ -544,7 +547,8 @@ fn stdio_r57_seal_crlf_accepted() {
     assert_eq!(r, o);
     assert_eq!(r.code, 0, "{r:?}");
     assert!(
-        r.stdout.starts_with("me: wrote 512 bytes to a.uf2\n"),
+        r.stdout.starts_with("passphrase — ")
+            && r.stdout.contains("\nme: wrote 512 bytes to a.uf2\n"),
         "{r:?}"
     );
 }

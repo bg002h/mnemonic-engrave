@@ -1952,8 +1952,10 @@ fn the_report_distinguishes_why_a_set_did_not_confirm() {
     // (4) A set carrying an UNSIGNED transaction: complete, parses, and BINDS
     // -- stripping the witnesses leaves the txid alone. Nothing else can see it.
     let stripped = say(&(MT_STRIPPED.join("\n") + "\n"));
+    let said = "input 0 is not fully signed (no signature, or fewer than its script asks for)";
+    let one_line = stripped.split_whitespace().collect::<Vec<_>>().join(" ");
     assert!(
-        stripped.contains("scriptSig") && stripped.contains("input 0"),
+        one_line.contains(said),
         "must name the unsigned input: {stripped}"
     );
 
