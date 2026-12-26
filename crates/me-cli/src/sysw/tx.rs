@@ -43,7 +43,7 @@ pub struct TxSummary {
     pub outputs: usize,
     pub segwit: bool,
     /// **No input lacks a signature that can be seen to lack one**: the script it
-    /// spends, where the input holds it, has all it asks for ([`super::script`]).
+    /// spends, where the input holds it, has all it asks for (`sysw::script`).
     /// False means the transaction cannot be broadcast, or that an input needs no
     /// signature and anyone can take its coin. True is not a proof that it can: no
     /// signature is verified, and an input in

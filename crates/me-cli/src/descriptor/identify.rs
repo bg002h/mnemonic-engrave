@@ -66,7 +66,7 @@ pub fn block(d: &Parsed, form: Option<Form>) -> String {
     out.push(format!("descriptor: {}", d.encode()));
     out.push(shape_line(d));
     if paths_in_doubt(d) {
-        out.push("paths: check the path of each key before you engrave.".to_string());
+        out.push("paths: compare these paths with your wallet before you engrave.".to_string());
         for (i, k) in d.keys.iter().enumerate().filter(|(_, k)| has_path(k)) {
             let path = path_encode(&k.origin);
             out.push(format!("key {i}: [{:08x}{path}]", k.fingerprint));

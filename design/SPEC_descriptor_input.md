@@ -370,9 +370,11 @@ A line-oriented `Key: value` format. `nonstandard/parse.go:77`.
 - A path is as long as its key is deep, and at depth 1 the path and the
   fingerprint are those the key holds (Coldcard's `check_xpub`; 2026-12-26). A
   file that says otherwise is refused, because its paths stand above other keys.
-- Coldcard's own file (its first comment says so) with no `Format:` line is
-  `P2SH` where every key is at BIP 45's `m/45'`; Coldcard writes no such line for
-  P2SH. Any other file without the line is refused (§4.2 defect 1).
+- Coldcard's own file (a comment `Coldcard Multisig setup file (exported from
+  <8 hex digits>)`) with no `Format:` line is `P2SH` where every key is a plain
+  `xpub` or `tpub` at BIP 45's `m/45'`; Coldcard writes no such line for P2SH.
+  Caravan, Sparrow and Specter begin with the same words and always write the
+  line. Any other file without it is refused (§4.2 defect 1).
 - §5.4's block lists each key's path where they differ, or where a path ends in
   another step than its key holds.
 - Every other line **must** split on the two-character separator `": "` — a

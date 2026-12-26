@@ -385,3 +385,26 @@ fn a_card_of_one_person_with_several_keys_is_taken_without_a_word() {
         }
     }
 }
+
+/// 60 ordinary wallets as Bitcoin Core, Sparrow, Specter and Coldcard write them, many
+/// with several keys of one person: each is packed, with Bitcoin Core's first two
+/// addresses, and nothing is said of its keys.
+#[test]
+fn ordinary_wallets_are_packed_with_bitcoin_cores_addresses() {
+    let rows: Vec<&str> = include_str!("vectors/ordinary_wallets.tsv")
+        .lines()
+        .skip(1)
+        .collect();
+    assert_eq!(rows.len(), 60);
+    for row in rows {
+        let col: Vec<&str> = row.split('\t').collect();
+        let (out, file) = pack(&["--as", "descriptor"], &col[2].replace("\\n", "\n"));
+        let said = text(&out.stderr);
+        assert!(out.status.code() == Some(0) && file, "{row}: {said}");
+        assert!(!said.contains("same key"), "{row}: {said}");
+        for (i, address) in col[4].split(' ').take(2).enumerate() {
+            let line = format!("address {i}: {address}");
+            assert!(said.lines().any(|l| l.trim() == line), "{line}: {said}");
+        }
+    }
+}

@@ -560,6 +560,20 @@ mod tests {
         }
         assert!(!with(&multi, &["", &sig, &sig], Rules::Tapscript));
 
+        // or_d(pk(A),pk(B)) and or_d(multi(2,A,A,A),pk(B)): only empty items lead to B. A
+        // part of the signatures, or something else, ends the script (BIP-146).
+        let either = format!("{one}736421{key}ac68");
+        let or_multi = format!("{multi}736421{key}ac68");
+        for (script, items, want) in [
+            (&either, vec![&sig[..], ""], true),
+            (&either, vec![&sig, "ff"], false),
+            (&or_multi, vec![&sig, "", "", ""], true),
+            (&or_multi, vec![&sig, "", &sig, ""], false),
+            (&or_multi, vec![&sig, "", "", &sig], false),
+        ] {
+            assert_eq!(v0(script, &items), want, "{items:?}");
+        }
+
         // multi_a(2,A,B,C): the item of A is on top.
         let leaf = format!("20{x_only}ac20{x_only}ba20{x_only}ba529c");
         for (items, want) in [

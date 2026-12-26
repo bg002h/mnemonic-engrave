@@ -744,6 +744,33 @@ fn canonical_keeps_a_coldcard_keys_own_depth_and_child() {
     assert!(text.starts_with(&want), "{text}");
 }
 
+/// Coldcard writes no `Format:` line for P2SH. Caravan, Sparrow and Specter head their
+/// files as Coldcard's and always write the line, for segwit under m/45' as well:
+/// without it their file is damaged, and P2SH would be another wallet.
+#[test]
+fn only_coldcards_own_file_needs_no_format_line() {
+    let xpub = "xpub67wgxrLfHv7Eosz6ZesFQ3K33CBReUhjpy2E5hQDtbSdsJrLnsKUJz23aeNrtF6ZbU8RgTGzjfgLpvNLmhGRCw8CsE32TK6iQKyZWmxpEv1";
+    let mut zpub = bitcoin::base58::decode_check(xpub).unwrap();
+    zpub[..4].copy_from_slice(&[0x02, 0xaa, 0x7e, 0xd3]);
+    let zpub = bitcoin::base58::encode_check(&zpub);
+    let read = |head: &str, key: &str| {
+        let text = format!(
+            "# Coldcard Multisig setup file ({head})\n#\nName: w\nPolicy: 1 of 1\n\nDerivation: m/45'\n077cc473: {key}\n"
+        );
+        cascade(&normalise(&text)).map(|d| d.script).ok()
+    };
+    assert_eq!(read("exported from 0F056943", xpub), Some(Script::P2SH));
+    for (head, key) in [
+        ("exported from @caravan/wallets", xpub),
+        ("created by Sparrow", xpub),
+        ("created on Specter Desktop", xpub),
+        ("exported from 0F05694", xpub),
+        ("exported from 0F056943", &zpub),
+    ] {
+        assert_eq!(read(head, key), None, "{head}");
+    }
+}
+
 /// What a Coldcard asks of a key and its path (firmware shared/multisig.py,
 /// `check_xpub`).
 #[test]

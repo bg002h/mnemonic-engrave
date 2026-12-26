@@ -4,7 +4,8 @@
 //! `vectors/wallet_files_core.tsv` is the SeedHammer fork's file
 //! (`sysw/testdata/`, made by its `scripts/gen-wallet-files.py`); Bitcoin Core 31.1
 //! gave the addresses. A row: kind, what a reader must do, the file, the origin of
-//! each key, and the addresses receive 0 and 1, change 0 and 1.
+//! each key, and the addresses receive 0 and 1, change 0 and 1. WALLET_FILES names
+//! another file of rows.
 //!
 //! `me` gives the device's answer on every row but six: a BlueWallet file that writes
 //! a path above some keys and none above others. The device refuses it, because
@@ -50,12 +51,15 @@ fn origins(d: &Parsed) -> String {
 #[test]
 fn every_wallet_file_gets_the_answer_of_the_device() {
     let mut seen = BTreeMap::<String, usize>::new();
-    for row in include_str!("vectors/wallet_files_core.tsv").lines() {
+    let own = include_str!("vectors/wallet_files_core.tsv").to_string();
+    let other = std::env::var_os("WALLET_FILES");
+    let rows = other.as_ref().map(|p| std::fs::read_to_string(p).unwrap());
+    for row in rows.unwrap_or(own).lines() {
         if row.starts_with('#') {
             continue;
         }
         let col: Vec<&str> = row.split('\t').collect();
-        let shown = "paths: check the path of each key before you engrave.";
+        let shown = "paths: compare these paths with your wallet before you engrave.";
         let answer = match read(&col[2].replace("\\n", "\n")) {
             None => "refused".to_string(),
             Some(d) => {
@@ -80,6 +84,10 @@ fn every_wallet_file_gets_the_answer_of_the_device() {
             }
         };
         *seen.entry(format!("{}: {answer}", col[0])).or_default() += 1;
+    }
+    if other.is_some() {
+        println!("{seen:#?}");
+        return;
     }
     let seen: Vec<(&str, usize)> = seen.iter().map(|(k, n)| (&k[..], *n)).collect();
     assert_eq!(

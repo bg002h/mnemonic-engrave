@@ -652,6 +652,15 @@ fn own_path_comment(line: &str) -> Option<&str> {
         .then(|| val.trim())
 }
 
+/// The head of a file that a Coldcard itself exported: it ends in the fingerprint of
+/// the device. Caravan, Sparrow and Specter begin theirs with the same words.
+fn is_coldcards_export(comment: &str) -> bool {
+    comment
+        .strip_prefix("Coldcard Multisig setup file (exported from ")
+        .and_then(|rest| rest.strip_suffix(')'))
+        .is_some_and(is_8_hex)
+}
+
 /// A setup file as BlueWallet, Coldcard and Sparrow write it. A `Derivation:`
 /// line is the path of every cosigner below it, until the next one: BlueWallet
 /// writes one, Coldcard and Sparrow a new one where the path changes.
@@ -688,8 +697,8 @@ fn parse_bluewallet(input: &str) -> Result<Parsed, BlueWalletError> {
     let mut own_path: Option<Vec<u32>> = None;
     let read_path = |val: &str| parse_path_m(val).map_err(|_| E::InvalidDerivation(val.into()));
     let coldcard = input.lines().any(|line| {
-        let comment = line.strip_prefix('#').map(str::trim_start);
-        comment.is_some_and(|c| c.starts_with("Coldcard Multisig setup file"))
+        let comment = line.strip_prefix('#').map(str::trim);
+        comment.is_some_and(is_coldcards_export)
     });
 
     for line in input.split('\n') {
@@ -826,9 +835,10 @@ fn parse_bluewallet(input: &str) -> Result<Parsed, BlueWalletError> {
         });
     }
     // Coldcard writes no `Format:` line for P2SH (firmware shared/multisig.py,
-    // `render_export`). Only its own file with BIP 45 paths is read so: a file that
-    // has lost the line must not become another wallet.
-    let bip45 = |k: &Key| k.origin.first() == Some(&(HARDENED + 45));
+    // `render_export`). Only its own file, with the plain xpubs it writes and BIP 45
+    // paths, is read so: a file that has lost the line must not become another wallet.
+    let plain = |k: &Key| matches!(k.version, KeyVersion::Xpub | KeyVersion::Tpub);
+    let bip45 = |k: &Key| plain(k) && k.origin.first() == Some(&(HARDENED + 45));
     let script = script.or((coldcard && keys.iter().all(bip45)).then_some(Script::P2SH));
     let Some(script) = script else {
         // §4.2 defect 1 — without it `Script` stays Unknown and the device's
