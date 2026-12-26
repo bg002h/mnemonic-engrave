@@ -799,8 +799,9 @@ CR; it begins or ends with whitespace; it is a BIP-39 mnemonic whose words are n
 spaces; or it is a `text:` or `pass:` record whose decoded body is not UTF-8 (`tx:` bodies are bytes); or it is a
 `text:` record whose text holds a character other than printable ASCII (0x20 to 0x7E) and LF, which is all the
 device's plate fonts can engrave (F-706); the refusal names the record and the character's place, never the character.
+A card (`md1`, `mk1`, `ms1`, `mt1`, `mr1`) given wholly in capitals is written in lowercase before it is classified, so it gives the same payload as the card in lowercase (ruled 2026-12-25); mixed case stays refused.
 The LF diagnostic’s `--as` advice applies only to library callers. On the CLI, the descriptor choice in SPEC_descriptor_input §5.1 takes precedence.
-Classification itself is unchanged, and readers keep reading. The only changes to a record's SPELLING are one byte-order mark removed from the start of an `--in` file or of stdin, and CRLF line ends in those streams; whitespace-only lines in a stream are skipped, as before. Nothing is trimmed. (The `hash:` producer rule, SPEC_hashlock_kinds §6, and `--as`'s canonical re-encode rewrite a record's form, not its spelling, and are unchanged.)
+Classification itself is unchanged, and readers keep reading. The only other changes to a record's SPELLING are one byte-order mark removed from the start of an `--in` file or of stdin, and CRLF line ends in those streams; whitespace-only lines in a stream are skipped, as before. Nothing is trimmed. (The `hash:` producer rule, SPEC_hashlock_kinds §6, and `--as`'s canonical re-encode rewrite a record's form, not its spelling, and are unchanged.)
 
 ### 5.4 Flash-delivered input is digest-verified, once per payload — operator ruling 2026-08-11
 

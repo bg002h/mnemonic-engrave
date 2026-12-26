@@ -3113,7 +3113,6 @@ fn sysw_pack_prints_mr_sentences() {
     const R: &str = "(records count from 0)";
     // (section, vector, the whole sentence after "me: ")
     let refused: Vec<(&str, &str, String)> = vec![
-        ("string_vectors", "upper", format!("record 0, as given {R} is an mr1 string with capital letters; the mr1 strings of a kit are all lowercase, as mr prints them.")),
         ("string_vectors", "mixed", format!("record 0, as given {R} is an mr1 string with capital letters; the mr1 strings of a kit are all lowercase, as mr prints them.")),
         ("string_vectors", "character-b", format!("record 0, as given {R} begins mr1 but holds a character no mr1 string uses.")),
         ("string_vectors", "too-long", format!("record 0, as given {R} begins mr1 but is 97 characters long; an mr1 string is 17 to 96 characters long.")),
@@ -3139,6 +3138,10 @@ fn sysw_pack_prints_mr_sentences() {
         );
         assert!(!err.contains(KIT_WARNING), "{name}: {err}");
     }
+
+    // A string wholly in capitals is the same string, and is packed in lowercase.
+    let (code, err) = pack_in(&mr_vector("string_vectors", "upper"));
+    assert_eq!(code, 0, "{err}");
 
     // Kit-only reasons: the warning, once, and the pack goes on.
     let warned: Vec<(&str, String)> = vec![

@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `me sysw pack` and `me sysw wipe` print the command that loads the file they wrote. Unless the image fills the region
   (`--region`), `pack` prints the command that erases the region first: a shorter payload leaves the end of an older, longer one
   in flash. `me seal` says the same with its `wipe:` line. `me sysw show` says how many bytes follow the container in a file.
+- A card in capitals (`md1`, `mk1`, `ms1`, `mt1`, `mr1`) is read by `me sysw pack`, `me seal` and `me hash`, as it is by the
+  other verbs: the payload and its number are those of the card in lowercase.
 - An unsealed payload with a byte set in a header field that only a sealed one uses (kdf, aead, iterations, salt, iv) is
   refused by `me sysw show` (exit 2), and by the device. `me` always wrote zeros there.
 - A `now:` record with a zero in front of its seconds or its height is refused, so that one time has one record. `me` never

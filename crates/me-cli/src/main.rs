@@ -3074,7 +3074,7 @@ fn run_seal_cli(
 
     let mut input = Zeroizing::new(String::new());
     let from_argv = !payload.is_empty();
-    let secret: Vec<String> = if from_argv {
+    let mut secret: Vec<String> = if from_argv {
         if in_path.is_some() {
             eprintln!("me: pass records on argv OR via --in, not both");
             return EXIT_USAGE;
@@ -3125,7 +3125,9 @@ fn run_seal_cli(
     // anywhere in a record is refused, §6.4), and trimming first would strip a
     // leading/trailing CR before that check ever sees it.
     // `encode_section` trims internally, once, after the CR scan.
-    let public: Vec<String> = plaintext.to_vec(); // &[String] -> Vec<String>
+    let mut public: Vec<String> = plaintext.to_vec(); // &[String] -> Vec<String>
+    mnemonic_engrave::card_fault::lowercase_cards(&mut secret);
+    mnemonic_engrave::card_fault::lowercase_cards(&mut public);
     if secret.is_empty() && public.is_empty() {
         // Nothing on argv, so `--in` or stdin was read and was empty: an
         // empty input, INVALID (exit-code spec decision 3).
@@ -3247,7 +3249,8 @@ fn run_hash_cli(records: &[String], sealed: bool) -> i32 {
         eprintln!("me: no records given");
         return EXIT_USAGE;
     }
-    let trimmed: Vec<String> = records.iter().map(|s| s.trim().to_string()).collect();
+    let mut trimmed: Vec<String> = records.iter().map(|s| s.trim().to_string()).collect();
+    mnemonic_engrave::card_fault::lowercase_cards(&mut trimmed);
     // Ruled 12-22.
     if let Some(f) = mnemonic_engrave::card_fault::faults(&trimmed, true).first() {
         eprintln!("{}", card_refusal(f, 0));
@@ -4001,6 +4004,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             // the shipped ones rather than a second implementation.
             let mut recs = recs;
             let mut coin_types = Vec::new();
+            mnemonic_engrave::card_fault::lowercase_cards(&mut recs);
             if let Some(form) = r#as {
                 let run = mnemonic_engrave::descriptor::as_flag::run((*form).into(), &document);
                 coin_types = run.coin_type;

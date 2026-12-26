@@ -265,7 +265,6 @@ fn the_no_op_warning_is_silent_when_a_carrier_shaped_record_is_present() {
     for (what, rec) in [
         ("the wrong-id plate", WRONG_ID.to_string()),
         ("the id/kind mismatch", ENTR_ID.to_string()),
-        ("the UPPERCASE plate", PLATE.to_uppercase()),
         ("a hand-built `phrase:` record with no method", bad_phrase),
     ] {
         let o = run_with(&["--no-passphrase", "--pack-preimage"], &[&rec]);
@@ -491,63 +490,38 @@ fn a_hash_id_plate_with_a_short_x_is_refused_for_its_length_not_its_id() {
     }
 }
 
-/// F-504: the refusal states each fault it FOUND, so the UPPERCASE spelling is
-/// told what is actually wrong with it. `MS10HASH…` is `hash` in another case —
-/// bech32 reads it as the same string — so the old body's "4-character id is
-/// not `hash`" was false, and its closing "roughly 1 in 256" collision sentence
-/// is true only of a 33-byte payload under a FOREIGN id, the one case where a
-/// plate and a seed backup are genuinely indistinguishable. The remedy differs
-/// too: this string needs lowercasing, not re-encoding.
-///
-/// The second row is the same string with a 16-byte X, where BOTH faults hold:
-/// the case clause and the width clause are both stated, and the lowercase hint
-/// is withheld because lowercasing would fix nothing.
-///
-/// MUTATION: map `HashOtherCase` to `Other` in the naming arm -> the first row
-/// regains "4-character id is not `hash`" and the collision sentence, and both
-/// rows lose the case clause; this fails on the first assertion.
+/// A plate in capitals is the same plate: `me` writes it in lowercase, so it
+/// asks for the same flag, packs with it, and with a 16-byte X it draws the
+/// refusal of the plate in lowercase.
 #[test]
-fn the_uppercase_spelling_is_told_its_case_not_a_wrong_id() {
-    let upper_plate = PLATE.to_ascii_uppercase();
-    const UPPER_SHORT_X: &str = "MS10HASHSQVQQQQQQQQQQQQQQQQQQQQQQQQQQMV3LQLGKN6S5C";
-
-    let o = run_with(&["--no-passphrase", "--pack-preimage"], &[&upper_plate]);
-    assert!(!o.status.success(), "the uppercase plate packed");
-    let e = stderr(&o);
-    assert!(
-        e.contains("written in another case"),
-        "F-504: the case is not named: {e}"
-    );
-    assert!(
-        !e.contains("4-character id is not `hash`"),
-        "F-504: the id IS `hash`, in the other case, and the body still denies it: {e}"
-    );
-    assert!(
-        !e.contains("roughly 1 in 256"),
-        "the collision sentence is true only of a 33-byte payload under a foreign id: {e}"
-    );
-    assert!(
-        e.contains("lowercase the string"),
-        "F-504: the remedy for a case fault is to lowercase it: {e}"
-    );
-
-    let o = run_with(&["--no-passphrase", "--pack-preimage"], &[UPPER_SHORT_X]);
-    assert!(!o.status.success(), "the uppercase short-X record packed");
-    let e = stderr(&o);
-    assert!(
-        e.contains("written in another case") && e.contains("whose X is 16 bytes, not 32"),
-        "both faults must be stated when both hold: {e}"
-    );
-    assert!(
-        !e.contains("lowercase the string"),
-        "lowercasing a record whose X is the wrong width fixes nothing, so the hint must \
-         not be offered: {e}"
-    );
-    assert_eq!(
-        e.matches("records count from 0").count(),
-        1,
-        "one refusal, not several: {e}"
-    );
+fn a_plate_in_capitals_is_the_same_plate() {
+    const SHORT_X: &str = "ms10hashsqvqqqqqqqqqqqqqqqqqqqqqqqqqqmv3lqlgkn6s5c";
+    for flags in [
+        &["--no-passphrase", "--pack-preimage"][..],
+        &["--no-passphrase"],
+    ] {
+        for plate in [PLATE, SHORT_X] {
+            let low = run_with(flags, &[plate]);
+            let up = run_with(flags, &[&plate.to_ascii_uppercase()]);
+            assert_eq!(low.status.code(), up.status.code(), "{flags:?} {plate}");
+            assert_eq!(low.stdout, up.stdout, "{flags:?} {plate}");
+            // The lines that name the file differ by its temporary name.
+            let said = |o: &std::process::Output| -> Vec<String> {
+                stderr(o)
+                    .lines()
+                    .filter(|l| !l.contains("--verify") && !l.contains("re-print"))
+                    .map(str::to_string)
+                    .collect()
+            };
+            assert_eq!(said(&low), said(&up), "{flags:?} {plate}");
+        }
+    }
+    assert!(run_with(
+        &["--no-passphrase", "--pack-preimage"],
+        &[&PLATE.to_ascii_uppercase()]
+    )
+    .status
+    .success());
 }
 
 /// The §4.3 collision sentence survives where it is TRUE: a well-formed 33-byte

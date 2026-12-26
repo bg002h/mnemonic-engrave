@@ -852,7 +852,10 @@ Normative constraints, all checked before any record is acted on:
   learn that mismatches are normal, which disarms the single control §6.6 exists
   to provide. Lowercase is what `mnemonic bundle --group-size 0` emits. Pinned
   here at §6.4, not inside §6.6, so the engraved artefact and the hash agree by
-  construction.
+  construction. A writer may be GIVEN a card in capitals: `me seal` and `me hash` write
+  an `md1`, `mk1` or `ms1` string that is wholly in capitals in lowercase before they do
+  anything else, so it gives the same payload and the same number (ruled 2026-12-25).
+  Mixed case is damage and stays refused.
 - **No empty record.** This falls out of the rules above and independently
   rejects `\n\n`, a leading LF, and a trailing LF.
 - **`1 <= record_count <= 1024`**, counted across **both sections together**. See
