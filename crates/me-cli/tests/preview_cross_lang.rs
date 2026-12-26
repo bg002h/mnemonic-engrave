@@ -186,7 +186,7 @@ fn versioning_me_bundle_preview() {
     let bindir = unique_dir("bin");
     build_real_sidecar(&bindir);
     let md = vec![MD1_48];
-    let mk = row("mk1-ok-set").0;
+    let mk = vec![MK1_A, MK1_B];
     // `me bundle --preview` over `cards`: (exit, stdout, stderr, SVGs written).
     let bundle = |cards: &[&[&str]]| -> (i32, String, String, usize) {
         let outdir = unique_dir("out");
