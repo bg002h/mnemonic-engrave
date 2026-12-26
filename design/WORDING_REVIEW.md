@@ -89,3 +89,95 @@ User-visible texts, verbatim, for one later review. Append only.
 - TIE5-W7 approved, `gui/multisig.go` (I-3 of the review): This seed is not a cosigner of the supplied policy. Check the words, the passphrase (mistyped or left out), and that the policy card is not of another wallet.
 - TIE5-W8 PROPOSED (main's sentence without its half on one address), `gui/template_engrave.go`: For mnemonic restore keep the seed.
 - TIE5-W9 PROPOSED (main's first half, the approved second half), `gui/composer_copy.go` (keyless): Nothing outside this device has checked this template. It has no keys, so it has no addresses. On your computer, use a current md and run md inspect on its md1 strings and compare the Template-ID. Before you fund the wallet, restore it with its key cards and compare the first two receive addresses.
+
+## SeedHammer fold (fold-sh-1225, repo seedhammer): approved by the coordinator
+
+W6 and W7 as the code has them after the review.
+
+| id | screen | text |
+|---|---|---|
+| SHFOLD-W1 | transaction, signed and unsigned | "WARNING: Input 0 is signed with SIGHASH_NONE, not with SIGHASH_ALL." ("Inputs 0 and 2 are ..."; SIGHASH_SINGLE and the three with ANYONECANPAY alike) |
+| SHFOLD-W2 | the same, one sentence for each type | NONE: "Others can change where the money goes, unless another signature in the transaction fixes the outputs." SINGLE: "That fixes only the output with the same number as the input. Others can change or add other outputs, unless another signature in the transaction fixes them." ALL, ANYONECANPAY: "Others can add or change other inputs, unless another signature in the transaction fixes them." NONE, ANYONECANPAY: "Others can take the coin of that input and send it to themselves, unless another signature on the same input fixes the outputs." SINGLE, ANYONECANPAY: "That fixes only the output with the same number as the input. Others can use the coin of that input in another transaction, unless another signature on the same input fixes all outputs." |
+| SHFOLD-W3 | the same, a hash type that is none | "... signed with the undefined hash type 0x05, not with SIGHASH_ALL." and "That is no hash type of Bitcoin: no node will pass it on, and this device cannot say what others can change." |
+| SHFOLD-W4 | the same, last line | "If you did not choose that, sign the transaction again in your wallet with SIGHASH_ALL." |
+| SHFOLD-W5 | both consents | "warning: @1's path 48'/1'/0'/2' is a test-network path, and this wallet is for mainnet. A signer or recovery tool that looks only at mainnet paths will not find coins sent here." (the words of `md`) |
+| SHFOLD-W6 | inspect, a key twice | "Wallet refused", "Slots @0 and @1 hold the same key. This policy names 2 cosigners but one of them holds two seats." (the words of Engrave Wallet Policy) |
+| SHFOLD-W7 | a set stopped before a plate was started | "Stopped at plate 2 of 5. A partial set does not carry the whole transaction." "Plate 2 was not cut. A blank in the machine can be used." "A re-run cuts the same plates byte for byte, starting at plate 1." |
+| SHFOLD-W8 | SLIP-39 shares | lead "... engrave its shares verbatim, one share at a time.", row "Engrave 1st share" (README too) |
+| SHFOLD-W9 | template warning of Build Policy | without "or the descriptor on the restore doc," |
+| SHFOLD-W10 | seat refusal, a foreign card | "These key cards are not of one wallet. A card of another wallet may be among them. Check them. To go on without address proof, start again with the policy card alone, and compare the first two addresses on your computer before you trust it." |
+| SHFOLD-W11 | seat refusal, a card missing | "Some slots have no key card yet. Gather one card per slot. To go on without address proof, start again with the policy card alone, and compare the first two addresses on your computer." |
+| SHFOLD-W12 | verify address | "Hold the address tag to the reader." |
+| SHFOLD-W13 | Build Policy, no cards in the payload | "This program takes key cards from a payload only: pack them on the host with `me sysw pack`, load the payload, then build." |
+| SHFOLD-W14 | long warning | an arrow in place of the hold mark until the last line was on the screen |
+| SHFOLD-W15 | version stamp | 12 digits of the commit; "-dirty" also for a file git does not know |
+| SHFOLD-W16 | plate of one chunk | "Part 1 of 3 of a card. The wallet was not checked. Choose action" |
+| SHFOLD-W17 | unsigned transaction | "Signing keeps this txid only / if every input is native / segwit or taproot." |
+
+## First me batch (build-me-batch-1225): approved by the coordinator
+
+| Text | Where |
+|---|---|
+| `` warning: `me` cannot see how many signatures input N needs. It holds K signature(s), and the script that says how many are needed is in the coin it spends. If that script needs more, the input is half-signed and no node will accept this transaction. To find out, run `mt inspect` on the transaction with a node that has the coin, or on its finalized PSBT: it warns if the input is half-signed. `` | `pack` (stderr), `show` |
+| `me: warning: file permissions not restricted on this filesystem; protect the --out file` | every written file but a wipe image |
+| `N words of the BIP-39 English list, but their checksum does not hold: a word is wrong, or words have changed places. Compare each word and its place with your backup. Do not try words until one fits: another phrase whose checksum holds is another wallet.` | `pack` refusal |
+| `` Give the transaction's own hex and nothing else after `tx:`: write the letters A to F small, and take out any other character. Or make the record with `mt encode --qr`. `` | `pack` refusal of a `tx:` body |
+| `` Put `Derivation: <path>` above the first cosigner line, or, where the cosigners have different paths, `Derivation: <path>` above each cosigner's line. `` | setup file, no path |
+| `` it gives two different `Derivation:` paths with no cosigner line between them. Put each path above the cosigner lines it is for `` | setup file |
+| `` it holds a PRIVATE extended key, and whoever has that can spend. `me` packs public keys only. Export the public descriptor from your wallet software `` | descriptor, file, bare key |
+| `` it holds a SEED (its `seed:` line), and whoever has that can spend. `me` takes the setup file that holds public keys only: in BlueWallet it is "Export Coordination Setup" `` | setup file |
+| `` This {descriptor,file} has a `ypub` key. The same key as `xpub` is `…`: put that in its place and leave the rest of the {descriptor,file} as it is `` | descriptor, file |
+| `Input 0 holds 1 signature.` / `Inputs 0, 3 and 4 hold 1 signature each.` / `This device cannot tell if` / `more are needed.` | device, review |
+| `The plate will also say:` | device, review |
+| `MAY BE HALF-SIGNED - CHECK WITH mt inspect` | device, both plate kinds |
+| `raw bitcoin tx, N bytes, ...` and `check it, then broadcast` | device, QR legend with the reserve |
+| `<key>`, `<fingerprint>`, `…` in place of text that is not public | all refusals of a wallet file |
+
+## First me batch, review (review-me-batch-1225): approved by the coordinator
+
+| Text | Where |
+|---|---|
+| `it gives a path with no cosigner line below it. A path is for the cosigner lines below it: put each path above the cosigner lines it is for` | setup file, `pack` refusal |
+| `…` in place of a name, label, `Policy:` or `Format:` value, field name or path that looks like a key or a phrase | refusals and the label warning of a wallet file |
+
+## Second me batch (build-me-batch2-1225): approved by the coordinator
+
+| Text | Where |
+|---|---|
+| `me: to load it, with the machine in BOOTSEL:` with the erase and load lines, then `Erase first: a load writes only this payload's own bytes, so the end of an older, longer payload stays in flash. If the older one was packed with --no-passphrase, that end can hold a seed in clear.` | `sysw pack` |
+| `It fills the whole region, so nothing of an older payload stays.` | `sysw pack --region` |
+| `me: to wipe the region with it, with the machine in BOOTSEL:` | `sysw wipe` |
+| `Wipe before you load: a load writes only this payload's own bytes, so the end of an older, longer payload stays in flash.` | `seal` |
+| `me: N bytes follow the container in this file (0xFF padding at the end not counted). They are no part of the payload, and the device does not read them. In an image read back from the machine they are the rest of an older, longer payload, and can hold a seed in clear: erase the region before you load a new one.` | `sysw show` |
+| `payload: <field> must be zero when nothing is encrypted` | `me` and the device |
+| `now: must be <seconds>[,<height>] in range, without zeros in front` | `sysw pack` |
+| `record N (records count from 0) is B bytes long, and a section of a payload holds at most 32734. One record cannot be split, so it does not fit.` / `these records are too long for one payload: a section caps at 32734 bytes. Split them across two payloads, with all strings of a card in the same one.` | `sysw pack` |
+| `me: note — record 1 is the same as record 0 (records count from 0), so the payload holds it twice. If you did not mean that, leave one of them out.` | `sysw pack` |
+| `The passphrase above opens nothing: cross it out.`, on more roads | `sysw pack` |
+| `me: cannot write the output: the program that was to read it has closed the pipe, so no payload arrived` | `sysw pack`, `wipe`, exit 32 |
+| `No flag takes a passphrase, and nothing was read or written. If you typed one on this command line, it is in your shell's history now: do not use it.` with the way out and the history recipe | a typed `--passphrase` |
+| `me: --passphrase-ask reads the passphrase at a terminal, and there is none here. Run the command in a terminal, or leave the flag out and me makes a passphrase` | `sysw pack` |
+| `what it says of itself: me sysw show FILE` where there is no digest | `sysw pack` |
+| `me: WARNING — others on this computer can read the file the manifest went to (mode 0644). It names the wallet's public keys: whoever has them sees its addresses and balance, and cannot spend. ...` | `bundle` |
+| `string N of M is missing`; `me: note — the md1 card on line L is the same as the one on line F, so its plate is counted twice. If you did not mean that, give it once.` | `bundle` |
+| `me: the --preview directory does not exist or is not a directory. Make it first (mkdir), then run the command again` | `bundle --preview` |
+| `this is a testnet key without a script around it, and a testnet key does not say which script its wallet uses. ... another script is another wallet.` | `sysw pack --as` |
+| `The key of another cosigner is missing: export the wallet description again, or put that key in place of one of the two. Do not only take one out: with fewer keys it is another wallet, with other addresses.` | a key named twice |
+| `unsigned, its signatures were stripped in transit, or its signer could not sign that input and wrote the script alone. ... An input that waits for a timelock must have its sequence number set before it is signed.` | an unsigned `tx:` |
+| `INCOMPLETE`, `NOT FULLY SIGNED`, `FAULTY` for an mt1 set | `sysw show` |
+| `cut-release: ... pins <codec> at <12>, which no released <cli> or <codec> holds; release that first, so that a released tool makes the cards that me reads` | `cut-release.sh` |
+
+## Second me batch, review (review-me-batch2-1225): approved by the coordinator
+
+| Text | Where |
+|---|---|
+| `warning: input 1 is signed with SIGHASH_NONE, not with SIGHASH_ALL. Others can change where the money goes, unless another signature in the transaction fixes the outputs. If you did not choose that, sign the transaction again in your wallet with SIGHASH_ALL.` | `sysw pack`, `sysw show` |
+| SINGLE: `That fixes only the output with the same number as the input. Others can change or add other outputs, unless another signature in the transaction fixes them.` | same |
+| ALL\|ANYONECANPAY: `Others can add or change other inputs, unless another signature in the transaction fixes them.` | same |
+| NONE\|ANYONECANPAY: `Others can take the coin of that input and send it to themselves, unless another signature on the same input fixes the outputs.` | same |
+| SINGLE\|ANYONECANPAY: `That fixes only the output with the same number as the input. Others can use the coin of that input in another transaction, unless another signature on the same input fixes all outputs.` | same |
+| Undefined type: `That is no hash type of Bitcoin: no node will pass it on, and me cannot say what others can change.` | same |
+| `(The zsh and bash recipes take out EVERY command with VERB in it, not just the leaked one.)` | history recipe |
+| `Then run history and look: the secret must be gone. If it still stands in a line without VERB (an alias or a variable), run the recipe again with a word of that line that is not secret between its two \b.` | history recipe |
+| `load:  picotool load --verify FILE -t uf2   (machine in BOOTSEL)`, for a name without `.uf2` | `seal` |
+| `No flag takes a passphrase, ...`, now also for `--pasphrase`, `--pwd`, `--passphrase-ask=...` | `sysw pack`, `seal` |
