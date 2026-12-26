@@ -33,6 +33,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A testnet key with its origin and no script is told that the script is missing. `me sysw show` calls a set of mt1 strings
   INCOMPLETE only when a string is missing, else NOT FULLY SIGNED or FAULTY. `me seal` says "encrypted section" where it said
   "secret section".
+- A crash of `me` writes no core file, and no other process of the same user can read its memory (Linux, FreeBSD; on macOS the
+  core limit alone).
+- A shown passphrase is called void wherever no payload came of it: a payload that is too long, an `--out` that is a folder or a
+  terminal. `me sysw pack` and `me sysw wipe` into a pipe whose reader has gone exit 32 and say that no payload arrived.
+- `me sysw pack --allow-argv-secret` says, as `me seal` does, that the secret is in the shell's history. `--passphrase` and
+  `--password`, which do not exist, are refused with the way to take the passphrase out of the history, and `--no-passphrase` is
+  never offered as a tip. The history recipe for bare `me` takes out only lines as long as the one typed.
 - An unsealed payload with a byte set in a header field that only a sealed one uses (kdf, aead, iterations, salt, iv) is
   refused by `me sysw show` (exit 2), and by the device. `me` always wrote zeros there.
 - A `now:` record with a zero in front of its seconds or its height is refused, so that one time has one record. `me` never

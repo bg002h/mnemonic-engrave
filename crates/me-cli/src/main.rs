@@ -31,6 +31,7 @@ macro_rules! eprintln {
 }
 
 mod gui_schema;
+mod process_hardening;
 mod stdout_out;
 mod zero_free;
 
@@ -1285,7 +1286,7 @@ fn argv_refusal_option_value(
 ) -> String {
     let what = argv_forbidden_what(class);
     let command = private_record_command(argv, class);
-    let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
+    let purge = mnemonic_engrave::io::remedy::history_purge_block(&purge_pattern(argv));
     format!(
         "{subject} {what}.\n      \
          Refused BEFORE the command line was parsed; nothing was read and \
@@ -1336,6 +1337,31 @@ fn argv_surface(argv: &[String]) -> String {
     s
 }
 
+/// What the history recipe looks for: the verb as typed ([`argv_surface`]). Bare
+/// `me` is a word that stands in many lines, so there it must also have as many
+/// characters after it as were typed: quotes only add to them. Nothing of what was
+/// typed is in the pattern but its length, and that of its first line only, since a
+/// shell keeps a line break as a line of its own.
+fn purge_pattern(argv: &[String]) -> String {
+    let surface = argv_surface(argv);
+    if surface != "me" {
+        return surface;
+    }
+    let typed = argv[1.min(argv.len())..].join(" ");
+    let first = typed.split(['\n', '\r']).next().unwrap_or_default();
+    let word = |c: char| c.is_ascii_alphanumeric();
+    // 255 is the largest count that every `sed` takes.
+    match first
+        .trim_end_matches(|c| !word(c))
+        .chars()
+        .count()
+        .min(255)
+    {
+        0 => surface,
+        n => format!("me\\b.\\{{{n},\\}}"),
+    }
+}
+
 /// The refusal text, shared by the single-token and the unquoted-run shapes.
 /// `subject` names the position(s) and ends in the verb; `what` names the material.
 fn argv_refusal(
@@ -1346,7 +1372,7 @@ fn argv_refusal(
     use mnemonic_engrave::sysw::record::Class as C;
     let what = argv_forbidden_what(class);
     let command = private_record_command(argv, class);
-    let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
+    let purge = mnemonic_engrave::io::remedy::history_purge_block(&purge_pattern(argv));
     let seal = argv.get(1).is_some_and(|v| v == "seal");
     let pack = argv.get(1).is_some_and(|v| v == "sysw") && argv.get(2).is_some_and(|v| v == "pack");
     let override_note = match class {
@@ -1392,7 +1418,7 @@ fn argv_refusal_ms1_shaped(argv: &[String], i: usize) -> String {
         "If it is the name of a file, give the file's full path, with its folder in \
          front: /home/me/cards/NAME.\n\n      "
     };
-    let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
+    let purge = mnemonic_engrave::io::remedy::history_purge_block(&purge_pattern(argv));
     format!(
         "argument {i} on ARGV (arguments count from 0, and 0 is `me` itself) is SECRET \
          key material -- an ms1 string (a codex32 secret or share, or a damaged copy of \
@@ -1425,7 +1451,7 @@ fn argv_refusal_unplaced(
 ) -> String {
     let what = argv_forbidden_what(class);
     let command = private_record_command(argv, class);
-    let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
+    let purge = mnemonic_engrave::io::remedy::history_purge_block(&purge_pattern(argv));
     let scope = if argv.get(1).is_some_and(|v| v == "seal")
         || (argv.get(1).is_some_and(|v| v == "sysw") && argv.get(2).is_some_and(|v| v == "pack"))
     {
@@ -1457,7 +1483,7 @@ fn argv_refusal_unplaced(
 /// `--allow-argv-secret` does not lift it. `subject` names the position(s)
 /// and ends in the verb.
 fn argv_refusal_not_a_phrase(argv: &[String], subject: &str) -> String {
-    let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
+    let purge = mnemonic_engrave::io::remedy::history_purge_block(&purge_pattern(argv));
     format!(
         "{subject} SECRET key material -- twelve or more BIP-39 words that are not a \
          phrase whose checksum verifies (a copy of one that is damaged or mistyped, or \
@@ -1485,7 +1511,7 @@ fn argv_refusal_not_a_phrase(argv: &[String], subject: &str) -> String {
 /// lift it. `subject` names the position(s) and ends in the verb.
 fn argv_refusal_phrases(argv: &[String], subject: &str) -> String {
     let command = private_record_command(argv, mnemonic_engrave::sysw::record::Class::Mnemonic);
-    let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
+    let purge = mnemonic_engrave::io::remedy::history_purge_block(&purge_pattern(argv));
     format!(
         "{subject} SECRET key material -- BIP-39 words that hold two or more \
          phrases whose checksums verify, one after another, and no one phrase \
@@ -1515,7 +1541,7 @@ fn argv_refusal_phrases(argv: &[String], subject: &str) -> String {
 /// position(s) and ends in the verb.
 fn argv_refusal_one_or_two(argv: &[String], subject: &str) -> String {
     let command = private_record_command(argv, mnemonic_engrave::sysw::record::Class::Mnemonic);
-    let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
+    let purge = mnemonic_engrave::io::remedy::history_purge_block(&purge_pattern(argv));
     format!(
         "{subject} SECRET key material -- 24 BIP-39 words that read two ways, and \
          both verify: as one 24-word phrase, and as two 12-word phrases, one after \
@@ -1543,7 +1569,7 @@ fn argv_refusal_one_or_two(argv: &[String], subject: &str) -> String {
 /// (MBG-W6, architect-me-phrase-residue-1208 Q1). No `me` channel takes it,
 /// so it prints no command, and `--allow-argv-secret` does not lift it.
 fn argv_refusal_near_phrase(argv: &[String], subject: &str) -> String {
-    let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
+    let purge = mnemonic_engrave::io::remedy::history_purge_block(&purge_pattern(argv));
     format!(
         "{subject} SECRET key material -- twelve or more words, each a BIP-39 word \
          or its first four or more letters, but for at most one (a shortened or \
@@ -1696,7 +1722,7 @@ fn argv_foreign_run(argv: &[String], lifted: impl Fn(usize) -> bool) -> Option<(
 /// them, it prints no command, and `--allow-argv-secret` does not lift it.
 /// `subject` names the position(s) and ends in the verb.
 fn argv_refusal_foreign_phrase(argv: &[String], subject: &str) -> String {
-    let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
+    let purge = mnemonic_engrave::io::remedy::history_purge_block(&purge_pattern(argv));
     format!(
         "{subject} SECRET key material -- twelve or more words of a BIP-39 word list \
          other than English (a phrase in another language, or a copy of one). Such a \
@@ -1782,7 +1808,7 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
                 .iter()
                 .all(|g| g.len() == 5 && g.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'?'))
         {
-            let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
+            let purge = mnemonic_engrave::io::remedy::history_purge_block(&purge_pattern(argv));
             return Some(format!("argument {} on ARGV starts a possible grouped ms1 SECRET. Refused BEFORE the command line was parsed; nothing was read and nothing was written. Keep it off argv.\n{purge}",offset+1));
         }
     }
@@ -1984,6 +2010,7 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
 static ALLOC: zero_free::ZeroFree<std::alloc::System> = zero_free::ZeroFree(std::alloc::System);
 
 fn main() {
+    process_hardening::set_non_dumpable();
     std::process::exit(run());
 }
 
@@ -2505,6 +2532,28 @@ fn clap_error_text(e: &clap::Error, argv: &[String], removed: Option<usize>) -> 
         }
     };
     let for_arg = arg.map(|a| format!(" for '{a}'")).unwrap_or_default();
+    // A passphrase typed after a flag that does not exist. The tip clap has for it
+    // is `--no-passphrase`, which would write the payload in clear.
+    if e.kind() == ErrorKind::UnknownArgument
+        && s(K::InvalidArg).is_some_and(|a| {
+            let name = a.split('=').next().unwrap_or(a);
+            ["--passphrase", "--password", "--passwd", "--pass"].contains(&name)
+        })
+    {
+        let asks = if argv_surface(argv) == "me sysw pack" {
+            " --passphrase-ask asks for your own at a prompt."
+        } else {
+            ""
+        };
+        let purge = mnemonic_engrave::io::remedy::history_purge_block(&purge_pattern(argv));
+        return format!(
+            "error: unexpected argument{}\n\n      No flag takes a passphrase, and nothing was read or \
+             written. If you typed one on this command line, it is in your shell's history now: do \
+             not use it.\n      Leave the flag out: `me sysw pack` and `me seal` make a passphrase \
+             and show it.{asks}\n\n      {purge}\n",
+            at(s(K::InvalidArg), None)
+        );
+    }
     let mut m = match e.kind() {
         ErrorKind::InvalidValue if s(K::InvalidValue) == Some("") => match arg {
             Some(a) => format!("a value is required for '{a}' but none was supplied"),
@@ -2561,7 +2610,9 @@ fn clap_error_text(e: &clap::Error, argv: &[String], removed: Option<usize>) -> 
         (K::SuggestedArg, "argument"),
         (K::SuggestedValue, "value"),
     ] {
-        let v = list(k);
+        let mut v = list(k);
+        // Never the way to a payload in clear, for a flag that was mistyped.
+        v.retain(|x| x != "--no-passphrase");
         if !v.is_empty() {
             let q: Vec<String> = v.iter().map(|x| format!("'{x}'")).collect();
             let (a, b, n) = if v.len() == 1 {
@@ -3669,6 +3720,9 @@ fn write_out_checked(
             .is_some_and(|cause| cause.is::<TerminalOutput>())
         {
             refuse_terminal_destination(bytes.len(), kind);
+            if !passphrase_void().is_empty() {
+                eprintln!("\nme:{}", passphrase_void());
+            }
             return Err(EXIT_REFUSED);
         }
     }
@@ -3678,14 +3732,15 @@ fn write_out_checked(
             ". It is unchanged.".to_string()
         }
         (OutState::Absent, OutState::Absent) => ". Nothing was written.".to_string(),
+        _ if path.is_dir() => ". Nothing was written.".to_string(),
         _ => String::new(),
     };
     // The passphrase is shown before the write, so it is on the screen with no
     // payload it belongs to, perhaps beside an older file with its own.
-    let void = if !tail.is_empty() && PASSPHRASE_SHOWN.load(Ordering::Relaxed) {
-        " The passphrase above opens nothing: cross it out."
-    } else {
+    let void = if tail.is_empty() {
         ""
+    } else {
+        passphrase_void()
     };
     eprintln!("me: cannot write the output: the {flag} file: {e}{tail}{void}");
     Err(EXIT_WRITE)
@@ -4522,7 +4577,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                     if e == sysw::SyswError::Wire(sysw::wire::WireError::SectionTooLong) {
                         eprintln!("me: {long}{}", passphrase_void());
                     } else {
-                        eprintln!("me: {}", sysw_error(&e));
+                        eprintln!("me: {}{}", sysw_error(&e), passphrase_void());
                     }
                     // `SyswError::exit_code` gives the library's own
                     // out-of-range iteration check the same code as the flag
@@ -6078,6 +6133,7 @@ fn argv_records_guard(argv: &[String], allow_argv_secret: bool) -> Result<(), (S
     // `classify`, deliberately: a near-miss like ` TX:<hex>` is then
     // refused here for the BEARER reason rather than three screens later
     // for a formatting one. Neither message may name the body.
+    let mut open = false;
     for (i, r) in argv.iter().enumerate() {
         use mnemonic_engrave::sysw::record::Class;
         // F-270: TRIM AND CASE-FOLD, and feed the result to BOTH arms.
@@ -6096,6 +6152,8 @@ fn argv_records_guard(argv: &[String], allow_argv_secret: bool) -> Result<(), (S
         // one. `classify` would call that shape `Unknown`.
         let by_prefix = trimmed.starts_with(mnemonic_engrave::sysw::record::TX_PREFIX);
         if allow_argv_secret {
+            let class = mnemonic_engrave::sysw::classify(&trimmed);
+            open = open || by_prefix || class.is_argv_forbidden();
             // The operator has said where they are. A single-user
             // air-gapped box or an amnesic Tails session has no other
             // observer and no persistence, and refusing there is friction
@@ -6162,6 +6220,16 @@ fn argv_records_guard(argv: &[String], allow_argv_secret: bool) -> Result<(), (S
                 EXIT_REFUSED,
             ));
         }
+    }
+    // The guard runs again on the records alone; once is enough.
+    static SAID: AtomicBool = AtomicBool::new(false);
+    if open && !SAID.swap(true, Ordering::Relaxed) {
+        eprintln!(
+            "me: WARNING -- a secret or a signed transaction was passed on the COMMAND LINE.\n    \
+             /proc/<pid>/cmdline is world-readable without hidepid, `ps` shows it, and your\n    \
+             shell has already written it to history. Treat it as EXPOSED.\n    \
+             For real material use --in <file> or stdin instead."
+        );
     }
     Ok(())
 }
@@ -6445,7 +6513,7 @@ fn emit(
             } else {
                 ""
             };
-            stdout_out::write_saying(bytes, void);
+            stdout_out::write_payload(bytes, void);
             EXIT_OK
         }
     }

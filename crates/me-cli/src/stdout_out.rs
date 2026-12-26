@@ -6,7 +6,8 @@
 //!
 //! - a closed pipe (`BrokenPipe`, S1b) prints nothing more: stdout is muted and
 //!   stderr is pointed at `/dev/null`, and the verb runs on to its own exit
-//!   code (0 for a verb that succeeded);
+//!   code (0 for a verb that succeeded). A payload is the exception
+//!   ([`write_payload`]): it reached nobody, which is said, and the exit is 32;
 //! - any other error (S1c) prints `me: cannot write the output: <error>` as the
 //!   last stderr line and exits 32 (IO: an output failure, exit-codes R8);
 //! - a read-only stdout (S1d) is error EBADF at the first write;
@@ -98,6 +99,21 @@ pub fn write_saying(bytes: &[u8], tail: &str) {
         return;
     }
     if let Err(e) = try_write(bytes) {
+        fail(&e, tail);
+    }
+}
+
+/// [`write_saying`] for a payload: a reader that has closed the pipe got no
+/// payload, so that is a failure like any other and not a quiet end (S1b).
+pub fn write_payload(bytes: &[u8], tail: &str) {
+    if let Err(e) = try_write(bytes) {
+        if e.kind() == std::io::ErrorKind::BrokenPipe {
+            eprintln!(
+                "me: cannot write the output: the program that was to read it has closed the pipe, \
+                 so no payload arrived{tail}"
+            );
+            std::process::exit(EXIT_WRITE);
+        }
         fail(&e, tail);
     }
 }
