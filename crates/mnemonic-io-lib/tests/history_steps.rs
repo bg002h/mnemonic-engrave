@@ -230,10 +230,60 @@ mod shells {
         found.map(|p| p.display().to_string())
     }
 
-    /// One fish terminal on a pty (`script`): the lines, then `exit`. A line with an `answer` is
-    /// typed only when fish has asked for one. Returns `fish_history`.
-    fn fish_terminal(fish: &str, home: &Path, lines: &[&str], answer: Option<&str>) -> String {
+    /// One fish terminal on a pty (`script`): the lines, then `exit`. With `pick`, it does what the
+    /// printed text tells a person to do: it waits for fish's list and question, types the number
+    /// that stands before the line holding `pick`, and waits for fish to say that it deletes.
+    /// Returns `fish_history` and the screen, without the terminal's escape sequences.
+    // Every path that returns calls `wait`; after a panic, `timeout` ends the process.
+    #[allow(clippy::zombie_processes)]
+    fn fish_terminal(
+        fish: &str,
+        home: &Path,
+        lines: &[&str],
+        pick: Option<&str>,
+    ) -> (String, String) {
         let screen = home.join("screen");
+        let seen = || {
+            let raw =
+                String::from_utf8_lossy(&std::fs::read(&screen).unwrap_or_default()).into_owned();
+            let mut text = String::new();
+            let mut chars = raw.chars();
+            while let Some(c) = chars.next() {
+                match c {
+                    '\x1b' => match chars.next() {
+                        // CSI: up to its final byte. OSC and DCS: up to BEL or ESC \.
+                        Some('[') => {
+                            while chars.next().is_some_and(|c| !('@'..='~').contains(&c)) {}
+                        }
+                        Some(']' | 'P') => {
+                            while let Some(c) = chars.next() {
+                                if c == '\x07' || (c == '\x1b' && chars.next().is_some()) {
+                                    break;
+                                }
+                            }
+                        }
+                        Some('(') => drop(chars.next()),
+                        _ => {}
+                    },
+                    '\r' => {}
+                    c => text.push(c),
+                }
+            }
+            text
+        };
+        let wait_for = |what: &str| {
+            for _ in 0..600 {
+                if seen().contains(what) {
+                    return;
+                }
+                std::thread::sleep(Duration::from_millis(100));
+            }
+            panic!("fish did not print {what:?}:\n{}", seen());
+        };
+        // fish does not show a new terminal what was saved in the second in which it started.
+        if pick.is_some() {
+            std::thread::sleep(Duration::from_secs(2));
+        }
         let mut child = Command::new("/usr/bin/timeout")
             .args(["90", "/usr/bin/script", "-qfc"])
             .arg(format!("{fish} -i"))
@@ -255,31 +305,34 @@ mod shells {
         for line in lines {
             writeln!(stdin, "{line}").unwrap();
         }
-        if let Some(answer) = answer {
-            let asked = || {
-                String::from_utf8_lossy(&std::fs::read(&screen).unwrap_or_default())
-                    .contains("Delete which entries?")
-            };
-            for _ in 0..600 {
-                if asked() {
-                    break;
-                }
-                std::thread::sleep(Duration::from_millis(100));
-            }
-            assert!(asked(), "fish did not ask which entries to delete");
-            writeln!(stdin, "{answer}").unwrap();
-            // What is typed while fish still deletes can be lost.
-            std::thread::sleep(Duration::from_secs(5));
+        if let Some(pick) = pick {
+            // The question comes after the list, so the list is whole once it shows.
+            wait_for("Delete which entries?");
+            let list = seen();
+            let number = list
+                .lines()
+                .filter_map(|l| l.trim().strip_prefix('[')?.split_once("] "))
+                .find(|(_, command)| command.contains(pick))
+                .map(|(number, _)| number.to_string())
+                .unwrap_or_else(|| panic!("no numbered line holds {pick:?}:\n{list}"));
+            writeln!(stdin, "{number}").unwrap();
+            wait_for("Deleting history entry");
         }
-        writeln!(stdin, "exit").unwrap();
+        // What is typed while fish still deletes can be lost, so `exit` is typed again when fish is
+        // still there much later. Not often: fish 4 does not start while input keeps coming.
+        let mut ticks = 0_u32;
+        while child.try_wait().unwrap().is_none() {
+            if ticks % 200 == 0 {
+                let _ = writeln!(stdin, "exit");
+            }
+            ticks += 1;
+            std::thread::sleep(Duration::from_millis(100));
+        }
         let status = child.wait().unwrap();
-        assert_ne!(
-            status.code(),
-            Some(124),
-            "fish did not end:\n{:?}",
-            String::from_utf8_lossy(&std::fs::read(&screen).unwrap_or_default())
-        );
-        std::fs::read_to_string(home.join("data/fish/fish_history")).unwrap_or_default()
+        assert_ne!(status.code(), Some(124), "fish did not end:\n{}", seen());
+        let history =
+            std::fs::read_to_string(home.join("data/fish/fish_history")).unwrap_or_default();
+        (history, seen())
     }
 
     /// Linux only: the pty harness is util-linux's.
@@ -294,10 +347,10 @@ mod shells {
             .to_string();
         let dir = tempfile::tempdir().unwrap();
         let secret = format!("{WORDS} '{SECRET}'");
-        let control = fish_terminal(&fish, dir.path(), &["echo keep-one", &secret], None);
-        assert!(control.contains(SECRET), "CONTROL\n{control}");
-        let after = fish_terminal(&fish, dir.path(), &[&line], Some("1"));
-        assert!(!after.contains("abandon"), "{after}");
-        assert!(after.contains("keep-one"), "{after}");
+        let (control, screen) = fish_terminal(&fish, dir.path(), &["echo keep-one", &secret], None);
+        assert!(control.contains(SECRET), "CONTROL\n{control}\n{screen}");
+        let (after, screen) = fish_terminal(&fish, dir.path(), &[&line], Some(SECRET));
+        assert!(!after.contains("abandon"), "{after}\n{screen}");
+        assert!(after.contains("keep-one"), "{after}\n{screen}");
     }
 }
