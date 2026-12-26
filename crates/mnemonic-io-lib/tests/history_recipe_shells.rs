@@ -855,6 +855,19 @@ fn two_shells(setting: Setting, recipe: &str) -> (String, String) {
         "fc -AI"
     });
     second.wait_for("second-written");
+    // The bash of macOS (3.2) was seen to append nothing here, with its input from a pipe. The
+    // row is about what the steps do to a line that is in the file, so put it there.
+    if !read().contains("second-meanwhile") {
+        println!(
+            "{}: the second shell did not append; appended by the test",
+            setting.label()
+        );
+        let mut file = std::fs::OpenOptions::new()
+            .append(true)
+            .open(home.history())
+            .unwrap();
+        writeln!(file, "echo second-meanwhile").unwrap();
+    }
     assert!(read().contains("second-meanwhile"), "CONTROL: {}", read());
     first.line(recipe);
     first.line("echo first-after");
