@@ -5225,8 +5225,8 @@ fn transaction_warnings(t: &mnemonic_engrave::sysw::tx::TxSummary) -> Vec<String
     all
 }
 
-/// One warning for each input whose signatures `me` can count and whose script it
-/// cannot see. `me` never has the coin, so it cannot say more.
+/// One warning for each input that is not checked: its signatures can be counted, and
+/// its script is in the coin, which `me` never has.
 fn signature_count_warnings(t: &mnemonic_engrave::sysw::tx::TxSummary) -> Vec<String> {
     t.signature_count_unknown
         .iter()
@@ -5423,9 +5423,22 @@ fn print_tx_line(i: usize, r: &str) {
         outln!("public record {i}: `tx:` record whose body is not a transaction");
         return;
     };
-    if t.every_input_signed {
+    let not_checked: Vec<usize> = t.signature_count_unknown.iter().map(|(n, _)| *n).collect();
+    if t.every_input_signed && not_checked.is_empty() {
         outln!(
             "public record {i}: raw signed transaction — txid {}, {} bytes",
+            t.txid_display,
+            t.size
+        );
+    } else if t.every_input_signed {
+        let (does, needs) = match not_checked[..] {
+            [_] => ("does", "it needs"),
+            _ => ("do", "they need"),
+        };
+        outln!(
+            "public record {i}: raw transaction, NOT CHECKED whether it is fully signed: {} \
+             {does} not say how many signatures {needs} — txid {}, {} bytes",
+            name_inputs(&not_checked),
             t.txid_display,
             t.size
         );

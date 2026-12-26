@@ -24,6 +24,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sequence number is not set, and for a script it has not all the keys for. The rule is that of `mt encode`: no item shaped
   like a signature, where one can stand, is no signature. An input that needs none (a timelock or a preimage alone) is
   refused too, and `--allow-unsigned-inputs` packs it.
+- `me sysw pack` reads from the script itself what an input needs: it runs the script of a P2SH, P2WSH or taproot leaf input on
+  the items beside it, as Bitcoin Core does. An input that lacks one signature of a `thresh`, of a choice between multisigs or
+  of taproot's `multi_a` was called signed and is refused now; so is one with an item too many or too few, or with something
+  else in place of a signature. No signature is verified, and a timelock counts as met.
+- `me sysw show` no longer says `raw signed transaction` when an input does not say how many signatures it needs, because its
+  script is in the coin (a bare multisig): it says `NOT CHECKED whether it is fully signed`. `me sysw pack` still takes such a
+  transaction, with the warning it had.
 - `me sysw pack` and `me sysw wipe` print the command that loads the file they wrote. Unless the image fills the region
   (`--region`), `pack` prints the command that erases the region first: a shorter payload leaves the end of an older, longer one
   in flash. `me seal` says the same with its `wipe:` line. `me sysw show` says how many bytes follow the container in a file.

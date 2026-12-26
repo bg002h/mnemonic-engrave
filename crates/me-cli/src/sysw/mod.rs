@@ -23,6 +23,7 @@ pub mod overwrite;
 pub mod passphrase;
 pub mod pubhash;
 pub mod record;
+mod script;
 pub mod tx;
 pub mod vectors;
 pub mod wire;

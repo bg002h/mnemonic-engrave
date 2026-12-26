@@ -256,12 +256,16 @@ mod tests {
     use super::*;
 
     /// 160 random descriptors that Bitcoin Core judged, the file of the device's
-    /// own test (seedhammer `gui/testdata/same_key_core.tsv`).
+    /// own test (seedhammer `gui/testdata/same_key_core.tsv`). SAME_KEY_CORE names
+    /// another file of rows.
     #[test]
     fn the_rule_and_bitcoin_core_agree_on_every_descriptor() {
-        let rows = include_str!("../../tests/vectors/same_key_core.tsv").lines();
+        let own = include_str!("../../tests/vectors/same_key_core.tsv").to_string();
+        let other = std::env::var_os("SAME_KEY_CORE");
+        let rows = other.as_ref().map(|p| std::fs::read_to_string(p).unwrap());
+        let rows = rows.unwrap_or(own);
         let mut seen = [0, 0];
-        for row in rows.filter(|r| r.starts_with("descriptor\t")) {
+        for row in rows.lines().filter(|r| r.starts_with("descriptor\t")) {
             let fields: Vec<&str> = row.split('\t').collect();
             let text = format!("wsh(sortedmulti(2,{}))", fields[3..].join(","));
             let d = super::super::cascade::cascade(&text).expect(row);
@@ -273,6 +277,7 @@ mod tests {
             assert_eq!(pair, fields[1], "{row}");
             seen[usize::from(pair != "-")] += 1;
         }
-        assert_eq!(seen, [62, 98]);
+        println!("without and with a pair: {seen:?}");
+        assert!(other.is_some() || seen == [62, 98]);
     }
 }

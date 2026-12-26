@@ -207,10 +207,15 @@ fn use_site(steps: &str) -> UseSitePath {
 }
 
 /// 240 random cards that Bitcoin Core judged: `me` names a fault on those, and only
-/// on those, whose keys share a public key.
+/// on those, whose keys share a public key. SAME_KEY_CORE names another file of rows
+/// (scripts/gen-same-key.py of descriptor-mnemonic makes it).
 #[test]
 fn the_card_fault_and_bitcoin_core_agree_on_every_card() {
-    let rows = include_str!("vectors/same_key_core.tsv").lines();
+    let own = include_str!("vectors/same_key_core.tsv").to_string();
+    let other = std::env::var_os("SAME_KEY_CORE");
+    let rows = other.as_ref().map(|p| std::fs::read_to_string(p).unwrap());
+    let rows = rows.unwrap_or(own);
+    let rows = rows.lines();
     let (mut seen, mut too_large) = ([0, 0], 0);
     for row in rows.filter(|r| r.starts_with("card\t")) {
         let fields: Vec<&str> = row.split('\t').collect();
@@ -235,7 +240,8 @@ fn the_card_fault_and_bitcoin_core_agree_on_every_card() {
         }
         seen[usize::from(pair.is_some())] += 1;
     }
-    assert_eq!((seen, too_large), ([47, 50], 143));
+    println!("without and with a pair: {seen:?}, not for a card: {too_large}");
+    assert!(other.is_some() || (seen, too_large) == ([47, 50], 143));
 }
 
 /// Cards whose two keys meet: across depths, and one key at steps that share an

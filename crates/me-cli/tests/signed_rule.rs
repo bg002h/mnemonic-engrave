@@ -15,7 +15,7 @@ fn with_input(kind: &str, form: &str) -> (String, usize) {
         let others = inputs.iter().enumerate().filter(|(i, _)| *i != n);
         others
             .map(|(_, i)| i)
-            .all(|i| i["says"] == "signed")
+            .all(|i| i["says"] == "signed" && i["core"] == true)
             .then(|| (v["hex"].as_str().unwrap().to_string(), n))
     });
     found.unwrap_or_else(|| panic!("no row {kind} {form}"))
@@ -25,6 +25,20 @@ struct Said {
     code: Option<i32>,
     err: String,
     show: String,
+}
+
+/// The hex of a row of the scripts that ask for signatures in other ways, by the kind
+/// and the form of its one input.
+fn by_script(kind: &str, form: &str) -> String {
+    let doc: serde_json::Value =
+        serde_json::from_str(include_str!("vectors/signed_by_script_v1.json")).unwrap();
+    let rows = doc["vectors"].as_array().unwrap();
+    let found = rows.iter().find(|v| {
+        let inputs = v["inputs"].as_array().unwrap();
+        inputs.len() == 1 && inputs[0]["kind"] == kind && inputs[0]["form"] == form
+    });
+    let row = found.unwrap_or_else(|| panic!("no row {kind} {form}"));
+    row["hex"].as_str().unwrap().to_string()
 }
 
 /// `me sysw pack` on these records, and `me sysw show` of what it wrote.
@@ -138,5 +152,45 @@ fn an_input_that_shows_a_missing_signature_is_not_called_signed() {
         assert!(said.show.contains("unconfirmed"), "{}", said.show);
         let said = pack(&strings, &["--expect", "transaction"]);
         assert_eq!(said.code, Some(1), "{kind} {form}: {}", said.err);
+    }
+}
+
+/// One signature missing where the script asks for them with `thresh`, `multi_a` or two
+/// multisigs.
+#[test]
+fn a_half_signed_input_of_any_script_is_refused() {
+    for (kind, form) in [
+        ("p2sh_p2wsh_thresh_3of4", "empty_one"),
+        ("p2sh_p2wsh_thresh_older", "drop_one"),
+        ("p2sh_p2wsh_and_two_multi", "empty_one"),
+        ("taproot_multi_a", "partial"),
+        ("taproot_multi_a_older", "drop_one"),
+        ("taproot_thresh", "empty_one"),
+    ] {
+        let tx = &both(&by_script(kind, form))[0];
+        let said = pack(tx, &[]);
+        assert_eq!(said.code, Some(8), "{kind} {form}: {}", said.err);
+        assert!(
+            said.err.contains("input 0 is not fully signed"),
+            "{}",
+            said.err
+        );
+        assert!(said.show.is_empty(), "{}", said.show);
+    }
+}
+
+/// `show` calls no transaction signed whose input could not be checked, and does not
+/// call it unsigned.
+#[test]
+fn an_input_that_cannot_be_checked_is_called_not_checked() {
+    let (hex, n) = with_input("bare_multisig", "part_unpadded");
+    let said = pack(&both(&hex)[0], &[]);
+    assert_eq!(said.code, Some(0), "{}", said.err);
+    let want = format!(
+        "raw transaction, NOT CHECKED whether it is fully signed: input {n} does not say how many signatures it needs — txid "
+    );
+    assert!(said.show.contains(&want), "{}", said.show);
+    for wrong in ["raw signed transaction", "UNSIGNED"] {
+        assert!(!said.show.contains(wrong), "{}", said.show);
     }
 }

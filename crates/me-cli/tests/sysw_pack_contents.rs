@@ -331,8 +331,8 @@ fn shared_rows(from: &str) -> Vec<serde_json::Value> {
     rows.filter(|v| v["from"] == from).cloned().collect()
 }
 
-/// Real transactions of every input kind, from a regtest node. `pack` takes each signed one and `show` calls it signed; it
-/// refuses each one the node refused and writes nothing.
+/// Real transactions of every input kind, from a regtest node. `pack` takes each signed one and `show` calls it signed, but
+/// for a bare multisig, which does not say what it needs; it refuses each one the node refused and writes nothing.
 #[test]
 fn pack_takes_every_signed_input_kind_and_refuses_an_unsigned_one() {
     let rows = shared_rows("kinds");
@@ -346,7 +346,11 @@ fn pack_takes_every_signed_input_kind_and_refuses_an_unsigned_one() {
         if signed {
             assert_eq!(r.code, 0, "{name}: {}", r.stderr);
             let out = String::from_utf8(show(&bin).stdout).unwrap();
-            assert!(out.contains("raw signed transaction"), "{name}: {out}");
+            let said = match name {
+                "bare_multisig" => "raw transaction, NOT CHECKED whether it is fully signed",
+                _ => "raw signed transaction",
+            };
+            assert!(out.contains(said), "{name}: {out}");
         } else {
             assert_eq!(r.code, 8, "{name}: {}", r.stderr);
             assert!(!bin.exists(), "{name}: a payload was written");
