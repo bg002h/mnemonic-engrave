@@ -797,7 +797,10 @@ record[0] LF record[1] LF … LF record[n-1]
 LF is safe as a separator because no constellation string contains a newline.
 
 **Every record MUST be the canonical, unbroken string — no interior spaces, no
-hyphens, no grouping of any kind.** This is normative and it is the rule most
+hyphens, no grouping of any kind.** The one record that has spaces is a BIP-39
+mnemonic, which only the ENCRYPTED section may hold (§6.3): its words with
+exactly one `0x20` between two words and none at either end. Vectors A and B (§11.4)
+hold one each, and a reader MUST open them. The rule is normative and it is the one most
 likely to be got wrong, because it is not how the strings are *displayed*:
 `mnemonic bundle` defaults to `--group-size 5` and prints
 `md1fv 9wjpq pqpm6 …`, which is a display form. The device rejects it outright —
@@ -836,8 +839,8 @@ Normative constraints, all checked before any record is acted on:
   seal` reads its input records as §6j J4 says: one CR before each LF is removed first, so a CRLF file seals; a CR
   anywhere else in a record is refused.
 - **No space or hyphen inside any record** (see above). A space-grouped record
-  rejects the whole payload. One record has spaces by its form: a BIP-39 mnemonic in
-  the encrypted section, its words one space apart.
+  rejects the whole payload. A BIP-39 mnemonic in the encrypted section is not a
+  space-grouped record: its spaces are its spelling.
 - **All-lowercase.** The validators accept a consistently-uppercased string
   (`engine.setCase`, `codex32/checksum.go:132`; `verifyMDMK` folds case on the HRP), so
   without this the same wallet has two spec-legal encodings — and therefore two
@@ -876,8 +879,8 @@ materialises ~8192 slice headers (~98 KB on a 32-bit target), a fifth of the fre
 heap, transiently. Bound each record's length during the same scan.
 
 **Every record is classified and allow-listed independently** per §10.2.1. A
-record MUST classify as `mdmkText` or a `codex32` secret; a BIP-39 mnemonic as a
-record is rejected. **In the PUBLIC section a record MUST classify as `mdmkText`
+record of the ENCRYPTED section MUST classify as `mdmkText`, a `codex32` secret or
+a BIP-39 mnemonic. **In the PUBLIC section a record MUST classify as `mdmkText`
 only** — anything classifying as a secret rejects the whole payload (§6.3). An
 `ms1` record in the ENCRYPTED section is admitted per §12 item 6.
 
