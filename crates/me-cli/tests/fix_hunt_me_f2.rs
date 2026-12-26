@@ -146,10 +146,10 @@ fn hunt_f2_a_bare_key_gets_the_shown_path_written() {
 fn hunt_f2_a_bluewallet_file_gets_the_path() {
     let (a, b) = (key(true, 1), key(true, 2));
     let p = pack(&format!(
-        "Name: t\nPolicy: 2 of 2\nDerivation: m/48'/1'/0'/2'\nFormat: P2WSH\n\n\
+        "Name: t\nPolicy: 2 of 2\nDerivation: m/48'/1'/0'\nFormat: P2WSH\n\n\
          4bbaa801: {a}\n4bbaa802: {b}\n"
     ));
-    let o = "48h/1h/0h/2h";
+    let o = "48h/1h/0h";
     let want = format!("wsh(sortedmulti(2,[4bbaa801/{o}]{a}{TAIL},[4bbaa802/{o}]{b}{TAIL}))");
     assert_eq!(p.record, with_checksum(&want));
     assert!(p.err.contains(ADDED), "{}", p.err);

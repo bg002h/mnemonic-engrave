@@ -26,7 +26,7 @@
 //! lines, not outcomes, and any tier may precede any follower.
 
 use super::admit::{self, Path};
-use super::cascade::{Parsed, Script};
+use super::cascade::{path_encode, Key, Parsed, Script};
 use super::derive;
 use super::gate;
 use super::md1;
@@ -40,6 +40,20 @@ pub enum Form {
     Md1,
 }
 
+fn has_path(k: &Key) -> bool {
+    k.origin_explicit && !k.origin.is_empty()
+}
+
+/// Whether the holder should compare the paths one by one: the keys do not all stand at
+/// one path, or a path ends in another step than its key holds. A setup file gives a
+/// path to a key by the place of a line, so nothing else shows which key got which. The
+/// device asks the same (seedhammer `sysw.PathsInDoubt`).
+fn paths_in_doubt(d: &Parsed) -> bool {
+    let mut keys = d.keys.iter().filter(|k| has_path(k)).peekable();
+    let first = keys.peek().map(|k| &k.origin);
+    keys.any(|k| Some(&k.origin) != first || k.origin.last() != Some(&k.child_number))
+}
+
 /// §5.4's block for `d`, already laid out. `None` is never returned for a
 /// parsed descriptor — the caller decides whether to ask.
 pub fn block(d: &Parsed, form: Option<Form>) -> String {
@@ -51,6 +65,13 @@ pub fn block(d: &Parsed, form: Option<Form>) -> String {
     out.push(format!("read as: {}", d.branch.operator_name()));
     out.push(format!("descriptor: {}", d.encode()));
     out.push(shape_line(d));
+    if paths_in_doubt(d) {
+        out.push("paths: check the path of each key before you engrave.".to_string());
+        for (i, k) in d.keys.iter().enumerate().filter(|(_, k)| has_path(k)) {
+            let path = path_encode(&k.origin);
+            out.push(format!("key {i}: [{:08x}{path}]", k.fingerprint));
+        }
+    }
 
     if full {
         // 4: `wallet-id:` over the (a′)-materialised policy — the uniform base

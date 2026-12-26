@@ -521,6 +521,15 @@ fn describe_bluewallet(e: &BlueWalletError) -> String {
                              cosigner lines below it: put each path above the cosigner lines it \
                              is for"
             .to_string(),
+        E::PathOfAnotherDepth(fingerprint, steps, depth) => format!(
+            "cosigner `{fingerprint:08x}` has a path of {steps} step(s) and a key of depth \
+             {depth}, so this is not the path of this key. Put each path above the cosigner \
+             lines it is for, or export the file again"
+        ),
+        E::NotTheMasterOfItsKey(fingerprint) => format!(
+            "cosigner `{fingerprint:08x}` has a fingerprint or a path that is not the one its \
+             key holds. Export the file again"
+        ),
         E::InconsistentHeader(k) => format!("the `{k}` header appears twice with different values"),
         E::InvalidPolicy(v) => format!(
             "the `Policy:` header is not `k of n`: `{}`",

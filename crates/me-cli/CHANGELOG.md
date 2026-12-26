@@ -28,6 +28,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the items beside it, as Bitcoin Core does. An input that lacks one signature of a `thresh`, of a choice between multisigs or
   of taproot's `multi_a` was called signed and is refused now; so is one with an item too many or too few, or with something
   else in place of a signature. No signature is verified, and a timelock counts as met.
+- A setup file (Coldcard, BlueWallet, Sparrow, Nunchuk) in which the path of a cosigner is not as long as its key is deep is
+  refused, and so is one whose key at depth 1 holds another path or another master fingerprint. Such a path stands above the
+  wrong key.
+- `me` lists the path of each key when the keys of a wallet do not all have one path, or when a path does not end as its key
+  does. Compare them before you engrave. A setup file that Coldcard wrote for P2SH has no `Format:` line and is read, when every
+  key is at `m/45'`.
 - `me sysw show` no longer says `raw signed transaction` when an input does not say how many signatures it needs, because its
   script is in the coin (a bare multisig): it says `NOT CHECKED whether it is fully signed`. `me sysw pack` still takes such a
   transaction, with the warning it had.
