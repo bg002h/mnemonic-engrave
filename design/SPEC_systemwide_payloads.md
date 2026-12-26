@@ -601,6 +601,8 @@ header says. In flash a reader ignores every byte after it: they are `0xFF`, or 
 rest of an older, longer payload, because `picotool load` rewrites only the sectors
 of the new one. That rest can be a seed in clear. In a file those bytes are foreign, and
 `me sysw show` says how many there are; `0xFF` alone is the padding of `--region`.
+So `me sysw pack` prints, with the load command, the command that erases the region
+first; an image made with `--region` covers it whole and needs none.
 
 **Why 100,000 iterations here and 300,000 in `MNEMBLOB`.** Both defaults are for a
 generated passphrase of 12 words, about 128 bits, which no number of iterations is needed to

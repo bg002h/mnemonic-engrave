@@ -15,7 +15,7 @@ R6	set -o pipefail; printf '%s\n' md1pqqgqpsqw3qj3kpgceney | me seal --out - 2>&
 R7	set -o pipefail; printf '%s\n' md1pqqgqpsqw3qj3kpgceney | me --out - seal 2>&1 | grep -v '^    [a-z]'; rc=$?; test -e ./- && echo 'a file ./- exists'; exit $rc
 R8	me sysw wipe --fill zeros --out - | wc -c; test -e ./- && echo 'a file ./- exists'; true
 O8	me sysw wipe --fill zeros | wc -c; test -e ./- && echo 'a file ./- exists'; true
-R9	printf 'text:6869\n' | me sysw pack --no-passphrase --out ./- 2>&1 | tail -1; test -f ./- && echo 'a file ./- exists'; true
+R9	printf 'text:6869\n' | me sysw pack --no-passphrase --out ./- 2>&1 | grep re-print; test -f ./- && echo 'a file ./- exists'; true
 R10	printf 'text:6869\n' > r.txt; timeout 5 script -qfec 'me sysw pack --in r.txt --no-passphrase --out -' /dev/null | tr -d '\r' | head -1; test -e ./- && echo 'a file ./- exists'; true
 O10	printf 'text:6869\n' > r.txt; timeout 5 script -qfec 'me sysw pack --in r.txt --no-passphrase' /dev/null | tr -d '\r' | head -1; test -e ./- && echo 'a file ./- exists'; true
 R11	printf '%s\n' md1pqqgqpsqw3qj3kpgceney | me bundle --manifest - 2>&1 | head -1; test -f ./- && echo 'a file ./- exists'; true

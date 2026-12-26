@@ -3232,6 +3232,10 @@ fn run_seal_cli(
         out_word(out)
     );
     eprintln!("wipe:  picotool erase -r 0x10E00000 0x10E10000");
+    eprintln!(
+        "Wipe before you load: a load writes only this payload's own bytes, so the end of an"
+    );
+    eprintln!("older, longer payload stays in flash.");
     EXIT_OK
 }
 
@@ -4528,7 +4532,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                     *allow_world_readable,
                 );
                 if code == EXIT_OK {
-                    print_pack_card(&blob, out.as_ref(), &contents);
+                    print_pack_card(&blob, out.as_ref(), &contents, true);
                 }
                 return code;
             }
@@ -4539,7 +4543,8 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                 *allow_world_readable,
             );
             if code == EXIT_OK {
-                print_pack_card(&blob, out.as_ref(), &contents);
+                let filled = blob.len() == sysw::wire::REGION_LEN;
+                print_pack_card(&blob, out.as_ref(), &contents, filled);
             }
             code
         }
@@ -4574,12 +4579,20 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             // called a zeros image BEARER. The flag's own value is `false`
             // here because `sysw wipe` declares no such flag; nothing about
             // this payload is the operator's permission problem.
-            emit(
+            let code = emit(
                 &sysw::overwrite::region_image(f),
                 out.as_ref(),
                 PayloadKind::CarriesNoSecret,
                 false,
-            )
+            );
+            if code == EXIT_OK {
+                let file = out
+                    .as_ref()
+                    .map_or_else(|| SHELL_WORD_PLACEHOLDER.to_string(), |p| out_word(p));
+                eprintln!("me: to wipe the region with it, with the machine in BOOTSEL:");
+                eprintln!("          {}", load_line(&file));
+            }
+            code
         }
 
         SyswCmd::Show { file, path_stdin } => {
@@ -4657,6 +4670,19 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             }
             print_digest(&blob);
             print_records(public);
+            // In flash a reader ignores what follows the container (SPEC §5); in a
+            // file it is worth a word, as it can be the rest of an older payload.
+            let rest = &blob[h.total_len()..];
+            let foreign = rest.iter().rposition(|&b| b != 0xFF).map_or(0, |i| i + 1);
+            if foreign > 0 {
+                eprintln!(
+                    "me: {foreign} bytes follow the container in this file (0xFF padding at the end \
+                     not counted). They are no part of the payload, and the device does not read \
+                     them. In an image read back from the machine they are the rest of an older, \
+                     longer payload, and can hold a seed in clear: erase the region before you \
+                     load a new one."
+                );
+            }
             EXIT_OK
         }
     }
@@ -4742,15 +4768,50 @@ fn pack_contents(
 /// WRITE path -- re-running it needs every record again and, on the sealed
 /// path, mints a fresh passphrase. The operator standing at the machine has the
 /// file.
-fn print_pack_card(blob: &[u8], out: Option<&std::path::PathBuf>, contents: &[String]) {
+///
+/// Then the load line. `picotool load` erases and writes only the sectors of the
+/// new payload, so a shorter one leaves the end of an older one standing: the
+/// erase goes first, unless the image fills the region (`filled`).
+fn print_pack_card(
+    blob: &[u8],
+    out: Option<&std::path::PathBuf>,
+    contents: &[String],
+    filled: bool,
+) {
     for l in contents {
         eprintln!("{l}");
     }
+    let file = out.map_or_else(|| SHELL_WORD_PLACEHOLDER.to_string(), |p| out_word(p));
     print_digest(blob);
-    match out {
-        Some(p) => eprintln!("          re-print it with: me sysw show {}", out_word(p)),
-        None => eprintln!("          re-print it with: me sysw show <the file you just wrote>"),
+    eprintln!("          re-print it with: me sysw show {file}");
+    eprintln!("me: to load it, with the machine in BOOTSEL:");
+    if filled {
+        eprintln!("          {}", load_line(&file));
+        eprintln!("    It fills the whole region, so nothing of an older payload stays.");
+    } else {
+        eprintln!("          {}", erase_line());
+        eprintln!("          {}", load_line(&file));
+        eprintln!(
+            "    Erase first: a load writes only this payload's own bytes, so the end of an older,\n    \
+             longer payload stays in flash. Packed with --no-passphrase, that end can hold a seed\n    \
+             in clear."
+        );
     }
+}
+
+/// The command that writes `file` to the systemwide region.
+fn load_line(file: &str) -> String {
+    use mnemonic_engrave::sysw::wire::REGION_ADDR;
+    format!("picotool load --verify {file} -t bin -o 0x{REGION_ADDR:08X}")
+}
+
+/// The command that erases the systemwide region.
+fn erase_line() -> String {
+    use mnemonic_engrave::sysw::wire::{REGION_ADDR, REGION_LEN};
+    format!(
+        "picotool erase -r 0x{REGION_ADDR:08X} 0x{:08X}",
+        REGION_ADDR as usize + REGION_LEN
+    )
 }
 
 /// The digest goes to STDERR, so `me sysw pack > f.bin` still shows the operator

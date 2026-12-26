@@ -402,10 +402,7 @@ fn stdio_r31_replaced_line_before_packed() {
     let rep = at("me: replaced r.bin");
     assert!(at("strength:") < rep, "after strength: {r:?}");
     assert_eq!(rep + 1, at("packed:"), "right before packed: {r:?}");
-    assert_eq!(
-        lines.last().unwrap(),
-        &"          re-print it with: me sysw show r.bin"
-    );
+    at("          re-print it with: me sysw show r.bin");
 }
 
 #[test]
@@ -430,7 +427,12 @@ fn stdio_r33_replaced_line_seal() {
 #[test]
 fn stdio_r34_replaced_line_wipe() {
     let r = run("R34");
-    assert_eq!(r.stderr, "me: replaced w.bin\n", "{r:?}");
+    assert_eq!(
+        r.stderr,
+        "me: replaced w.bin\nme: to wipe the region with it, with the machine in BOOTSEL:\n          \
+         picotool load --verify w.bin -t bin -o 0x10D00000\n",
+        "{r:?}"
+    );
     assert_eq!(r.stdout.trim(), "65536");
 }
 

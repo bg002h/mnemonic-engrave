@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sequence number is not set, and for a script it has not all the keys for. The rule is that of `mt encode`: no item shaped
   like a signature, where one can stand, is no signature. An input that needs none (a timelock or a preimage alone) is
   refused too, and `--allow-unsigned-inputs` packs it.
+- `me sysw pack` and `me sysw wipe` print the command that loads the file they wrote. Unless the image fills the region
+  (`--region`), `pack` prints the command that erases the region first: a shorter payload leaves the end of an older, longer one
+  in flash. `me seal` says the same with its `wipe:` line. `me sysw show` says how many bytes follow the container in a file.
 - An unsealed payload with a byte set in a header field that only a sealed one uses (kdf, aead, iterations, salt, iv) is
   refused by `me sysw show` (exit 2), and by the device. `me` always wrote zeros there.
 - A `now:` record with a zero in front of its seconds or its height is refused, so that one time has one record. `me` never
