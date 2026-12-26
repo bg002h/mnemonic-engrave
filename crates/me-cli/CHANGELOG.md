@@ -46,6 +46,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   in 1 of 15 million cases of a 64-byte taproot signature, now in 1 of 380,000 million.
 - The recipe that takes a leaked command out of the history finds it also when it was typed on several lines, with quotes or
   more blanks. The text says that every command with those words goes, and how to look for one typed with an alias or a variable.
+  The zsh and bash steps work with the `sed` of macOS and FreeBSD as well as GNU's; on macOS they removed nothing. They keep a
+  history file that is a symbolic link, and clean the file that it leads to. Where bash cannot write its history file they
+  remove nothing and say so.
 - The release archives hold `LICENSE`, `UNLICENSE` and the licence texts of the Rust crates, of the Rust and Go standard
   libraries and of musl; `VERIFY.txt` says in which folder its commands are run. The programs are built with `--locked`.
 - An unsealed payload with a byte set in a header field that only a sealed one uses (kdf, aead, iterations, salt, iv) is

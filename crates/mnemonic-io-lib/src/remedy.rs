@@ -52,6 +52,17 @@
 //! edit, **clear memory**, reload — which is why the two shells no longer share
 //! one line. The shipped text said `bash/zsh:` and was wrong for both.
 
+/// What may stand between two words of the command in a history line: blanks, quotes, a `\`, a
+/// line break, and what a shell takes away from a command line, also if it holds `-`, `.`, `/`
+/// or `_` (`>&-`, `$_`). No letter and no digit, and the first and the last character are none of
+/// those four, so a file name such as `me-sysw.txt` is not reached. No quote character is written
+/// out, because the steps quote the pattern with one.
+const BETWEEN: &str = "[^[:alnum:]_./-]([^[:alnum:]]*[^[:alnum:]_./-])?";
+
+/// The form of [`BETWEEN`] in which a caller's own pattern writes the space between its words
+/// (mnemonic-toolkit). The sentences of the block show it as the space.
+const CALLERS_BETWEEN: &str = "[^[:alnum:]_./-][^[:alnum:]_./-]*";
+
 /// The purge recipes, one per shell, as `(shell, recipe)`.
 ///
 /// Public and structured so a test can **run the emitted recipe** rather than a
@@ -62,21 +73,35 @@
 /// `command` is matched on rather than the secret: quoting the secret into a
 /// `sed` pattern is how an operator types it into history a second time.
 ///
-/// **The pattern is word-bounded (`\b…\b`), and that is not decoration.** The
+/// **The pattern is word-bounded, and that is not decoration.** The
 /// bare surface's command is just `me`, and `sed '/me/d'` deletes `make`,
 /// `time`, `some`, `name` and `/home/…` — measured on a six-line sample, where
-/// plain `/me/d` left ONE line of six standing. `\bme\b` left four, removing
-/// only the invocation and `cd /home/me`. GNU `sed` is already assumed here:
-/// `-i` without an argument is GNU-only.
+/// plain `/me/d` left ONE line of six standing and the bounded word left four,
+/// removing only the invocation and `cd /home/me`.
 ///
-/// **A command is matched whole, not by the line.** Both files hold a command that
-/// was typed on several lines as several lines, and the secret can stand on another
-/// one than the verb. zsh ends every line of a command but the last with `\`, so
-/// those are joined first. bash marks the start of a command only when it writes the
-/// times, so the recipe has it write them (in a subshell, which leaves the setting
-/// alone), and the last `history -w` writes the file as the shell is set to. Between
-/// two words of the command may stand what is no letter or digit: blanks, quotes, a
-/// `\` and a line break.
+/// One form for the `sed` of GNU, macOS and FreeBSD: no `-i`; the pattern holds POSIX extended
+/// expressions only (no `\b`); a label ends its `-e`; and `LC_ALL=C` takes a history file with
+/// any bytes, as zsh writes it.
+///
+/// `sed -i` puts a new file in the place of a history file that is a symbolic link, and the file
+/// the link led to keeps the secret. So the cleaned lines go to a file beside it and are copied
+/// back THROUGH the name (`>|` for `noclobber`), which keeps the link, the owner and the mode.
+/// Nothing is copied back if `sed` fails; the file beside stays if the copy fails. Its name is
+/// not `.new`, which zsh uses itself.
+///
+/// **A command is matched whole, not by the line.** Both files hold a command that was typed on
+/// several lines as several lines, and the secret can stand on another one than the verb. zsh
+/// ends every line of a command but the last with `\`, so those are joined first. bash marks the
+/// start of a command only when it writes the times, so the steps have it write them (in a
+/// subshell, which leaves the setting alone). Without those marks the whole file is one command,
+/// so bash rewrites only after the marks are written.
+///
+/// HISTFILE is first followed through its links (`:P`, `readlink -f`). zsh puts a new file in the
+/// place of a link when it saves, and bash cannot save through a relative link from another folder.
+///
+/// `command` is the words of the command (`me sysw pack`). Each space in it stands for what may
+/// lie between two words in a history line ([`BETWEEN`]); the rest goes into the `sed` pattern as
+/// it is, so a caller may also hand over a POSIX extended expression of its own.
 ///
 /// **fish ignores `command`, and that is the whole of F-273.** Every fish
 /// `history delete` spelling has to be handed the material to match on, at a
@@ -86,28 +111,38 @@
 /// [`history_purge_block`] for what that costs and `tests/fish_history_purge.rs`
 /// for the five spellings that were run before settling on it.
 pub fn history_purge_recipes(command: &str) -> Vec<(&'static str, String)> {
-    let command = command.replace(' ', r"[^[:alnum:]]\+");
+    let words = command.replace(' ', BETWEEN);
+    let pattern = format!("(^|[^[:alnum:]_]){words}([^[:alnum:]_]|$)");
+    let rewrite = |join: &str| {
+        format!(
+            "(umask 077; if LC_ALL=C sed -E {join} -e '/{pattern}/d' \"$HISTFILE\" >| \
+             \"$HISTFILE.clean\"; then cat \"$HISTFILE.clean\" >| \"$HISTFILE\" && rm -f \
+             \"$HISTFILE.clean\"; else rm -f \"$HISTFILE.clean\"; fi)"
+        )
+    };
     vec![
         (
             "zsh",
+            // HISTFILE=$HISTFILE:P  follow the links, before zsh writes
             // fc -W       flush memory to the file, so the entry is IN it
-            // sed -i      remove it from the file
+            // sed, cat    write the file without the entry
             // HISTSIZE=0  empty the in-memory list -- `fc -R` alone APPENDS,
             //             so without this the entry survives in memory and the
             //             shell writes it back at exit (measured)
             // HISTSIZE=$h restore the operator's own size, not a guess
             // fc -R       rebuild memory from the cleaned file
             format!(
-                "fc -W; sed -i ':a;/\\\\$/{{$!{{N;ba}}}};/\\b{command}\\b/d' \"$HISTFILE\"; \
-                 h=$HISTSIZE; HISTSIZE=0; HISTSIZE=$h; fc -R"
+                "HISTFILE=$HISTFILE:P; fc -W; {}; h=$HISTSIZE; HISTSIZE=0; HISTSIZE=$h; fc -R",
+                rewrite(r"-e ':a' -e '/\\$/{$!{N;ba' -e '};}'")
             ),
         ),
         (
             "bash",
             format!(
-                "(HISTTIMEFORMAT=; history -w); \
-                 sed -i '/^#[0-9]\\+$/!{{H;$!d}};x;/./!d;/\\b{command}\\b/d' \"$HISTFILE\"; \
-                 history -c; history -r; history -w"
+                "f=$(readlink -f \"$HISTFILE\") && HISTFILE=$f; if (HISTTIMEFORMAT=; history -w); \
+                 then {}; history -c; history -r; history -w; else echo 'Nothing was removed: \
+                 bash could not write its history file.'; fi",
+                rewrite("-e '/^#[0-9]+$/!{H;$!d;}' -e 'x;/./!d'")
             ),
         ),
         (
@@ -167,9 +202,16 @@ pub fn history_purge_block(command: &str) -> String {
             format!("{shell}:")
         ));
     }
+    // The words as a person reads them, for the sentences.
+    let shown = command.replace(CALLERS_BETWEEN, " ");
+    let tool = shown.split(' ').next().unwrap_or_default();
+    let words = command.replace(' ', BETWEEN);
     s.push_str(&format!(
-        "      \x20   (The zsh and bash recipes take out EVERY command with `{command}` in \
-         it, not just the leaked one.)\n"
+        "      \x20   (The zsh and bash steps take out EVERY command with `{shown}` in it, not \
+         just the leaked one. They write the cleaned history to \"$HISTFILE.clean\" and copy it \
+         back. If `sed` reports an error, nothing was changed and the secret is still there. If \
+         `cat` reports an error, keep \"$HISTFILE.clean\", your history without the secret: make \
+         room, close this shell, then copy that file over the history file.)\n"
     ));
     s.push_str(
         "      \x20   (fish's recipe clears the whole session's history, not \
@@ -181,9 +223,9 @@ pub fn history_purge_block(command: &str) -> String {
     );
     s.push_str("      \x20   and `shred -u` any file you pasted it from.\n");
     s.push_str(&format!(
-        "      Then run `history` and look: the secret must be gone. If it still stands in \
-         a line without `{command}` (an alias or a variable), run the recipe again with a word \
-         of that line that is not secret between its two `\\b`.\n"
+        "      Then run `history` and look: the secret must be gone. If it stands in a line \
+         without `{tool}` (an alias or a variable), run the steps again with a word of that line \
+         that is not secret in place of `{words}`.\n"
     ));
     s.push_str(
         "      (On zsh, `history -d` does NOT delete -- -d prints timestamps. \

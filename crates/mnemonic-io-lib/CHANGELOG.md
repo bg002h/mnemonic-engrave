@@ -8,6 +8,14 @@ All notable changes to mnemonic-io-lib are documented here. Earlier versions are
 
 - `remedy::history_purge_recipes` finds a command also when it was typed on several lines, with quotes or with more blanks. The
   zsh and bash recipes take out every command with those words, and `remedy::history_purge_block` says so.
+- `command` goes into a `sed -E` pattern: a caller that hands over an expression of its own writes an extended one.
+
+### Fixed
+
+- The zsh and bash steps for taking a typed secret out of the shell history work with the `sed` of macOS and FreeBSD as well as
+  GNU's. On macOS they removed nothing. They also keep a history file that is a symbolic link, and clean the file that it leads
+  to. If bash cannot write its history file, nothing is removed and the step says so. If `sed` reports an error nothing is
+  changed, and if copying back fails the cleaned history stays in `"$HISTFILE.clean"`.
 
 ## [0.1.8] - 2026-12-26
 
