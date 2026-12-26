@@ -570,6 +570,45 @@ is *rejected* rather than half-understood.
 
 ## 5. The container
 
+The header is EPD§6's with another magic. All integers are big-endian.
+
+| Offset | Size | Field | Sealed (`ct_len` > 0) | Plain (`ct_len` = 0) |
+| --- | --- | --- | --- | --- |
+| 0 | 8 | `magic` | ASCII `MNEMSYSW` | the same |
+| 8 | 1 | `version` | `0x01` | `0x01` |
+| 9 | 1 | `kdf` | `0x01` = PBKDF2-HMAC-SHA256 | `0x00` |
+| 10 | 1 | `aead` | `0x01` = AES-256-GCM | `0x00` |
+| 11 | 1 | `reserved` | `0x00` | `0x00` |
+| 12 | 4 | `iterations` | 100,000 to 2,000,000 | 0 |
+| 16 | 16 | `salt` | fresh for each container | all zero |
+| 32 | 12 | `iv` | fresh for each container | all zero |
+| 44 | 4 | `pub_len` | length of the public section | the same |
+| 48 | 4 | `ct_len` | length of the ciphertext, without the tag | 0 |
+| 52 | `pub_len` | public records | in the clear, joined by one LF | the same |
+| 52 + `pub_len` | `ct_len` | ciphertext | the secret records, joined by one LF | none |
+| then | 16 | tag | AES-256-GCM | none |
+
+`pub_len` and `ct_len` are at most 32,734 bytes each (`(65,536 - 52 - 16) / 2`), so
+two full sections fit the region. The key, 32 bytes, is PBKDF2 of the normalised
+passphrase (§12.5) with the salt; the additional data is the header and the public
+section (§5.4). Two digests are taken over a container: the one that is shown,
+`SHA-256("MNEMSYSW/pub/v1" ‖ 0x00 ‖ sealed ‖ number of public records, modulo 256 ‖
+public section)`, its first 16 bytes (EPD§6.6, §12.4), and the identity of §12.3, whose
+label is `MNEMSYSW/id/v1`.
+
+**What follows the container.** The region is 64 KiB and a container is as long as its
+header says. In flash a reader ignores every byte after it: they are `0xFF`, or the
+rest of an older, longer payload, because `picotool load` rewrites only the sectors
+of the new one. That rest can be a seed in clear. In a file those bytes are foreign, and
+`me sysw show` says how many there are; `0xFF` alone is the padding of `--region`.
+
+**Why 100,000 iterations here and 300,000 in `MNEMBLOB`.** Both defaults are for a
+generated passphrase of 12 words, about 128 bits, which no number of iterations is needed to
+protect. The iterations are a reserve for a weaker one. A systemwide payload is opened
+again at each session, and the person waits about 10 seconds for 100,000; a Sealed
+Payload is opened once to cut a wallet's plates, and may cost 30 seconds (EPD§7.1).
+A payload with a short passphrase should be made with `--iterations` higher.
+
 Reuses EPD§6.6's hash construction and `seal/record.go`'s classification. Its own
 admission rules.
 
@@ -686,6 +725,10 @@ string could be free text — so a sniffer that ran first would claim
 prefixes are also **reserved**: a record beginning `text:`, `pass:`, `key:`,
 `hash:` or `now:` that is not valid lowercase hex is `ClassUnknown` and refused,
 never silently treated as free text.
+
+**A descriptor record is the one exception to lowercase: it keeps its case.** An
+extended key is base58, in which `A` and `a` are two different digits, so EPD§6.4's
+"all-lowercase" does not hold for this class, on the host or on the device.
 
 #### 5.3.2 The card-set DECODE check — now a FLAG, not a refusal (R0-I1; demoted 2026-08-12, §13 D6)
 

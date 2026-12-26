@@ -294,7 +294,7 @@ impl ComposerRecordError {
             ComposerRecordError::KeyNetwork => format!(
                 "record {index}: key: a testnet key (tpub) is unsupported; complex-policy derivation is mainnet-only (SPEC §4f)"
             ),
-            ComposerRecordError::Now => format!("record {index}: now: must be <seconds>[,<height>] in range"),
+            ComposerRecordError::Now => format!("record {index}: now: must be <seconds>[,<height>] in range, without zeros in front"),
             ComposerRecordError::Phrase => format!(
                 "record {index}: phrase: must be <method>,<phrase> as lowercase hex, with method hardened or sha256"
             ),
@@ -489,9 +489,10 @@ fn parse_now(body: &str) -> Result<ComposerRecord, ComposerRecordError> {
     Ok(ComposerRecord::Now { seconds, height })
 }
 
-/// `^[0-9]{1,max_digits}$` and `lo..=hi`, with no sign, whitespace or point.
+/// `^[1-9][0-9]*$`, at most `max_digits`, and `lo..=hi`: no sign, whitespace or
+/// point, and no zero in front, so that one time has one record.
 fn digits_in_range(s: &str, max_digits: usize, lo: u32, hi: u32) -> Option<u32> {
-    if s.is_empty() || s.len() > max_digits || !s.bytes().all(|b| b.is_ascii_digit()) {
+    if s.starts_with('0') || s.len() > max_digits || !s.bytes().all(|b| b.is_ascii_digit()) {
         return None;
     }
     let v: u64 = s.parse().ok()?;
@@ -645,28 +646,29 @@ pub const CASES: &[Case] = &[
     Case { name: "now-seconds-and-height", record: "now:313735363638343830302c393130303030", class: "Now", host_line: None },
     Case { name: "now-min", record: "now:31", class: "Now", host_line: None },
     Case { name: "now-max-both", record: "now:323134373438333634372c343939393939393939", class: "Now", host_line: None },
-    Case { name: "now-zero-seconds", record: "now:30", class: "Unknown", host_line: Some("record 0: now: must be <seconds>[,<height>] in range") },
-    Case { name: "now-seconds-2^31", record: "now:32313437343833363438", class: "Unknown", host_line: Some("record 0: now: must be <seconds>[,<height>] in range") },
-    Case { name: "now-height-zero", record: "now:313735363638343830302c30", class: "Unknown", host_line: Some("record 0: now: must be <seconds>[,<height>] in range") },
-    Case { name: "now-height-at-time-threshold", record: "now:313735363638343830302c353030303030303030", class: "Unknown", host_line: Some("record 0: now: must be <seconds>[,<height>] in range") },
-    Case { name: "now-trailing-comma", record: "now:313735363638343830302c", class: "Unknown", host_line: Some("record 0: now: must be <seconds>[,<height>] in range") },
-    Case { name: "now-letters", record: "now:616263", class: "Unknown", host_line: Some("record 0: now: must be <seconds>[,<height>] in range") },
-    Case { name: "now-body-not-hex", record: "now:zz", class: "Unknown", host_line: Some("record 0: now: must be <seconds>[,<height>] in range") },
-    Case { name: "now-body-not-utf8", record: "now:ff", class: "Unknown", host_line: Some("record 0: now: must be <seconds>[,<height>] in range") },
-    Case { name: "now-empty", record: "now:", class: "Unknown", host_line: Some("record 0: now: must be <seconds>[,<height>] in range") },
-    Case { name: "now-body-uppercase-hex", record: "now:313735363638343830302C393130303030", class: "Unknown", host_line: Some("record 0: now: must be <seconds>[,<height>] in range") },
+    Case { name: "now-zero-seconds", record: "now:30", class: "Unknown", host_line: Some("record 0: now: must be <seconds>[,<height>] in range, without zeros in front") },
+    Case { name: "now-seconds-2^31", record: "now:32313437343833363438", class: "Unknown", host_line: Some("record 0: now: must be <seconds>[,<height>] in range, without zeros in front") },
+    Case { name: "now-height-zero", record: "now:313735363638343830302c30", class: "Unknown", host_line: Some("record 0: now: must be <seconds>[,<height>] in range, without zeros in front") },
+    Case { name: "now-height-at-time-threshold", record: "now:313735363638343830302c353030303030303030", class: "Unknown", host_line: Some("record 0: now: must be <seconds>[,<height>] in range, without zeros in front") },
+    Case { name: "now-trailing-comma", record: "now:313735363638343830302c", class: "Unknown", host_line: Some("record 0: now: must be <seconds>[,<height>] in range, without zeros in front") },
+    Case { name: "now-letters", record: "now:616263", class: "Unknown", host_line: Some("record 0: now: must be <seconds>[,<height>] in range, without zeros in front") },
+    Case { name: "now-body-not-hex", record: "now:zz", class: "Unknown", host_line: Some("record 0: now: must be <seconds>[,<height>] in range, without zeros in front") },
+    Case { name: "now-body-not-utf8", record: "now:ff", class: "Unknown", host_line: Some("record 0: now: must be <seconds>[,<height>] in range, without zeros in front") },
+    Case { name: "now-empty", record: "now:", class: "Unknown", host_line: Some("record 0: now: must be <seconds>[,<height>] in range, without zeros in front") },
+    Case { name: "now-body-uppercase-hex", record: "now:313735363638343830302C393130303030", class: "Unknown", host_line: Some("record 0: now: must be <seconds>[,<height>] in range, without zeros in front") },
     // Three rows added at the S1 whole-diff review (composer-S1-exec-review-r0 M-2): the
     // divergences a reasonable Go port would produce. Arabic-Indic digits are digits to
-    // `unicode.IsDigit` and not to `is_ascii_digit`; leading zeros are ADMITTED (the rule is
-    // ^[0-9]{1,10}$, and a base-0 strconv would read them as octal); odd-length hex is refused.
-    Case { name: "now-unicode-digits", record: "now:d9a1d9a7d9a5d9a6d9a6d9a8d9a4d9a8d9a0d9a0", class: "Unknown", host_line: Some("record 0: now: must be <seconds>[,<height>] in range") },
-    Case { name: "now-leading-zeros-valid", record: "now:30303031373536383030", class: "Now", host_line: None },
+    // `unicode.IsDigit` and not to `is_ascii_digit`; a zero in front is refused
+    // (one time has one record, ruled 2026-12-25); odd-length hex is refused.
+    Case { name: "now-unicode-digits", record: "now:d9a1d9a7d9a5d9a6d9a6d9a8d9a4d9a8d9a0d9a0", class: "Unknown", host_line: Some("record 0: now: must be <seconds>[,<height>] in range, without zeros in front") },
+    Case { name: "now-leading-zeros-refused", record: "now:30303031373536383030", class: "Unknown", host_line: Some("record 0: now: must be <seconds>[,<height>] in range, without zeros in front") },
+    Case { name: "now-height-leading-zero-refused", record: "now:313735363638343830302c30393130303030", class: "Unknown", host_line: Some("record 0: now: must be <seconds>[,<height>] in range, without zeros in front") },
     Case { name: "key-body-odd-length", record: "key:5b3", class: "Unknown", host_line: Some("record 0: key: needs [fingerprint/path]xpub with an origin; a bare xpub is not a key record") },
     // Two rows added at the S2 plan's tests lens (composer-S2-plan-R0-r0-tests I-1): the §6a
     // digit-COUNT bound is independent of the range bound, so an in-range value padded past
     // the count (11 digits of seconds, 10 of height) must refuse even though it parses in range.
-    Case { name: "now-seconds-eleven-digits", record: "now:3031373536363834383030", class: "Unknown", host_line: Some("record 0: now: must be <seconds>[,<height>] in range") },
-    Case { name: "now-height-ten-digits", record: "now:313735363638343830302c30343939393939393939", class: "Unknown", host_line: Some("record 0: now: must be <seconds>[,<height>] in range") },
+    Case { name: "now-seconds-eleven-digits", record: "now:3031373536363834383030", class: "Unknown", host_line: Some("record 0: now: must be <seconds>[,<height>] in range, without zeros in front") },
+    Case { name: "now-height-ten-digits", record: "now:313735363638343830302c30343939393939393939", class: "Unknown", host_line: Some("record 0: now: must be <seconds>[,<height>] in range, without zeros in front") },
     // Two rows from the S2 whole-diff review (composer-S2-exec-review-r0 C-1, I-1): the corpus
     // varied a component's SHAPE but never its numeric RANGE or SIGN. An unhardened component of
     // 2^31 is refused (the device's in-band hardening bit would re-read it as 0h); a `+`-signed

@@ -288,7 +288,8 @@ the xpub's depth, and an xpub whose VERSION BYTES are mainnet -- a `tpub`/`upub`
 is well-formed and UNSUPPORTED (§4f: mainnet-only by construction; §14), refused
 with its own line rather than the malformation line (fable review r0, three
 lenses; host commit `1cbecbfd`, vectors `key-testnet-tpub-refused*`); a bare xpub is refused naming the fix. `hash:` MUST decode to
-exactly 32 bytes. `now:` MUST match `^[0-9]{1,10}(,[0-9]{1,9})?$` with seconds in
+exactly 32 bytes. `now:` MUST match `^[1-9][0-9]{0,9}(,[1-9][0-9]{0,8})?$` (no zero in
+front, so that one time has one record; ruled 2026-12-25) with seconds in
 `1..=2147483647` and the height, when present, in `1..=499,999,999` (§4c's height
 band). Uppercase hex anywhere is not valid hex (section 5.3). **Where the refusals
 live:** a malformed record is refused on the HOST by `me sysw pack`, which already
@@ -907,7 +908,7 @@ the legacy-wrapper rule, whose remedies its own would not satisfy.)
 > `hash:<hex>` (sha256) or `hash:<kind>:<hex>` with kind
 > hash256, ripemd160 or hash160, lowercase
 
-> record N: now: must be <seconds>[,<height>] in range
+> record N: now: must be <seconds>[,<height>] in range, without zeros in front
 
 > record N: a second now: record; only one is
 > allowed. Remove one.

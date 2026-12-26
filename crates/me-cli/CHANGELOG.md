@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   refused too, and `--allow-unsigned-inputs` packs it.
 - An unsealed payload with a byte set in a header field that only a sealed one uses (kdf, aead, iterations, salt, iv) is
   refused by `me sysw show` (exit 2), and by the device. `me` always wrote zeros there.
+- A `now:` record with a zero in front of its seconds or its height is refused, so that one time has one record. `me` never
+  wrote one.
 - An extended key at depth 0 that names a parent key or a child number is refused, as BIP-32 and Bitcoin Core do.
 - Every text about such an input says it "is not fully signed (no signature, or fewer than its script asks for)".
 - `me sysw pack` and `me seal`: a passphrase that `me` made and cannot show (standard error closed or read-only; for
