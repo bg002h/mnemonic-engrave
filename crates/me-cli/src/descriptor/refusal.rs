@@ -1312,6 +1312,36 @@ pub fn md1_origin_mismatch(slots: &[usize], keys: &[Key], multi: Option<Multi>) 
     )
 }
 
+/// `--as md1` for a wallet in which keys `i` and `j` are one extended key at two
+/// branches. The wallet is good and another way takes it, so nothing here may sound
+/// like [`key_identity_duplicate`].
+///
+/// It has the row of the closed set of steps and no slug of its own: the device's
+/// repository pins the same list of rows (`descriptor_seam_vectors.json`).
+pub fn md1_two_branches(i: usize, j: usize, keys: &[Key], multi: Option<Multi>) -> Refusal {
+    let steps = |k: &Key| match k.children.as_slice() {
+        [] => "<0;1>/*".to_string(),
+        some => children_string(some).trim_start_matches('/').to_string(),
+    };
+    let way = if multi == Some(Multi::Unsorted) {
+        "No command of `me` packs it, because only `--as md1` takes a `multi`. Keep the \
+         descriptor text itself, whole and with its `#` checksum."
+    } else {
+        "`me sysw pack --as descriptor` takes it. Keep the descriptor text itself too, whole \
+         and with its `#` checksum."
+    };
+    Refusal::new(
+        Row::UseSiteOutOfSet,
+        format!(
+            "no md1 card can hold this wallet: keys {i} and {j} are one extended public key at \
+             two branches, `{}` and `{}`, and md restores no wallet from such a card. The wallet \
+             itself is good. {way}",
+            steps(&keys[i]),
+            steps(&keys[j])
+        ),
+    )
+}
+
 /// Whether `--as md1` may write this key's origin on a card: it agrees with the
 /// key's header ([`origin_agrees`]) and, where `me` filled it in, with the
 /// key's network too. A written origin's coin type is `coin_type`'s to judge.

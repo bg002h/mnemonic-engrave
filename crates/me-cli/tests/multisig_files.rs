@@ -105,6 +105,15 @@ fn every_setup_file_is_packed_as_its_own_wallet() {
             .iter()
             .map(|t| t.as_str().unwrap())
             .collect();
+        // Coldcard's own file without a `Format:` line is read as P2SH where every key
+        // is at BIP 45's path.
+        let keys = row["keys"].as_array().unwrap().iter();
+        if keys
+            .clone()
+            .all(|k| k[1].as_str().unwrap().starts_with("m/45h"))
+        {
+            expected.retain(|told| *told != "format");
+        }
         expected.sort_unstable();
         let mut told = told;
         told.sort_unstable();
@@ -114,5 +123,5 @@ fn every_setup_file_is_packed_as_its_own_wallet() {
         }
     }
     assert!(wrong.is_empty(), "{} rows: {wrong:#?}", wrong.len());
-    assert!((50..100).contains(&refused_first), "{refused_first}");
+    assert_eq!(refused_first, 48);
 }

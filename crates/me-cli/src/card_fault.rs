@@ -1,6 +1,8 @@
 //! The faults T1 to T5 of `SPEC_versioning_v0_1` in an `md1`, `mk1`, `mt1` or
 //! `mr1` record, with the sentence each has (ruled 12-22: the commands of `me`
-//! that write refuse them, `sysw show` names them).
+//! that write refuse them, `sysw show` names them). And the faults in the keys
+//! of an `md1` card from which md restores no wallet: two keys that give one public key
+//! at the same address, one placeholder in two places, one extended key at two branches.
 //!
 //! A string with whitespace, `-`, mixed case or a checksum that does not hold
 //! as written has no fault here: it is refused or read as it was before. A set
@@ -253,7 +255,11 @@ fn card_faults(records: &[String], found: &mut BTreeMap<usize, String>) -> Vec<S
 
 /// The fault of one set of strings read as a card.
 fn set_fault(hrp: char, set: &[&str]) -> Option<String> {
-    if hrp != 'r' {
+    if hrp == 'd' {
+        let keys = || crate::seating::fault_in_keys(set).map(|words| words.warning);
+        return record::unread_in(hrp, true, set).or_else(keys);
+    }
+    if hrp == 'k' {
         return record::unread_in(hrp, true, set);
     }
     let owned: Vec<String> = set.iter().map(|s| s.to_string()).collect();

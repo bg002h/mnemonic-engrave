@@ -367,6 +367,16 @@ A line-oriented `Key: value` format. `nonstandard/parse.go:77`.
   different paths (of either spelling) with no cosigner line between them are a
   refusal. The Go parser refuses a second, different `Derivation:`; §7's
   invariant holds, because the record is the canonical string.
+- A path is as long as its key is deep, and at depth 1 the path and the
+  fingerprint are those the key holds (Coldcard's `check_xpub`; 2026-12-26). A
+  file that says otherwise is refused, because its paths stand above other keys.
+- Coldcard's own file (a comment `Coldcard Multisig setup file (exported from
+  <8 hex digits>)`) with no `Format:` line is `P2SH` where every key is a plain
+  `xpub` or `tpub` at BIP 45's `m/45'`; Coldcard writes no such line for P2SH.
+  Caravan, Sparrow and Specter begin with the same words and always write the
+  line. Any other file without it is refused (§4.2 defect 1).
+- §5.4's block lists each key's path where they differ, or where a path ends in
+  another step than its key holds.
 - Every other line **must** split on the two-character separator `": "` — a
   line without it is a hard error (`bluewallet: invalid header: %q`).
 - Recognised headers: `Name` → `Title`; `Policy` → `%d of %d` via `Sscanf`,
@@ -818,18 +828,20 @@ conjunction, and §7's row list is derivable from it:
 8. **Key identity (PLAN-r1's C1; corrected and renumbered per PLAN-r2):** no
    two keys may declare the same `(fingerprint, origin path)` with DIFFERENT
    xpubs — one origin identifies exactly one key, so such a description
-   matches no wallet — and no two slots may carry the same
-   `(xpub, use-site path)` pair. The duplicate rule is keyed on the USE
-   SITE, not the origin (r2's NEW-I1): the same xpub at `<0;1>/*` and
-   `<2;3>/*` is a legal two-chain wallet — measured, the tree's `md encode`
-   accepts it (`0xbc4ce`) and the device derives a distinct address. Both
-   checks are the F-217/F-218 refusals the Rust-primary `md-codec` enforces
-   ON ENCODE; the PUBLISHED 0.42.0 crate `me` links predates them
-   (measured: the validator functions and their error variants are absent
-   from the registry source), so `me` enforces both HOST-SIDE, on both
-   `--as` paths, refusing with §6's key-identity row. Convergence with the
-   Rust primary, not leading; F-424 owns the codec bump
-   (operator-gated).
+   matches no wallet — and no two slots may give the same public key at one
+   chain and address index, whatever their steps and depths (2026-12-26;
+   `md_codec::same_key`, the rule of the md1 cards and of the device). So the
+   key of `X/5` at `/*` beside `X/5/*` is refused, and `X/<0;1>` beside `X/*`.
+   The same xpub at `<0;1>/*` and `<2;3>/*` is a legal wallet with a distinct
+   key at each, and so are two accounts of one seed. The first of these two
+   has no md1 card, though: `md` declines a card that names one key in two
+   slots (R-N1d; BIP 388: public keys "must be pairwise distinct"), so `--as md1`
+   refuses it, says that the wallet is good and names what takes it, and
+   such a card is no backup for `bundle`, `pack`, `seal` and `hash`
+   (2026-12-26). Both checks are the
+   F-217/F-218 refusals that `md-codec` enforces ON ENCODE; `me` asks them on
+   both `--as` paths, refusing with §6's key-identity row, because the
+   descriptor path encodes no card.
 
 **The list above plus the predicate is the closed accept set, and the rule is
 stated over them, not over an enumeration of exclusions:** anything the cascade

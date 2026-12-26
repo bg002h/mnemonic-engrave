@@ -195,17 +195,16 @@ fn the_usual_signatures_get_no_warning() {
     let control = format!("c0{}", "11".repeat(32));
     // 32 bytes that begin like a DER signature: a preimage.
     let preimage = format!("301d{}", "44".repeat(30));
-    let script = format!("21{}ad8201208800", key());
+    let script = format!("21{}ad820120887551", key());
+    // 65 bytes that end like a taproot signature with SIGHASH_NONE: a leaf script.
+    let leaf = format!("20{}ad{}0102", "33".repeat(32), "61".repeat(29));
     let inputs: [Input; 6] = [
         (String::new(), vec![der(1), key()]),
         (pushed(&[der(1), key()]), vec![]),
         (String::new(), vec![schnorr(None)]),
         (String::new(), vec![schnorr(Some(1))]),
         (String::new(), vec![preimage, der(1), script]),
-        (
-            String::new(),
-            vec![schnorr(None), "33".repeat(64) + "02", control],
-        ),
+        (String::new(), vec![schnorr(None), leaf, control]),
     ];
     for as_mt1 in [false, true] {
         for text in texts(&inputs, as_mt1, &["--expect", "transaction"]) {

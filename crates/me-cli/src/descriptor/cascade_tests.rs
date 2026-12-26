@@ -735,13 +735,66 @@ fn canonical_keeps_a_promoted_keys_own_depth_and_child() {
 
 #[test]
 fn canonical_keeps_a_coldcard_keys_own_depth_and_child() {
+    // The path ends in 3h and the key says that it is child 2h.
     let input = format!(
-        "Name: x\nPolicy: 1 of 1\nDerivation: m/48h/0h/0h\nFormat: P2WSH\ndc567276: {D4}\n"
+        "Name: x\nPolicy: 1 of 1\nDerivation: m/48h/0h/0h/3h\nFormat: P2WSH\ndc567276: {D4}\n"
     );
+    let text = ok(&input).encode();
+    let want = format!("wsh(sortedmulti(1,[dc567276/48h/0h/0h/3h]{D4}/<0;1>/*))#");
+    assert!(text.starts_with(&want), "{text}");
+}
+
+/// Coldcard writes no `Format:` line for P2SH. Caravan, Sparrow and Specter head their
+/// files as Coldcard's and always write the line, for segwit under m/45' as well:
+/// without it their file is damaged, and P2SH would be another wallet.
+#[test]
+fn only_coldcards_own_file_needs_no_format_line() {
+    let xpub = "xpub67wgxrLfHv7Eosz6ZesFQ3K33CBReUhjpy2E5hQDtbSdsJrLnsKUJz23aeNrtF6ZbU8RgTGzjfgLpvNLmhGRCw8CsE32TK6iQKyZWmxpEv1";
+    let mut zpub = bitcoin::base58::decode_check(xpub).unwrap();
+    zpub[..4].copy_from_slice(&[0x02, 0xaa, 0x7e, 0xd3]);
+    let zpub = bitcoin::base58::encode_check(&zpub);
+    let read = |head: &str, key: &str| {
+        let text = format!(
+            "# Coldcard Multisig setup file ({head})\n#\nName: w\nPolicy: 1 of 1\n\nDerivation: m/45'\n077cc473: {key}\n"
+        );
+        cascade(&normalise(&text)).map(|d| d.script).ok()
+    };
+    assert_eq!(read("exported from 0F056943", xpub), Some(Script::P2SH));
+    for (head, key) in [
+        ("exported from @caravan/wallets", xpub),
+        ("created by Sparrow", xpub),
+        ("created on Specter Desktop", xpub),
+        ("exported from 0F05694", xpub),
+        ("exported from 0F056943", &zpub),
+    ] {
+        assert_eq!(read(head, key), None, "{head}");
+    }
+}
+
+/// What a Coldcard asks of a key and its path (firmware shared/multisig.py,
+/// `check_xpub`).
+#[test]
+fn a_path_that_is_not_the_one_of_its_key_is_refused() {
+    let file = |path: &str, fp: &str, key: &str| {
+        let text =
+            format!("Name: x\nPolicy: 1 of 1\nDerivation: {path}\nFormat: P2SH\n{fp}: {key}\n");
+        cascade(&normalise(&text)).map_err(|e| e.bluewallet.unwrap())
+    };
     assert_eq!(
-        ok(&input).encode(),
-        format!("wsh(sortedmulti(1,[dc567276/48h/0h/0h]{D4}/<0;1>/*))#ldrat6lr")
+        file("m/48h/0h/0h", "dc567276", D4).unwrap_err(),
+        BlueWalletError::PathOfAnotherDepth(0xdc567276, 3, 4)
     );
+    // m/45h of a master, whose fingerprint the key holds as its parent's.
+    let row = include_str!("../../tests/vectors/multisig_files_v1.json");
+    let key = "xpub67wgxrLfHv7Eosz6ZesFQ3K33CBReUhjpy2E5hQDtbSdsJrLnsKUJz23aeNrtF6ZbU8RgTGzjfgLpvNLmhGRCw8CsE32TK6iQKyZWmxpEv1";
+    assert!(row.contains(&format!("[\"077cc473\",\"m/45h\",\"{key}\"]")));
+    assert!(file("m/45h", "077cc473", key).is_ok());
+    for (path, fp) in [("m/44h", "077cc473"), ("m/45h", "077cc474")] {
+        assert!(matches!(
+            file(path, fp, key).unwrap_err(),
+            BlueWalletError::NotTheMasterOfItsKey(_)
+        ));
+    }
 }
 
 #[test]

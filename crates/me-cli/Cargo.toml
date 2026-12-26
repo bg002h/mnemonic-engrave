@@ -30,20 +30,20 @@ mnemonic-io-lib = { path = "../mnemonic-io-lib" }
 # SPEC_liana_unspendable_internal_key §9a). md-codec is unpublishable while it
 # depends on the rust-miniscript git patch below, so crates.io stopped at 0.42
 # -- which reads none of the cards this `me` reads.
-# cac1b41d is md-codec-v0.55.0, the release of the key card tie
-# (`compute_wallet_tie`). It keeps the `authoring` checked
+# 088d015c is md-codec-v0.55.0 with the rule for two keys that give one
+# public key (`same_key`), not yet released. It keeps the `authoring` checked
 # writers `me` mints md1 cards through. A rev, not a tag: a tag can be moved, a
 # rev cannot. Same shape as mnemonic-toolkit. The miniscript patch rev below is
 # descriptor-mnemonic's own at this rev (unchanged, ff4732e5).
 #
 # F-700 (Refugium plan phase E2): this rev must equal mnemonic-refugium's
 # workspace pin, so the Refugium app, which links both, holds ONE md-codec.
-# mnemonic-refugium moves to it with step 8 of the key card tie. Otherwise
+# FOR THE LANDING: mnemonic-refugium must move to it too. Otherwise
 # md-codec moves by tagged release.
 #
 # NEEDS the root `[patch.crates-io]` miniscript override: md-codec 0.47+ calls
 # APIs that exist only at that rev (`derive_at_index`, `Terminal::SortedMultiA`).
-md-codec = { git = "https://github.com/bg002h/descriptor-mnemonic", rev = "cac1b41d7e904607e70e4c236f6bc24d9f83c30c" }
+md-codec = { git = "https://github.com/bg002h/descriptor-mnemonic", rev = "088d015c0e2633fff903f32b157bf95632e5e924" }
 # §5.4's `address 0:` line -- the executable check the operator makes before
 # anything is engraved. `md_codec::Descriptor::derive_address` is the derivation
 # (md-codec's `derive` feature is default-on and already in this tree), and its

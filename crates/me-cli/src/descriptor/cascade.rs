@@ -449,6 +449,12 @@ pub enum BlueWalletError {
     TwoPaths,
     /// A path with no cosigner line below it.
     PathBelowKeys,
+    /// A path that is not as long as its key is deep: the fingerprint, the steps, the
+    /// depth.
+    PathOfAnotherDepth(u32, usize, u8),
+    /// At depth 1 the key holds its own step and its master's fingerprint, and the
+    /// file says another one.
+    NotTheMasterOfItsKey(u32),
     InvalidPolicy(String),
     InvalidDerivation(String),
     UnknownFormat(String),
@@ -646,6 +652,15 @@ fn own_path_comment(line: &str) -> Option<&str> {
         .then(|| val.trim())
 }
 
+/// The head of a file that a Coldcard itself exported: it ends in the fingerprint of
+/// the device. Caravan, Sparrow and Specter begin theirs with the same words.
+fn is_coldcards_export(comment: &str) -> bool {
+    comment
+        .strip_prefix("Coldcard Multisig setup file (exported from ")
+        .and_then(|rest| rest.strip_suffix(')'))
+        .is_some_and(is_8_hex)
+}
+
 /// A setup file as BlueWallet, Coldcard and Sparrow write it. A `Derivation:`
 /// line is the path of every cosigner below it, until the next one: BlueWallet
 /// writes one, Coldcard and Sparrow a new one where the path changes.
@@ -681,6 +696,10 @@ fn parse_bluewallet(input: &str) -> Result<Parsed, BlueWalletError> {
     // cosigner at the common path has no comment.
     let mut own_path: Option<Vec<u32>> = None;
     let read_path = |val: &str| parse_path_m(val).map_err(|_| E::InvalidDerivation(val.into()));
+    let coldcard = input.lines().any(|line| {
+        let comment = line.strip_prefix('#').map(str::trim);
+        comment.is_some_and(is_coldcards_export)
+    });
 
     for line in input.split('\n') {
         if line.starts_with('#') {
@@ -815,6 +834,12 @@ fn parse_bluewallet(input: &str) -> Result<Parsed, BlueWalletError> {
             policy: policy_seen.unwrap_or_default(),
         });
     }
+    // Coldcard writes no `Format:` line for P2SH (firmware shared/multisig.py,
+    // `render_export`). Only its own file, with the plain xpubs it writes and BIP 45
+    // paths, is read so: a file that has lost the line must not become another wallet.
+    let plain = |k: &Key| matches!(k.version, KeyVersion::Xpub | KeyVersion::Tpub);
+    let bip45 = |k: &Key| plain(k) && k.origin.first() == Some(&(HARDENED + 45));
+    let script = script.or((coldcard && keys.iter().all(bip45)).then_some(Script::P2SH));
     let Some(script) = script else {
         // §4.2 defect 1 — without it `Script` stays Unknown and the device's
         // own `Encode()` PANICS.
@@ -830,6 +855,17 @@ fn parse_bluewallet(input: &str) -> Result<Parsed, BlueWalletError> {
     // a line above it, which has been read with another path.
     if path_left_over || own_path.is_some_and(|o| keys.last().is_some_and(|k| k.origin != o)) {
         return Err(E::PathBelowKeys);
+    }
+    // What Coldcard's `check_xpub` asks of a key and its path.
+    for k in &keys {
+        if k.origin.len() != usize::from(k.depth) {
+            let steps = k.origin.len();
+            return Err(E::PathOfAnotherDepth(k.fingerprint, steps, k.depth));
+        }
+        let master = k.fingerprint == 0 || k.fingerprint == k.parent_fingerprint;
+        if k.depth == 1 && !(master && k.origin == [k.child_number]) {
+            return Err(E::NotTheMasterOfItsKey(k.fingerprint));
+        }
     }
 
     Ok(Parsed {

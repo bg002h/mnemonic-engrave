@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Refused now that passed before
 
+- **A wallet in which two keys give one public key at the same address is refused, whatever the steps below the keys** (exit 2,
+  nothing written). Whoever holds that key holds two of the seats. `me sysw pack --as descriptor` and `--as md1` took the key of
+  `X/5` at `/*` beside `X/5/*`, and `X/<0;1>` beside `X/*`. `me sysw pack`, `me seal`, `me bundle` and `me hash` took an `md1`
+  card of this kind that another program had made. `me sysw show` still shows a payload with such a card and names the fault.
+  Key cards (`mk1`) that give one key in an `md1` card without keys are no backup: `me bundle` refuses them (exit 8), and
+  `me sysw pack` too with `--expect descriptor,cosigner`; without it, it warns. One person may hold several keys of a wallet, as
+  before: accounts of one seed, and one key at `<0;1>` and at `<2;3>`, are different keys.
+- `me sysw pack --as md1` refuses a wallet with one extended public key at two branches, as `<0;1>/*` and `<2;3>/*`: the wallet
+  is good, but `md` restores no wallet from such a card. For a `sortedmulti`, `--as descriptor` takes it. An `md1` card of this
+  kind, or one that uses a key in more than one place, is no backup: `me bundle`, `me sysw pack`, `me seal` and `me hash`
+  refuse it, and `me sysw show` names the fault.
 - `me sysw pack`: a nested segwit input without its witness (P2SH-P2WPKH, P2SH-P2WSH) is not fully signed, in a `tx:`
   record or an `mt1` set; it was called signed. `--allow-unsigned-inputs` admits it, and `me sysw show` marks it.
 - `me sysw pack`: a multisig input with fewer signatures than its script asks for (what Bitcoin Core writes when it has
@@ -17,6 +28,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sequence number is not set, and for a script it has not all the keys for. The rule is that of `mt encode`: no item shaped
   like a signature, where one can stand, is no signature. An input that needs none (a timelock or a preimage alone) is
   refused too, and `--allow-unsigned-inputs` packs it.
+- `me sysw pack` reads from the script itself what an input needs: it runs the script of a P2SH, P2WSH or taproot leaf input on
+  the items beside it, as Bitcoin Core does. An input that lacks one signature of a `thresh`, of a choice between multisigs or
+  of taproot's `multi_a` was called signed and is refused now; so is one with an item too many or too few, or with something
+  else in place of a signature, and one whose script is missing or checks no signature. No signature is verified, and a
+  timelock counts as met.
+- A setup file (Coldcard, BlueWallet, Sparrow, Nunchuk) in which the path of a cosigner is not as long as its key is deep is
+  refused, and so is one whose key at depth 1 holds another path or another master fingerprint. Such a path stands above the
+  wrong key.
+- `me` lists the path of each key when the keys of a wallet do not all have one path, or when a path does not end as its key
+  does. Compare them with your wallet before you engrave. A setup file that a Coldcard itself exported for P2SH has no `Format:`
+  line and is read, when every key is an `xpub` or `tpub` at `m/45'`.
+- `me sysw show` no longer says `raw signed transaction` when an input does not say how many signatures it needs, because its
+  script is in the coin (a bare multisig): it says `NOT CHECKED whether it is fully signed`. `me sysw pack` still takes such a
+  transaction, with the warning it had.
 - `me sysw pack` and `me sysw wipe` print the command that loads the file they wrote. Unless the image fills the region
   (`--region`), `pack` prints the command that erases the region first: a shorter payload leaves the end of an older, longer one
   in flash. `me seal` says the same with its `wipe:` line. `me sysw show` says how many bytes follow the container in a file.
