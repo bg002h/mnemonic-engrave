@@ -54,6 +54,25 @@ pub fn faults<S: AsRef<str>>(records: &[S], capitals: bool) -> Vec<Fault> {
         .collect()
 }
 
+/// Writes each card that is given in capitals in lowercase, in place: a codex32
+/// string is the same string in either case, and the records of a payload are
+/// lowercase (SPEC_encrypted_payload_delivery §6.4), so one card gives one number.
+/// A card in mixed case, or with any other character in it, stays as it is and is
+/// refused by the verb.
+pub fn lowercase_cards(records: &mut [String]) {
+    for r in records {
+        let card = [b"MD1", b"MK1", b"MS1", b"MT1", b"MR1"]
+            .iter()
+            .any(|hrp| r.as_bytes().starts_with(*hrp));
+        if card
+            && r.bytes()
+                .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit())
+        {
+            r.make_ascii_lowercase();
+        }
+    }
+}
+
 /// The record in lowercase, or empty when it is not in a form that is read.
 fn readable(record: &str, capitals: bool) -> String {
     let t = record.trim();

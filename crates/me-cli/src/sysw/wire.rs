@@ -116,16 +116,23 @@ pub enum WireError {
     UnknownAead(u8),
     SectionTooLong,
     Iterations(u32),
+    /// Nothing is encrypted, and this field, which only a sealed container uses,
+    /// is not zero.
+    UnsealedField(&'static str),
 }
 
 impl WireError {
-    /// The text of R51, for the two faults that have one.
+    /// The text of R51 for its two faults, and the text for a field that is set in
+    /// an unsealed container. The device says the same.
     pub fn holder_text(&self) -> Option<String> {
         match self {
             WireError::UnknownVersion(n) => Some(format!(
                 "payload version {n} is not one this release reads (it reads {VERSION})"
             )),
             WireError::ReservedBits => Some("payload: reserved bits are not 0".into()),
+            WireError::UnsealedField(field) => Some(format!(
+                "payload: {field} must be zero when nothing is encrypted"
+            )),
             _ => None,
         }
     }
@@ -192,6 +199,19 @@ impl Header {
             }
             if !(MIN_ITERATIONS..=MAX_ITERATIONS).contains(&h.iterations) {
                 return Err(WireError::Iterations(h.iterations));
+            }
+        } else {
+            // One payload has one container: a byte here would be read by nobody.
+            for (field, bytes) in [
+                ("kdf", 9..10),
+                ("aead", 10..11),
+                ("iterations", 12..16),
+                ("salt", 16..32),
+                ("iv", 32..44),
+            ] {
+                if buf[bytes].iter().any(|&b| b != 0) {
+                    return Err(WireError::UnsealedField(field));
+                }
             }
         }
         Ok(h)
@@ -333,6 +353,36 @@ mod tests {
         assert!(Header::parse(&h.encode()).is_ok());
         // Unsealed: iterations are 0 and must NOT be range-checked.
         assert!(Header::parse(&hdr(5, 0).encode()).is_ok());
+    }
+
+    /// An unsealed container with any of bytes 9 to 43 set is refused, by the device
+    /// too: it reads the same rows (seedhammer `sysw/testdata/`).
+    #[test]
+    fn an_unsealed_header_holds_zeros_where_a_sealed_one_has_its_fields() {
+        let rows: serde_json::Value =
+            serde_json::from_str(include_str!("../../testdata/sysw_header_vectors.json")).unwrap();
+        let rows = rows.as_array().unwrap();
+        let unhex = |s: &str| -> Vec<u8> {
+            (0..s.len())
+                .step_by(2)
+                .map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap())
+                .collect()
+        };
+        let good = unhex(rows[0]["blob"].as_str().unwrap());
+        for row in rows {
+            let name = row["name"].as_str().unwrap();
+            let blob = unhex(row["blob"].as_str().unwrap());
+            let got = Header::parse(&blob).err().map(|e| e.holder_text());
+            let want = row["error"].as_str().map(|e| Some(e.to_string()));
+            assert_eq!(got, want, "{name}");
+            if let Some(at) = name.strip_prefix("byte_") {
+                let mut changed = good.clone();
+                changed[at.parse::<usize>().unwrap()] = 1;
+                assert_eq!(blob, changed, "{name}");
+            }
+        }
+        // Two containers, and each byte of 9 to 43.
+        assert_eq!(rows.len(), 2 + 35);
     }
 
     #[test]

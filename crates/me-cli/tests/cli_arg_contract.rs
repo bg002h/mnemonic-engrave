@@ -445,10 +445,10 @@ fn bh_me_i11_printed_show_command_for_a_stream_out_is_the_placeholder() {
         );
         assert_eq!(code(&o), 0, "{out}: {}", err(&o));
         let e = err(&o);
-        assert_eq!(
-            e.lines().last(),
-            Some("          re-print it with: me sysw show <the file you just wrote>"),
-            "{out}"
+        assert!(
+            e.lines()
+                .any(|l| l == "          re-print it with: me sysw show <the file you just wrote>"),
+            "{out}: {e}"
         );
     }
 }

@@ -423,7 +423,7 @@ phrase (`abandon` x11 `about`); `seal` rows filter the generated passphrase line
 | R53 | the same from `--in b.txt` | exit 2, same | = O53 |
 | R54 | BOM + MD1 `\| me seal --out a.uf2 …` | exit 2, `me: record 0 … unrecognised record: unrecognized HRP …` | = O54 |
 | R55 | the same from `--in b.txt` | exit 2, same | = O55 |
-| R56 | two BOMs + MD1 `\| me bundle` (pin) | exit 2, `me: cannot classify input: unrecognized HRP …` | unchanged |
+| R56 | two BOMs + MD1 `\| me bundle` (pin) | exit 2, `me: line 1: cannot classify input: unrecognized HRP …` | unchanged |
 | R57 | MD1 + CRLF `\| me seal --out a.uf2 2>&1 \| grep -v …` (D9) | exit 2, `me: record 0 contains '\r', which is the record separator` | = OC1 (exit 0, `me: wrote 512 bytes to a.uf2`, the passphrase notice, `load:`/`wipe:` lines) |
 | OC1 | the same with LF | exit 0, `me: wrote 512 bytes to a.uf2` … | unchanged (oracle) |
 | R58 | BOM + `text:6869` `\| me sysw pack …` (pin) | exit 0 | unchanged |

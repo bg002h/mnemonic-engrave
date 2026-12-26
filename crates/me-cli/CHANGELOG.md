@@ -16,7 +16,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   record or an `mt1` set; it was called signed. `--allow-unsigned-inputs` admits it, and `me sysw show` marks it.
 - `me sysw pack`: a multisig input with fewer signatures than its script asks for (what Bitcoin Core writes when it has
   too few keys for the input) is not fully signed; it was called signed. So is an input whose scriptSig or witness holds
-  only empty items.
+  only empty items, and one whose scriptSig or witness holds its script alone: Bitcoin Core writes that for a timelock whose
+  sequence number is not set, and for a script it has not all the keys for. The rule is that of `mt encode`: no item shaped
+  like a signature, where one can stand, is no signature. An input that needs none (a timelock or a preimage alone) is
+  refused too, and `--allow-unsigned-inputs` packs it.
+- `me sysw pack` and `me sysw wipe` print the command that loads the file they wrote. Unless the image fills the region
+  (`--region`), `pack` prints the command that erases the region first: a shorter payload leaves the end of an older, longer one
+  in flash. `me seal` says the same with its `wipe:` line. `me sysw show` says how many bytes follow the container in a file.
+- A card in capitals (`md1`, `mk1`, `ms1`, `mt1`, `mr1`) is read by `me sysw pack`, `me seal` and `me hash`, as it is by the
+  other verbs: the payload and its number are those of the card in lowercase.
+- `me sysw pack` says when a record is given twice, and for a payload that is too long whether splitting can help. It uses the
+  clock for a `now:` record up to 2038-01-19, the last time that such a record takes. `--passphrase-ask` without a terminal says so.
+- `me bundle` says which strings of a set are missing, that the strings of an md1 card were given more than once, on which line
+  a bad string stands, and that others can read the file the manifest went to. A preview that fails takes away the plates it
+  drew, so the same command works again.
+- A testnet key with its origin and no script is told that the script is missing. `me sysw show` calls a set of mt1 strings
+  INCOMPLETE only when a string is missing, else NOT FULLY SIGNED or FAULTY. `me seal` says "encrypted section" where it said
+  "secret section".
+- A crash of `me` writes no core file, and no other process of the same user can read its memory (Linux, FreeBSD; on macOS the
+  core limit alone).
+- A shown passphrase is called void wherever no payload came of it: a payload that is too long, an `--out` that is a folder or a
+  terminal. `me sysw pack` and `me sysw wipe` into a pipe whose reader has gone exit 32 and say that no payload arrived.
+- `me sysw pack --allow-argv-secret` says, as `me seal` does, that the secret is in the shell's history. `--passphrase` and
+  `--password`, which do not exist, are refused with the way to take the passphrase out of the history, and `--no-passphrase` is
+  never offered as a tip. The history recipe for bare `me` takes out only lines as long as the one typed.
+- The release archives hold `LICENSE`, `UNLICENSE` and the licence texts of the Rust crates, of the Rust and Go standard
+  libraries and of musl; `VERIFY.txt` says in which folder its commands are run. The programs are built with `--locked`.
+- An unsealed payload with a byte set in a header field that only a sealed one uses (kdf, aead, iterations, salt, iv) is
+  refused by `me sysw show` (exit 2), and by the device. `me` always wrote zeros there.
+- A `now:` record with a zero in front of its seconds or its height is refused, so that one time has one record. `me` never
+  wrote one.
+- An extended key at depth 0 that names a parent key or a child number is refused, as BIP-32 and Bitcoin Core do.
 - Every text about such an input says it "is not fully signed (no signature, or fewer than its script asks for)".
 - `me sysw pack` and `me seal`: a passphrase that `me` made and cannot show (standard error closed or read-only; for
   `seal` also a failed write) is exit 32 and writes no payload; before, a payload was written that nobody could open.
@@ -38,6 +68,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that the passphrase opens nothing. So does `me sysw pack` when the payload goes to standard output and that write fails.
 - The command-line refusal of an ms1-shaped argument says how to give a file with such a name: by its full path.
 - The command-line refusal of words that are not a phrase now says that one "has an extra word beside it" may be the cause.
+- The refusal of a readable file on standard output says that `umask 077` needs a new file name: `>` keeps the permissions of
+  a file that is there, so the same command was refused again.
+- `me bundle --preview` of a folder that does not exist says so and says to make it first. The README example makes it.
+- The `cp` line for an old `me-preview` gives the full path as one shell word, so it works in a folder with a space.
+- A multisig that names one key twice: the refusal no longer offers to take one out, which is another wallet.
 - `me gui-schema` offers `random`, `zeros` and `ones` for `sysw wipe --fill`.
 - **`me sysw pack` of a descriptor shows the first two receive addresses** (`address 0:` and `address 1:`) and asks for
   both to be compared; before, it showed address 0 alone, and `wsh(multi(…))` and `wsh(sortedmulti(…))` of the same keys

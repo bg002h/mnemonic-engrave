@@ -176,7 +176,7 @@ fn seal_names_the_refused_record_index_like_sysw_pack() {
         "stderr does not name the refused record's index the way sysw pack does:\n{err}"
     );
     assert!(
-        err.contains("secret section"),
+        err.contains("encrypted section"),
         "stderr does not name the section:\n{err}"
     );
     assert!(

@@ -910,7 +910,7 @@ fn v2_titles_refusals() {
     assert!(matches!(e, OpenError::Record { index: 0, .. }), "{e:?}");
     assert_eq!(
         e.to_string(),
-        "record 0 (records count from 0) in the secret section: invalid record: string length \
+        "record 0 (records count from 0) in the encrypted section: invalid record: string length \
          48 outside v0.1 set [50, 56, 62, 69, 75]"
     );
     // Build the blob first: `blob_of` runs the vector's KDF, which is setup,
@@ -946,7 +946,7 @@ fn v1_open_treats_text_records_as_records() {
     assert!(matches!(e, OpenError::Record { index: 1, .. }), "{e:?}");
     assert_eq!(
         e.to_string(),
-        "record 1 (records count from 0) in the secret section: unrecognised record: \
+        "record 1 (records count from 0) in the encrypted section: unrecognised record: \
          expected a card string, got a text: record"
     );
     // Vector C of the v1 file opens with no titles.

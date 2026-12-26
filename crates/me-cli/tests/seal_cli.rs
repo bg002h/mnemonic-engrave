@@ -605,7 +605,7 @@ fn seal_secret_refuses_an_nfkd_lookalike_mnemonic() {
             .assert()
             .code(2)
             .stderr(predicate::str::contains(format!(
-                "me: record 0 (records count from 0) in the secret section: record has a \
+                "me: record 0 (records count from 0) in the encrypted section: record has a \
                  non-ASCII character at byte {pos} — BIP-39 English words are plain ASCII \
                  letters, and the machine refuses this record (§6.4)"
             )));

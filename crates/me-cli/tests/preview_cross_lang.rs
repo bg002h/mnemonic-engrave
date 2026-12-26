@@ -186,6 +186,7 @@ fn versioning_me_bundle_preview() {
     let bindir = unique_dir("bin");
     build_real_sidecar(&bindir);
     let md = vec![MD1_48];
+    // The key card of this wallet: the vector file's `mk1-ok-set` names another.
     let mk = vec![MK1_A, MK1_B];
     // `me bundle --preview` over `cards`: (exit, stdout, stderr, SVGs written).
     let bundle = |cards: &[&[&str]]| -> (i32, String, String, usize) {

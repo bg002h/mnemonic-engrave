@@ -525,6 +525,9 @@ pub enum KeyError {
     NotAPublicPoint,
     /// The private form: `0x00`, then the key (BIP-32, "Serialization format").
     PrivateKey,
+    /// Depth 0 with a parent fingerprint or a child number: BIP-32's test
+    /// vector 5 calls it invalid, and Bitcoin Core takes no descriptor with it.
+    MasterWithParent,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -1181,6 +1184,9 @@ fn parse_extended_key(s: &str) -> Result<ExtendedKey, KeyError> {
     }
     if !secp::is_valid_compressed_pubkey(&key_data) {
         return Err(KeyError::NotAPublicPoint);
+    }
+    if raw[4] == 0 && raw[5..13] != [0u8; 8] {
+        return Err(KeyError::MasterWithParent);
     }
     let Some(v) = KeyVersion::from_bytes(version) else {
         return Err(KeyError::UnknownVersion(version));

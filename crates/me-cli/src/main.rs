@@ -31,6 +31,7 @@ macro_rules! eprintln {
 }
 
 mod gui_schema;
+mod process_hardening;
 mod stdout_out;
 mod zero_free;
 
@@ -235,7 +236,8 @@ enum Command {
         /// argv is a public channel: /proc/<pid>/cmdline is world-readable
         /// without hidepid, `ps` shows it, and a shell records it in history
         /// that outlives the machine. Prefer --in or stdin for anything real;
-        /// a seed passed here is warned about and cannot be un-leaked (F-102).
+        /// a seed passed here is refused unless --allow-argv-secret is given,
+        /// and it cannot be un-leaked (F-102).
         payload: Vec<String>,
 
         /// Read newline-separated records to ENCRYPT from this file, or from
@@ -1284,7 +1286,7 @@ fn argv_refusal_option_value(
 ) -> String {
     let what = argv_forbidden_what(class);
     let command = private_record_command(argv, class);
-    let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
+    let purge = mnemonic_engrave::io::remedy::history_purge_block(&purge_pattern(argv));
     format!(
         "{subject} {what}.\n      \
          Refused BEFORE the command line was parsed; nothing was read and \
@@ -1335,6 +1337,31 @@ fn argv_surface(argv: &[String]) -> String {
     s
 }
 
+/// What the history recipe looks for: the verb as typed ([`argv_surface`]). Bare
+/// `me` is a word that stands in many lines, so there it must also have as many
+/// characters after it as were typed: quotes only add to them. Nothing of what was
+/// typed is in the pattern but its length, and that of its first line only, since a
+/// shell keeps a line break as a line of its own.
+fn purge_pattern(argv: &[String]) -> String {
+    let surface = argv_surface(argv);
+    if surface != "me" {
+        return surface;
+    }
+    let typed = argv[1.min(argv.len())..].join(" ");
+    let first = typed.split(['\n', '\r']).next().unwrap_or_default();
+    let word = |c: char| c.is_ascii_alphanumeric();
+    // 255 is the largest count that every `sed` takes.
+    match first
+        .trim_end_matches(|c| !word(c))
+        .chars()
+        .count()
+        .min(255)
+    {
+        0 => surface,
+        n => format!("me\\b.\\{{{n},\\}}"),
+    }
+}
+
 /// The refusal text, shared by the single-token and the unquoted-run shapes.
 /// `subject` names the position(s) and ends in the verb; `what` names the material.
 fn argv_refusal(
@@ -1345,7 +1372,7 @@ fn argv_refusal(
     use mnemonic_engrave::sysw::record::Class as C;
     let what = argv_forbidden_what(class);
     let command = private_record_command(argv, class);
-    let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
+    let purge = mnemonic_engrave::io::remedy::history_purge_block(&purge_pattern(argv));
     let seal = argv.get(1).is_some_and(|v| v == "seal");
     let pack = argv.get(1).is_some_and(|v| v == "sysw") && argv.get(2).is_some_and(|v| v == "pack");
     let override_note = match class {
@@ -1391,7 +1418,7 @@ fn argv_refusal_ms1_shaped(argv: &[String], i: usize) -> String {
         "If it is the name of a file, give the file's full path, with its folder in \
          front: /home/me/cards/NAME.\n\n      "
     };
-    let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
+    let purge = mnemonic_engrave::io::remedy::history_purge_block(&purge_pattern(argv));
     format!(
         "argument {i} on ARGV (arguments count from 0, and 0 is `me` itself) is SECRET \
          key material -- an ms1 string (a codex32 secret or share, or a damaged copy of \
@@ -1424,7 +1451,7 @@ fn argv_refusal_unplaced(
 ) -> String {
     let what = argv_forbidden_what(class);
     let command = private_record_command(argv, class);
-    let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
+    let purge = mnemonic_engrave::io::remedy::history_purge_block(&purge_pattern(argv));
     let scope = if argv.get(1).is_some_and(|v| v == "seal")
         || (argv.get(1).is_some_and(|v| v == "sysw") && argv.get(2).is_some_and(|v| v == "pack"))
     {
@@ -1456,7 +1483,7 @@ fn argv_refusal_unplaced(
 /// `--allow-argv-secret` does not lift it. `subject` names the position(s)
 /// and ends in the verb.
 fn argv_refusal_not_a_phrase(argv: &[String], subject: &str) -> String {
-    let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
+    let purge = mnemonic_engrave::io::remedy::history_purge_block(&purge_pattern(argv));
     format!(
         "{subject} SECRET key material -- twelve or more BIP-39 words that are not a \
          phrase whose checksum verifies (a copy of one that is damaged or mistyped, or \
@@ -1484,7 +1511,7 @@ fn argv_refusal_not_a_phrase(argv: &[String], subject: &str) -> String {
 /// lift it. `subject` names the position(s) and ends in the verb.
 fn argv_refusal_phrases(argv: &[String], subject: &str) -> String {
     let command = private_record_command(argv, mnemonic_engrave::sysw::record::Class::Mnemonic);
-    let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
+    let purge = mnemonic_engrave::io::remedy::history_purge_block(&purge_pattern(argv));
     format!(
         "{subject} SECRET key material -- BIP-39 words that hold two or more \
          phrases whose checksums verify, one after another, and no one phrase \
@@ -1514,7 +1541,7 @@ fn argv_refusal_phrases(argv: &[String], subject: &str) -> String {
 /// position(s) and ends in the verb.
 fn argv_refusal_one_or_two(argv: &[String], subject: &str) -> String {
     let command = private_record_command(argv, mnemonic_engrave::sysw::record::Class::Mnemonic);
-    let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
+    let purge = mnemonic_engrave::io::remedy::history_purge_block(&purge_pattern(argv));
     format!(
         "{subject} SECRET key material -- 24 BIP-39 words that read two ways, and \
          both verify: as one 24-word phrase, and as two 12-word phrases, one after \
@@ -1542,7 +1569,7 @@ fn argv_refusal_one_or_two(argv: &[String], subject: &str) -> String {
 /// (MBG-W6, architect-me-phrase-residue-1208 Q1). No `me` channel takes it,
 /// so it prints no command, and `--allow-argv-secret` does not lift it.
 fn argv_refusal_near_phrase(argv: &[String], subject: &str) -> String {
-    let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
+    let purge = mnemonic_engrave::io::remedy::history_purge_block(&purge_pattern(argv));
     format!(
         "{subject} SECRET key material -- twelve or more words, each a BIP-39 word \
          or its first four or more letters, but for at most one (a shortened or \
@@ -1695,7 +1722,7 @@ fn argv_foreign_run(argv: &[String], lifted: impl Fn(usize) -> bool) -> Option<(
 /// them, it prints no command, and `--allow-argv-secret` does not lift it.
 /// `subject` names the position(s) and ends in the verb.
 fn argv_refusal_foreign_phrase(argv: &[String], subject: &str) -> String {
-    let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
+    let purge = mnemonic_engrave::io::remedy::history_purge_block(&purge_pattern(argv));
     format!(
         "{subject} SECRET key material -- twelve or more words of a BIP-39 word list \
          other than English (a phrase in another language, or a copy of one). Such a \
@@ -1781,7 +1808,7 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
                 .iter()
                 .all(|g| g.len() == 5 && g.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'?'))
         {
-            let purge = mnemonic_engrave::io::remedy::history_purge_block(&argv_surface(argv));
+            let purge = mnemonic_engrave::io::remedy::history_purge_block(&purge_pattern(argv));
             return Some(format!("argument {} on ARGV starts a possible grouped ms1 SECRET. Refused BEFORE the command line was parsed; nothing was read and nothing was written. Keep it off argv.\n{purge}",offset+1));
         }
     }
@@ -1983,6 +2010,7 @@ fn argv_secret_guard(argv: &[String]) -> Option<String> {
 static ALLOC: zero_free::ZeroFree<std::alloc::System> = zero_free::ZeroFree(std::alloc::System);
 
 fn main() {
+    process_hardening::set_non_dumpable();
     std::process::exit(run());
 }
 
@@ -2504,6 +2532,28 @@ fn clap_error_text(e: &clap::Error, argv: &[String], removed: Option<usize>) -> 
         }
     };
     let for_arg = arg.map(|a| format!(" for '{a}'")).unwrap_or_default();
+    // A passphrase typed after a flag that does not exist. The tip clap has for it
+    // is `--no-passphrase`, which would write the payload in clear.
+    if e.kind() == ErrorKind::UnknownArgument
+        && s(K::InvalidArg).is_some_and(|a| {
+            let name = a.split('=').next().unwrap_or(a);
+            ["--passphrase", "--password", "--passwd", "--pass"].contains(&name)
+        })
+    {
+        let asks = if argv_surface(argv) == "me sysw pack" {
+            " --passphrase-ask asks for your own at a prompt."
+        } else {
+            ""
+        };
+        let purge = mnemonic_engrave::io::remedy::history_purge_block(&purge_pattern(argv));
+        return format!(
+            "error: unexpected argument{}\n\n      No flag takes a passphrase, and nothing was read or \
+             written. If you typed one on this command line, it is in your shell's history now: do \
+             not use it.\n      Leave the flag out: `me sysw pack` and `me seal` make a passphrase \
+             and show it.{asks}\n\n      {purge}\n",
+            at(s(K::InvalidArg), None)
+        );
+    }
     let mut m = match e.kind() {
         ErrorKind::InvalidValue if s(K::InvalidValue) == Some("") => match arg {
             Some(a) => format!("a value is required for '{a}' but none was supplied"),
@@ -2560,7 +2610,9 @@ fn clap_error_text(e: &clap::Error, argv: &[String], removed: Option<usize>) -> 
         (K::SuggestedArg, "argument"),
         (K::SuggestedValue, "value"),
     ] {
-        let v = list(k);
+        let mut v = list(k);
+        // Never the way to a payload in clear, for a flag that was mistyped.
+        v.retain(|x| x != "--no-passphrase");
         if !v.is_empty() {
             let q: Vec<String> = v.iter().map(|x| format!("'{x}'")).collect();
             let (a, b, n) = if v.len() == 1 {
@@ -2929,7 +2981,12 @@ fn run_bundle_cli(
             if input.lines().any(possible_secret) {
                 warn_possible_secret();
             }
-            eprintln!("me: {e}");
+            // A string that is no good by itself is named by its line. An ms1
+            // is refused whatever else is there.
+            match mnemonic_engrave::bundle::bad_line(&input) {
+                Some(n) if !lines.iter().any(|l| is_ms(l)) => eprintln!("me: line {n}: {e}"),
+                _ => eprintln!("me: {e}"),
+            }
             return i32::from(e.exit_code());
         }
     };
@@ -2966,6 +3023,12 @@ fn run_bundle_cli(
         return code;
     }
     print_notes(&notes);
+    if let Some((line, first)) = mnemonic_engrave::bundle::repeated_card(&input) {
+        eprintln!(
+            "me: note — the md1 card on line {line} is the same as the one on line {first}, so its \
+             plate is counted twice. If you did not mean that, give it once."
+        );
+    }
 
     // Phase B: optional plate previews via the `me-preview` sidecar. Without
     // --preview this block is skipped entirely → byte-for-byte Phase A output.
@@ -3023,6 +3086,14 @@ fn run_bundle_cli(
         }
     } else {
         outln!("{json}");
+        if let Some(mode) = stdout_world_readable_mode() {
+            eprintln!(
+                "me: WARNING — others on this computer can read the file the manifest went to \
+                 (mode {mode:04o}). It names the wallet's public keys: whoever has them sees its \
+                 addresses and balance, and cannot spend. `chmod 600` on that file closes it; \
+                 `me bundle --manifest <file>` writes a file that only you can read."
+            );
+        }
     }
     eprint!("{}", manifest.checklist());
     EXIT_OK
@@ -3074,7 +3145,7 @@ fn run_seal_cli(
 
     let mut input = Zeroizing::new(String::new());
     let from_argv = !payload.is_empty();
-    let secret: Vec<String> = if from_argv {
+    let mut secret: Vec<String> = if from_argv {
         if in_path.is_some() {
             eprintln!("me: pass records on argv OR via --in, not both");
             return EXIT_USAGE;
@@ -3125,7 +3196,9 @@ fn run_seal_cli(
     // anywhere in a record is refused, §6.4), and trimming first would strip a
     // leading/trailing CR before that check ever sees it.
     // `encode_section` trims internally, once, after the CR scan.
-    let public: Vec<String> = plaintext.to_vec(); // &[String] -> Vec<String>
+    let mut public: Vec<String> = plaintext.to_vec(); // &[String] -> Vec<String>
+    mnemonic_engrave::card_fault::lowercase_cards(&mut secret);
+    mnemonic_engrave::card_fault::lowercase_cards(&mut public);
     if secret.is_empty() && public.is_empty() {
         // Nothing on argv, so `--in` or stdin was read and was empty: an
         // empty input, INVALID (exit-code spec decision 3).
@@ -3232,6 +3305,10 @@ fn run_seal_cli(
         out_word(out)
     );
     eprintln!("wipe:  picotool erase -r 0x10E00000 0x10E10000");
+    eprintln!(
+        "Wipe before you load: a load writes only this payload's own bytes, so the end of an"
+    );
+    eprintln!("older, longer payload stays in flash.");
     EXIT_OK
 }
 
@@ -3243,7 +3320,8 @@ fn run_hash_cli(records: &[String], sealed: bool) -> i32 {
         eprintln!("me: no records given");
         return EXIT_USAGE;
     }
-    let trimmed: Vec<String> = records.iter().map(|s| s.trim().to_string()).collect();
+    let mut trimmed: Vec<String> = records.iter().map(|s| s.trim().to_string()).collect();
+    mnemonic_engrave::card_fault::lowercase_cards(&mut trimmed);
     // Ruled 12-22.
     if let Some(f) = mnemonic_engrave::card_fault::faults(&trimmed, true).first() {
         eprintln!("{}", card_refusal(f, 0));
@@ -3392,7 +3470,8 @@ fn wire_previews(
                  not follow a `cargo install` of `me`. From the mnemonic-engrave checkout:\n      \
                  \x20   ./scripts/build-preview.sh\n      \
                  \x20   cp target/release/me-preview {}",
-                sidecar.display()
+                // The command is run in the checkout, not here.
+                shell_word(&std::path::absolute(&sidecar).unwrap_or(sidecar))
             );
             return Some(EXIT_IO);
         }
@@ -3404,7 +3483,10 @@ fn wire_previews(
 
     // The output directory must exist and be writable.
     if !dir.is_dir() {
-        eprintln!("me: the --preview directory is not a writable directory");
+        eprintln!(
+            "me: the --preview directory does not exist or is not a directory. Make it first \
+             (`mkdir`), then run the command again"
+        );
         return Some(EXIT_IO);
     }
 
@@ -3434,6 +3516,7 @@ fn wire_previews(
     }
 
     // Render each PUBLIC plate; ms1 is never rendered (no secret leaves `me`).
+    let planned = planned_plate_paths(manifest, dir, png);
     for plate in manifest.plates.iter_mut() {
         if plate.kind == PlateKind::Ms1 {
             continue;
@@ -3448,6 +3531,16 @@ fn wire_previews(
             }
             Err(e) => {
                 eprintln!("me: {e}");
+                // The folder held no plate file before (checked above), so these
+                // are this run's own, and the next run is not refused for them.
+                let ours = planned.iter().filter(|(n, _)| *n <= plate.plate);
+                let gone = ours.filter(|(_, p)| std::fs::remove_file(p).is_ok());
+                if gone.filter(|(n, _)| *n < plate.plate).count() > 0 {
+                    eprintln!(
+                        "me: the plates drawn before it were taken away again, so the folder is \
+                         as it was"
+                    );
+                }
                 // A sidecar that was found and failed -- to spawn, to render,
                 // or to produce a usable file -- is IO (32): exit-code spec §7e.
                 return Some(i32::from(e.exit_code()));
@@ -3627,6 +3720,9 @@ fn write_out_checked(
             .is_some_and(|cause| cause.is::<TerminalOutput>())
         {
             refuse_terminal_destination(bytes.len(), kind);
+            if !passphrase_void().is_empty() {
+                eprintln!("\nme:{}", passphrase_void());
+            }
             return Err(EXIT_REFUSED);
         }
     }
@@ -3636,14 +3732,15 @@ fn write_out_checked(
             ". It is unchanged.".to_string()
         }
         (OutState::Absent, OutState::Absent) => ". Nothing was written.".to_string(),
+        _ if path.is_dir() => ". Nothing was written.".to_string(),
         _ => String::new(),
     };
     // The passphrase is shown before the write, so it is on the screen with no
     // payload it belongs to, perhaps beside an older file with its own.
-    let void = if !tail.is_empty() && PASSPHRASE_SHOWN.load(Ordering::Relaxed) {
-        " The passphrase above opens nothing: cross it out."
-    } else {
+    let void = if tail.is_empty() {
         ""
+    } else {
+        passphrase_void()
     };
     eprintln!("me: cannot write the output: the {flag} file: {e}{tail}{void}");
     Err(EXIT_WRITE)
@@ -3813,7 +3910,8 @@ fn refuse_terminal_fill_image(len: usize) {
 fn refuse_world_readable_stdout(mode: u32) {
     eprintln!(
         "me: stdout is a file of mode {mode:04o} — its permissions grant read to \
-         group or others — and this payload is BEARER.\n\
+         group or others. A payload can hold a seed, or a transaction that whoever \
+         has it can send.\n\
          \n\
          Only the file's OWN mode was checked (F-252). If a directory above it \
          denies search to others — a 0700 home directory does — nobody else can \
@@ -3823,7 +3921,8 @@ fn refuse_world_readable_stdout(mode: u32) {
          Anyone who can read that file can use what is in it. Three ways on:\n\
          \n\
            --out <FILE>              me creates it owner-only (0600)\n\
-           umask 077                 then re-run, and the shell creates it 0600\n\
+           umask 077                 then re-run with `>` to a NEW file name: a file\n\
+                                     that is already there keeps its permissions\n\
            --allow-world-readable    proceed anyway"
     );
 }
@@ -3860,7 +3959,15 @@ fn ask_passphrase(prompt: &str) -> Result<Zeroizing<String>, i32> {
     rpassword::prompt_password(prompt)
         .map(Zeroizing::new)
         .map_err(|e| {
-            eprintln!("me: reading the passphrase: {e}");
+            if std::fs::File::open("/dev/tty").is_err() && cfg!(unix) {
+                eprintln!(
+                    "me: --passphrase-ask reads the passphrase at a terminal, and there is none \
+                     here. Run the command in a terminal, or leave the flag out and `me` makes a \
+                     passphrase."
+                );
+            } else {
+                eprintln!("me: reading the passphrase: {e}");
+            }
             // End of input at a prompt is empty input (2, exit-code spec
             // decision 9); anything else is the terminal failing (32).
             if e.kind() == std::io::ErrorKind::UnexpectedEof {
@@ -3992,6 +4099,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             // the shipped ones rather than a second implementation.
             let mut recs = recs;
             let mut coin_types = Vec::new();
+            mnemonic_engrave::card_fault::lowercase_cards(&mut recs);
             if let Some(form) = r#as {
                 let run = mnemonic_engrave::descriptor::as_flag::run((*form).into(), &document);
                 coin_types = run.coin_type;
@@ -4187,6 +4295,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                 eprintln!("me: {}", sysw_error(&e));
                 return i32::from(e.exit_code());
             }
+            report_repeated(&recs);
 
             // Uniformity spec §6j J4: a `pass:` record is a passphrase being
             // made, so it is judged here, before the passphrase ceremony. No
@@ -4418,8 +4527,8 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                     .duration_since(std::time::UNIX_EPOCH)
                     .map(|d| d.as_secs())
                     .unwrap_or(0);
-                match u32::try_from(secs) {
-                    Ok(s) if s >= 1 => {
+                match mnemonic_engrave::sysw::composer_records::pack_time(secs) {
+                    Some(s) => {
                         recs.push(mnemonic_engrave::sysw::composer_records::now_record(
                             s, None,
                         ));
@@ -4430,7 +4539,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                              Payloads without a key:/hash: record get none unless --now is passed."
                         );
                     }
-                    _ => eprintln!(
+                    None => eprintln!(
                         "me: the system clock is outside the now: band; no now: record appended"
                     ),
                 }
@@ -4452,6 +4561,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             report_kit(&recs, &unconfirmed);
 
             let contents = pack_contents(&recs, passphrase.is_some(), admission);
+            let long = too_long(&recs);
             let blob = match sysw::pack_with(
                 take(recs),
                 passphrase.as_ref().map(|p| p.as_str()),
@@ -4465,13 +4575,9 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                     // more than a section can hold. Saying it the reader's way
                     // sends them looking for a corrupt file they do not have.
                     if e == sysw::SyswError::Wire(sysw::wire::WireError::SectionTooLong) {
-                        eprintln!(
-                            "me: these records are too long for one payload: a section caps at \
-                             {} bytes. Split them across two payloads.",
-                            sysw::wire::MAX_SECTION_LEN
-                        );
+                        eprintln!("me: {long}{}", passphrase_void());
                     } else {
-                        eprintln!("me: {}", sysw_error(&e));
+                        eprintln!("me: {}{}", sysw_error(&e), passphrase_void());
                     }
                     // `SyswError::exit_code` gives the library's own
                     // out-of-range iteration check the same code as the flag
@@ -4523,7 +4629,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                     *allow_world_readable,
                 );
                 if code == EXIT_OK {
-                    print_pack_card(&blob, out.as_ref(), &contents);
+                    print_pack_card(&blob, out.as_ref(), &contents, true);
                 }
                 return code;
             }
@@ -4534,7 +4640,8 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                 *allow_world_readable,
             );
             if code == EXIT_OK {
-                print_pack_card(&blob, out.as_ref(), &contents);
+                let filled = blob.len() == sysw::wire::REGION_LEN;
+                print_pack_card(&blob, out.as_ref(), &contents, filled);
             }
             code
         }
@@ -4569,12 +4676,20 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             // called a zeros image BEARER. The flag's own value is `false`
             // here because `sysw wipe` declares no such flag; nothing about
             // this payload is the operator's permission problem.
-            emit(
+            let code = emit(
                 &sysw::overwrite::region_image(f),
                 out.as_ref(),
                 PayloadKind::CarriesNoSecret,
                 false,
-            )
+            );
+            if code == EXIT_OK {
+                let file = out
+                    .as_ref()
+                    .map_or_else(|| SHELL_WORD_PLACEHOLDER.to_string(), |p| out_word(p));
+                eprintln!("me: to wipe the region with it, with the machine in BOOTSEL:");
+                eprintln!("          {}", load_line(&file));
+            }
+            code
         }
 
         SyswCmd::Show { file, path_stdin } => {
@@ -4652,6 +4767,19 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             }
             print_digest(&blob);
             print_records(public);
+            // In flash a reader ignores what follows the container (SPEC §5); in a
+            // file it is worth a word, as it can be the rest of an older payload.
+            let rest = &blob[h.total_len()..];
+            let foreign = rest.iter().rposition(|&b| b != 0xFF).map_or(0, |i| i + 1);
+            if foreign > 0 {
+                eprintln!(
+                    "me: {foreign} bytes follow the container in this file (0xFF padding at the end \
+                     not counted). They are no part of the payload, and the device does not read \
+                     them. In an image read back from the machine they are the rest of an older, \
+                     longer payload, and can hold a seed in clear: erase the region before you \
+                     load a new one."
+                );
+            }
             EXIT_OK
         }
     }
@@ -4737,15 +4865,117 @@ fn pack_contents(
 /// WRITE path -- re-running it needs every record again and, on the sealed
 /// path, mints a fresh passphrase. The operator standing at the machine has the
 /// file.
-fn print_pack_card(blob: &[u8], out: Option<&std::path::PathBuf>, contents: &[String]) {
+///
+/// Then the load line. `picotool load` erases and writes only the sectors of the
+/// new payload, so a shorter one leaves the end of an older one standing: the
+/// erase goes first, unless the image fills the region (`filled`).
+fn print_pack_card(
+    blob: &[u8],
+    out: Option<&std::path::PathBuf>,
+    contents: &[String],
+    filled: bool,
+) {
     for l in contents {
         eprintln!("{l}");
     }
+    let file = out.map_or_else(|| SHELL_WORD_PLACEHOLDER.to_string(), |p| out_word(p));
     print_digest(blob);
-    match out {
-        Some(p) => eprintln!("          re-print it with: me sysw show {}", out_word(p)),
-        None => eprintln!("          re-print it with: me sysw show <the file you just wrote>"),
+    // Without a public section there is no digest to print again.
+    let has_digest =
+        mnemonic_engrave::sysw::wire::Header::parse(blob).map_or(true, |h| h.pub_len > 0);
+    if has_digest {
+        eprintln!("          re-print it with: me sysw show {file}");
+    } else {
+        eprintln!("          what it says of itself: me sysw show {file}");
     }
+    eprintln!("me: to load it, with the machine in BOOTSEL:");
+    if filled {
+        eprintln!("          {}", load_line(&file));
+        eprintln!("    It fills the whole region, so nothing of an older payload stays.");
+    } else {
+        eprintln!("          {}", erase_line());
+        eprintln!("          {}", load_line(&file));
+        eprintln!(
+            "    Erase first: a load writes only this payload's own bytes, so the end of an older,\n    \
+             longer payload stays in flash. If the older one was packed with --no-passphrase, that\n    \
+             end can hold a seed in clear."
+        );
+    }
+}
+
+/// Records that no payload holds: one that is too long by itself cannot be split,
+/// several can.
+fn too_long(records: &[String]) -> String {
+    use mnemonic_engrave::sysw::wire::MAX_SECTION_LEN as MAX;
+    match records.iter().position(|r| r.len() > MAX) {
+        Some(i) => format!(
+            "record {i} (records count from 0) is {} bytes long, and a section of a payload holds \
+             at most {MAX}. One record cannot be split, so it does not fit.",
+            records[i].len()
+        ),
+        None => format!(
+            "these records are too long for one payload: a section caps at {MAX} bytes. Split \
+             them across two payloads, with all strings of a card in the same one."
+        ),
+    }
+}
+
+/// The end of a refusal that comes after a passphrase was shown and before any
+/// payload was written.
+fn passphrase_void() -> &'static str {
+    if PASSPHRASE_SHOWN.load(Ordering::Relaxed) {
+        " The passphrase above opens nothing: cross it out."
+    } else {
+        ""
+    }
+}
+
+/// Says which records are the same as an earlier one, by place only. The strings
+/// of a kit are left out: a kit may hold a card twice.
+fn report_repeated(records: &[String]) {
+    let mut first = std::collections::HashMap::new();
+    let (mut again, mut before) = (Vec::new(), Vec::new());
+    for (i, r) in records.iter().enumerate() {
+        if mnemonic_engrave::sysw::mr::is_candidate(r) {
+            continue;
+        }
+        match first.entry(r.as_str()) {
+            std::collections::hash_map::Entry::Occupied(e) => {
+                again.push(i);
+                before.push(*e.get());
+            }
+            std::collections::hash_map::Entry::Vacant(e) => {
+                e.insert(i);
+            }
+        }
+    }
+    if again.is_empty() {
+        return;
+    }
+    let s = if again.len() == 1 { "" } else { "s" };
+    let is = if again.len() == 1 { "is" } else { "are" };
+    let it = if again.len() == 1 { "it" } else { "them" };
+    eprintln!(
+        "me: note — record{s} {} {is} the same as record{s} {} (records count from 0), so the \
+         payload holds {it} twice. If you did not mean that, leave one of them out.",
+        index_list(&again),
+        index_list(&before)
+    );
+}
+
+/// The command that writes `file` to the systemwide region.
+fn load_line(file: &str) -> String {
+    use mnemonic_engrave::sysw::wire::REGION_ADDR;
+    format!("picotool load --verify {file} -t bin -o 0x{REGION_ADDR:08X}")
+}
+
+/// The command that erases the systemwide region.
+fn erase_line() -> String {
+    use mnemonic_engrave::sysw::wire::{REGION_ADDR, REGION_LEN};
+    format!(
+        "picotool erase -r 0x{REGION_ADDR:08X} 0x{:08X}",
+        REGION_ADDR as usize + REGION_LEN
+    )
 }
 
 /// The digest goes to STDERR, so `me sysw pack > f.bin` still shows the operator
@@ -4842,6 +5072,16 @@ fn report_kit(records: &[String], unconfirmed: &[usize]) {
             "me: this payload is not a kit the device will engrave: {}",
             mr_sentence(r.reason, &r.detail, records)
         );
+    }
+}
+
+/// The word for a set that is no good: only one with a string too few is INCOMPLETE.
+fn set_state(p: &mnemonic_engrave::sysw::mt::SetProblem) -> &'static str {
+    use mnemonic_engrave::sysw::mt::SetProblem as P;
+    match p {
+        P::Missing { .. } => "INCOMPLETE",
+        P::UnsignedInputs { .. } => "NOT FULLY SIGNED",
+        P::DoesNotReassemble | P::NotATransaction | P::TxidDoesNotBind { .. } => "FAULTY",
     }
 }
 
@@ -5004,8 +5244,8 @@ fn report_unsigned_overrides(records: &[String]) {
              transaction {} {NOT_FULLY_SIGNED}. \n      \
              ADMITTED because you passed --allow-unsigned-inputs.\n      \
              txid {} — the SAME txid a fully signed version would have, because \n      \
-             stripping signatures is exactly what the txid ignores. If those inputs are \n      \
-             not honestly empty, the plate you are about to cut can never be broadcast.",
+             stripping signatures is exactly what the txid ignores. If those inputs \n      \
+             need a signature, the plate you are about to cut can never be broadcast.",
             name_inputs(&t.unsigned_inputs),
             is_or_are(&t.unsigned_inputs),
             t.txid_display,
@@ -5300,7 +5540,8 @@ fn print_mt_sets(records: &[String]) {
                 }
             }
             Some(p) => outln!(
-                "  mt set {csid:05x}: INCOMPLETE — {} string(s) present. {}",
+                "  mt set {csid:05x}: {} — {} string(s) present. {}",
+                set_state(&p),
                 set.len(),
                 describe_set_problem(&p)
             ),
@@ -5892,6 +6133,7 @@ fn argv_records_guard(argv: &[String], allow_argv_secret: bool) -> Result<(), (S
     // `classify`, deliberately: a near-miss like ` TX:<hex>` is then
     // refused here for the BEARER reason rather than three screens later
     // for a formatting one. Neither message may name the body.
+    let mut open = false;
     for (i, r) in argv.iter().enumerate() {
         use mnemonic_engrave::sysw::record::Class;
         // F-270: TRIM AND CASE-FOLD, and feed the result to BOTH arms.
@@ -5910,6 +6152,8 @@ fn argv_records_guard(argv: &[String], allow_argv_secret: bool) -> Result<(), (S
         // one. `classify` would call that shape `Unknown`.
         let by_prefix = trimmed.starts_with(mnemonic_engrave::sysw::record::TX_PREFIX);
         if allow_argv_secret {
+            let class = mnemonic_engrave::sysw::classify(&trimmed);
+            open = open || by_prefix || class.is_argv_forbidden();
             // The operator has said where they are. A single-user
             // air-gapped box or an amnesic Tails session has no other
             // observer and no persistence, and refusing there is friction
@@ -5976,6 +6220,16 @@ fn argv_records_guard(argv: &[String], allow_argv_secret: bool) -> Result<(), (S
                 EXIT_REFUSED,
             ));
         }
+    }
+    // The guard runs again on the records alone; once is enough.
+    static SAID: AtomicBool = AtomicBool::new(false);
+    if open && !SAID.swap(true, Ordering::Relaxed) {
+        eprintln!(
+            "me: WARNING -- a secret or a signed transaction was passed on the COMMAND LINE.\n    \
+             /proc/<pid>/cmdline is world-readable without hidepid, `ps` shows it, and your\n    \
+             shell has already written it to history. Treat it as EXPOSED.\n    \
+             For real material use --in <file> or stdin instead."
+        );
     }
     Ok(())
 }
@@ -6259,7 +6513,7 @@ fn emit(
             } else {
                 ""
             };
-            stdout_out::write_saying(bytes, void);
+            stdout_out::write_payload(bytes, void);
             EXIT_OK
         }
     }
@@ -6541,7 +6795,7 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
              \n\
              If you already hold a DIGEST, it is finished -- do not pack it as a \
              phrase. Use it directly:\n\
-             \x20 md compose --path '...,<kind>=<digest>'\n\
+             \x20 md compose --wrapper <wrapper> --spend-path '<k>of<n>,<kind>=<digest>'\n\
              \x20 me sysw pack 'hash:[<kind>:]<digest>'\n\
              \n\
              If you really meant this as a phrase, re-run with \
@@ -6585,13 +6839,16 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
                 U::UnsignedInputs(idx) => format!(
                     "record {i}, as given (records count from 0) is a `tx:` record whose transaction \
                      parses but whose {} {} {NOT_FULLY_SIGNED} — it is \
-                     unsigned, or its signatures were stripped in transit.\n      \
+                     unsigned, its signatures were stripped in transit, or its signer \
+                     could not sign that input and wrote the script alone.\n      \
                      This is refused because the txid does NOT change when signatures are \
                      removed: the record would show the txid you expect, and the plate cut \
                      from it could never be broadcast.\n      \
-                     Re-export the FINALIZED transaction from your signer.\n      \
-                     If those inputs are honestly empty (a P2A anchor spend and similar \
-                     exotica), pass --allow-unsigned-inputs.",
+                     Re-export the FINALIZED transaction from your signer. An input that \
+                     waits for a timelock must have its sequence number set before it is \
+                     signed.\n      \
+                     If those inputs need no signature (a P2A anchor spend, a timelock or a \
+                     preimage alone), pass --allow-unsigned-inputs.",
                     name_inputs(idx),
                     is_or_are(idx)
                 ),
@@ -6730,7 +6987,7 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
                 U::Composer(e) => format!(
                     "record {i}, as given (records count from 0) is a `key:`/`hash:`/`now:`/`phrase:` \
                      record whose body fails its rule ({}).\n      {}\n      Build the record \
-                     with `me sysw pack`'s helpers: a key record is `key:` + the hex of \
+                     yourself: a key record is `key:` + the hex of \
                      `[fingerprint/path]xpub` exactly as `md decompose` prints it; a hash record \
                      is `hash:` + a sha256 digest as 64 lowercase hex, or `hash:<kind>:` + that \
                      kind's digest for hash256, ripemd160 or hash160 — IF A RECORD ALREADY \
@@ -6817,6 +7074,39 @@ mod tests {
         for other in ["/dev/null", "/dev/stdout", "/no/such/file"] {
             let path = std::path::Path::new(other);
             assert_eq!(super::open_mode_line(path, "--out"), None, "{other}");
+        }
+    }
+
+    #[test]
+    fn only_a_set_that_lacks_a_string_is_called_incomplete() {
+        use mnemonic_engrave::sysw::mt::SetProblem as P;
+        let txid = String::from("00");
+        for (p, want) in [
+            (
+                P::Missing {
+                    count: 2,
+                    missing: vec![1],
+                },
+                "INCOMPLETE",
+            ),
+            (P::DoesNotReassemble, "FAULTY"),
+            (P::NotATransaction, "FAULTY"),
+            (
+                P::TxidDoesNotBind {
+                    txid: txid.clone(),
+                    csid: 1,
+                },
+                "FAULTY",
+            ),
+            (
+                P::UnsignedInputs {
+                    txid,
+                    inputs: vec![0],
+                },
+                "NOT FULLY SIGNED",
+            ),
+        ] {
+            assert_eq!(super::set_state(&p), want, "{p:?}");
         }
     }
 

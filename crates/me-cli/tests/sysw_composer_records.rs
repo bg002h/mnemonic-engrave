@@ -273,6 +273,9 @@ fn now_must_be_seconds_and_optional_height_in_range() {
         "1756684800 ",
         "+1756684800",
         "1756684800.0",
+        "01756684800",
+        "0756684800",
+        "1756684800,0910000",
     ] {
         assert_eq!(bad(text), Some(Err(ComposerRecordError::Now)), "{text:?}");
     }
@@ -301,8 +304,29 @@ fn now_must_be_seconds_and_optional_height_in_range() {
     );
     assert_eq!(
         ComposerRecordError::Now.line(2),
-        "record 2: now: must be <seconds>[,<height>] in range"
+        "record 2: now: must be <seconds>[,<height>] in range, without zeros in front"
     );
+}
+
+/// `me` writes no `now:` record that it would refuse itself: its clock is used
+/// up to 2038-01-19 and not after.
+#[test]
+fn the_pack_time_is_one_that_a_now_record_takes() {
+    use mnemonic_engrave::sysw::composer_records::pack_time;
+    for (clock, want) in [
+        (0, None),
+        (1, Some(1)),
+        (1_766_700_000, Some(1_766_700_000)),
+        (2_147_483_647, Some(2_147_483_647)),
+        (2_147_483_648, None),
+        (u64::from(u32::MAX), None),
+        (u64::MAX, None),
+    ] {
+        assert_eq!(pack_time(clock), want, "{clock}");
+        if let Some(s) = pack_time(clock) {
+            assert!(matches!(parse(&now_record(s, None)), Some(Ok(_))));
+        }
+    }
 }
 
 #[test]
@@ -423,7 +447,7 @@ use sha2::Digest as _;
 /// (Stage 2). Changing a row means changing this in both repos — the point.
 /// Measured 2026-09-02 by running the regenerate test over CASES in the plan's
 /// build-gate scratch copy; the regenerate test prints it again on every run.
-const FIXTURE_SHA256: &str = "c5f721455b75513b4217c200cf49b4b0eed471fbfcb704121c3cebbd09066770";
+const FIXTURE_SHA256: &str = "4f97eac8ef6612bbb0aa8b50d0949c344ffa956a43ffa3193bb06e2c43806319";
 const FIXTURE_PATH: &str = "testdata/record_class_vectors.json";
 
 fn fixture_path() -> std::path::PathBuf {
@@ -479,7 +503,7 @@ fn the_fixture_covers_every_class_and_every_8n_line_at_least_twice() {
         // can spend, silently.
         "hash: unknown hash kind; expected `hash:<hex>` (sha256) or `hash:<kind>:<hex>` \
          with kind hash256, ripemd160 or hash160, lowercase",
-        "now: must be <seconds>[,<height>] in range",
+        "now: must be <seconds>[,<height>] in range, without zeros in front",
     ] {
         assert!(
             lines.get(l).copied().unwrap_or(0) >= 2,

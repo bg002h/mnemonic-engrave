@@ -1,6 +1,6 @@
 # SPEC — encrypted payload delivery to the SeedHammer II
 
-Status: **DRAFT, pre-R0.** No code until this passes an architect R0 review at
+Status: **IN FORCE** (`me seal`, `me hash` and the device follow it). Written as a draft: no code until this passes an architect R0 review at
 0 Critical / 0 Important.
 
 **Amended 2026-11-22 by §14 (MNEMBLOB v2, spec S1b, originally pre-R0).** A payload with
@@ -749,7 +749,8 @@ md1  (wallet policy)              PUBLIC
 **`md1` and `mk1` carry public data.** An xpub and a wallet policy leak privacy
 if published, but they do not spend coins. Encrypting them is defence in depth,
 not protection of key material. The secret half of the constellation is `ms1`,
-and a raw BIP-39 mnemonic is equally secret.
+and a raw BIP-39 mnemonic is equally secret. Either is refused in the PUBLIC section
+only: the encrypted section may hold it, and vectors A and B do.
 
 This is the feature's real justification: **the encrypted envelope is what makes
 it defensible to deliver secret material over this path at all.** The existing
@@ -796,7 +797,10 @@ record[0] LF record[1] LF … LF record[n-1]
 LF is safe as a separator because no constellation string contains a newline.
 
 **Every record MUST be the canonical, unbroken string — no interior spaces, no
-hyphens, no grouping of any kind.** This is normative and it is the rule most
+hyphens, no grouping of any kind.** The one record that has spaces is a BIP-39
+mnemonic, which only the ENCRYPTED section may hold (§6.3): its words with
+exactly one `0x20` between two words and none at either end. Vectors A and B (§11.4)
+hold one each, and a reader MUST open them. The rule is normative and it is the one most
 likely to be got wrong, because it is not how the strings are *displayed*:
 `mnemonic bundle` defaults to `--group-size 5` and prints
 `md1fv 9wjpq pqpm6 …`, which is a display form. The device rejects it outright —
@@ -835,7 +839,8 @@ Normative constraints, all checked before any record is acted on:
   seal` reads its input records as §6j J4 says: one CR before each LF is removed first, so a CRLF file seals; a CR
   anywhere else in a record is refused.
 - **No space or hyphen inside any record** (see above). A space-grouped record
-  rejects the whole payload.
+  rejects the whole payload. A BIP-39 mnemonic in the encrypted section is not a
+  space-grouped record: its spaces are its spelling.
 - **All-lowercase.** The validators accept a consistently-uppercased string
   (`engine.setCase`, `codex32/checksum.go:132`; `verifyMDMK` folds case on the HRP), so
   without this the same wallet has two spec-legal encodings — and therefore two
@@ -847,7 +852,10 @@ Normative constraints, all checked before any record is acted on:
   learn that mismatches are normal, which disarms the single control §6.6 exists
   to provide. Lowercase is what `mnemonic bundle --group-size 0` emits. Pinned
   here at §6.4, not inside §6.6, so the engraved artefact and the hash agree by
-  construction.
+  construction. A writer may be GIVEN a card in capitals: `me seal` and `me hash` write
+  an `md1`, `mk1` or `ms1` string that is wholly in capitals in lowercase before they do
+  anything else, so it gives the same payload and the same number (ruled 2026-12-25).
+  Mixed case is damage and stays refused.
 - **No empty record.** This falls out of the rules above and independently
   rejects `\n\n`, a leading LF, and a trailing LF.
 - **`1 <= record_count <= 1024`**, counted across **both sections together**. See
@@ -874,8 +882,8 @@ materialises ~8192 slice headers (~98 KB on a 32-bit target), a fifth of the fre
 heap, transiently. Bound each record's length during the same scan.
 
 **Every record is classified and allow-listed independently** per §10.2.1. A
-record MUST classify as `mdmkText` or a `codex32` secret; a BIP-39 mnemonic as a
-record is rejected. **In the PUBLIC section a record MUST classify as `mdmkText`
+record of the ENCRYPTED section MUST classify as `mdmkText`, a `codex32` secret or
+a BIP-39 mnemonic. **In the PUBLIC section a record MUST classify as `mdmkText`
 only** — anything classifying as a secret rejects the whole payload (§6.3). An
 `ms1` record in the ENCRYPTED section is admitted per §12 item 6.
 
@@ -953,6 +961,9 @@ input   = the public section exactly as it appears on the wire —
           canonical LOWERCASE records, LF-joined, no trailing LF (§6.4)
 
 digest  = SHA-256( "MNEMBLOB/pub/v1" ‖ 0x00 ‖ sealed ‖ public_record_count(u8) ‖ input )
+          public_record_count(u8) is the number of public records MODULO 256
+          (300 records give 44); the joined records fix the number, so no two
+          payloads share a digest by it
 display = first 16 bytes, lowercase hex, in 8 groups of 4
 
         384e 09cf ba04 4db5 7c4a 95b5 885a 6504
@@ -1909,7 +1920,7 @@ Back.
   the test MUST confirm no record was engraved:
   trailing LF · a CR anywhere · an empty record (`\n\n`) · a leading LF ·
   1025 records · a 513-byte record · a space-grouped record · a hyphenated
-  record · a BIP-39 mnemonic as a record · a `command: lock-boot` record in
+  record · a BIP-39 mnemonic as a PUBLIC record · a `command: lock-boot` record in
   **position 3 of 6**.
   That last case is the load-bearing one: it proves the allow-list runs **per
   record** rather than on the first only. A deny-list, or a loop that checks
@@ -2057,7 +2068,7 @@ E  4d4e454d424c4f4201000000000000000000000000000000000000000000000000
 
 Both D and E carry the same five public cards. D encrypts an `ms1` alongside
 them; E encrypts nothing at all. Their salts, IVs, iteration counts, keys, tags
-and blob digests all differ — and the §6.6 hash is identical:
+and blob digests all differ, and so does the §6.6 hash, by its `sealed` byte:
 
 ```
 D (sealed)      384e 09cf ba04 4db5 7c4a 95b5 885a 6504
@@ -2245,8 +2256,8 @@ the consumer that will parse it.
 7. **Bundles larger than 24 records — RESOLVED 2026-08-07 by re-derivation.**
    An earlier draft capped this at 7 on a false premise (that no paged list
    widget existed) with a consequence that would have rejected *every* multisig
-   wallet — measured at 10 records for 2-of-2 and 15 for 2-of-3. The cap is now
-   24, derived from `bundleReviewFlow`'s paged list (`gui/bundle_flow.go:227`).
+   wallet — measured at 10 records for 2-of-2 and 15 for 2-of-3. The cap was then
+   24 (1024 today, see below), derived from `bundleReviewFlow`'s paged list (`gui/bundle_flow.go:227`).
    Remaining work is implementation, not decision: the plate list must use the
    paged shape, not `ChoiceScreen`.
    **Amended 2026-12-13 (FIX_me_seal_record_cap):** the cap is now 1024. 24 refused real wallets of 7 keys and more; §6.4 "Why `record_count <= 1024`" has the derivation.

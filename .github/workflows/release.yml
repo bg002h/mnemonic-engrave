@@ -259,6 +259,15 @@ jobs:
           python3 -I scripts/test/gen_mt1_vectors_test.py
           bash scripts/test/demo-sh2-embed-stale.test.sh
 
+      # What an archive holds, and whether the commands in its VERIFY.txt work.
+      - name: Release archive test
+        if: steps.docs.outputs.docs_only != 'true'
+        run: |
+          sudo apt-get update && sudo apt-get install -y minisign python3-yaml
+          bash scripts/test/release-archive-test.sh
+          bash scripts/rust-licenses.sh > "$RUNNER_TEMP/rust-licenses.txt"
+          grep -q '^secp256k1-sys ' "$RUNNER_TEMP/rust-licenses.txt"
+
       # E3a (plan section 6.4): the OTP tooling. run-e2e-otp.sh drives
       # scripts/refugium-otp.sh against scripts/test/fake_picotool.py, a
       # row-level RP2350 simulator that enforces picotool's argument order and
@@ -588,7 +597,7 @@ jobs:
         if: matrix.use_cross && steps.docs.outputs.docs_only != 'true'
         env:
           RUSTFLAGS: --remap-path-prefix=${{ github.workspace }}=.
-        run: cross build --release --target ${{ matrix.target }} -p mnemonic-engrave
+        run: cross build --locked --release --target ${{ matrix.target }} -p mnemonic-engrave
 
       # x86_64 musl builds natively and needs musl-gcc for secp256k1-sys's C;
       # without it cc-rs falls back to the host gcc and links glibc objects.
@@ -602,7 +611,7 @@ jobs:
         env:
           RUSTFLAGS: --remap-path-prefix=${{ github.workspace }}=.
           CC_x86_64_unknown_linux_musl: musl-gcc
-        run: cargo build --release --target ${{ matrix.target }} -p mnemonic-engrave
+        run: cargo build --locked --release --target ${{ matrix.target }} -p mnemonic-engrave
 
       # Inspect both architectures. Only execute the native binary.
       - name: Smoke-test the static musl binary
@@ -625,7 +634,7 @@ jobs:
         if: ${{ !matrix.use_cross && runner.os == 'Windows' && steps.docs.outputs.docs_only != 'true' }}
         env:
           RUSTFLAGS: --remap-path-prefix=${{ github.workspace }}=.
-        run: cargo build --release --target ${{ matrix.target }} -p mnemonic-engrave
+        run: cargo build --locked --release --target ${{ matrix.target }} -p mnemonic-engrave
 
       - name: Stage binary
         if: steps.docs.outputs.docs_only != 'true'
@@ -648,6 +657,41 @@ jobs:
           if-no-files-found: error
 
   # ---------------------------------------------------------------------------
+  # The licence texts of the Rust crates in `me` and of the Rust standard library.
+  # A job of its own: it runs a Rust toolchain and fetches crates, which the job
+  # that holds the signing key must not. Read-only token, no secret, and rustup of
+  # the runner image in place of a third-party action.
+  # ---------------------------------------------------------------------------
+  rust-licenses:
+    name: Rust licence texts
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.full == true)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Write the licence texts
+        env:
+          RUSTUP_TOOLCHAIN: ${{ env.RUST_TOOLCHAIN }}
+        run: |
+          set -euo pipefail
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
+          bash scripts/rust-licenses.sh > rust-licenses.txt
+          test -s rust-licenses.txt
+
+      - name: Upload the licence texts
+        uses: actions/upload-artifact@v4
+        with:
+          name: rust-licenses
+          path: rust-licenses.txt
+          if-no-files-found: error
+
+  # ---------------------------------------------------------------------------
   # Assemble + sign (tag only). Downloads every binary, builds per-platform
   # archives, writes SHA256SUMS, minisign-signs it, and attaches everything to
   # the GitHub release.
@@ -656,7 +700,7 @@ jobs:
     name: assemble + sign + release
     # picotool-probe (F-701): a red seal test on the signing toolchain must
     # never reach a release.
-    needs: [test, musl-test, go-build, rust-build, picotool-probe]
+    needs: [test, musl-test, go-build, rust-build, picotool-probe, rust-licenses]
     if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.full == true)
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -687,8 +731,21 @@ jobs:
         with:
           path: artifacts
 
+      # musl: only for its licence text, the linux-musl archives link it.
       - name: Install minisign
-        run: sudo apt-get update && sudo apt-get install -y minisign
+        run: sudo apt-get update && sudo apt-get install -y minisign musl
+
+      # Made in the job `rust-licenses`. Without them nothing is released.
+      - name: Check the Rust licence texts
+        run: |
+          set -euo pipefail
+          f="${GITHUB_WORKSPACE}/artifacts/rust-licenses/rust-licenses.txt"
+          for want in '^secp256k1-sys ' '^The Rust standard library$' '^-------- LICENSE-APACHE --------$'; do
+            if ! grep -q -- "$want" "$f"; then
+              echo "::error::the licence texts of the Rust crates are missing or cut short ($want)"
+              exit 1
+            fi
+          done
 
       - name: Generate THIRD_PARTY_LICENSES
         working-directory: preview
@@ -707,9 +764,11 @@ jobs:
             echo "THIRD-PARTY LICENSES"
             echo "===================="
             echo
-            echo "me and me-preview are MIT-licensed (see LICENSE). me-preview"
-            echo "statically links the following third-party Go modules, whose"
-            echo "license texts are reproduced below as required."
+            echo "me and me-preview are under MIT or the Unlicense, as you choose"
+            echo "(see LICENSE and UNLICENSE). me-preview statically links the"
+            echo "following third-party Go modules and the Go standard library,"
+            echo "me the Rust crates further below, and the linux-musl me also"
+            echo "musl. Their license texts are reproduced here as required."
             echo
             echo "================================================================"
             echo "github.com/seedhammer/kortschak-qr (BSD-3-Clause)"
@@ -732,6 +791,18 @@ jobs:
             echo "github.com/seedhammer/seedhammer (Unlicense / public domain)"
             echo "================================================================"
             cat "${GITHUB_WORKSPACE}/third_party/seedhammer/LICENSE"
+            echo
+            echo "================================================================"
+            echo "The Go standard library (BSD-3-Clause)"
+            echo "================================================================"
+            cat "$(go env GOROOT)/LICENSE"
+            echo
+            echo "================================================================"
+            echo "musl (MIT), linux-musl archives only"
+            echo "================================================================"
+            cat /usr/share/doc/musl/copyright
+            echo
+            cat "${GITHUB_WORKSPACE}/artifacts/rust-licenses/rust-licenses.txt"
           } > "$OUT"
           echo "wrote $OUT ($(wc -l < "$OUT") lines)"
 
@@ -750,14 +821,16 @@ jobs:
           Verifying this release
           ======================
 
+          These steps check the archive you downloaded, not the files unpacked
+          from it. Run them in the folder where the archive lies, with SHA256SUMS
+          and SHA256SUMS.minisig from the same release page beside it.
+
           1. Verify the checksum file's minisign signature against the pinned
              public key (also in the project README):
 
                minisign -Vm SHA256SUMS -P RWRUl0DYNI0r72HYC0ou+T/7pHEf0km3a8RWHwqGwZmIEMWtiSd4k0B5
 
-             (or, equivalently, `minisign -Vm SHA256SUMS -p minisign.pub`)
-
-          2. Verify the binaries against the (now-trusted) checksums:
+          2. Verify the archive against the (now-trusted) checksums:
 
                sha256sum -c SHA256SUMS --ignore-missing
 
@@ -782,7 +855,7 @@ jobs:
               cp "$pv_src" "$stage/me-preview"
               chmod +x "$stage/me" "$stage/me-preview"
             fi
-            cp minisign.pub THIRD_PARTY_LICENSES VERIFY.txt "$stage/"
+            cp LICENSE UNLICENSE minisign.pub THIRD_PARTY_LICENSES VERIFY.txt "$stage/"
 
             local base="mnemonic-engrave-${TAG}-${a_os}-${a_arch}"
             if [ "$ext" = ".exe" ]; then
