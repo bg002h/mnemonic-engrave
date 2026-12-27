@@ -1562,8 +1562,9 @@ the installed release on 2026-12-08.
   U+0301) is kept. For this step the passphrase is judged without any line
   end (LF or CRLF) still left at its end, so that a second one does not hide
   the space before it, and such line ends are put back after it; (3) NFKD is
-  applied at derivation, as before, to a BIP-39 passphrase only (SLIP-39 encrypts with the bytes as kept and
-  applies no NFKD; today `mnemonic slip39 combine` gets two different
+  applied at derivation, as before, to a BIP-39 passphrase only (SLIP-39
+  encrypts with the bytes as kept and applies no NFKD; today `mnemonic
+  slip39 combine` gets two different
   secrets from a leading U+00B4 and a leading U+0020 U+0301). The
   characters between are kept exact. If (2) removed anything and something
   is left, the tool prints one stderr line and goes on (the exit code is the
@@ -1605,36 +1606,38 @@ the installed release on 2026-12-08.
   characters, a note says that every other command needs
   `--passphrase-exact` with it. A command that a tool prints, and that takes
   the passphrase of the run again, carries `--passphrase-exact` when that
-  passphrase needs it. `combine` strips the SLIP-39 passphrase by steps (1)
-  and (2), prints the removal line, and refuses one that the strip leaves empty
-  with the `held only` line, exit 8, so the passphrase that `mnemonic
-  slip39 split` made is read back by the same rule.
-  **A verb that makes or engraves a passphrase** (its output is a kit, a
-  card, a plate, a share or a `pass:` record made with it: the passphrase
-  convention's create/engrave scope, 2026-11-23) does not strip. The verbs
-  are `mnemonic bundle`, `mnemonic slip39 split` (the SLIP-39 passphrase
-  of its shares), `mnemonic derive-child` (its child words), `mnemonic
-  silent-payment` (an address to be paid; both ignore the passphrase of an
-  xprv or tprv and refuse nothing there), `mnemonic addresses` and
-  `mnemonic convert` (on every output that uses the passphrase, `--to
-  fingerprint` included), `ms derive` (an xpub to be built on), `me sysw
-  pack` (a `pass:` record), `mr create`, `mr upgrade`, `mr root`, `mr child` (not `mr child
-  --check`) and `mr-sitting`'s `sit`, `root` and `child`. `addresses` and
-  `convert` are on this list because what they print is paid to or built
-  on. If (2) would remove anything, the verb refuses before it makes anything, exit 8
-  (ruled 2026-12-08: refuse, with a command-line override): `<tool>: the
-  passphrase from <source> begins or ends with spaces, tabs or a
-  byte-order mark, so it was not used. Remove them; or, if they are part
-  of the passphrase, give --passphrase-exact, here and every time this
-  passphrase is read.` If they would leave nothing, the `held only` line
-  above is printed instead, with the same exit. When `mnemonic bundle`,
-  `mnemonic slip39 split`, `mr create`, `mr upgrade`, `mr root` or `mr child`
-  (at the root's prompt, without `--check`) takes such a passphrase under
-  `--passphrase-exact`, it prints one stderr note for it: that it begins or
-  ends with such characters, to write that down with it, and that every
-  command that reads it needs `--passphrase-exact`. At a prompt (`mr root`, `mr child`, `mr
-  create --root -`) the same line is printed, and `mr` then exits 8.
-  `mr-sitting`'s `sit` asks again, and no flag can be typed at its prompt,
+  passphrase needs it, but for the general lines that also go on kit paper
+  (such as the `mr child --check` lines of `mr create --root`), which are
+  the same for every passphrase. `combine` strips the SLIP-39 passphrase by
+  steps (1) and (2), prints the removal line, and refuses one that the strip
+  leaves empty with the `held only` line, exit 8, so the passphrase that
+  `mnemonic slip39 split` made is read back by the same rule. **A verb that
+  makes or engraves a passphrase** (its output is a kit, a card, a plate, a
+  share or a `pass:` record made with it: the passphrase convention's
+  create/engrave scope, 2026-11-23) does not strip. The verbs are `mnemonic
+  bundle`, `mnemonic slip39 split` (the SLIP-39 passphrase of its shares),
+  `mnemonic derive-child` (its child words), `mnemonic silent-payment` (an
+  address to be paid; both ignore the passphrase of an xprv or tprv and
+  refuse nothing there), `mnemonic addresses` and `mnemonic convert` (on
+  every output that uses the passphrase, `--to fingerprint` included), `ms
+  derive` (an xpub to be built on), `me sysw pack` (a `pass:` record), `mr
+  create`, `mr upgrade`, `mr root`, `mr child` (not `mr child --check`) and
+  `mr-sitting`'s `sit`, `root` and `child`. `addresses` and `convert` are on
+  this list because what they print is paid to or built on. If (2) would
+  remove anything, the verb refuses before it makes anything, exit 8 (ruled
+  2026-12-08: refuse, with a command-line override): `<tool>: the passphrase
+  from <source> begins or ends with spaces, tabs or a byte-order mark, so it
+  was not used. Remove them; or, if they are part of the passphrase, give
+  --passphrase-exact, here and every time this passphrase is read.` If they
+  would leave nothing, the `held only` line above is printed instead, with
+  the same exit. At a prompt (`mr root`, `mr child`, `mr create --root -`)
+  the same line is printed, and `mr` then exits 8. When `mnemonic bundle`,
+  `mnemonic slip39 split`, `mr create`, `mr upgrade`, `mr root` or `mr
+  child` (at the root's prompt, without `--check`) takes such a passphrase
+  under `--passphrase-exact`, it prints one stderr note for it: that it
+  begins or ends with such characters, to write that down with it, and that
+  every command that reads it needs `--passphrase-exact`. `mr-sitting`'s
+  `sit` asks again, and no flag can be typed at its prompt,
   so it prints its own line: `the passphrase begins or ends with spaces,
   tabs or a byte-order mark, so it was not used. If they are only a slip,
   type it again without them. If they are part of the passphrase, this
