@@ -3504,7 +3504,7 @@ fn pack_refuses_before_the_passphrase_ceremony_on_a_spelling_fault() {
     assert!(!out.exists());
 }
 
-const T_EDGE: &str = "me: the passphrase from the pass: record begins or ends with spaces, tabs or a byte-order mark, so it was not used. Remove them; or, if they are part of the passphrase, give --passphrase-exact.";
+const T_EDGE: &str = "me: the passphrase from the pass: record begins or ends with spaces, tabs or a byte-order mark, so it was not used. Remove them; or, if they are part of the passphrase, give --passphrase-exact, here and every time this passphrase is read.";
 const T_ONLY: &str = "me: the passphrase from the pass: record held only spaces, tabs or a byte-order mark. To use them as the passphrase, give --passphrase-exact; for no passphrase, remove the pass: line from the record.";
 
 /// arch6j-r1-s1-created-edge-space (§6j J4): a `pass:` record whose passphrase

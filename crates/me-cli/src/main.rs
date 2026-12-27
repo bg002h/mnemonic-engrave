@@ -4318,7 +4318,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                             "me: the passphrase from the pass: record begins or ends with \
                              spaces, tabs or a byte-order mark, so it was not used. Remove \
                              them; or, if they are part of the passphrase, give \
-                             --passphrase-exact."
+                             --passphrase-exact, here and every time this passphrase is read."
                         ),
                         Some(sysw::record::PassEdge::OnlySpaces) => eprintln!(
                             "me: the passphrase from the pass: record held only spaces, tabs or \
