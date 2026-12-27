@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- `me` reads key cards (`mk1`) whose path is in the short form. Earlier releases refuse such a card.
+- Refused now: an `mk1` card with a path or a number written in more bytes than it needs, a string without content, or a key that breaks a BIP 32 rule. `mk` and `mnemonic` never made one.
+
 ### Refused now that passed before
 
 - **A wallet in which two keys give one public key at the same address is refused, whatever the steps below the keys** (exit 2,
