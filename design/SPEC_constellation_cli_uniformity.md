@@ -1555,19 +1555,22 @@ the installed release on 2026-12-08.
   `--passphrase @env:VAR`, a prompt at a terminal, and argv under
   `--allow-argv-secret` (ruled 2026-12-08: the same keystrokes always give
   the same wallet). In this order: (1) one trailing LF or CRLF is removed;
-  (2) one leading U+FEFF is removed; (3) at each end, every U+0009 and every
-  character whose NFKD form is exactly U+0020 is removed (U+0020, U+00A0,
-  U+2000 to U+200A, U+202F, U+205F, U+3000), judged on the characters as
-  given, before NFKD, so a leading spacing accent such as U+00B4 (NFKD U+0020
-  U+0301) is kept; (4) NFKD is applied at derivation, as before, to a
-  BIP-39 passphrase only (SLIP-39 encrypts with the bytes as kept and
+  (2) at each end, every U+FEFF, every U+0009 and every character whose NFKD
+  form is exactly U+0020 (U+0020, U+00A0, U+2000 to U+200A, U+202F, U+205F,
+  U+3000) is removed, in any order, judged on the characters as given,
+  before NFKD, so a leading spacing accent such as U+00B4 (NFKD U+0020
+  U+0301) is kept. For this step the passphrase is judged without any line
+  end (LF or CRLF) still left at its end, so that a second one does not hide
+  the space before it, and such line ends are put back after it; (3) NFKD is
+  applied at derivation, as before, to a BIP-39 passphrase only (SLIP-39 encrypts with the bytes as kept and
   applies no NFKD; today `mnemonic slip39 combine` gets two different
   secrets from a leading U+00B4 and a leading U+0020 U+0301). The
-  characters between are kept exact. If (2) or (3) removed anything and
-  something is left, the tool prints one stderr line and goes on (exit 0):
-  `<tool>: the passphrase from <source> began or ended with spaces, tabs or
-  a byte-order mark; they were removed. If they are part of the
-  passphrase, give --passphrase-exact.` If nothing is left (the passphrase
+  characters between are kept exact. If (2) removed anything and something
+  is left, the tool prints one stderr line and goes on (the exit code is the
+  run's own): `<tool>: the passphrase from <source> began or ended with
+  spaces, tabs or a byte-order mark; they were removed. If they are part of
+  the passphrase, give --passphrase-exact; it then keeps them on every
+  passphrase of this command.` If nothing is left (the passphrase
   held only spaces, tabs or a byte-order mark), the tool refuses before it
   derives anything, exit 8 (ruled 2026-12-08: a typed passphrase never
   silently becomes the empty one; 8 because `--passphrase-exact` would
@@ -1580,13 +1583,30 @@ the installed release on 2026-12-08.
   per-seat `--passphrase <n>=-` the remedy is `leave out --passphrase <n>=-`
   with that seat's own `<n>` or letter as given (the other seats keep
   theirs), judged on the first of the two entries; for a `pass:` record of
-  `me sysw pack` it is `remove the pass: line from the record`. <source> is `stdin`, `the
+  `me sysw pack` it is `remove the pass: line from the record`. `mr`'s
+  `--passphrase-stdin <n>` and `--passphrase-file <n>=<path>` name a seed, so
+  there <source> is the flag with its `<n>`, in backquotes and without the
+  path, and <remedy> `leave out` and the same; at the prompt of `mr verify
+  --hot-parent-passphrase yes` the remedy is ``give
+  `--hot-parent-passphrase no` ``. `mnemonic xpub-search passphrase-of-xpub`
+  needs a source, so there it is `give an empty value`, and on argv `give
+  --passphrase ""`. Elsewhere <source> is `stdin`, `the
   --passphrase-file file`, `environment variable <VAR>`, `the prompt`, `the
   command line` or `the pass: record`. No line shows the passphrase, its
   length, or which characters were removed. The verbs that read a
-  passphrase this way include `mnemonic restore` and `mnemonic slip39
-  combine`: `combine` strips the SLIP-39 passphrase by steps (1) to (3),
-  prints the removal line, and refuses one that the strip leaves empty
+  passphrase this way are `mnemonic restore`, `mnemonic verify-bundle`,
+  `mnemonic verify-nonce`, `mnemonic slip39 combine`, `mnemonic xpub-search`
+  (`path-of-xpub`, `account-of-descriptor`, `address-of-seed`,
+  `passphrase-of-xpub`), `mr verify`, `mr member`, `mr address`, `mr export`
+  and `mr child --check`; and `mr child`, with and without `--check`, at its
+  question for a grown seed's own passphrase. A list of candidates
+  (`--passphrase-candidates-file`) is no such channel: each line is tried
+  exactly as it is, and when the line that matched begins or ends with such
+  characters, a note says that every other command needs
+  `--passphrase-exact` with it. A command that a tool prints, and that takes
+  the passphrase of the run again, carries `--passphrase-exact` when that
+  passphrase needs it. `combine` strips the SLIP-39 passphrase by steps (1)
+  and (2), prints the removal line, and refuses one that the strip leaves empty
   with the `held only` line, exit 8, so the passphrase that `mnemonic
   slip39 split` made is read back by the same rule.
   **A verb that makes or engraves a passphrase** (its output is a kit, a
@@ -1597,21 +1617,22 @@ the installed release on 2026-12-08.
   silent-payment` (an address to be paid; both ignore the passphrase of an
   xprv or tprv and refuse nothing there), `mnemonic addresses` and
   `mnemonic convert` (on every output that uses the passphrase, `--to
-  fingerprint` included), `me sysw pack` (a `pass:`
-  record), `mr create`, `mr upgrade`, `mr root`, `mr child` (not `mr child
+  fingerprint` included), `ms derive` (an xpub to be built on), `me sysw
+  pack` (a `pass:` record), `mr create`, `mr upgrade`, `mr root`, `mr child` (not `mr child
   --check`) and `mr-sitting`'s `sit`, `root` and `child`. `addresses` and
   `convert` are on this list because what they print is paid to or built
-  on. If (2) or (3)
-  would remove anything, the verb refuses before it makes anything, exit 8
+  on. If (2) would remove anything, the verb refuses before it makes anything, exit 8
   (ruled 2026-12-08: refuse, with a command-line override): `<tool>: the
   passphrase from <source> begins or ends with spaces, tabs or a
   byte-order mark, so it was not used. Remove them; or, if they are part
   of the passphrase, give --passphrase-exact, here and every time this
   passphrase is read.` If they would leave nothing, the `held only` line
-  above is printed instead, with the same exit. For this check the passphrase
-  is judged without any line end (LF or CRLF) left at its end, so that a
-  second one does not hide the space before it; and a U+FEFF at the end
-  counts as one at the start does. At a prompt (`mr root`, `mr child`, `mr
+  above is printed instead, with the same exit. When `mnemonic bundle`,
+  `mnemonic slip39 split`, `mr create`, `mr upgrade`, `mr root` or `mr child`
+  (at the root's prompt, without `--check`) takes such a passphrase under
+  `--passphrase-exact`, it prints one stderr note for it: that it begins or
+  ends with such characters, to write that down with it, and that every
+  command that reads it needs `--passphrase-exact`. At a prompt (`mr root`, `mr child`, `mr
   create --root -`) the same line is printed, and `mr` then exits 8.
   `mr-sitting`'s `sit` asks again, and no flag can be typed at its prompt,
   so it prints its own line: `the passphrase begins or ends with spaces,
@@ -1628,7 +1649,7 @@ the installed release on 2026-12-08.
   combine` included; in `mr` and `mr-sitting`, for every passphrase of
   the command; `me sysw pack` gains it with the passphrase convention's
   `me` unit, which frees `--passphrase-*` for the BIP-39 passphrase, J12)
-  skips steps (2) and (3) and both refusals; step (1) and, for a BIP-39
+  skips step (2) and both refusals; step (1) and, for a BIP-39
   passphrase, NFKD still apply, and what is kept is used as given
   (2026-11-23: reading accepts any BIP-39 passphrase). On a making verb, the edge-space check runs
   before the printable ASCII limit. Without the override, an edge U+00A0
