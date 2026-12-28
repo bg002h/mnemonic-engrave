@@ -1,5 +1,8 @@
 # Liana harness — drives Liana's own importer over our descriptors
 
+> **Not version 1 yet.** This software has not reached v1 and has not been
+> formally released. Backward compatibility and availability are not guaranteed.
+
 **Why this is committed.** The coordinator-compatibility design
 (`design/DESIGN_coordinator_compatibility.md` §3, mechanism 3) requires every
 coordinator harness to be committed and runnable. Before 2026-09-20 this

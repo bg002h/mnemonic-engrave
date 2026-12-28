@@ -1,5 +1,8 @@
 # mt sizing measurements — 2026-08-22
 
+> **Not version 1 yet.** This software has not reached v1 and has not been
+> formally released. Backward compatibility and availability are not guaranteed.
+
 Answers the brainstorm question: *how big is a transaction from our complex
 wallets, in their `tr` and `wsh` forms, and how does that compare with ordinary
 wallets?* Three subjects, three result files:

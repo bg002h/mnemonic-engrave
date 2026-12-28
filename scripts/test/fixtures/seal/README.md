@@ -1,5 +1,8 @@
 # `blinky.uf2` — the seal-test input
 
+> **Not version 1 yet.** This software has not reached v1 and has not been
+> formally released. Backward compatibility and availability are not guaranteed.
+
 `scripts/test/seal-clear-test.sh` seals this image with a throwaway key. It is
 the unsealed TinyGo blinky that R (`scripts/pico2-bootkey-rehearsal.sh`) builds in
 `build_blinky`, and the input image of the investigation

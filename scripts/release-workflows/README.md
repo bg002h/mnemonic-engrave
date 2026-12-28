@@ -1,5 +1,8 @@
 # The constellation's release workflows, from one generator
 
+> **Not version 1 yet.** This software has not reached v1 and has not been
+> formally released. Backward compatibility and availability are not guaranteed.
+
 `emit.py` writes `.github/workflows/release.yml` into each CLI repo from the
 single template in `gen.py`. Five hand-maintained copies of an 80-line build
 matrix drift; one generator does not.
