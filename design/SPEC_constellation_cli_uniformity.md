@@ -1636,9 +1636,9 @@ the installed release on 2026-12-08.
   child` (at the root's prompt, without `--check`) takes such a passphrase
   under `--passphrase-exact`, it prints one stderr note for it: that it
   begins or ends with such characters, to write that down with it, and that
-  every command that reads it needs `--passphrase-exact`. On that refusal
-  `mr-sitting`'s `sit` asks again, and no flag can be typed at its prompt,
-  so it prints its own line: `the passphrase begins or ends with spaces,
+  every command that reads it needs `--passphrase-exact`. On the refusal of
+  such a passphrase `mr-sitting`'s `sit` asks again, and no flag can be typed
+  at its prompt, so it prints its own line: `the passphrase begins or ends with spaces,
   tabs or a byte-order mark, so it was not used. If they are only a slip,
   type it again without them. If they are part of the passphrase, this
   sitting cannot take it: stop the sitting (Ctrl-C) and run the same command
