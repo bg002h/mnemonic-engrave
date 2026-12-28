@@ -1,5 +1,8 @@
 # f423-fit-measure
 
+> **Not version 1 yet.** This software has not reached v1 and has not been
+> formally released. Backward compatibility and availability are not guaranteed.
+
 S2 plan P4.1's measurement for F-423 (does more than one md1 string fit one
 SeedHammer plate side?). `go run .` prints the analytic upper bound
 (`backup.CharsPerLine` / `backup.LinesPerPlate`) and then trial-fits 1, 2, and

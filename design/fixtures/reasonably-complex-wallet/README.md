@@ -1,5 +1,8 @@
 # "Our reasonably complex wallet" — the named fixture
 
+> **Not version 1 yet.** This software has not reached v1 and has not been
+> formally released. Backward compatibility and availability are not guaranteed.
+
 > ## THERE ARE TWO COPIES OF EACH POLICY, AT DIFFERENT ACCOUNTS (F-593)
 >
 > | file | account | what it is for |
