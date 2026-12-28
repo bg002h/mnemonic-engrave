@@ -281,19 +281,23 @@ with `unexpected argument` if you pass it.
 
 ### And if you already typed it before reading any of this
 
-The refusal tells you how to clean up, and the instruction that matters is the
-one people get wrong: **match on the COMMAND, never on the secret** — grepping
+Take the command out of the shell's history by hand; the instruction that matters
+is the one people get wrong: **match on the COMMAND, never on the secret** — grepping
 for your own seed types it into history a second time.
 
+Close every other terminal, open one new terminal and type:
+
 ```sh
-zsh:    fc -W; sed -i '/\bms split\b/d' "$HISTFILE"; h=$HISTSIZE; HISTSIZE=0; HISTSIZE=$h; fc -R
-bash:   history -w; sed -i '/\bms split\b/d' "$HISTFILE"; history -c; history -r
-fish:   history clear-session
+  bash or zsh:  f=$HISTFILE; unset HISTFILE; nano "$f"
+                then delete every line of the command, and save.
+  fish:         history delete --contains "ms split"
+                then answer with the number of the command, typed twice with two dots, as in 1..1
+  Terminal on macOS keeps more copies, in the files of ~/.zsh_sessions and ~/.bash_sessions: do the same in each.
 ```
 
-> Run **all** of the steps: the entry is still in the shell's MEMORY, so editing
-> the history file alone changes nothing and the shell writes it back at exit.
-> And `shred -u` any file you pasted from.
+(An ms that prints other steps is older than this page. Use these.)
+
+This does not prove that the seed is gone: your editor, your shell or a backup can hold a copy. If the seed guards real money, the safe way is a new one. Then delete any file you pasted the seed from.
 
 ---
 
