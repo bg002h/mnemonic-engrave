@@ -271,6 +271,7 @@ jobs:
           sudo apt-get update && sudo apt-get install -y minisign python3-yaml
           bash scripts/test/release-archive-test.sh
           bash scripts/test/sh2-flash-test.sh
+          bash scripts/test/sign-preflight-test.sh
           bash scripts/rust-licenses.sh > "$RUNNER_TEMP/rust-licenses.txt"
           grep -q '^secp256k1-sys ' "$RUNNER_TEMP/rust-licenses.txt"
 

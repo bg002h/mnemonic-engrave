@@ -5770,11 +5770,13 @@ fn report_text_that_reads_as_secret(records: &[String]) {
         let advice = match reads {
             text_secret::Reads::SeedPhrase => {
                 "Do not keep this payload. Give the words by themselves as a record, in small \
-                 letters with one space between them, without text:, and me encrypts them"
+                 letters with one space between them, without text:, and me encrypts them, \
+                 unless you pass --no-passphrase"
             }
             text_secret::Reads::Ms1 => {
                 "Do not keep this payload. Give the ms1 string by itself as a record, without \
-                 text:: me encrypts a seed card, and says so if it cannot take the string"
+                 text:: me encrypts a seed card, unless you pass --no-passphrase, and says so if \
+                 it cannot take the string"
             }
             text_secret::Reads::PrivateKey => {
                 "Do not keep this payload. me has no record that encrypts a private key"

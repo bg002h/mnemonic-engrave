@@ -263,9 +263,15 @@ chmod 600 ~/.sh2/sh2-boot-key.pem
 # your backups and must survive for the life of the machine. With a long password:
 #   openssl pkcs8 -topk8 -v2 aes-256-cbc -iter 1000000 \
 #     -in ~/.sh2/sh2-boot-key.pem -out ~/.sh2/sh2-boot-key.enc.pem
-# The copy begins with "BEGIN ENCRYPTED PRIVATE KEY". One that begins with
-# "BEGIN EC PRIVATE KEY" (`openssl ec -aes256`) is in an older form whose password
-# is quick to guess: make a new one and destroy that one.
+# Check the copy: this must print the same fingerprint as the key itself:
+#   openssl ec -in ~/.sh2/sh2-boot-key.enc.pem -pubout -conv_form uncompressed \
+#     -outform DER | tail -c 64 | sha256sum
+# To restore it:
+#   openssl ec -in sh2-boot-key.enc.pem -out ~/.sh2/sh2-boot-key.pem
+# The copy begins with "BEGIN ENCRYPTED PRIVATE KEY". An older backup copy made
+# with `openssl ec -aes256` begins with "BEGIN EC PRIVATE KEY", and its password is
+# quick to guess: make a new copy, check it, and only then destroy the old copy.
+# The working key sh2-boot-key.pem begins with that line too: keep it.
 ```
 
 > **Not inside any git repo.** The seedhammer fork's `.gitignore` covers only

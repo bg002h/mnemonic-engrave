@@ -10,8 +10,8 @@
 //! a whole ms1 string, also in groups; an extended private key (`xprv` and its
 //! like) and a private key in WIF. It does not read a seed with a wrong or
 //! missing word, with words cut to four letters or with other words between them
-//! ("1st", "Word 1:"), another language, or a key in hex: silence is no proof
-//! that a text is harmless.
+//! ("1st", "Word 1:"), another language, a private key cut over two lines or into
+//! groups, or a key in hex: silence is no proof that a text is harmless.
 
 use zeroize::{Zeroize, Zeroizing};
 
@@ -66,10 +66,10 @@ fn holds_seed_phrase(text: &str) -> bool {
     })
 }
 
-/// Read with every mark and space dropped, for a card written in groups. A
-/// codex32 string has 48 to 93 or 125 to 127 characters, and none of `1`, `b`,
-/// `i` and `o` after its `ms1`, so each such length is tried up to the first of
-/// those: text after the card does not hide it.
+/// Read with every mark and space dropped, for a card written in groups. The
+/// codec takes 48 to 93 or 125 to 127 characters, and the alphabet has none of
+/// `1`, `b`, `i` and `o`, so each such length is tried up to the first of those
+/// after `ms1`: text after the card does not hide it.
 fn holds_ms1(text: &str) -> bool {
     let mut joined = Zeroizing::new(String::with_capacity(text.len()));
     joined.extend(

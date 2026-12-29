@@ -289,7 +289,7 @@ crates.io) also take; each binary keeps its own policy.
 Release archives (`mnemonic-engrave-<tag>-<os>-<arch>.tar.gz` / `.zip`) bundle
 `me` + the `me-preview` sidecar and are published with a `SHA256SUMS` file that
 is [minisign](https://jedisct1.github.io/minisign/)-signed (`SHA256SUMS.minisig`).
-The signing public key is pinned here (every archive also holds a copy,
+The signing public key is pinned here (newer archives also hold a copy,
 `minisign.pub`):
 
 ```
