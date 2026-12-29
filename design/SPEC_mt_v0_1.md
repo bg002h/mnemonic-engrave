@@ -892,6 +892,12 @@ overturned an earlier assumption and are marked.
        mt decode < plates.txt > tx.hex; rc=$?
        [ $(( rc & ~16 )) -eq 0 ] && bitcoin-cli sendrawtransaction "$(cat tx.hex)"
 
+   **A `DEAD` transaction (§6a) exits 1 in `decode` and in `inspect`** (changed
+   2026-12-29; before, 0), as it does in `encode`. It is a check that said no.
+   The report is printed, and `decode` still puts the hex on stdout, because the
+   plate reads in full. The one-liner above stops there and does not try to send
+   it.
+
    This closes the pipe `mt` sits in the middle of: **hex or PSBT in
    (§8.2e), `mt1` strings onto steel, hex back out.** Everything human goes to
    stderr at both ends, so the pipe stays clean.
