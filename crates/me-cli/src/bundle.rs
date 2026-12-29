@@ -106,14 +106,14 @@ impl std::fmt::Display for BundleError {
             BundleError::RefusedSecret { preimage: false } => write!(
                 f,
                 "refusing to process ms1 over this tool: ms1 is secret seed entropy — \
-                 enter it by hand on the device (New > Input Seed > CODEX32), never via NFC/this tool"
+                 enter it by hand on the device (Backup Wallet > Input Seed > M*1 STRING), never via NFC/this tool"
             ),
             BundleError::RefusedSecret { preimage: true } => write!(
                 f,
                 "refusing to process ms1 over this tool: this is a hashlock PREIMAGE plate \
                  (`ms inspect` calls it `tag: hash`), not seed entropy — it is secret and \
                  BEARER, so whoever reads it can spend the hashed path. It is not entered \
-                 through CODEX32 seed entry. Keep it apart from the policy plates; \
+                 through the device's Input Seed menu. Keep it apart from the policy plates; \
                  `me bundle` never carries it"
             ),
             // A1/F1: NEVER interpolate the raw input string (`s`) here — a
@@ -1109,15 +1109,15 @@ mod tests {
             msg.contains("PREIMAGE plate"),
             "a preimage plate is not named as one:\n{msg}"
         );
-        // The message DOES name CODEX32 -- to say the plate does not go there,
+        // The message DOES name the Input Seed menu -- to say the plate does not go there,
         // because that is where the old text sent it and where an operator
         // who read it once will go. What must not survive is the INSTRUCTION.
         assert!(
-            !msg.contains("New > Input Seed > CODEX32"),
-            "a preimage plate is still sent to CODEX32 seed entry, which cannot accept it:\n{msg}"
+            !msg.contains("Backup Wallet > Input Seed > M*1 STRING"),
+            "a preimage plate is still sent to seed entry, which cannot accept it:\n{msg}"
         );
         assert!(
-            msg.contains("not entered through CODEX32"),
+            msg.contains("not entered through the device's Input Seed menu"),
             "the preimage message does not correct the screen the old text named:\n{msg}"
         );
         assert_eq!(pre.exit_code(), 2, "the refusal verdict must not change");
@@ -1127,7 +1127,8 @@ mod tests {
         let seed = run_bundle(SEED_MS1).expect_err("a seed ms1 must still be refused");
         let smsg = seed.to_string();
         assert!(
-            smsg.contains("secret seed entropy") && smsg.contains("CODEX32"),
+            smsg.contains("secret seed entropy")
+                && smsg.contains("Backup Wallet > Input Seed > M*1 STRING"),
             "a seed card lost its (correct) guidance:\n{smsg}"
         );
         assert_eq!(seed.exit_code(), 2);

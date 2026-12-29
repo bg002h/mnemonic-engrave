@@ -4436,6 +4436,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             // what they want, and the content default only decides when
             // nobody has. What §2.4 forbids is deciding SILENTLY.
             let sealing = decide_sealing(&recs, *no_passphrase, *passphrase_ask, *passphrase_words);
+            report_text_that_reads_as_secret(&recs);
             // H6 §8.2.4 — AFTER the sealing line, because its own wording refers
             // to it. The sealing decision is unchanged: classification
             // is unconditional, so the strict classifier it calls already sees
@@ -5682,10 +5683,19 @@ fn decide_sealing(
             index_list(&unconfirmed)
         )
     });
+    let free_text = records
+        .iter()
+        .any(|r| sysw::classify(r) == sysw::record::Class::FreeText);
     if secret.is_empty() {
         // THE CASE §2.4 EXISTS FOR, and the only honest verdict: there is
         // nothing this container would encrypt.
         match &unconfirmed_note {
+            // Free text is no secret kind, but `me` does not know what it says.
+            None if free_text => eprint!(
+                "sealing:  NOT SEALED — no record in this payload is of a secret kind, so there \n      \
+                 is nothing to encrypt. Free text is never encrypted, whatever it says. The \n      \
+                 container is cleartext: anyone holding the file can read it."
+            ),
             None => eprint!(
                 "sealing:  NOT SEALED — no record in this payload is secret material, so there \n      \
                  is nothing to encrypt. The container is cleartext: anyone holding the file \n      \
@@ -5723,7 +5733,7 @@ fn decide_sealing(
     eprintln!(
         "sealing:  SEALED — this payload holds secret material ({}), so it is encrypted \n      \
          and opens only with the passphrase{}. Pass --no-passphrase to write it in \n      \
-         cleartext instead.{}",
+         cleartext instead.{}{}",
         secret.join(", "),
         match asked {
             Some(flag) => format!(" you chose with {flag}"),
@@ -5732,9 +5742,51 @@ fn decide_sealing(
         match &unconfirmed_note {
             Some(note) => format!("\n      Not sealed: {note}."),
             None => String::new(),
+        },
+        if free_text {
+            "\n      Not sealed: the free text (text:), which is never encrypted."
+        } else {
+            ""
         }
     );
     true
+}
+
+/// Free text is never encrypted (SPEC_systemwide_payloads §3.3.1), so a seed
+/// that somebody keeps as text stays readable. Say so; pack as before. Names
+/// the kind and the record, never the text.
+fn report_text_that_reads_as_secret(records: &[String]) {
+    use mnemonic_engrave::sysw::{classify, record, text_secret};
+    for (i, r) in records.iter().enumerate() {
+        if classify(r) != record::Class::FreeText {
+            continue;
+        }
+        let Some(reads) = record::decode_text(r)
+            .ok()
+            .and_then(|t| text_secret::reads_as_secret(&t))
+        else {
+            continue;
+        };
+        let advice = match reads {
+            text_secret::Reads::SeedPhrase => {
+                "Do not keep this payload. Give the words by themselves as a record, in small \
+                 letters with one space between them, without text:, and me encrypts them"
+            }
+            text_secret::Reads::Ms1 => {
+                "Do not keep this payload. Give the ms1 string by itself as a record, without \
+                 text:: me encrypts a seed card, and says so if it cannot take the string"
+            }
+            text_secret::Reads::PrivateKey => {
+                "Do not keep this payload. me has no record that encrypts a private key"
+            }
+        };
+        eprintln!(
+            "warning: record {i} (records count from 0) is free text, and it holds what reads as \
+             {}. Free text is NOT encrypted: anyone who holds the file or the machine can read \
+             it. {advice}.",
+            reads.name()
+        );
+    }
 }
 
 /// `0`, `0 and 1`, `0, 1 and 2`: record indices for a sentence.
@@ -6800,6 +6852,10 @@ fn canonical_sentence(i: usize, why: mnemonic_engrave::sysw::Spelling) -> String
             "record {i}, as given (records count from 0) is a text: record whose character {at} (characters count \
              from 1) is not one the SeedHammer II plate font can engrave. Use only printable ASCII (space to ~) and \
              line breaks, then re-run."
+        ),
+        S::BlankText => format!(
+            "record {i}, as given (records count from 0) is a text: record with nothing to engrave: its text is empty, \
+             or only spaces and line breaks. Leave the record out or give it a text, then re-run."
         ),
         S::NotUtf8Body(prefix) => {
             let head = format!(

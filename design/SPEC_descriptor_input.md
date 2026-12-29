@@ -1260,8 +1260,9 @@ same input.
 > *"note: your input names no derivation below the key origins; `<0;1>/*`
 > is the standard receive/change continuation below such origins — the
 > convention your wallet software already uses (in the standards: the
-> BIP-44 family's change level, and BIP-388's canonical tail). Addresses
-> are unchanged by making it explicit."*
+> BIP-44 family's change level, and BIP-388's canonical tail). If your
+> wallet means something else, its addresses are not those above: compare
+> them before you engrave."*
 >
 > (Origin-family-neutral per R0 r9's I3: (a′) fires for BIP-44/49/84
 > promoted keys and BIP-48 cosigners alike — the walk's own journey 2 was

@@ -73,6 +73,12 @@ while IFS= read -r cmd; do
 done < <(sed -n -E 's/^ {5,}((minisign|sha256sum) .*)$/\1/p' "$T/x/VERIFY.txt")
 if [ "$n" -ge 2 ]; then ok "$n commands run"; else bad "only $n commands found"; fi
 
+if grep -q '^ *mnemonic-engrave v9\.9\.9 SHA256SUMS$' "$T/x/VERIFY.txt"; then
+  ok "VERIFY.txt names the trusted comment of its version"
+else
+  bad "VERIFY.txt names the trusted comment of its version"
+fi
+
 # The check can say no: one byte more in the archive.
 echo x >> "$T/one/$A"
 if (cd "$T/one" && sha256sum -c SHA256SUMS --ignore-missing) > /dev/null 2>&1; then
@@ -80,6 +86,45 @@ if (cd "$T/one" && sha256sum -c SHA256SUMS --ignore-missing) > /dev/null 2>&1; t
 else
   ok "a changed archive is refused"
 fi
+# Which run counts as a release: a version tag alone, in both jobs that ask.
+if [ "$(grep -c 'IS_RELEASE:' "$ROOT/.github/workflows/release.yml")" = 2 ] \
+  && [ "$(grep -cF "IS_RELEASE: \${{ startsWith(github.ref, 'refs/tags/v') }}" "$ROOT/.github/workflows/release.yml")" = 2 ]; then
+  ok "only a version tag counts as a release"
+else
+  bad "only a version tag counts as a release"
+fi
+
+# What the signing steps sign, with the key made above: a tag's checksums, and in
+# a rehearsal a note that names no program.
+for s in "Sign with minisign" "Verify the signature against the pinned public key"; do
+  python3 -I "$T/step.py" "$ROOT/.github/workflows/release.yml" "$s" | sed "s|$PIN|$KEY|"
+done > "$T/sign.sh" || true
+sign() { # folder is-release tag
+  mkdir -p "$1"
+  cp "$W/release/SHA256SUMS" "$1/"
+  : > "$1.out"
+  # Each step is a shell of its own in the job; here the outputs of the first are
+  # the FILE and COMMENT of the others.
+  (cd "$1" && export IS_RELEASE="$2" TAG="$3" RUN=https://example.invalid/run/1 GITHUB_SHA=0123abc \
+    GITHUB_OUTPUT="$1.out" KEYFILE="$T/k.sec" MINISIGN_PASSWORD="" &&
+    python3 -I "$T/step.py" "$ROOT/.github/workflows/release.yml" "Choose what to sign" | bash -e &&
+    FILE="$(sed -n 's/^file=//p' "$1.out")" && COMMENT="$(sed -n 's/^comment=//p' "$1.out")" && export FILE COMMENT &&
+    bash -e "$T/sign.sh") > "$1.log" 2>&1
+}
+if sign "$T/tag" true v9.9.9 && [ -s "$T/tag/SHA256SUMS.minisig" ] && [ ! -e "$T/tag/REHEARSAL.txt" ] \
+  && grep -qx 'trusted comment: mnemonic-engrave v9.9.9 SHA256SUMS' "$T/tag/SHA256SUMS.minisig"; then
+  ok "a tag's checksums are signed, with its version in the trusted comment"
+else
+  bad "a tag's checksums are signed, with its version in the trusted comment: $(tail -2 "$T/tag.log")"
+fi
+if sign "$T/dry" false some/branch && [ -s "$T/dry/REHEARSAL.txt.minisig" ] && [ ! -e "$T/dry/SHA256SUMS.minisig" ] \
+  && grep -qx 'trusted comment: mnemonic-engrave REHEARSAL, not a release' "$T/dry/REHEARSAL.txt.minisig" \
+  && ! grep -qE '[0-9a-f]{64}|\.(tar\.gz|zip)' "$T/dry/REHEARSAL.txt"; then
+  ok "a rehearsal signs a note that names no program, and not the checksums"
+else
+  bad "a rehearsal signs a note that names no program, and not the checksums: $(tail -2 "$T/dry.log")"
+fi
+
 # The job that holds the signing key runs no Rust toolchain and no script that
 # fetches crates: the licence texts are made in a job without secrets.
 cat > "$T/jobs.py" <<'EOF'

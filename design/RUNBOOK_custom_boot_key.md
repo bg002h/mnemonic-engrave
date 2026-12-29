@@ -260,8 +260,12 @@ mkdir -p ~/.sh2 && chmod 700 ~/.sh2
 openssl ecparam -name secp256k1 -genkey -noout -out ~/.sh2/sh2-boot-key.pem
 chmod 600 ~/.sh2/sh2-boot-key.pem
 # Encrypted at rest is better -- this key gates firmware for a device holding
-# your backups and must survive for the life of the machine:
-#   openssl ec -in ~/.sh2/sh2-boot-key.pem -aes256 -out ~/.sh2/sh2-boot-key.enc.pem
+# your backups and must survive for the life of the machine. With a long password:
+#   openssl pkcs8 -topk8 -v2 aes-256-cbc -iter 1000000 \
+#     -in ~/.sh2/sh2-boot-key.pem -out ~/.sh2/sh2-boot-key.enc.pem
+# The copy begins with "BEGIN ENCRYPTED PRIVATE KEY". One that begins with
+# "BEGIN EC PRIVATE KEY" (`openssl ec -aes256`) is in an older form whose password
+# is quick to guess: make a new one and destroy that one.
 ```
 
 > **Not inside any git repo.** The seedhammer fork's `.gitignore` covers only
@@ -374,7 +378,7 @@ treat each as one attempt.
 Only once it passes:
 
 ```sh
-picotool otp set -s BOOT_FLAGS1.KEY_VALID 0x2   # slot 1 (slot 2 = 0x4, slot 3 = 0x8)
+picotool otp set -s BOOT_FLAGS1.KEY_VALID 0x2 --ser <THIS BOARD'S SERIAL>   # slot 1 (slot 2 = 0x4, slot 3 = 0x8)
 ```
 
 Then **close the loop with the read-only post-write check** — not a bare

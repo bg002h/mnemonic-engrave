@@ -6,18 +6,20 @@
 //! trailer. `sha2` is already a dependency of this crate.
 
 use sha2::Digest as _;
+use zeroize::Zeroizing;
 
 const ALPHABET: &[u8; 58] = b"123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 
 /// Decode base58 (no checksum). `None` on any character outside the alphabet.
-fn decode(s: &str) -> Option<Vec<u8>> {
+/// It may hold a private key, so what is left behind is wiped.
+fn decode(s: &str) -> Option<Zeroizing<Vec<u8>>> {
     // Reject non-ASCII up front: the index table below is byte-oriented, and a
     // multi-byte char would otherwise be split into bytes that are not in the
     // alphabet anyway — but saying so is cheaper than reasoning about it.
     if !s.is_ascii() {
         return None;
     }
-    let mut out: Vec<u8> = Vec::with_capacity(s.len());
+    let mut out: Zeroizing<Vec<u8>> = Zeroizing::new(Vec::with_capacity(s.len()));
     for c in s.bytes() {
         let v = ALPHABET.iter().position(|a| *a == c)? as u32;
         // out = out * 58 + v, big-endian.
@@ -34,7 +36,8 @@ fn decode(s: &str) -> Option<Vec<u8>> {
     }
     // Leading '1's are leading zero bytes.
     let zeros = s.bytes().take_while(|c| *c == b'1').count();
-    let mut res = vec![0u8; zeros];
+    let mut res = Zeroizing::new(Vec::with_capacity(zeros + out.len()));
+    res.resize(zeros, 0u8);
     res.extend_from_slice(&out);
     Some(res)
 }
