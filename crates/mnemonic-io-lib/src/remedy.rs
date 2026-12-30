@@ -1,20 +1,23 @@
 //! The text that tells a person how to take a command, with a secret in it, out of the shell
 //! history.
 //!
-//! **No printed step rewrites, copies, filters or clears a history.** The scripts that did were
+//! **No printed step rewrites, copies, filters or clears the main history.** The scripts that did were
 //! faulty in every review: they lost commands that held no secret, or left the secret without a
 //! word. A person takes the line out in an editor. fish edits its own history, and asks the person
-//! which entries to delete.
+//! which entries to delete. Only the copies that Terminal on macOS keeps for each window are
+//! deleted whole: `nano` on a Mac opens one file at a time, so a copy would be missed.
 //!
 //! **The text does not promise that the secret is gone.** It says that the safe way is a new
 //! secret, gives one line for each shell, and says that copies can stay.
 //!
-//! Three things the steps rest on:
+//! Four things the steps rest on:
 //!
 //! - A shell writes what it holds in memory when it closes, so every other terminal is closed
 //!   first.
 //! - `unset HISTFILE` keeps the one terminal that runs the editor from writing its memory over the
 //!   edited file when it closes.
+//! - In Terminal on macOS each window has a history file of its own, so `$HISTFILE` can name an
+//!   empty file there: the main file is opened by its name.
 //! - The person searches for the command and never types the secret, which would record it again.
 
 /// The form in which a caller's own pattern writes the space between its words
@@ -43,7 +46,12 @@ pub fn history_purge_block_on(command: &str, system: &str) -> String {
         "                then answer with the number of the command, typed twice with two dots, as in 1..1".to_string(),
     ];
     if system == "macos" {
-        lines.push("  Terminal on macOS keeps more copies, in the files of ~/.zsh_sessions and ~/.bash_sessions: do the same in each.".to_string());
+        lines.extend([
+            "  macOS, also:  nano ~/.zsh_history".to_string(),
+            "                then delete every line of the command there too, and save. Then type:".to_string(),
+            "                rm ~/.zsh_sessions/*.history*".to_string(),
+            "                This deletes the copies that Terminal keeps for each window (if you typed it exactly so, an error means that there are none). For bash, type bash in the place of zsh in both lines. In Terminal the bash or zsh line above can open an empty file: these two are needed all the same.".to_string(),
+        ]);
     }
     lines.extend([
         "Look for the command, never for the secret: typing the secret would put it there again.".to_string(),

@@ -1,5 +1,5 @@
 //! `me` refuses a secret on argv and prints how to take it out of the shell history. No printed
-//! step rewrites a history: a person takes the line out in an editor. So the test takes the line
+//! step rewrites the main history: a person takes the line out in an editor. So the test takes the line
 //! for bash and zsh from the binary's own refusal and runs it in a real interactive shell, with a
 //! stand-in named `nano` in place of the person, and a control that shows that the secret had
 //! reached the history. The library's tests hold the text, and run the line for fish.
