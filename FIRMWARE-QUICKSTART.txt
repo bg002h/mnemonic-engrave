@@ -242,10 +242,10 @@ AC with sleep disabled, and do not touch the bench during (d) and (f).
      begin with "BEGIN EC PRIVATE KEY": its password is quick to guess, or it has
      none. Make a new copy with the command above, check it, and only then destroy
      the old copy. Give the new copy another name,
-     -out ~/.sh2/sh2-boot-key.enc2.pem, and use that name in the check: the old
-     copy may have the name in the command above, which would overwrite it before
-     the new one is checked. Your working key, ~/.sh2/sh2-boot-key.pem, begins
-     with that line too: it is no copy. Keep it.
+     -out ~/.sh2/sh2-boot-key.enc2.pem, and use that name in the check and when
+     you restore it: the old copy may have the name in the command above, which
+     would overwrite it before the new one is checked. Your working key,
+     ~/.sh2/sh2-boot-key.pem, begins with that line too: it is no copy. Keep it.
 
      NEVER re-run this step. If the file is missing later, you have LOST the
      key -- stop and read the runbook's Recovery section. Generating a second
