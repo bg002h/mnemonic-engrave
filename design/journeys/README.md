@@ -1,5 +1,8 @@
 # Operator journeys
 
+> **Not version 1 yet.** This software has not reached v1 and has not been
+> formally released. Backward compatibility and availability are not guaranteed.
+
 Regenerate `transcript_hashvault.sh` first. Both `transcript_pathological.sh` and
 `transcript_tr_pathological.sh` use its plates as the wrong-wallet control during restore.
 

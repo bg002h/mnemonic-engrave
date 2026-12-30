@@ -475,7 +475,7 @@ tests and vectors assert the bits that must be set, not the exact sum.
 | `me seal --iterations 5` | 64 | |
 | `ms` reading two inputs from stdin | 64 | |
 | `@env:NAME` with NAME unset | 32 | |
-| `mt encode` on an input the node proves spent | 1 | `mt verify` never asks a node |
+| `mt encode`, `mt decode` or `mt inspect` on an input the node proves spent | 1 | `mt verify` never asks a node. `decode` and `inspect` print their output all the same |
 | `mt verify --bitcoin-cli …` | 64 | a node flag on a verb that never asks a node |
 | `me` with `--as` omitted where the tool will not choose a packing | 8 | a flag would choose (ruling 7) |
 | `me sysw hash` with no records | 64 | a missing required input, judged from argv |
@@ -597,8 +597,13 @@ does.
     (`mt verify` and `mk verify` print `OK` and exit 16), and must name the
     correction beside it.
   - A field that only describes the world is not a failure and leaves the code
-    alone. `mt inspect`'s STATUS DEAD (the transaction is spent on chain) is
+    alone. `mt inspect`'s STATUS PENDING (a parent is not in a block yet) is
     such a field.
+  - Changed 2026-12-29 (Brian's ruling): STATUS DEAD (another transaction
+    spent an input) was named here as such a field. It is not: it is "an input
+    the node proves spent", which the table of the codes gives as an example of
+    1. The transaction can never be sent, so `mt decode` and `mt inspect` print
+    the whole report and set 1, as `mt encode` does.
   - A classify verb such as `gui-schema --classify-descriptor` exits 0
     whatever class it prints.
 - **R6. Every correction sets REPAIRED (decision 5).** This applies in any

@@ -1,5 +1,8 @@
 # On-device acceptance tags — device-csid-warning cycle
 
+> **Not version 1 yet.** This software has not reached v1 and has not been
+> formally released. Backward compatibility and availability are not guaranteed.
+
 Four NDEF tag payloads, generated from the vendored mk chunk-set-id
 corpus's fixture pair (`seedhammer/mk/testdata/csid_ext_v0.1.json`,
 `SEED_pinned_12345_ef12f` / `SEED_plate_b_ef12f`), via the host `me`

@@ -1,5 +1,8 @@
 # f434-fit-measure
 
+> **Not version 1 yet.** This software has not reached v1 and has not been
+> formally released. Backward compatibility and availability are not guaranteed.
+
 F-434's real-fix measurement (`design/FOLLOWUPS.md` F-433/F-434): if
 `backup.EngraveText` advanced a paragraph by `max(textLines, qrLines)`
 instead of text lines only (the fix F-434 names but has not built), how many
