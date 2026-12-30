@@ -16,8 +16,8 @@
 //!   first.
 //! - `unset HISTFILE` keeps the one terminal that runs the editor from writing its memory over the
 //!   edited file when it closes.
-//! - In Terminal on macOS each window has a history file of its own, so `$HISTFILE` can name an
-//!   empty file there: the main file is opened by its name.
+//! - In Terminal on macOS each window has a history file of its own, unless the person shares one
+//!   history, so `$HISTFILE` can name an empty file there: the main file is opened by its name.
 //! - The person searches for the command and never types the secret, which would record it again.
 
 /// The form in which a caller's own pattern writes the space between its words

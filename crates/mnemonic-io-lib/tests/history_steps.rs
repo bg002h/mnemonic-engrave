@@ -229,9 +229,9 @@ mod shells {
         }
     }
 
-    /// The two commands for macOS, taken from the printed text and run in zsh and bash: the main file is
-    /// opened by its name and keeps the other commands, the copies of each window go, and nothing
-    /// else does.
+    /// The two commands for macOS, taken from the printed text and run in zsh and bash: the main
+    /// file is opened by its name and keeps the other commands, the copies of each window go, and
+    /// the .session file beside them stays.
     #[test]
     fn the_printed_macos_lines_reach_the_main_file_and_the_copies_of_each_window() {
         let block = remedy::history_purge_block_on(WORDS, "macos");

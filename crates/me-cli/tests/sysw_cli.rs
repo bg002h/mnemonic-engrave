@@ -2528,7 +2528,7 @@ fn allow_argv_secret_proceeds() {
 /// Operator: telling someone to "remove the line from your shell history" says
 /// WHAT and not HOW. The person searches for the COMMAND NAME, because typing the
 /// secret would put it into history a second time, and no printed step rewrites
-/// the history.
+/// the main history.
 #[test]
 fn the_argv_refusal_names_the_command_that_purges_history() {
     let dir = tempfile::tempdir().unwrap();
@@ -2548,7 +2548,7 @@ fn the_argv_refusal_names_the_command_that_purges_history() {
         assert!(err.contains(say), "give the actual command: {err}");
     }
     for script in ["sed -E", "clear-session", "fc -W", "history -c"] {
-        assert!(!err.contains(script), "no step rewrites a history: {err}");
+        assert!(!err.contains(script), "no step rewrites the main history: {err}");
     }
 }
 

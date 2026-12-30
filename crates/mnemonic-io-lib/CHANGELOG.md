@@ -6,7 +6,7 @@ All notable changes to mnemonic-io-lib are documented here. Earlier versions are
 
 ### Removed
 
-- `remedy::history_purge_recipes`. No printed step rewrites, copies, filters or clears a shell history.
+- `remedy::history_purge_recipes`. No printed step rewrites, copies, filters or clears the main shell history.
 
 ### Added
 
