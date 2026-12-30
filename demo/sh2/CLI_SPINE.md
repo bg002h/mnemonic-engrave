@@ -294,8 +294,8 @@ Close every other terminal, open one new terminal and type:
                 then answer with the number of the command, typed twice with two dots, as in 1..1
   macOS, also:  nano ~/.zsh_history
                 then delete every line of the command there too, and save. Then type:
-                cd ~/.zsh_sessions && rm ./*.history*
-                This deletes the copies that Terminal keeps for each window (if you typed it exactly so, an error means that there are none). For bash, type bash in the place of zsh in both lines. In Terminal the bash or zsh line above can open an empty file: these two are needed all the same.
+                (cd ~/.zsh_sessions && rm ./*.history*)
+                This deletes the copies that Terminal keeps for each window (if you typed it exactly so, with the parentheses, an error means that there are none). For bash, type bash in the place of zsh in both lines. In Terminal the bash or zsh line above can open an empty file: these two are needed all the same. If you typed the command in fish, leave both lines out.
 ```
 
 (An ms that prints other steps is older than this page. Use these.)
