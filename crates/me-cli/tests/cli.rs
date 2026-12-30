@@ -43,7 +43,9 @@ fn ms1_is_refused_with_exit_2() {
         .write_stdin(MS1)
         .assert()
         .code(2)
-        .stderr(predicates::str::contains("CODEX32"));
+        .stderr(predicates::str::contains(
+            "Backup Wallet > Input Seed > M*1 STRING",
+        ));
 }
 
 #[test]
@@ -178,7 +180,9 @@ fn bundle_ms1_refused_exit_2() {
         .write_stdin(MS1)
         .assert()
         .code(2)
-        .stderr(predicates::str::contains("CODEX32"));
+        .stderr(predicates::str::contains(
+            "Backup Wallet > Input Seed > M*1 STRING",
+        ));
 }
 
 // A3/F4: interior separators ('-' or whitespace) in an otherwise-valid md1 are
@@ -264,7 +268,7 @@ fn bundle_corrupted_mk1_does_not_leak_full_string() {
 // bundle line position. Exit 2 / RefusedSecret on BOTH convert and bundle (an ms1
 // is an input neither verb has a flag to take: exit-code spec §3); the
 // secret body is NEVER echoed to stderr (regression insurance for the Step 3 A1
-// redaction). "No decode" is asserted via the refusal's own MESSAGE (CODEX32),
+// redaction). "No decode" is asserted via the refusal's own MESSAGE (the device menu),
 // not timing: a decode error shares the code 2 now.
 #[test]
 fn ms1_refusal_table() {
@@ -311,7 +315,7 @@ fn ms1_refusal_table() {
                 "{label} via {mode:?}: expected exit 2 (RefusedSecret); stderr={stderr}"
             );
             assert!(
-                stderr.contains("CODEX32"),
+                stderr.contains("Backup Wallet > Input Seed > M*1 STRING"),
                 "{label} via {mode:?}: refusal message missing: {stderr}"
             );
             assert!(
@@ -333,7 +337,10 @@ fn ms1_refusal_table() {
             code, 2,
             "bundle ms1 {label}: expected exit 2; stderr={stderr}"
         );
-        assert!(stderr.contains("CODEX32"), "bundle ms1 {label}: {stderr}");
+        assert!(
+            stderr.contains("Backup Wallet > Input Seed > M*1 STRING"),
+            "bundle ms1 {label}: {stderr}"
+        );
         assert!(
             !stderr.contains(BODY),
             "bundle ms1 {label}: leaked secret body: {stderr}"

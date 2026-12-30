@@ -70,7 +70,7 @@ impl std::fmt::Display for ConvertError {
                 f,
                 "refusing to emit ms1 over NFC: ms1 is secret seed entropy and must never be \
                  transmitted by radio (RF eavesdropping risk). Enter it by hand on the device: \
-                 New > Input Seed > CODEX32."
+                 Backup Wallet > Input Seed > M*1 STRING."
             ),
             ConvertError::Validate(e) => write!(f, "{e}"),
             ConvertError::Ndef(e) => write!(f, "{e}"),

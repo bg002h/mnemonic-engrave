@@ -73,7 +73,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that the secret is gone. It says that the shell may have kept the command and the secret; that for a secret that guards real
   money the safe way is a new one, since copies can stay behind that nobody finds; one line for bash and zsh and one for fish,
   to take the command out (in fish the answer is the number typed twice with two dots, as in `1..1`); on macOS, to do the
-  same in the files of Terminal; and that your editor, your shell or a backup can hold a copy.
+  same in the main history file by its name, and to delete the copies that Terminal keeps for each window; and that your
+  editor, your shell or a backup can hold a copy.
 - The release archives hold `LICENSE`, `UNLICENSE` and the licence texts of the Rust crates, of the Rust and Go standard
   libraries and of musl; `VERIFY.txt` says in which folder its commands are run. The programs are built with `--locked`.
 - An unsealed payload with a byte set in a header field that only a sealed one uses (kdf, aead, iterations, salt, iv) is
@@ -81,6 +82,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A `now:` record with a zero in front of its seconds or its height is refused, so that one time has one record. `me` never
   wrote one.
 - An extended key at depth 0 that names a parent key or a child number is refused, as BIP-32 and Bitcoin Core do.
+- `me sysw pack`: a `text:` record that is empty or holds only spaces and line breaks is refused (exit 2): its plate would
+  stay blank.
 - Every text about such an input says it "is not fully signed (no signature, or fewer than its script asks for)".
 - `me sysw pack` and `me seal`: a passphrase that `me` made and cannot show (standard error closed or read-only; for
   `seal` also a failed write) is exit 32 and writes no payload; before, a payload was written that nobody could open.
@@ -91,6 +94,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `00000000`, which the record does not carry, and then no longer says "Nothing else is lost.".
 - `me bundle` of an mk1 card whose strings are given more than once says so, in place of "incomplete/inconsistent". A
   card that is also short or mixed keeps that message.
+- `me sysw pack` with a `text:` record says that free text is never encrypted, also beside a secret record. When the
+  text holds what reads as a seed phrase, an ms1 string or a private key, it warns, and names the record and the kind, never
+  the text. The payload is the same as before.
+- The texts that send you to the device to type an `ms1` card name the menu that the device has now: Backup Wallet > Input
+  Seed > M*1 STRING.
+- The note about the added `<0;1>/*` asks you to compare the addresses, in place of saying that they do not change.
 - `me seal` shows the passphrase it made before it writes the payload, so the notice comes above `me: wrote …`.
 - `me sysw pack` and `me seal`: when the `--out` file cannot be written after the passphrase was shown, the last line says
   that the passphrase opens nothing. So does `me sysw pack` when the payload goes to standard output and that write fails.

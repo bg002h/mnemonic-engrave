@@ -14,7 +14,7 @@ A host-side CLI that bridges the **m-format constellation** onto a [SeedHammer I
 ## What it does
 
 - `md1` / `mk1` / `mt1` (public) → validate (via the `md-codec`/`mk-codec`/`mt-codec` BCH checksums) → emit a TLV-wrapped NDEF Text record → write to an NFC tag / push from a phone → SeedHammer II scans → engrave.
-- `ms1` (secret) → **refused** over NFC; type it on the device's air-gapped CODEX32 keypad.
+- `ms1` (secret) → **refused** over NFC; type it on the air-gapped device (Backup Wallet > Input Seed > M*1 STRING).
 
 Validation is **per-string** (a single chunk of a multi-chunk card validates on its own) and **pristine-only** — a string that needed BCH error-correction is rejected rather than engraved.
 

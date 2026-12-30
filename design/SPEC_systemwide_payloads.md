@@ -722,6 +722,12 @@ back to UTF-8 before it reaches Engrave Text, and a `ClassPassphrase` body befor
 it reaches the KDF. R0 round 6 found journey (b) had no stated step doing this.
 `me sysw pack` refuses a `text:` or `pass:` record whose body does not decode to UTF-8 (§5.3.3).
 
+**Free text stays free text, whatever it says.** `me sysw pack` never encrypts it. When a `text:` record is among
+the records, the sealing line says that free text is never encrypted, unless the payload is not sealed for another
+reason that the line names (an md1 or mk1 it cannot confirm, or `--no-passphrase`). When the text of such a record holds what reads as a BIP-39 seed phrase (English, checksum valid), an ms1 string, or a private key
+(an extended private key or WIF), `pack` prints a warning that names the record and the kind, never the text. The
+class, the sealing decision, the payload and the exit status do not change.
+
 **Classification order is normative:** the reserved prefixes are matched **before**
 the existing sniffers in `Classify`. Free text is the universal fallback — any
 string could be free text — so a sniffer that ran first would claim
@@ -800,7 +806,8 @@ not only its class. A record that classifies is still refused, exit 2 (`EXIT_INV
 CR; it begins or ends with whitespace; it is a BIP-39 mnemonic whose words are not separated by single U+0020
 spaces; or it is a `text:` or `pass:` record whose decoded body is not UTF-8 (`tx:` bodies are bytes); or it is a
 `text:` record whose text holds a character other than printable ASCII (0x20 to 0x7E) and LF, which is all the
-device's plate fonts can engrave (F-706); the refusal names the record and the character's place, never the character.
+device's plate fonts can engrave (F-706); the refusal names the record and the character's place, never the character;
+or it is a `text:` record whose text is empty or holds only spaces and LF, which would leave the plate blank.
 A card (`md1`, `mk1`, `ms1`, `mt1`, `mr1`) given wholly in capitals is written in lowercase before it is classified, so it gives the same payload as the card in lowercase (ruled 2026-12-25); mixed case stays refused.
 The LF diagnostic’s `--as` advice applies only to library callers. On the CLI, the descriptor choice in SPEC_descriptor_input §5.1 takes precedence.
 Classification itself is unchanged, and readers keep reading. The only other changes to a record's SPELLING are one byte-order mark removed from the start of an `--in` file or of stdin, and CRLF line ends in those streams; whitespace-only lines in a stream are skipped, as before. Nothing is trimmed. (The `hash:` producer rule, SPEC_hashlock_kinds §6, and `--as`'s canonical re-encode rewrite a record's form, not its spelling, and are unchanged.)

@@ -340,7 +340,8 @@ impl Manifest {
             };
             let action = match p.kind {
                 PlateKind::Ms1 => {
-                    "TYPE ON DEVICE (New > Input Seed > CODEX32); never via this tool".to_string()
+                    "TYPE ON DEVICE (Backup Wallet > Input Seed > M*1 STRING); never via this tool"
+                        .to_string()
                 }
                 _ => "push via NFC & engrave".to_string(),
             };
@@ -539,7 +540,7 @@ mod tests {
             "the ms1 reminder is numbered again:\n{c}"
         );
         assert!(c.contains("TYPE ON DEVICE"), "{c}");
-        assert!(c.contains("CODEX32"), "{c}");
+        assert!(c.contains("Backup Wallet > Input Seed > M*1 STRING"), "{c}");
     }
 
     /// F-557: the checklist's count is a COMPLETENESS CLAIM, and for a hashlock
