@@ -292,7 +292,10 @@ Close every other terminal, open one new terminal and type:
                 then delete every line of the command, and save.
   fish:         history delete --contains "ms split"
                 then answer with the number of the command, typed twice with two dots, as in 1..1
-  Terminal on macOS keeps more copies, in the files of ~/.zsh_sessions and ~/.bash_sessions: do the same in each.
+  macOS, also:  nano ~/.zsh_history
+                then delete every line of the command there too, and save. Then type:
+                cd ~/.zsh_sessions && rm ./*.history*
+                This deletes the copies that Terminal keeps for each window (if you typed it exactly so, an error means that there are none). For bash, type bash in the place of zsh in both lines. In Terminal the bash or zsh line above can open an empty file: these two are needed all the same.
 ```
 
 (An ms that prints other steps is older than this page. Use these.)
