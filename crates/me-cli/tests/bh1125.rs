@@ -137,12 +137,12 @@ fn bh1125_x7_md1_strings_never_returns_a_card_the_decoder_refuses() {
 /// design/vectors/mt1_v1_vectors.md): a 222-byte signed transaction in 6
 /// chunks of 37 bytes.
 const EVEN_MT1: [&str; 6] = [
-    "mt1p9h8jqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023skwkeud2229sax",
-    "mt1p9h8jqq9qqphgdqqqqqqqq0mllllupyqj6vqqqqqqqqzcqpfsw7ph2rt5w54kt768636cls8zxg0najlzunp",
-    "mt1p9h8jqq9qqzj8yqpnzw4vl2rwffqyqqqqqkqq282yyhc2vavd20hvk94pz39hts3u5s9a0qd8pwskxfl7ju5",
-    "mt1p9h8jqq9qqrqfrnq3qzyp77h37cnxzvwutegzmzy5zrrrfvrpykdfsckvk03dcq6rcjtvlsfcglv7zx43yaz",
-    "mt1p9h8jqq9qqylgpzqmhcwhuupdvnrc82rncvzzdahpgjsdwgu52jd7vmxsve9x3w5ujeqyssuvddxvwqze4ve",
-    "mt1p9h8jqq9qq9qdcc7h75twfxyf340c4sgqzhfdq6xtgt7zhxngpwa049l0z59l6jqcqqqqqq5k5y2ye5nv8yf",
+    "mt1p64chqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023sdu3a3jt9kk9kf",
+    "mt1p64chqq9qqphgdqqqqqqqq0mllllupyqj6vqqqqqqqqzcqpfsw7ph2rt5w54kt768636clsuspvzvuar3fcw",
+    "mt1p64chqq9qqzj8yqpnzw4vl2rwffqyqqqqqkqq282yyhc2vavd20hvk94pz39hts3u5s9a0qk4x2af8xrd8hm",
+    "mt1p64chqq9qqrqfrnq3qzyp77h37cnxzvwutegzmzy5zrrrfvrpykdfsckvk03dcq6rcjtvlsj20mpprffz3kd",
+    "mt1p64chqq9qqylgpzqmhcwhuupdvnrc82rncvzzdahpgjsdwgu52jd7vmxsve9x3w5ujeqyss872ftn0072q8k",
+    "mt1p64chqq9qq9qdcc7h75twfxyf340c4sgqzhfdq6xtgt7zhxngpwa049l0z59l6jqcqqqqqq0ynq8mcm0lj0x",
 ];
 
 /// E5: `me`'s mt-codec pin predated mnemonic-transaction 95c39a3 (bh-mt-I18),
@@ -156,7 +156,8 @@ fn bh1125_e5_a_set_that_is_not_the_balanced_split_is_not_confirmed() {
     use mt_codec::string_layer::bch::{bytes_to_5bit, encode_5bit_to_string};
 
     let even: Vec<String> = EVEN_MT1.iter().map(|s| s.to_string()).collect();
-    let (bytes, _) = decode_confirmed(&even).expect("the corpus set confirms");
+    let (bytes, _) = decode_confirmed(&even, &mnemonic_engrave::sysw::tx::Parents::default())
+        .expect("the corpus set confirms");
     let set = mt_codec::decode(&even).unwrap().chunks[0]
         .header
         .chunk_set_id;
@@ -181,7 +182,7 @@ fn bh1125_e5_a_set_that_is_not_the_balanced_split_is_not_confirmed() {
         Err(mt_codec::Error::ChunkLengthMismatch { .. })
     ));
     assert!(
-        decode_confirmed(&recut).is_none(),
+        decode_confirmed(&recut, &mnemonic_engrave::sysw::tx::Parents::default()).is_none(),
         "me confirmed an mt1 set that is not §3b's balanced split"
     );
 }

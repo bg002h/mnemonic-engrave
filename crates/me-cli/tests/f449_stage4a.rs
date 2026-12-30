@@ -232,7 +232,7 @@ fn show_names_the_wire_version_beside_the_record() {
 }
 
 /// `--expect descriptor` read the same walk and called a whole single card
-/// "present, but the set does not reassemble" -- false for this card.
+/// "present, but the set does not confirm" -- false for this card.
 #[test]
 fn expect_descriptor_names_the_version_instead_of_calling_it_incomplete() {
     let dir = tempfile::tempdir().unwrap();
@@ -253,5 +253,5 @@ fn expect_descriptor_names_the_version_instead_of_calling_it_incomplete() {
     assert_eq!(r.code, 2, "{}", r.err);
     assert!(!bin.exists(), "nothing written");
     assert!(r.err.contains(V12_NAMED), "{}", r.err);
-    assert!(!r.err.contains("does not reassemble"), "{}", r.err);
+    assert!(!r.err.contains("the set does not confirm"), "{}", r.err);
 }

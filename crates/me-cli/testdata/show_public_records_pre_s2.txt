@@ -27,7 +27,7 @@ public record 1: md1/mk1 — confirmed
 sealed:   false
 pub_len:  527
 ct_len:   0
-identity: 06d6e19ed8d0ec9ebba94ec2bba4e16e3ec5d3db7f94dcbd4e125e54272d292b
+identity: 022de0b6e49ddc5db2c4d88e27d9a3a2921c26e352eb910ce657a86061b93197
 records:  6
 public record 0: mt1 chunk — confirmed
 public record 1: mt1 chunk — confirmed
@@ -35,7 +35,7 @@ public record 2: mt1 chunk — confirmed
 public record 3: mt1 chunk — confirmed
 public record 4: mt1 chunk — confirmed
 public record 5: mt1 chunk — confirmed
-  mt set 2dcf2: txid 2dcf2b973d52044b1e58c988a5a59d388073ff05598b0a1e93eeb04c72ebf630 — 222 bytes, 1 input(s), 2 output(s), 6 string(s)
+  mt set d5717: txid 2dcf2b973d52044b1e58c988a5a59d388073ff05598b0a1e93eeb04c72ebf630 — 222 bytes, 1 input(s), 2 output(s), 6 string(s)
 == a BIP-39 mnemonic ==
 sealed:   false
 pub_len:  93

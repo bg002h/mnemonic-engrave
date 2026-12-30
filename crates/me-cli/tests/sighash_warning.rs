@@ -58,10 +58,10 @@ fn texts(inputs: &[Input], as_mt1: bool, args: &[&str]) -> [String; 2] {
         .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
         .collect();
     let records = if as_mt1 {
-        let txid = mnemonic_engrave::sysw::tx::parse(&raw)
+        let wtxid = mnemonic_engrave::sysw::tx::parse(&raw)
             .unwrap()
-            .txid_display;
-        mt_codec::pipeline::encode(&raw, &txid).unwrap().join("\n")
+            .wtxid_display;
+        mt_codec::pipeline::encode(&raw, &wtxid).unwrap().join("\n")
     } else {
         format!("tx:{hex}")
     };
@@ -171,21 +171,6 @@ fn inputs_with_one_sighash_share_a_line() {
             "{text}"
         );
         assert!(text.contains("no node will pass it on"), "{text}");
-    }
-}
-
-/// An input that is not fully signed says both.
-#[test]
-fn an_unsigned_input_beside_it_hides_nothing() {
-    let open = (String::new(), vec![der(2), key()]);
-    let inputs = [open, (String::new(), vec![])];
-    for text in texts(&inputs, false, &["--allow-unsigned-inputs"]) {
-        assert!(
-            text.contains("input 0 is signed with SIGHASH_NONE,"),
-            "{text}"
-        );
-        let said = text.replace(" of this transaction", "");
-        assert!(said.contains("input 1 is not fully signed"), "{text}");
     }
 }
 

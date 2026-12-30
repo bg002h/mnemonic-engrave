@@ -363,8 +363,8 @@ fn versioning_me_mr_content_version() {
 fn versioning_me_damaged_keeps_today() {
     let unplaced = format!(
         "me: record 0, as given {R} is not a form this container can place: not a BIP-39 \
-         mnemonic, not an md1/mk1/mr1/ms1/mt1 string, and not a `text:`/`pass:`/`tx:`/`key:`/\
-         `hash:`/`now:`/`phrase:` record. Addresses are not classifiable here, and neither is \
+         mnemonic, not an md1/mk1/mr1/ms1/mt1 string, and not a `text:`/`pass:`/`tx:`/\
+         `parent:`/`key:`/`hash:`/`now:`/`phrase:` record. Addresses are not classifiable here, and neither is \
          a wallet descriptor `me` refuses — see sysw::classify\n"
     );
     let (ok, _) = row("md1-ok-pkh");

@@ -73,12 +73,12 @@ fn both(hex: &str) -> [Vec<String>; 2] {
         .step_by(2)
         .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
         .collect();
-    let txid = mnemonic_engrave::sysw::tx::parse(&raw)
+    let wtxid = mnemonic_engrave::sysw::tx::parse(&raw)
         .unwrap()
-        .txid_display;
+        .wtxid_display;
     [
         vec![format!("tx:{hex}")],
-        mt_codec::pipeline::encode(&raw, &txid).unwrap(),
+        mt_codec::pipeline::encode(&raw, &wtxid).unwrap(),
     ]
 }
 
@@ -138,18 +138,14 @@ fn an_input_that_shows_a_missing_signature_is_not_called_signed() {
         let (hex, n) = with_input(kind, form);
         let [tx, strings] = both(&hex);
         let said = pack(&tx, &[]);
-        assert_eq!(said.code, Some(8), "{kind} {form}: {}", said.err);
+        assert_eq!(said.code, Some(2), "{kind} {form}: {}", said.err);
         let named = format!("input {n} is not fully signed");
         assert!(said.err.contains(&named), "{}", said.err);
 
-        // The override and the mt1 strings are packed, and say what they are.
-        let said = pack(&tx, &["--allow-unsigned-inputs"]);
-        assert_eq!(said.code, Some(0), "{kind} {form}: {}", said.err);
-        assert!(said.show.contains("UNSIGNED input(s)"), "{}", said.show);
         let said = pack(&strings, &[]);
-        assert_eq!(said.code, Some(0), "{kind} {form}: {}", said.err);
+        assert_eq!(said.code, Some(2), "{kind} {form}: {}", said.err);
         assert!(said.err.contains("did NOT confirm"), "{}", said.err);
-        assert!(said.show.contains("unconfirmed"), "{}", said.show);
+        assert!(said.err.contains(&named), "{}", said.err);
         let said = pack(&strings, &["--expect", "transaction"]);
         assert_eq!(said.code, Some(1), "{kind} {form}: {}", said.err);
     }
@@ -169,7 +165,7 @@ fn a_half_signed_input_of_any_script_is_refused() {
     ] {
         let tx = &both(&by_script(kind, form))[0];
         let said = pack(tx, &[]);
-        assert_eq!(said.code, Some(8), "{kind} {form}: {}", said.err);
+        assert_eq!(said.code, Some(2), "{kind} {form}: {}", said.err);
         assert!(
             said.err.contains("input 0 is not fully signed"),
             "{}",

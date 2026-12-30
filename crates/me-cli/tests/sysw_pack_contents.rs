@@ -23,12 +23,12 @@ const MK1_B: &str =
 /// The BIP-39 vector `abandon … about`'s account xpub, as `sysw_composer_cli.rs` uses it.
 const KEY0_TEXT: &str = "[73c5da0a/48'/0'/0'/2']xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf";
 const MT_EVEN: [&str; 6] = [
-    "mt1p9h8jqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023skwkeud2229sax",
-    "mt1p9h8jqq9qqphgdqqqqqqqq0mllllupyqj6vqqqqqqqqzcqpfsw7ph2rt5w54kt768636cls8zxg0najlzunp",
-    "mt1p9h8jqq9qqzj8yqpnzw4vl2rwffqyqqqqqkqq282yyhc2vavd20hvk94pz39hts3u5s9a0qd8pwskxfl7ju5",
-    "mt1p9h8jqq9qqrqfrnq3qzyp77h37cnxzvwutegzmzy5zrrrfvrpykdfsckvk03dcq6rcjtvlsfcglv7zx43yaz",
-    "mt1p9h8jqq9qqylgpzqmhcwhuupdvnrc82rncvzzdahpgjsdwgu52jd7vmxsve9x3w5ujeqyssuvddxvwqze4ve",
-    "mt1p9h8jqq9qq9qdcc7h75twfxyf340c4sgqzhfdq6xtgt7zhxngpwa049l0z59l6jqcqqqqqq5k5y2ye5nv8yf",
+    "mt1p64chqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023sdu3a3jt9kk9kf",
+    "mt1p64chqq9qqphgdqqqqqqqq0mllllupyqj6vqqqqqqqqzcqpfsw7ph2rt5w54kt768636clsuspvzvuar3fcw",
+    "mt1p64chqq9qqzj8yqpnzw4vl2rwffqyqqqqqkqq282yyhc2vavd20hvk94pz39hts3u5s9a0qk4x2af8xrd8hm",
+    "mt1p64chqq9qqrqfrnq3qzyp77h37cnxzvwutegzmzy5zrrrfvrpykdfsckvk03dcq6rcjtvlsj20mpprffz3kd",
+    "mt1p64chqq9qqylgpzqmhcwhuupdvnrc82rncvzzdahpgjsdwgu52jd7vmxsve9x3w5ujeqyss872ftn0072q8k",
+    "mt1p64chqq9qq9qdcc7h75twfxyf340c4sgqzhfdq6xtgt7zhxngpwa049l0z59l6jqcqqqqqq0ynq8mcm0lj0x",
 ];
 /// The raw transaction `MT_EVEN` carries (222 bytes, every input signed).
 const MT_EVEN_RAW_HEX: &str = "020000000001017c8da925af70e49a12b0cea7b639df5037c87b7fa61f262b86ac32c47aa3ba1a0000000000fdffffff02404b4c0000000000160014c1de0dd435d1d4ad97ed1f51d63f91c800cc4eab3ea1b92901000000160014751097c299d6354fbb2c5a84512dd708f2902f5e0247304402207debc7d89984c7717940b622504318d2c184966a618b32cf8b700d0f125b3ffa02206ef875f9c0b5931e0ea1cf0c109bdb8512835c8e51526f99b3419929a2ea7259012103718f5fd45b926226357e2b0400574b41a32d0bf0ae69a02eebea5fbc542ff52060000000";
@@ -352,7 +352,7 @@ fn pack_takes_every_signed_input_kind_and_refuses_an_unsigned_one() {
             };
             assert!(out.contains(said), "{name}: {out}");
         } else {
-            assert_eq!(r.code, 8, "{name}: {}", r.stderr);
+            assert_eq!(r.code, 2, "{name}: {}", r.stderr);
             assert!(!bin.exists(), "{name}: a payload was written");
         }
     }
@@ -367,7 +367,7 @@ fn one_line(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// The refusal, the warning under the override and `show` say the same of a
+/// The refusal says the same of a
 /// half-signed input, and of two inputs with nothing at all.
 #[test]
 fn a_half_signed_input_is_not_fully_signed_in_every_host_text() {
@@ -393,64 +393,9 @@ fn a_half_signed_input_is_not_fully_signed_in_every_host_text() {
         let dir = tempfile::tempdir().unwrap();
         let tx = format!("tx:{hex}");
         let (r, bin) = pack(dir.path(), &["--no-now", "--no-passphrase"], &[&tx], true);
-        assert_eq!(r.code, 8, "{names}: {}", r.stderr);
+        assert_eq!(r.code, 2, "{names}: {}", r.stderr);
         assert!(!bin.exists(), "{names}: a payload was written");
         let refused = one_line(&r.stderr);
         assert!(refused.contains(&format!("but whose {said}")), "{refused}");
-
-        let flags = ["--no-now", "--no-passphrase", "--allow-unsigned-inputs"];
-        let (r, bin) = pack(dir.path(), &flags, &[&tx], true);
-        assert_eq!(r.code, 0, "{names}: {}", r.stderr);
-        let warned = one_line(&r.stderr);
-        let (subject, verb) = names.rsplit_once(' ').unwrap();
-        let want = format!(
-            "{subject} of this transaction {verb} {NOT_FULLY_SIGNED}. ADMITTED because you \
-             passed --allow-unsigned-inputs."
-        );
-        assert!(warned.contains(&want), "{warned}");
-
-        let shown = one_line(&String::from_utf8(show(&bin).stdout).unwrap());
-        let want = format!("{said}, so a plate cut from this can never be broadcast.");
-        assert!(shown.contains(&want), "{shown}");
     }
-}
-
-/// The help of the override says what it admits.
-#[test]
-fn pack_help_says_what_not_fully_signed_is() {
-    let o = me().args(["sysw", "pack", "--help"]).output().unwrap();
-    let help = String::from_utf8(o.stdout)
-        .unwrap()
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ");
-    assert!(
-        help.contains(&format!(
-            "Admit a `tx:` record with an input that is {NOT_FULLY_SIGNED}"
-        )),
-        "{help}"
-    );
-}
-
-#[test]
-fn pack_lists_explicitly_allowed_unsigned_transaction() {
-    // Same public fixture as sysw_cli::an_unsigned_tx_record_gets_exactly_one_line.
-    const TX_STRIPPED: &str = "02000000017c8da925af70e49a12b0cea7b639df5037c87b7fa61f262b86ac32c47aa3ba1a0000000000fdffffff02404b4c0000000000160014c1de0dd435d1d4ad97ed1f51d63f91c800cc4eab3ea1b92901000000160014751097c299d6354fbb2c5a84512dd708f2902f5e60000000";
-    let dir = tempfile::tempdir().unwrap();
-    let tx = format!("tx:{TX_STRIPPED}");
-    let (r, _) = pack(
-        dir.path(),
-        &["--no-now", "--allow-unsigned-inputs"],
-        &[&tx],
-        true,
-    );
-    assert_eq!(r.code, 0, "{}", r.stderr);
-    assert!(
-        r.stderr.contains(&format!(
-            "record 0: raw transaction (tx:), {} bytes",
-            TX_STRIPPED.len() / 2
-        )),
-        "{}",
-        r.stderr
-    );
 }

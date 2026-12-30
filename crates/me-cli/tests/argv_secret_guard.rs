@@ -54,7 +54,22 @@ const MNEMONIC: &str = "abandon abandon abandon abandon abandon abandon abandon 
                         abandon abandon about";
 const PASS: &str = "pass:6869";
 const MT1: &str =
-    "mt1p9h8jqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023skwkeud2229sax";
+    "mt1p64chqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023sdu3a3jt9kk9kf";
+/// The strings that make a set of [`MT1`]: `me` packs whole sets only.
+const MT1_REST: [&str; 5] = [
+    "mt1p64chqq9qqphgdqqqqqqqq0mllllupyqj6vqqqqqqqqzcqpfsw7ph2rt5w54kt768636clsuspvzvuar3fcw",
+    "mt1p64chqq9qqzj8yqpnzw4vl2rwffqyqqqqqkqq282yyhc2vavd20hvk94pz39hts3u5s9a0qk4x2af8xrd8hm",
+    "mt1p64chqq9qqrqfrnq3qzyp77h37cnxzvwutegzmzy5zrrrfvrpykdfsckvk03dcq6rcjtvlsj20mpprffz3kd",
+    "mt1p64chqq9qqylgpzqmhcwhuupdvnrc82rncvzzdahpgjsdwgu52jd7vmxsve9x3w5ujeqyss872ftn0072q8k",
+    "mt1p64chqq9qq9qdcc7h75twfxyf340c4sgqzhfdq6xtgt7zhxngpwa049l0z59l6jqcqqqqqq0ynq8mcm0lj0x",
+];
+
+/// `record`, with the rest of its set where it is one string of one.
+fn whole(record: &'static str) -> Vec<&'static str> {
+    let rest: &[&str] = if record == MT1 { &MT1_REST } else { &[] };
+    [&[record], rest].concat()
+}
+
 /// The repo's own signed-transaction fixture, as `tests/sysw_cli.rs` carries it.
 const TX: &str = "tx:020000000001017c8da925af70e49a12b0cea7b639df5037c87b7fa61f262b86ac32c47aa3ba1a0000000000fdffffff02404b4c0000000000160014c1de0dd435d1d4ad97ed1f51d63f91c800cc4eab3ea1b92901000000160014751097c299d6354fbb2c5a84512dd708f2902f5e0247304402207debc7d89984c7717940b622504318d2c184966a618b32cf8b700d0f125b3ffa02206ef875f9c0b5931e0ea1cf0c109bdb8512835c8e51526f99b3419929a2ea7259012103718f5fd45b926226357e2b0400574b41a32d0bf0ae69a02eebea5fbc542ff52060000000";
 
@@ -754,7 +769,7 @@ fn the_unplaced_remedy_works_as_printed_and_the_override_still_lifts() {
     let dir = tempfile::tempdir().unwrap();
     for (n, record) in [MS1, MNEMONIC, MT1].into_iter().enumerate() {
         let recs = dir.path().join(format!("records{n}.txt"));
-        std::fs::write(&recs, format!("{record}\n")).unwrap();
+        std::fs::write(&recs, whole(record).join("\n")).unwrap();
         let out = dir.path().join(format!("p{n}.bin"));
         let o = run(&[
             "sysw",
@@ -767,15 +782,16 @@ fn the_unplaced_remedy_works_as_printed_and_the_override_still_lifts() {
         ]);
         assert_eq!(o.status.code(), Some(0), "file {n}: {}", stderr_of(&o));
         let out = dir.path().join(format!("q{n}.bin"));
-        let o = run(&[
+        let mut args = vec![
             "sysw",
             "pack",
             "--allow-argv-secret",
             "--no-passphrase",
             "--out",
             out.to_str().unwrap(),
-            record,
-        ]);
+        ];
+        args.extend(whole(record));
+        let o = run(&args);
         assert_eq!(o.status.code(), Some(0), "override {n}: {}", stderr_of(&o));
     }
     let uf2 = dir.path().join("p.uf2");
@@ -971,7 +987,7 @@ fn a_record_given_as_an_options_value_is_refused_with_or_without_the_override() 
             }
         }
     }
-    assert_eq!(rows, 250, "the two surfaces declare 6 + 4 value options");
+    assert_eq!(rows, 275, "the two surfaces declare 7 + 4 value options");
     assert!(
         bad.is_empty(),
         "{} of {rows} rows:\n{}",
@@ -3145,9 +3161,10 @@ fn the_printed_private_command_and_override_run_for_every_class() {
                 .and_then(|t| t.split('`').next())
                 .unwrap_or_else(|| panic!("{lead:?}: no override: {err}"));
             let dir = tempfile::tempdir().unwrap();
-            std::fs::write(dir.path().join("records.txt"), format!("{rec}\n")).unwrap();
+            std::fs::write(dir.path().join("records.txt"), whole(rec).join("\n")).unwrap();
             let mut with: Vec<&str> = over.split(' ').collect();
-            with.extend(["--out", "over.bin", rec]);
+            with.extend(["--out", "over.bin"]);
+            with.extend(whole(rec));
             for argv in [printed.split(' ').collect::<Vec<_>>(), with] {
                 let o = Command::new(me())
                     .args(&argv)

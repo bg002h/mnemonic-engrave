@@ -135,21 +135,13 @@ fn the_flag_seals_by_default_and_names_the_class() {
     assert!(note_at > seal_at, "§8.2.4 printed BEFORE the sealing line");
 }
 
-/// §3.2 item 1, asserted directly: the class does not depend on the flag.
+/// §3.2 item 1: the class of a preimage carrier. `classify` takes no flag.
 #[test]
 fn classification_is_unconditional() {
-    use mnemonic_engrave::sysw::{classify, classify_with, record::Class, Admission};
+    use mnemonic_engrave::sysw::{classify, record::Class};
     let phrase = phrase_record("hardened", ANCHOR);
     for rec in [PLATE, phrase.as_str()] {
         let strict = classify(rec);
-        let loose = classify_with(
-            rec,
-            Admission {
-                pack_preimage: true,
-                ..Default::default()
-            },
-        );
-        assert_eq!(strict, loose, "{rec}: the class moved with the admission");
         assert!(matches!(strict, Class::Preimage | Class::Phrase), "{rec}");
         assert!(strict.is_secret(), "{rec} is not secret");
         assert!(strict.is_bearer(), "{rec} is not bearer");
