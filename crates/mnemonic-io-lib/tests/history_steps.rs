@@ -12,7 +12,7 @@ const SYSTEMS: [&str; 3] = ["linux", "macos", "windows"];
 fn printed(words: &str, system: &str) -> String {
     let mut lines = vec![
         "YOUR SHELL MAY HAVE KEPT THIS COMMAND, WITH THE SECRET, IN ITS HISTORY. If the secret guards real money, the safe way is a new one: copies can stay behind that nobody finds.".to_string(),
-        "To take the command out, close every other terminal (tmux and screen sessions too), open one new terminal and type:".to_string(),
+        "To take the command out, close every other terminal (tmux and screen sessions too), and in this one type:".to_string(),
         "  bash or zsh:  f=$HISTFILE; unset HISTFILE; nano \"$f\"".to_string(),
         "                then delete every line of the command, and save.".to_string(),
         format!("  fish:         history delete --contains \"{words}\""),
@@ -27,6 +27,7 @@ fn printed(words: &str, system: &str) -> String {
         ]);
     }
     lines.extend([
+        "Then close this terminal too: until then the up arrow can bring the command back.".to_string(),
         "Look for the command, never for the secret: typing the secret would put it there again.".to_string(),
         "This does not prove that the secret is gone: your editor, your shell or a backup can hold a copy.".to_string(),
         "Then delete any file you pasted the secret from.".to_string(),

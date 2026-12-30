@@ -14,8 +14,9 @@
 //!
 //! - A shell writes what it holds in memory when it closes, so every other terminal is closed
 //!   first.
-//! - `unset HISTFILE` keeps the one terminal that runs the editor from writing its memory over the
-//!   edited file when it closes.
+//! - The steps are typed in the terminal in hand, where the command was typed. `unset HISTFILE`
+//!   keeps that shell from writing its memory over the edited file when it closes, and it is closed
+//!   at the end: until then the up arrow can bring the command back.
 //! - In Terminal on macOS each window has a history file of its own, unless the person shares one
 //!   history, so `$HISTFILE` can name an empty file there: the main file is opened by its name.
 //! - The person searches for the command and never types the secret, which would record it again.
@@ -39,7 +40,7 @@ pub fn history_purge_block_on(command: &str, system: &str) -> String {
     let shown = command.replace(CALLERS_BETWEEN, " ");
     let mut lines = vec![
         "YOUR SHELL MAY HAVE KEPT THIS COMMAND, WITH THE SECRET, IN ITS HISTORY. If the secret guards real money, the safe way is a new one: copies can stay behind that nobody finds.".to_string(),
-        "To take the command out, close every other terminal (tmux and screen sessions too), open one new terminal and type:".to_string(),
+        "To take the command out, close every other terminal (tmux and screen sessions too), and in this one type:".to_string(),
         "  bash or zsh:  f=$HISTFILE; unset HISTFILE; nano \"$f\"".to_string(),
         "                then delete every line of the command, and save.".to_string(),
         format!("  fish:         history delete --contains \"{shown}\""),
@@ -54,6 +55,7 @@ pub fn history_purge_block_on(command: &str, system: &str) -> String {
         ]);
     }
     lines.extend([
+        "Then close this terminal too: until then the up arrow can bring the command back.".to_string(),
         "Look for the command, never for the secret: typing the secret would put it there again.".to_string(),
         "This does not prove that the secret is gone: your editor, your shell or a backup can hold a copy.".to_string(),
         "Then delete any file you pasted the secret from.".to_string(),

@@ -285,7 +285,7 @@ Take the command out of the shell's history by hand; the instruction that matter
 is the one people get wrong: **match on the COMMAND, never on the secret** — grepping
 for your own seed types it into history a second time.
 
-Close every other terminal, open one new terminal and type:
+To take the command out, close every other terminal (tmux and screen sessions too), and in this one type:
 
 ```sh
   bash or zsh:  f=$HISTFILE; unset HISTFILE; nano "$f"
@@ -297,6 +297,8 @@ Close every other terminal, open one new terminal and type:
                 (cd ~/.zsh_sessions && rm ./*.history*)
                 This deletes the copies that Terminal keeps for each window (if you typed it exactly so, with the parentheses, an error means that there are none). For bash, type bash in the place of zsh in both lines. In Terminal the bash or zsh line above can open an empty file: these two are needed all the same. If you typed the command in fish, leave both lines out.
 ```
+
+Then close this terminal too: until then the up arrow can bring the command back.
 
 (An ms that prints other steps is older than this page. Use these.)
 
