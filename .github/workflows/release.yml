@@ -44,10 +44,9 @@ on:
   schedule:
     - cron: '15 8 * * *'
 
+# Read-only unless a job says otherwise; only `assemble` writes.
 permissions:
-  contents: write
-  id-token: write
-  attestations: write
+  contents: read
 
 # Pinned toolchains (spec §10.5 — never `latest`/`stable`). `go 1.25.10` matches
 # the seedhammer submodule's go.mod; the Rust toolchain is a concrete dated
@@ -82,13 +81,13 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           submodules: true
-      - uses: dtolnay/rust-toolchain@master
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-09
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
-      - uses: taiki-e/install-action@9983c65e42da123ff25d1f78505eb6de315aa172
+      - uses: taiki-e/install-action@9983c65e42da123ff25d1f78505eb6de315aa172 # v2.87.20
         with:
           tool: cargo-nextest@0.9.146
           fallback: none
@@ -103,8 +102,7 @@ jobs:
     timeout-minutes: 60
     # Nothing in this job writes: checkout, the before-SHA fetch, cargo, go,
     # the OTP e2e and shellcheck, and the demo link check's API reads. A
-    # read-only token and no OIDC (the workflow-level grants are for
-    # assemble's release and attestation).
+    # read-only token and no OIDC.
     permissions:
       contents: read
       checks: read
@@ -113,7 +111,7 @@ jobs:
       MNEMONIC_IO_LIB_REQUIRE_USERNS: '1'
     steps:
       - name: Checkout (with submodules)
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           submodules: true
 
@@ -145,6 +143,11 @@ jobs:
           sha256sum --check --strict ci/shared-ci.sha256
           bash ci/code-docs-check.test.sh
           bash ci/code-docs-check.sh
+      - name: Release workflow names outside software by commit or version
+        shell: bash
+        run: |
+          bash ci/release-pins.test.sh
+          bash ci/release-pins.sh Cross.toml .github/workflows/release.yml
       - name: Docs-only change? (skips the steps below when every changed file is documentation)
         id: docs
         shell: bash
@@ -158,7 +161,7 @@ jobs:
 
       - name: Install Rust toolchain
         if: steps.docs.outputs.docs_only != 'true'
-        uses: dtolnay/rust-toolchain@master
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-09
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
           components: rustfmt, clippy
@@ -182,7 +185,7 @@ jobs:
 
       - name: Set up Go
         if: steps.docs.outputs.docs_only != 'true'
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version: ${{ env.GO_VERSION }}
           # go.sum lives in the preview/ module, not the repo root.
@@ -336,7 +339,7 @@ jobs:
       checks: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Docs-only change? (skips the steps below when every changed file is documentation)
         id: docs
         shell: bash
@@ -398,7 +401,7 @@ jobs:
       checks: read
     steps:
       - name: Checkout (with submodules)
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           submodules: true
 
@@ -415,11 +418,12 @@ jobs:
 
       - name: Set up Go
         if: steps.docs.outputs.docs_only != 'true'
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version: ${{ env.GO_VERSION }}
-          # go.sum lives in the preview/ module, not the repo root.
-          cache-dependency-path: preview/go.sum
+          # What this job makes is released: compile it from source each time,
+          # not from another run's cache.
+          cache: false
 
       - name: Extract version from Cargo.toml
         if: steps.docs.outputs.docs_only != 'true'
@@ -468,7 +472,7 @@ jobs:
 
       - name: Upload me-preview artifacts
         if: steps.docs.outputs.docs_only != 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: me-preview-binaries
           path: preview/dist/me-preview-*
@@ -503,7 +507,7 @@ jobs:
             runner: ubuntu-24.04-arm
     steps:
       - name: Checkout (with submodules)
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           submodules: true
       - name: Docs-only change? (skips the steps below when every changed file is documentation)
@@ -518,13 +522,13 @@ jobs:
         run: bash ci/docs-only.sh
       - name: Install Rust toolchain
         if: steps.docs.outputs.docs_only != 'true'
-        uses: dtolnay/rust-toolchain@master
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-09
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
           targets: ${{ matrix.target }}
       - name: Set up Go
         if: steps.docs.outputs.docs_only != 'true'
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version: ${{ env.GO_VERSION }}
           cache-dependency-path: preview/go.sum
@@ -571,7 +575,7 @@ jobs:
         include: ${{ fromJSON((github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full == true) || startsWith(github.ref, 'refs/tags/')) && '[{"name":"linux-x86_64","os":"ubuntu-latest","target":"x86_64-unknown-linux-gnu","use_cross":false},{"name":"linux-aarch64","os":"ubuntu-latest","target":"aarch64-unknown-linux-gnu","use_cross":true},{"name":"linux-musl-x86_64","os":"ubuntu-latest","target":"x86_64-unknown-linux-musl","use_cross":false,"musl_native":true},{"name":"linux-musl-aarch64","os":"ubuntu-latest","target":"aarch64-unknown-linux-musl","use_cross":true},{"name":"macos-aarch64","os":"macos-latest","target":"aarch64-apple-darwin","use_cross":false},{"name":"macos-x86_64","os":"macos-latest","target":"x86_64-apple-darwin","use_cross":false},{"name":"windows-x86_64","os":"windows-latest","target":"x86_64-pc-windows-msvc","use_cross":false}]' || '[{"name":"linux-x86_64","os":"ubuntu-latest","target":"x86_64-unknown-linux-gnu","use_cross":false},{"name":"linux-aarch64","os":"ubuntu-latest","target":"aarch64-unknown-linux-gnu","use_cross":true},{"name":"linux-musl-x86_64","os":"ubuntu-latest","target":"x86_64-unknown-linux-musl","use_cross":false,"musl_native":true},{"name":"linux-musl-aarch64","os":"ubuntu-latest","target":"aarch64-unknown-linux-musl","use_cross":true}]') }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Docs-only change? (skips the steps below when every changed file is documentation)
         id: docs
@@ -586,7 +590,7 @@ jobs:
 
       - name: Install Rust toolchain
         if: steps.docs.outputs.docs_only != 'true'
-        uses: dtolnay/rust-toolchain@master
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-09
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
           targets: ${{ matrix.target }}
@@ -652,7 +656,7 @@ jobs:
 
       - name: Upload me artifact
         if: steps.docs.outputs.docs_only != 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: me-${{ matrix.target }}
           path: dist/me-*
@@ -673,7 +677,7 @@ jobs:
       contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
 
@@ -687,7 +691,7 @@ jobs:
           test -s rust-licenses.txt
 
       - name: Upload the licence texts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: rust-licenses
           path: rust-licenses.txt
@@ -706,18 +710,22 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.full == true)
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     steps:
       - name: Checkout (with submodules)
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           submodules: true
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version: ${{ env.GO_VERSION }}
-          # go.sum lives in the preview/ module, not the repo root.
-          cache-dependency-path: preview/go.sum
+          # This job signs: nothing comes from another run's cache.
+          cache: false
 
       - name: Resolve tag + version
         id: meta
@@ -729,7 +737,7 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Download all artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           path: artifacts
 
@@ -950,7 +958,7 @@ jobs:
       # only commits containing this signing policy.)
       - name: Dispatch rehearsal -- keep the signed checksums as a workflow artifact
         if: ${{ !startsWith(github.ref, 'refs/tags/v') && steps.minisign_key.outputs.enabled == 'true' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: signed-sums-dry-run
           path: release/SHA256SUMS*
@@ -958,7 +966,7 @@ jobs:
 
       - name: Attest build provenance
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: actions/attest-build-provenance@v1
+        uses: actions/attest-build-provenance@ef244123eb79f2f7a7e75d99086184180e6d0018 # v1.4.4
         with:
           subject-path: 'release/mnemonic-engrave-*'
 
