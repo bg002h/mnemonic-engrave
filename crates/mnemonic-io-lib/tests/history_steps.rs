@@ -22,8 +22,8 @@ fn printed(words: &str, system: &str) -> String {
         lines.extend([
             "  macOS, also:  nano ~/.zsh_history".to_string(),
             "                then delete every line of the command there too, and save. Then type:".to_string(),
-            "                cd ~/.zsh_sessions && rm ./*.history*".to_string(),
-            "                This deletes the copies that Terminal keeps for each window (if you typed it exactly so, an error means that there are none). For bash, type bash in the place of zsh in both lines. In Terminal the bash or zsh line above can open an empty file: these two are needed all the same.".to_string(),
+            "                (cd ~/.zsh_sessions && rm ./*.history*)".to_string(),
+            "                This deletes the copies that Terminal keeps for each window (if you typed it exactly so, with the parentheses, an error means that there are none). For bash, type bash in the place of zsh in both lines. In Terminal the bash or zsh line above can open an empty file: these two are needed all the same. If you typed the command in fish, leave both lines out.".to_string(),
         ]);
     }
     lines.extend([
@@ -231,7 +231,8 @@ mod shells {
 
     /// The two commands for macOS, taken from the printed text and run in zsh and bash: the main
     /// file is opened by its name and keeps the other commands, the copies of each window go, and
-    /// the .session file beside them stays. The line that deletes is typed once more with a blank
+    /// the .session file beside them stays. The window does not move: a file that was pasted from
+    /// can be deleted by its name afterwards. The line that deletes is typed once more with a blank
     /// too many before its last star: a file in the folder where the window opens stays.
     #[test]
     fn the_printed_macos_lines_reach_the_main_file_and_the_copies_of_each_window() {
@@ -243,7 +244,7 @@ mod shells {
         let delete = block
             .lines()
             .map(str::trim_start)
-            .find(|l| l.starts_with("cd "))
+            .find(|l| l.starts_with("(cd "))
             .expect("a line for the copies");
         // The text says: for bash, type bash in the place of zsh in both lines.
         for name in ["zsh", "bash"] {
@@ -259,7 +260,15 @@ mod shells {
                 std::fs::write(sessions.join(copy), &secret).unwrap();
             }
             std::fs::write(sessions.join("A1.session"), "").unwrap();
-            home.terminal(name, &program, "", &[&nano.replace("zsh", name), &delete]);
+            let pasted = home.dir.path().join("pasted.txt");
+            std::fs::write(&pasted, SECRET).unwrap();
+            home.terminal(
+                name,
+                &program,
+                "",
+                &[&nano.replace("zsh", name), &delete, "rm pasted.txt"],
+            );
+            assert!(!pasted.exists(), "{name}: the window moved");
             assert_eq!(
                 std::fs::read_to_string(&main).unwrap(),
                 "echo keep-one\necho keep-two\n",
