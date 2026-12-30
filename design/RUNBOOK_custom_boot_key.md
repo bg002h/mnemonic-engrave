@@ -271,6 +271,9 @@ chmod 600 ~/.sh2/sh2-boot-key.pem
 # The copy begins with "BEGIN ENCRYPTED PRIVATE KEY". An older backup copy made
 # with `openssl ec -aes256` begins with "BEGIN EC PRIVATE KEY", and its password is
 # quick to guess: make a new copy, check it, and only then destroy the old copy.
+# Give the new copy another name, -out ~/.sh2/sh2-boot-key.enc2.pem, and use
+# that name in the check: the old copy may have the name in the command above,
+# which would overwrite it before the new one is checked.
 # The working key sh2-boot-key.pem begins with that line too: keep it.
 ```
 
