@@ -22,7 +22,7 @@ fn printed(words: &str, system: &str) -> String {
         lines.extend([
             "  macOS, also:  nano ~/.zsh_history".to_string(),
             "                then delete every line of the command there too, and save. Then type:".to_string(),
-            "                rm ~/.zsh_sessions/*.history*".to_string(),
+            "                cd ~/.zsh_sessions && rm ./*.history*".to_string(),
             "                This deletes the copies that Terminal keeps for each window (if you typed it exactly so, an error means that there are none). For bash, type bash in the place of zsh in both lines. In Terminal the bash or zsh line above can open an empty file: these two are needed all the same.".to_string(),
         ]);
     }
@@ -231,7 +231,8 @@ mod shells {
 
     /// The two commands for macOS, taken from the printed text and run in zsh and bash: the main
     /// file is opened by its name and keeps the other commands, the copies of each window go, and
-    /// the .session file beside them stays.
+    /// the .session file beside them stays. The line that deletes is typed once more with a blank
+    /// too many before its last star: a file in the folder where the window opens stays.
     #[test]
     fn the_printed_macos_lines_reach_the_main_file_and_the_copies_of_each_window() {
         let block = remedy::history_purge_block_on(WORDS, "macos");
@@ -239,14 +240,15 @@ mod shells {
             .lines()
             .find_map(|l| l.trim_start().strip_prefix("macOS, also:  "))
             .expect("a line for macOS");
-        let rm = block
+        let delete = block
             .lines()
             .map(str::trim_start)
-            .find(|l| l.starts_with("rm "))
+            .find(|l| l.starts_with("cd "))
             .expect("a line for the copies");
         // The text says: for bash, type bash in the place of zsh in both lines.
         for name in ["zsh", "bash"] {
             let Some(program) = shell(name) else { continue };
+            let delete = delete.replace("zsh", name);
             let home = Home::new(false);
             let main = home.dir.path().join(format!(".{name}_history"));
             let sessions = home.dir.path().join(format!(".{name}_sessions"));
@@ -257,12 +259,7 @@ mod shells {
                 std::fs::write(sessions.join(copy), &secret).unwrap();
             }
             std::fs::write(sessions.join("A1.session"), "").unwrap();
-            home.terminal(
-                name,
-                &program,
-                "",
-                &[&nano.replace("zsh", name), &rm.replace("zsh", name)],
-            );
+            home.terminal(name, &program, "", &[&nano.replace("zsh", name), &delete]);
             assert_eq!(
                 std::fs::read_to_string(&main).unwrap(),
                 "echo keep-one\necho keep-two\n",
@@ -273,6 +270,13 @@ mod shells {
                 .map(|e| e.unwrap().file_name())
                 .collect();
             assert_eq!(left, ["A1.session"], "{name}");
+
+            let slip = delete.replace(".history*", ".history *");
+            assert_ne!(slip, delete);
+            let own = home.dir.path().join("own.txt");
+            std::fs::write(&own, "").unwrap();
+            home.terminal(name, &program, "", &[&slip]);
+            assert!(own.exists(), "{name}: {slip}");
         }
     }
 
