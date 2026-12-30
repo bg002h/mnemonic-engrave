@@ -275,7 +275,14 @@ mod shells {
             assert_ne!(slip, delete);
             let own = home.dir.path().join("own.txt");
             std::fs::write(&own, "").unwrap();
-            home.terminal(name, &program, "", &[&slip]);
+            // zsh asks before `rm *`, and stops where a name with a star finds nothing.
+            std::fs::write(sessions.join("A1.history"), "").unwrap();
+            let opts = if name == "zsh" {
+                "setopt rm_star_silent"
+            } else {
+                ""
+            };
+            home.terminal(name, &program, opts, &[&slip]);
             assert!(own.exists(), "{name}: {slip}");
         }
     }
