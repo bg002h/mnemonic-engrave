@@ -18,9 +18,9 @@ fn me() -> std::path::PathBuf {
     assert_cmd::cargo::cargo_bin("me")
 }
 
-const MD1_A: &str = "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq";
-const MD1_B: &str = "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu";
-const MD1_C: &str = "md1pesneqsgq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4g26xfap6qtaefe";
+const MD1_A: &str = "md1p33ceqsqyq802gggqpsq95zdx5fvqx4zsqqqqqq99tzyzyzdv7xh9v9l9l6g8we7mqk";
+const MD1_B: &str = "md1p33ceqsy94ms7gqw47lsycv0fmntzckj6440phx39n3kqfttv5zskkjr2r6y45lcqax";
+const MD1_C: &str = "md1p33ceqsgq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4gm4h5tt04rh7yd";
 const MK1_A: &str = "mk1ppz63tpqpcq3dg4m5wdx5fvqqvzg3vs7mpf0rz2j43zpzpxk0rtjkqkhwreqp6hm7qnp3a8wdvtz6t2k4uxu6ykwxcp9vj5r839n6g7v4zw0";
 const MK1_B: &str =
     "mk1ppz63tppkeg9pdvqz5744004gvzecsknw6tu25yv3exfhkl6w5zm9e4t2ktpvu2p5pqc6e6vk8s6f";

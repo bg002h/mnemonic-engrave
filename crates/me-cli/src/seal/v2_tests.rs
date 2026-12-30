@@ -710,7 +710,7 @@ fn v2_open_round_trips_each_positive_vector() {
     let refs: Vec<&str> = c.public.iter().map(|r| r.as_str()).collect();
     assert_eq!(
         hex(&pubhash::public_data_hash(&refs, true)),
-        "384e09cfba044db57c4a95b5885a6504"
+        "e347fc827bc2435bea84571e90ef8e8f"
     );
 
     let d = open_named("V2-D", BEEF6).unwrap();

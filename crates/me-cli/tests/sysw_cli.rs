@@ -4,7 +4,7 @@ use assert_cmd::Command;
 use predicates::prelude::*;
 use std::fmt::Write as _;
 
-const MD1: &str = "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq";
+const MD1: &str = "md1p33ceqsqyq802gggqpsq95zdx5fvqx4zsqqqqqq99tzyzyzdv7xh9v9l9l6g8we7mqk";
 const SEED: &str =
     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
 const TEXT: &str = "text:48656c6c6f2c20576f726c6421";
@@ -788,10 +788,10 @@ fn pack_enforces_the_passphrase_length_bound() {
 // demotion.
 // ---------------------------------------------------------------------------
 
-/// The other two chunks of `MD1`'s set (398802), so a COMPLETE card can be
+/// The other two chunks of `MD1`'s set (101938), so a COMPLETE card can be
 /// packed. Measured, not assumed.
-const MD1_B: &str = "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu";
-const MD1_C: &str = "md1pesneqsgq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4g26xfap6qtaefe";
+const MD1_B: &str = "md1p33ceqsy94ms7gqw47lsycv0fmntzckj6440phx39n3kqfttv5zskkjr2r6y45lcqax";
+const MD1_C: &str = "md1p33ceqsgq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4gm4h5tt04rh7yd";
 
 #[test]
 fn pack_warns_once_per_unconfirmed_record_and_still_succeeds() {

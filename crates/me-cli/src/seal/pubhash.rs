@@ -37,7 +37,7 @@ pub fn public_data_hash(records: &[&str], sealed: bool) -> [u8; 16] {
     out
 }
 
-/// `384e 09cf ba04 4db5 7c4a 95b5 885a 6504` — grouped so a human can compare it.
+/// `e347 fc82 7bc2 435b ea84 571e 90ef 8e8f` — grouped so a human can compare it.
 pub fn format_hash(h: &[u8; 16]) -> String {
     let hex: String = h.iter().fold(String::new(), |mut acc, b| {
         let _ = write!(acc, "{b:02x}");
@@ -76,12 +76,12 @@ mod tests {
     fn matches_the_pinned_literals() {
         assert_eq!(
             hex(&public_data_hash(&public(), true)),
-            "384e09cfba044db57c4a95b5885a6504",
+            "e347fc827bc2435bea84571e90ef8e8f",
             "vector D (sealed)"
         );
         assert_eq!(
             hex(&public_data_hash(&public(), false)),
-            "9330b0ae4f508154ac4cbb3ed66524b9",
+            "338ad9478c2a2fb0049e3973ea87976d",
             "vector E (unsealed)"
         );
     }
@@ -139,7 +139,7 @@ mod tests {
     fn formats_in_groups_of_four() {
         assert_eq!(
             format_hash(&public_data_hash(&public(), false)),
-            "9330 b0ae 4f50 8154 ac4c bb3e d665 24b9"
+            "338a d947 8c2a 2fb0 049e 3973 ea87 976d"
         );
     }
 }

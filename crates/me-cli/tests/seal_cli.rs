@@ -1,9 +1,9 @@
 use assert_cmd::Command;
 use predicates::prelude::*;
 
-const MD1: &str = "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq";
-const MD1B: &str = "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu";
-const MD1C: &str = "md1pesneqsgq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4g26xfap6qtaefe";
+const MD1: &str = "md1p33ceqsqyq802gggqpsq95zdx5fvqx4zsqqqqqq99tzyzyzdv7xh9v9l9l6g8we7mqk";
+const MD1B: &str = "md1p33ceqsy94ms7gqw47lsycv0fmntzckj6440phx39n3kqfttv5zskkjr2r6y45lcqax";
+const MD1C: &str = "md1p33ceqsgq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4gm4h5tt04rh7yd";
 /// **P0 row 6.** `me`'s pre-parser argv guard refuses any argv-forbidden class
 /// on any surface, before `Cli::parse()` runs, because clap's own error echoes
 /// the offending VALUE to stderr (F-266). `seal`'s `payload` positional is a
@@ -490,14 +490,14 @@ fn mixed_payload_prints_the_sealed_hash_not_the_unsealed_one() {
     // Spec §11.4 vector D. The Go port (Plan B) binds to this exact value.
     assert_eq!(
         lines[i + 1].trim(),
-        "384e 09cf ba04 4db5 7c4a 95b5 885a 6504",
+        "e347 fc82 7bc2 435b ea84 571e 90ef 8e8f",
         "a mixed payload must print the SEALED digest"
     );
     // And explicitly NOT vector E's, which is what the downgrade-blind mutant
     // prints. Pinned separately so the failure names the actual confusion.
     assert_ne!(
         lines[i + 1].trim(),
-        "9330 b0ae 4f50 8154 ac4c bb3e d665 24b9",
+        "338a d947 8c2a 2fb0 049e 3973 ea87 976d",
         "printing the UNSEALED digest for a sealed payload disarms §6.6"
     );
 
@@ -519,13 +519,13 @@ fn me_hash_reproduces_both_shapes() {
         .assert()
         .success()
         .stdout(predicate::str::contains(
-            "9330 b0ae 4f50 8154 ac4c bb3e d665 24b9",
+            "338a d947 8c2a 2fb0 049e 3973 ea87 976d",
         ));
     me().args(["hash", "--sealed", mk1, mk2, MD1, MD1B, MD1C])
         .assert()
         .success()
         .stdout(predicate::str::contains(
-            "384e 09cf ba04 4db5 7c4a 95b5 885a 6504",
+            "e347 fc82 7bc2 435b ea84 571e 90ef 8e8f",
         ));
 }
 

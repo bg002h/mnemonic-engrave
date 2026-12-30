@@ -1,16 +1,16 @@
 == md1 card and a text record ==
 sealed:   false
-pub_len:  99
+pub_len:  102
 ct_len:   0
-identity: 91163e29e35a6fa6b3e97b5d4d305045428e0323aaf5f9081879665e011c6884
+identity: 0160b862510778e1f23954ba54b8ce70b8641cde50132465ddeac23bdc069489
 records:  2
 public record 0: md1/mk1 — unconfirmed
 public record 1: free text
 == a three-card md1 set ==
 sealed:   false
-pub_len:  203
+pub_len:  209
 ct_len:   0
-identity: 717a50d4905b15119a370af750d5099cefb19eb57dcb490a94eee46c305e17cb
+identity: 91e8f8bbd1f5434d8e008cd42b5a52bf93c308099e820c71548de42ba50cf247
 records:  3
 public record 0: md1/mk1 — confirmed
 public record 1: md1/mk1 — confirmed

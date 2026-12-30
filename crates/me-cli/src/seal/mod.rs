@@ -1478,10 +1478,10 @@ mod tests {
             PASS,
         )
         .unwrap();
-        assert_eq!(b.len(), 540);
+        assert_eq!(b.len(), 546);
         assert_eq!(
             sha(&b),
-            "611e6c14328bb0c9f63c95f6a2e5878742d3fd4deda1ca1a6c6db9e0bb2681f5"
+            "a4075e9611776a2117b85949da00532a083583417d72f54127d52d0ad08d54c3"
         );
     }
 
@@ -1500,10 +1500,10 @@ mod tests {
             PASS,
         )
         .unwrap();
-        assert_eq!(b.len(), 539);
+        assert_eq!(b.len(), 545);
         assert_eq!(
             sha(&b),
-            "2d430030375f06b78a0253a70f6659a0ff1ce34fbde72a31228b5d4082f7513a"
+            "476082fe0c062a325ca9e8aee8d1e7dff869e836e5f4e68dd9482032bf58400c"
         );
     }
 
@@ -1512,10 +1512,10 @@ mod tests {
     fn vector_e_public_only() {
         let all = bip84();
         let b = seal_public_only(all[1..].to_vec()).unwrap();
-        assert_eq!(b.len(), 448);
+        assert_eq!(b.len(), 454);
         assert_eq!(
             sha(&b),
-            "4b2af1e739e5c5821626bcb2aba8a77ebf585e067d5bb87047dea5cf10887be7"
+            "1113515cb350eab86b697356cd0a8876fefeaeaf33a0b484a918de3ecae38f78"
         );
         // §6.2: the crypto fields must be zero.
         assert_eq!(&b[9..11], &[0, 0]);
@@ -1527,7 +1527,7 @@ mod tests {
     }
 
     /// A public section spanning FOUR CARDS: one `md1` card chunked six ways
-    /// (csid 841149) plus three `mk1` cards of two chunks each (153720, 153721,
+    /// (csid 831896) plus three `mk1` cards of two chunks each (153720, 153721,
     /// 153723) — one per cosigner. Those csids are measured on BOTH sides and
     /// agree: `mk.ParseHeader` (device) and `StringLayerHeader::from_5bit_symbols`
     /// (host) return the same values, and the records reproduce byte-identically
@@ -1562,7 +1562,7 @@ mod tests {
         let g_refs: Vec<&str> = public.iter().map(|s| s.as_str()).collect();
         assert_eq!(
             pubhash::format_hash(&pubhash::public_data_hash(&g_refs, true)),
-            "9f8b a940 279f c7fd 6bd7 3369 c1c2 754a",
+            "c02a ee8c 591b 0517 15c0 d326 fcc0 4927",
             "vector G's §6.6 hash (SPEC §11.4)"
         );
 
@@ -1574,10 +1574,10 @@ mod tests {
             PASS,
         )
         .unwrap();
-        assert_eq!(b.len(), 1382);
+        assert_eq!(b.len(), 1401);
         assert_eq!(
             sha(&b),
-            "e1497949fb6eb766a598bf26ace344a78b082128ebd24e61eb3c66a16937a84c"
+            "8dd2e9e2507a5fbc8067985fa64a571b450f65c959d4e4ac85a82f5492df7845"
         );
     }
 
@@ -1599,10 +1599,10 @@ mod tests {
             PASS,
         )
         .unwrap();
-        assert_eq!(b.len(), 1383);
+        assert_eq!(b.len(), 1402);
         assert_eq!(
             sha(&b),
-            "a8d003149feb9614c7fb911236fb2bea152195a8d64223351d8b5dd05f4fa3ee"
+            "b5907319d96e40464c966450db9861a6aa679cb25196c725fc78be887668bc60"
         );
     }
 
@@ -1988,7 +1988,7 @@ mod tests {
     ///   mnemonic bundle --network mainnet --template wsh-sortedmulti --threshold 2 \
     ///     --group-size 0 --slot "@0.phrase=<bacon x24>" \
     ///     --slot "@1.phrase=<abandon x23 art>" --slot "@2.phrase=<zoo x23 vote>"
-    /// Lengths: 75,75,75,111,93,111,93,111,93,85,85,85,85,85,78
+    /// Lengths: 75,75,75,111,80,111,80,111,80,88,88,88,88,88,82
     fn two_of_three() -> Vec<String> {
         let v: Vec<String> = [
          "ms10entrsqqg5y2z9pzs3gg5y2z9pzs3gg5y2z9pzs3gg5y2z9pzs3gg5y2z9q5f042qmrw90mw",
@@ -2009,7 +2009,7 @@ mod tests {
         ].iter().map(|s| s.to_string()).collect();
         assert_eq!(
             v.iter().map(|r| r.len()).collect::<Vec<_>>(),
-            vec![75, 75, 75, 111, 80, 111, 80, 111, 80, 85, 85, 85, 85, 85, 78],
+            vec![75, 75, 75, 111, 80, 111, 80, 111, 80, 88, 88, 88, 88, 88, 82],
             "vector F records are not canonical — did you use --group-size 0?"
         );
         assert_eq!(v.iter().filter(|r| r.starts_with("ms1")).count(), 3);

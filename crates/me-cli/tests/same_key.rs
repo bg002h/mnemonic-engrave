@@ -139,7 +139,9 @@ fn card_of(seats: &[(Xpub, OriginPath, UseSitePath)], keys: bool) -> Option<Vec<
     let n = seats.len() as u8;
     let mut tlv = TlvSection::new_empty();
     tlv.fingerprints = Some((0..n).map(|i| (i, FP)).collect());
-    let payloads = seats.iter().map(|(k, ..)| md_codec::AccountKey::from_xpub(k));
+    let payloads = seats
+        .iter()
+        .map(|(k, ..)| md_codec::AccountKey::from_xpub(k));
     tlv.pubkeys = keys.then(|| (0..n).zip(payloads).collect());
     let first = seats[0].2.clone();
     let steps = (0..n).zip(seats.iter().map(|(.., steps)| steps.clone()));
@@ -599,12 +601,14 @@ fn of_three_places_of_one_origin_the_two_that_meet_are_named() {
 fn a_card_with_one_placeholder_in_two_places_is_no_backup() {
     for strings in [
         [
-            "md1p5ynvsgqyqfdsssj5qqcy8ppz4q3waqcl9pvz58pmltjs9tjrg0g2z0agd4urfpzanhaq3r7gewf9f44vtv",
-            "md1p5ynvsg8lphut2hvvpp5wl4l0mn058ndxfl63kufyfsjwlt2vkk2nlqmlvch5n4shwf72g20ytyf68eafac",
+            "md1p39ynssqyqfdsssj5qqcy8ppx4zsqqqqqqthgx8egtq4pcwl6u5pgav8y9wdhu37wc",
+            "md1p39ynss9wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5wl4l0mn0s9rrxe27fkx2a0",
+            "md1p39ynss2reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9yqldkj7tvqmtk70",
         ],
         [
-            "md1pcyc5sgqyqfdsssj5qqczjs4gythgx8egtq4pcwl6u5p2us6r6zsnl2rd0q6gghvalgy07s5xxpn5g0j4tr",
-            "md1pcyc5sgydlz64mrqgdrha0m7umapumfj075dhzfzvynh66n94j5lcxlmx9ayav9mj0jjq2r97mwnrkxv0y",
+            "md1p53hmssqyqfdsssj5qqczj34g5qqqqqqza6p372zc9gwrh7h9q2eke3z77gt4k6a",
+            "md1p53hmss9wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5wl4l0mj64nr0ngq2hltr",
+            "md1p53hmss2lg0x6vnl4rdcjgnpya7k5edv487ph7e30f8tpwunu5s6h86mzy34eje0",
         ],
     ] {
         every_road_refuses(
