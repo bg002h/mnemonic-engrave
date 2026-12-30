@@ -17,10 +17,10 @@ mkdir -p "$LOG"
 fails=0
 row() { if [ "$2" = 0 ]; then echo "ok   $1"; else echo "FAIL $1"; fails=$((fails + 1)); fi; }
 
-# G1 (I12, I13): the generator's Python tests, 7 of them.
+# G1 (I12, I13): the generator's Python tests, 8 of them.
 python3 -I scripts/test/gen_mt1_vectors_test.py > "$LOG/py.txt" 2>&1
-grep -q '^Ran 7 tests' "$LOG/py.txt" && tail -1 "$LOG/py.txt" | grep -qx 'OK'
-row "G1 gen_mt1_vectors_test.py: 7 tests OK" $?
+grep -q '^Ran 8 tests' "$LOG/py.txt" && tail -1 "$LOG/py.txt" | grep -qx 'OK'
+row "G1 gen_mt1_vectors_test.py: 8 tests OK" $?
 
 # G2 (I12): the default corpus lives in this repo and is the pinned copy.
 ! grep -n 'mnemonic-key/' scripts/gen-mt1-vectors.py > "$LOG/g2.txt"
@@ -30,7 +30,7 @@ echo "1e6f0f6a8c6ee8aa326211915eaca8dac3086a60134919cb2a846a6699e1fa87  scripts/
 row "G3 vendored mk corpus is mk-codec v0.1.json at mnemonic-key 44898969" $?
 
 # G4 (I13): the printed usage line names --tx.
-grep -qF 'gen-mt1-vectors.py --from-regtest <datadir> --rpcport <port> --tx <label>=<hexfile>:<note> [--tx ...] --out design/vectors' \
+grep -qF 'gen-mt1-vectors.py --tx <label>=<hexfile>:<note> [--tx ...] --out design/vectors' \
   scripts/gen-mt1-vectors.py
 row "G4 usage line names --tx" $?
 
