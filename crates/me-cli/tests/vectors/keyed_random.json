@@ -1,0 +1,569 @@
+{
+ "made_by": "scripts/keyed-card-table.py",
+ "md": "md 0.29.0-dev",
+ "seed": 20261230,
+ "wallets": [
+  {
+   "name": "000-wpkh-no-fp",
+   "kind": "wpkh",
+   "keys": 1,
+   "card": [
+    "md1paj4mssqyq8d33l75eh2rwqqvqx4zsja9emwg7egyxyeg23a9dfnc7kg54z9se4wr3",
+    "md1paj4mss8gu8hl0kxgxv6gsxdy8gwxfv84kg5cd2dmuqp57y2fylgq7uqd0yqm02hs0",
+    "md1paj4mssgju2g5ku66ht0t65mkypp398p85kfayf3pl24sqvx3cy52m6hzzwsaszy"
+   ],
+   "keyless": [
+    "md1pqpmvv0l4xd6smsqrqqnynz94jl9d2tj"
+   ],
+   "mk": [
+    [
+     "mk1pp5tgxpqpcq43dxu406h72tdlcpmrqyqsqygrqyqsqyfh5um6syqgdv8ea96tnku3ajsgvfjs4r626n8ars7la7ceqeng89wdz3n89mfw4gn",
+     "mk1pp5tgxpp3qv6gwsuvjc0tv3fs65mhcqrfug5jf7szt3fzjmnt2ada02nwcsyxy5uy7je853xy8a2kqps68q695r8ngtkvhjsx2jagvfqc"
+    ]
+   ],
+   "foreign": [
+    "mk1ppj9plpqpjs86sevlcztpqyqsqygrqyqsqygeqyqsqyg9qyqsqyqgdv8eu26v76urhn05xma4msnnacp4are0zdaq3e2gkrrqjwdxur3al85",
+    "mk1ppj9plpp5dq5fkjsrcwpl94897drfhsrtlyhktzjt5zacevvh6mflu2qllkk8cq05fqtzjl43z0d07gc7l4fzsla7v82xn4p7keg50fpv"
+   ],
+   "chunk_set_id": "0xd9577",
+   "address": "tb1qrspd7xza6ulka7hghexnyvpucx6u9d8nnk7fzl",
+   "warnings": [],
+   "descriptor": "wpkh(tpubDCaeXwzYzBvZogStKvVrYSm4N4Z9VvAsiZMRrGZVEfcHffGX3diNc8WByHQ96Enr4HGtuq8HsWbe8U7P4x6bDPFNAQXD6zQcDD9RzWKzsqk/<0;1>/*)#qnj07ne8",
+   "keyless_exit": 0,
+   "keyless_says": [
+    "note: the key makes wallet 58b4dcab, and the key card names it: a2d06",
+    "note: address 0 (chain 0, index 0) is tb1qrspd7xza6ulka7hghexnyvpucx6u9d8nnk7fzl \u2014 compare against your wallet software before trusting."
+   ],
+   "me_reads_descriptor": false
+  },
+  {
+   "name": "001-pkh",
+   "kind": "pkh",
+   "keys": 1,
+   "card": [
+    "md1pm786qsqyqf74anyy0lujmw5tggqpss95p2rd4eyx4z3nf2awyl520pp6qxhsj9lxcffly7",
+    "md1pm786qs8rk74qqk7ry0pgcxw578easwpyvwc30gqgyvjyv50l8k5qllljqx3n5hpqrvku34",
+    "md1pm786qstj7x2ypk6tu5yml58m2l69mlmu0d098jqqq5v6x3hzvdfhztqy5ncyw49lcmwr"
+   ],
+   "keyless": [
+    "md1pqz040veprllykm4z6zqqvypdq2smdwfqn26535zawylm6"
+   ],
+   "mk": [
+    [
+     "mk1pp5fkxzqpcqs3cytaf2rd4eylczve0vssqygrqyqsqytdjvkagycpqyqsqyqgdv8elxj46uflg57zr5cah4gq9hserc2x06ys99kdjzyf4fd",
+     "mk1pp5fkxzpqe6ncl8kpcy33mz9aqpq3jg3j3lu76srll7fe0r9zqmd972zdl6ra40azala78khjneqqq2xdrgm3xx5m396y6jt5ajpkdtq08a5",
+     "mk1pp5fkxzzd3jykga2c6agcz8xjj"
+    ]
+   ],
+   "foreign": [
+    "mk1ppyghrpqpjs86sevlcpafqyqsqygrqyqsqyftqyqsqyqgdv8elaj8hqgp3zd588np9yw6z6lh2307uhtlkwqahncvy2dy7rpse5u227xa05h",
+    "mk1ppyghrppt82qfaf6qwnk9yczsa643694vn2yd4lgx488sd36cum6hwygq3jh4cdedma7ltqhdeezyt3aaqhpc2xkm00ettfwe"
+   ],
+   "chunk_set_id": "0xbf1f4",
+   "address": "myQJ7fCfERJCsGxEvjkjSwiwTDP9GA9qWj",
+   "warnings": [],
+   "descriptor": "pkh([5436d724/270028'/1'/491103414'/0']tpubDFQzuRgaMYdNmSXBKCtabasLiQJgLojjga3QmhfjRLSM2cM3Q4J6HzvSbrLbKzMHY7QxWb73bw7DaUQN5W8uZ9ciJpxf7n5bpNKNZkNKfQp/<0;1>/*)#vshp4tyy",
+   "keyless_exit": 0,
+   "keyless_says": [
+    "note: the key makes wallet 08e08bea, and the key card names it: a26c6",
+    "note: address 0 (chain 0, index 0) is myQJ7fCfERJCsGxEvjkjSwiwTDP9GA9qWj \u2014 compare against your wallet software before trusting."
+   ],
+   "me_reads_descriptor": true
+  },
+  {
+   "name": "002-sh-wpkh",
+   "kind": "sh-wpkh",
+   "keys": 1,
+   "card": [
+    "md1ps8m7qsqyqf74anyy0lufpwl2cuqqcxqpdq9pj9qp34g59xdg22enactrq6y002ucmlsc33",
+    "md1ps8m7qsyr6laqcaye4h82qa3rrndkpgdjz3xptcg2640sdjpnny9psytxqteweqaqyq2j65",
+    "md1ps8m7qsfd4rz7nwttudycd3xjhwjs4fnlgpwtvxqc9u9ujxneulnsz62sqt97rvjyafv7sa"
+   ],
+   "keyless": [
+    "md1pqz040veprllzgth6k8qqxpsqtgpgv3gqvp0tj5lnf8wgxh"
+   ],
+   "mk": [
+    [
+     "mk1pps9cxzqpcqc8vkzyu5xg5qxlczve0vssqygrqyqsqyv93x4auycrqyqsqyqgdv8eafn2zjkvlwzccr6laqcaye4h82quqks4mflxexyhfxl",
+     "mk1pps9cxzpc33ekmq5xepgnq4uy9d2hcxeqeejzscz9nzm2x9axukhc6fsmzd9wa9p2n87szukcvpstcteyd8nel8q954gzd64dakrqa03ug6s",
+     "mk1pps9cxzzwp345kayf60rhrnew7"
+    ]
+   ],
+   "foreign": [
+    "mk1pprjempqpjs86sevlcpadqyqsqygrqyqsqyfdqyqsqyqgdv8eajxfd2e07veltrley3wf8ya7gwcy83rz43vynumm4cysucjfp0nqecx9y5s",
+    "mk1pprjempp8xaa52s3adu97vgzzwcaepggky63hyj0vjlv2v3kgla9v8wvs8txwqygzrftexcc8su3evas8cqh5q4eg53xs44r8"
+   ],
+   "chunk_set_id": "0x03efc",
+   "address": "2N27L2mDCMtXS8As39X1mU8HHtNTwfZjios",
+   "warnings": [],
+   "descriptor": "sh(wpkh([28645006/270028'/1'/502620738'/1']tpubDEX1JswQLpuNADiQYchYfXuFz61bNJc33kqpWt6LdzswveFQff79mg4QjUtE3viNVCGDEfhBmMaPS8vEWEHDSnP9LCWjui1y1VrNnuj9Tt7/<0;1>/*))#jqlugp77",
+   "keyless_exit": 0,
+   "keyless_says": [
+    "note: the key makes wallet 83b2c227, and the key card names it: 81706",
+    "note: address 0 (chain 0, index 0) is 2N27L2mDCMtXS8As39X1mU8HHtNTwfZjios \u2014 compare against your wallet software before trusting."
+   ],
+   "me_reads_descriptor": true
+  },
+  {
+   "name": "003-tr-shared",
+   "kind": "tr",
+   "keys": 1,
+   "card": [
+    "md1pm3l7qsqyqf74anyywnvyqqczqks883w6pg65286fu94u7954q0jz0gg85xmqw25ma48y",
+    "md1pm3l7qs9fkdup0nlkyv8cprshsmnwzpxlyx7e35ruahewxlhqf8t7mks7yt80pvmsqylp",
+    "md1pm3l7qs22nh202ashpy6g3ys2nvn44gm5sm07wtwy43dtmw5z3sv5qcquv0s3rnrwlf"
+   ],
+   "keyless": [
+    "md1pqz040vepr5mpqqxqs95peutks2waykd8y7srtyp"
+   ],
+   "mk": [
+    [
+     "mk1ppgugjzqpcq5n3m4sdeutks2lczve0vssqygrqyqsqygmqyqsqygpqyqsqyqgdv8elay7z670z62s8ep85y5mx7qhelmz9fe08k4eqc7wy35",
+     "mk1ppgugjzprp7qgu9uxumssfhephkvdql8d7t3haczf6lka5j5a6n6hv9cfxjyfyz5myad2xayxmlnjm39vt27m4q5vr9ywx7rg44pza34jnxd",
+     "mk1ppgugjzzzy4egzve5qe2pu5j6t"
+    ]
+   ],
+   "foreign": [
+    "mk1ppks4upqpjs86sevlczve0vssqygrqyqsqygmqyqsqygpqyqsqyqgdv8e74mpessgt087d7xpatp0mpnfrnx5zyvvjmuvalh6hrd0de0eqjg",
+    "mk1ppks4upp0r7s8mkhfe0k9ukuw2upauqrhzqn48vm593xcntak23y3j95aepgfrgx6xg6v3w6mgj6fr9jjd8tg272zcnuhjg8l9v25zc2p"
+   ],
+   "chunk_set_id": "0xb8ffc",
+   "address": "tb1pcqed9twsdmmj8nhkhwl70pheqx42ku9zf9s3zuv6r36mxdek6kxsp4fsdx",
+   "warnings": [],
+   "descriptor": "tr([73c5da0a/270028'/1'/13'/0']tpubDFkF4gJjuDogJTpRr6B9FPYdQjeKaWSJeaZggKUK9F9t9Fw7vxmDkruemZgiB6vMRAikF9hucakzYYdqP1jzn6MXHVbCuYQtqpC1N3h7Xno/<0;1>/*)#5pv95llr",
+   "keyless_exit": 0,
+   "keyless_says": [
+    "note: the key makes wallet 49c77583, and the key card names it: 47112",
+    "note: address 0 (chain 0, index 0) is tb1pcqed9twsdmmj8nhkhwl70pheqx42ku9zf9s3zuv6r36mxdek6kxsp4fsdx \u2014 compare against your wallet software before trusting."
+   ],
+   "me_reads_descriptor": true
+  },
+  {
+   "name": "004-wsh-sortedmulti-shared-no-fp-private-cards",
+   "kind": "wsh-sortedmulti",
+   "keys": 4,
+   "card": [
+    "md1pmumfpcqyr802gu7sqrqsuvvdnv32qemnaj98l3v6ggd5gqfk7zg5ke86tce2p0ymdqsw050qgaacekj",
+    "md1pmumfpc9r477wg54s6k4qhwthcxys9ufcsr7u4pfcxg5cpyfxfx93nq05yyp0xha8es36yf2acwzmuhz",
+    "md1pmumfpcg0u2lrcd4587u5j5yu2pza8ezqc2kjfvt25q23rcrwrkfl84uv708zglx2ek3hw8aht9zdn88",
+    "md1pmumfpcwv9awd33mtsa45py5w2c6sc0xfrc9ncwmrtrjc0tar8e9euhw6yj6fve9fhstlkqgx4g2aay0",
+    "md1pmumfpcjqa3gvdc80fvd0pppn4jl9rwg2g20pxw3ersqed3jurh6a0scsrmya7jw6j6llvh28qzxlstf",
+    "md1pmumfpc5wxuluqfa9k99zv6x5jxm3kxg79daeawt028cgrur0r5gvqutylcrzmurp876qqsl3ag74nu0",
+    "md1pmumfpce64vjgmnd8mpf9jfk5twxncp2fgu3few9eudjq9jj6ne8qu53yws6y379cpjkpwf58vuxg6hd",
+    "md1pmumfpcuchvn6gc6gyq4mrlqh3cx3ltanqc5rdfk8tsy0uqzh3yar9x5csq77ypn6gq6r76e"
+   ],
+   "keyless": [
+    "md1pqem6j885qqcy8rrrvgw44ft8pcnyne"
+   ],
+   "mk": [
+    [
+     "mk1pp8apypqpgq6ffyrsrlq84yqszqq3qvqszqq3p5qszqqspp4sl8kwulv3flutxjzrdzqzdhsj99kf7j7x2stexmgywhmc6pdv4c0aw642yha",
+     "mk1pp8apyppu3ftp4d2pwuh0svfqtcn3q8ae2znsv3fszgjvjvtrxqlgggz7d060nq0u2lrcd4587u5j06zf2squjc6xhmf0ekk6um"
+    ],
+    [
+     "mk1ppmxgspqpgq6ffyrsrlq84yqszqq3qvqszqq3p5qszqqspp4sl85yu2pza8ezqc2kjfvt25q23rcrwrkfl84uv708zglxaqc8sptql4p4gsq",
+     "mk1ppmxgspp9vmnp0tnvvw6u8ddqf9rjkx5xrejg7pv7rkc6cukr6lge7fw09mk3ykjtxf2dugrk9p3hkv3p5sseuvkysj2trdxpw2"
+    ],
+    [
+     "mk1ppnh6epqpgq6ffyrsrlq84yqszqq3qvqszqq3p5qszqqspp4sl8saa934uyyxwktu5depfpfuye68ywqr9kxtswlt47rzf767f8hjjh7u94h",
+     "mk1ppnh6eppq8kfmaya495wxuluqfa9k99zv6x5jxm3kxg79daeawt028cgrur0r5gvqutylcrzmurp8804nzssdug9psuuvuktmfu"
+    ],
+    [
+     "mk1ppfygdpqpgq6ffyrsrlq84yqszqq3qvqszqq3p5qszqqspp4sl87a2kfydeknas5jeym29hrfuq4y5wg5uhzu7xeqzefvzghk4hf5jw4hjxm",
+     "mk1ppfygdpp57fc89yfr5x3y03wqvnzaj0frrfqszhv0uz78q68a0kvrzsd4xcawq3lsq27yn5v56nzqjgsmglq30ct6s2qzay470j"
+    ]
+   ],
+   "foreign": [
+    "mk1ppuvx2pqprlq84yqszqq3qvqszqq3p5qszqqspp4sl8lkg7upzn8sr6lru5rraylfv9ahzv3zvdfkaul7rq4uq4xygc4yt8qy0atxx9pkqxk",
+    "mk1ppuvx2ppymj9u3l9qfkw2emk2jawyq4f9p0dtr32rh3s6953cg6l7the77fj0h62laz40ccv4nxqhzf99hq7rm4y5"
+   ],
+   "chunk_set_id": "0xbe6d2",
+   "address": "tb1qjecpqpepeyqsjm8zqtxhzmqvpdmv0xtug4wgcxv9xqjszsgey55szemkg0",
+   "warnings": [],
+   "descriptor": "wsh(sortedmulti(4,tpubDCnW3YAJzfsKSjGUgm9W6kebyHxP82btymgb3NagsfGpH287vUqGc8jUV1YsFAXyRpGUpnGjqajUtcrkGYxH5WHx4UCaHQ61deFNLJGXdf7/<0;1>/*,tpubDCWivZp6qaqCQBbpUfSFaNVAnYu8nQDvc7sTJqPbVxKpqZ2zUGqngsthLmdC6E9XtnKJ8e8jUAArTpYXwK7uANugELtWkFngBMtoYLvZMSU/<0;1>/*,tpubDC8msFGeGuwna2vCkDy8xuisvLrbtdJohPZnhLWF4aNwb7sR2vG2GbuAUAgb1VBQE77b9YxMp4YDWy8jzU5eoUtFhSbsmXAVr52EnRT3wJj/<0;1>/*,tpubDDn9MXPXdKMPYWrkfZR3bey1ASH9pyPjmsShpnakcNnKqg6jvinqUBd3pTJbqGNpmXBorufc9Aiz7ZxKpUjr3yJbfhYBpdRsoe6BW1BsDiM/<0;1>/*))#c5vunhy8",
+   "keyless_exit": 0,
+   "keyless_says": [
+    "note: the keys make wallet a4a48380, and 4 of 4 key cards name it: 3f424, 4910d, 9df59, d9910",
+    "note: address 0 (chain 0, index 0) is tb1qjecpqpepeyqsjm8zqtxhzmqvpdmv0xtug4wgcxv9xqjszsgey55szemkg0 \u2014 compare against your wallet software before trusting."
+   ],
+   "me_reads_descriptor": false
+  },
+  {
+   "name": "005-wsh-multi-no-fp",
+   "kind": "wsh-multi",
+   "keys": 3,
+   "card": [
+    "md1ps2ux3sq9z8d33lle89jyjjmprlugs2e3u5natmxgglls6qm5c3cqpsgvyyxxhnuzcenag3sk0mau",
+    "md1ps2ux3sx8rt0lhye0fsmfrk2u346lq6pftpsc070d3r5uv30l0qznahj3fcfuclvqdwznsa0zxzft",
+    "md1ps2ux3sth9q05w2rf9edsr8z7jkfm7zprmv9xxugpuunlyla7rjmpypud83yerz5q094vf385k4ly",
+    "md1ps2ux3s00m6ccsr6m8du8ze2umvuzhlhwk0n9sak2zclj9nlqnrxsay95alcq9dcmh83vj05cp5h0",
+    "md1ps2ux3sssq736d4alakgldkguxpraz5lydpjw6gt7y7hk4w2h253m8fqrzlzwzfunyyxprlswpyph",
+    "md1ps2ux3s4qshtyc4ygh5h3r5lh899u4qu65gecw8vxfg3f62zga5ewza5kem85e9u5khyhvkr36ys6",
+    "md1ps2ux3scprj4htc889wyucd8zdgnc8e9hr7zvph73kgldc8u0rk7z6ddusnqqlhs8mc58kluwg"
+   ],
+   "keyless": [
+    "md1pg3mvv0l7fev3y5kcgllzyzkv09yl27ejz8luxsxaxywqqvzrpppse8luz35ykydka"
+   ],
+   "mk": [
+    [
+     "mk1ppfgx5pqpcq3la7hhg5xg5qxlcpmrqyqsqygrqyqsqy09exfeqysgdv8el34hlmjvh5cd53m9wg6a0sdq54scv8l8kc36n2h5nxnxf7npv6j",
+     "mk1ppfgx5pp8rytlmcq5ldu52wz0x8maegrarjs6fwtvqech54jwlssg7mpf3hzq08yle8l0sukcfq0rfufxgc55r2qaydgrav45gk4cw6c4"
+    ],
+    [
+     "mk1pp4xfrzqpcq3la7hhfeutks2lcztpqyqsqygrqyqsqyg9yw8myyg9qyqsqyqgdv8eam77kxyq7kem0pck2hxm8q4lam4jrnv3dm3myglst4s",
+     "mk1pp4xfrzp7vkrkegtr7gk0uzvv6r5sknhlqq4hzqr68fkhhlkerakerscy052nu35xfmfp0cn6764e2a2j8vayqvtufc2j8zya8dkka5kxayd",
+     "mk1pp4xfrzzjgmvzlt03y2hfal2yw"
+    ],
+    [
+     "mk1pp4mmkzqpcq3la7hh2ux3r03lczve0vssqygrqyqsqyvpp5cm5ycrqyqsqyqgdv8ea85zzavnz53z7j7ywn7uu5hj5rn2l086akkgehamy5g",
+     "mk1pp4mmkzpg3nsuwcvj3zn55y3mfju9mfdnk0fjtcz89twhsww2ufes6wy638s0jtw8uycr0arv37ms0c78du956mepxq2udx4pxyflnz75zs7",
+     "mk1pp4mmkzz7anh567h0xfv5ncda3"
+    ]
+   ],
+   "foreign": [
+    "mk1ppx2q6pqpjs86sevlczve0vssqygrqyqsqyg3qyqsqygrqyqsqyqgdv8eufyd4q7s7yrktwrkcdaaz8754mx29rvsdylj8uchyn0carr9y75",
+    "mk1ppx2q6pplykwxezg8ygkwf2eq7z5hdqzrsu85f536t5lx5ae5n5cvx4vh956kp3drs3m5qv4gw5hped6adkr9qdya50290ku9c2ctl8xj"
+   ],
+   "chunk_set_id": "0x0570d",
+   "address": "tb1qf7pt39e526rsvkyptj3daytra7sea3234xp54kqusnzhjssvapmqqs52qy",
+   "warnings": [],
+   "descriptor": "wsh(multi(3,tpubDDhKkxmgyVwPJHXuZLbbvFFs3TLD8UNgrcSayXTyVE1zDgrjuKS8de1ASCoBd84qqUVCCfiJwyWBdmxMW92R72DVASVqwre1uZtYDXDqobJ/<0;1>/*,tpubDEnfSULAz3m1fcdPYgrSbmu36Ph7SuZXEGtKbTBep9Aj7GVG1CB5cgs3mSi6ZjMoBwwonvbnu8JXouQR4wTy6TX95ywoXET2qirjTYzUqUk/<0;1>/*,tpubDEVKZhSJF7MgMJRdCojhmEGCP2Faz7QFPTR8bowHwTyvyGbnEXA24uCVfhfvhomMDoCwsaXARFPjj5SvuZcB42fSPnhjvNWW7bPj1bsdNvu/<0;1>/*))#37z2gx7e",
+   "keyless_exit": 0,
+   "keyless_says": [
+    "note: the keys make wallet 1ff7d7ba, and 3 of 3 key cards name it: 4a0d4, a9923, aef76",
+    "note: address 0 (chain 0, index 0) is tb1qf7pt39e526rsvkyptj3daytra7sea3234xp54kqusnzhjssvapmqqs52qy \u2014 compare against your wallet software before trusting."
+   ],
+   "me_reads_descriptor": false
+  },
+  {
+   "name": "006-sh-wsh-sortedmulti",
+   "kind": "sh-wsh-sortedmulti",
+   "keys": 3,
+   "card": [
+    "md1pl2fd3sq9zf74anyy0l6ze60qgem668l7zdhef3m668llrrdq2yqqcxzrsppstuc9pjc8wclzjpql6wg",
+    "md1pl2fd3sy2qr92rd4eynnchdq5d08u9wmjntn26c6nx7rtxpqu4xtqm3guaaktyn20p7k0uz27yu80hqp",
+    "md1pl2fd3s238sfna9awgfjh0c7eshgprsqdllr6233stuscva7pk4l0uw8xxpqmlue96u02u8thrhq4uys",
+    "md1pl2fd3svmtyuu65le8358yk3lw65uht79fw3xw96mdpgvwwqlc9xzwe3dgdhek5gapuffy3h3sktqa8x",
+    "md1pl2fd3sj49lzms0kfurxqwmxjsmhztamrfl96llh82f6s8d8wvr5a4gsxl3rhm4vmtsur6h640tpk0t2",
+    "md1pl2fd3s5fp78e7uqtarwll9cw8hke4t8umsvz4eysuxq0ng42hfkkt786jzqwarte47jzrexmnfgezgy",
+    "md1pl2fd3sm0hd7cztmls2yftrzpf7knl34d3cxhqqqe5hxrfqn5j6v6fwtr9rzx8hcss8eq8ca0n53aqh"
+   ],
+   "keyless": [
+    "md1pgj040veprl7skwnczxw7k3llsnd72vw7k3llccmgz3qqxpssuqgvzlxpgv3gqv4gdkhyjw0za5zs9es7qtw48nxut"
+   ],
+   "mk": [
+    [
+     "mk1pppzrmzqpcq4cxguz55xg5qxlczve0vssqygrqyqsqyt8gwq5uycrqyqsqyqgdv8eatku56u6kkx5ehs6esg89fjcxu2xyl5dmxgf9tr63qz",
+     "mk1pppzrmzpnhkevjdfu8az0qn86t6usn9wl3anpwsz8qqml7854rrqhepsemurdt7lcuwvvzphlejt4cmtyuu65le8358qsq5nutl7z0fve0r6",
+     "mk1pppzrmzzs7ak6uttuc8zkggccr"
+    ],
+    [
+     "mk1ppk29wpqpcq4cxguz42rd4eylcpadqyqsqygrqyqsqytds4xlyysgdv8euk3lw65uht79fw3xw96mdpgvwwqlc9xzwe3vm2ysc4ehehsk9cq",
+     "mk1ppk29wpp5xmum2yws74f0ckuraj0qesrke55xacjlwc60ewhlae6jw5pmfmnqa8d2yphuga7atx6upy8cl8m9zht0qkz3vaa9g4nc59hf"
+    ],
+    [
+     "mk1ppdw47pqpcq4cxguz4eutks2lcpadqyqsqygrqyqsqygmcag5qysgdv8elsp05dmluhpc77mx4vlnwps2hyjrscp7dz42d6234svkct9aqsf",
+     "mk1ppdw47ppwndvhu04yyqa6xhntl0hd7cztmls2yftrzpf7knl34d3cxhqqqe5hxrfqn5j6v6fwtr9rzx8hcskh2l2wsx6m6k7520lal66s"
+    ]
+   ],
+   "foreign": [
+    "mk1ppxv2wpqpjs86sevlcpadqyqsqygrqyqsqytrqyqsqyqgdv8eajxfd2e49cgqehwxthsq0qmzhuae0w0264gxdc2sq9sk2chamayffd5hkmz",
+    "mk1ppxv2wpp8nwndjfkaqwzefgrdq7nnd0ulkszca3cj4hn7xks8xne07lqxjsk3zp7zy40ajqnv68rx98ve5vsk45j9ztnq90jp"
+   ],
+   "chunk_set_id": "0xf525b",
+   "address": "2NDdETy9RdeAm3CJXSux7vNFvMRcjQd8gob",
+   "warnings": [],
+   "descriptor": "sh(wsh(sortedmulti(1,[28645006/270028'/1'/351277235'/1']tpubDEYokDy4QmFE9eTmqQxgJQxskoVbbwvsvCZ8ydyDzJtuV2UqfCvEW3D4UZTWGkSkgWBABt443pSZskpr4bFCRYuBznfFnmYQG93dFcUb4JU/<0;1>/*,[5436d724/86'/1'/522821942']tpubDCMdobiUbZYaU8CpRp7zZW3eR975RrJcesn5HVzLXfnos8YKaPNRpTtWGR95EGYtHMohkxZFyJtzSTinfVGAjvJPNzYinqcYsx1jmD38Zws/<0;1>/*,[73c5da0a/86'/1'/336212365']tpubDDfvzhdWnnr2Yr94uFP4cqYffjSRfWuQEYdShcXkq1sPNhs7diWxn5qcEEZkpUs15Nh6NRo3bmzHVfKPtk1SYtsheVeBp5DYuEjEDZD3gpi/<0;1>/*)))#qaeyhey0",
+   "keyless_exit": 0,
+   "keyless_says": [
+    "note: the keys make wallet 5c191c15, and 3 of 3 key cards name it: 0887b, 6babe, b28ae",
+    "note: address 0 (chain 0, index 0) is 2NDdETy9RdeAm3CJXSux7vNFvMRcjQd8gob \u2014 compare against your wallet software before trusting."
+   ],
+   "me_reads_descriptor": true
+  },
+  {
+   "name": "007-sh-sortedmulti-shared",
+   "kind": "sh-sortedmulti",
+   "keys": 5,
+   "card": [
+    "md1pk0fpzgqyyf74anyyw60pqqxp3epq98qv279cdzxlzflvddxxh40u5k6mnchdq4z5xmtjgunjwf3mr0ap5c",
+    "md1pk0fpzg9k26ufccp39etmvt2nh3l5um60hv5q7pepphpdqg8y8ak5hvrjlnxpchym29pl7wychp43gj6jlc",
+    "md1pk0fpzggrq0wtwc0c9zsd37zfe6q8r4h2d2vkd4wp3vdz97vda375ckgvvc9zmhpz4gu26j5vzh5g6zgnkf",
+    "md1pk0fpzg0suftgsxg8tmr9lcdfkxsxayl2lp420ns8szk94z9uuwseu7lqw80c3nsg6fhustcw6sg8ydwvgx",
+    "md1pk0fpzgje4a45qd9j6d7mvzqxcwv24qhyupyu84maas2x9677jfhylqgdxyvujg4g3s3854wuxdaa653cmd",
+    "md1pk0fpzgk8rm3z66w62snjdm2dhk8h5c32zlv5nqxclq8w4hchjmeztg2ptvp40eqssgl6e6haccxp2t39da",
+    "md1pk0fpzgcztxz3ez6s9h2glkj3vsnh058e58lawsr220eqmrpk9dju0et2hheug7qzm8vszfhljv4s9lnjz8",
+    "md1pk0fpzg7zpr8rm0xgv6c7ellh4y2qz0yscxg9pcmg6jahd66wwyug4unw5s52j7rjhn9x274n8puhuqrmg6",
+    "md1pk0fpzfq4gydx53zdflrphazzrg9gqyuhahcue7lwsjj5cfa0klzyj2rqpe0jzm36ra9lp7h5rsxz3u3ks3",
+    "md1pk0fpzf88x39qquptlp58pjx5xyfv7w4kvarrlhhjj3vj5n4dt0xh236k38j3g9vnhgsqdjp4punw5p4jx"
+   ],
+   "keyless": [
+    "md1ppz040veprkncgqpsvwggpfcrzh3wrg3hcj0mrtf34atl99kku79mg9g4pk6ujqgtmhrmmc54qs8"
+   ],
+   "mk": [
+    [
+     "mk1ppgxkgzqpcqhq9z5mxux3r03lczve0vssqygrqyqsqy20qyqsqygpqyqsqyqgdv8e7wxqvfw27mz65au0a8x7nam9q8swvv2rcxd5r7p7qh2",
+     "mk1ppgxkgzpyyxu95pquslk6jaswt7vc8zundg58lcrq0wtwc0c9zsd37zfe6q8r4h2d2vkd4wp3vdz97vda375ckgvvc9yzhknv9vxnuzrvcym",
+     "mk1ppgxkgzz4jpyy0vulej86kn2df"
+    ],
+    [
+     "mk1ppeytgzqpcqhq9z5mylkxknrlczve0vssqygrqyqsqy20qyqsqygpqyqsqyqgdv8eahwz923c44cwy45gryr4a3jlux56m3evd7eszq9sf2h",
+     "mk1ppeytgzp35phf86hcd2nuupuq43dg308r5x08hcr3m7yvuzxjdly9ntmtgq6t95makcyqdsuc42pwfczfc0thmmq5vtujmg82tx4r85hu4yg",
+     "mk1ppeytgzzz6p2c9hg7xhaxrhgwd"
+    ],
+    [
+     "mk1ppjckwzqpcqhq9z5m86h72tdlczve0vssqygrqyqsqy20qyqsqygpqyqsqyqgdv8elm6fxunupp5c3njfz4zxzy7j8rms0gcmwx7l8fcf8kz",
+     "mk1ppjckwzp3dd8d9gfexa4xmmrm6vg4p0k2fsrv0srh2mutedu3959q4kq6husggy0avsfvc28yt2qkafr7629jzwa7slfvcr2zwz09lfjcwqk",
+     "mk1ppjckwzz9ns8557z0wh2as47nf"
+    ],
+    [
+     "mk1ppguwpzqpcqhq9z5m9eutks2lczve0vssqygrqyqsqy20qyqsqygpqyqsqyqgdv8eapllt5q6jn7gxccd3tvhr7264a7wxu4fk3wjkjcpyqr",
+     "mk1ppguwpzp3rcqtvajq2zpr8rm0xgv6c7ellh4y2qz0yscxg9pcmg6jahd66wwyug4unw5s52j7rjhn9x292prf4ygn205wgu8z0vfgvc2r9jm",
+     "mk1ppguwpzzrsv8y6hfwvvu88y0wz"
+    ],
+    [
+     "mk1pp006wzqpcqhq9z5m92rd4eylczve0vssqygrqyqsqy20qyqsqygpqyqsqyqgdv8easm73pp5z5qzwt7muwvl0hgff2vy6wl8dzpgtmx8rl6",
+     "mk1pp006wzp0tahc3yjscqwtuskuwslf0cwwdz2qpczh7rgwrydgvgjeuatve6x8l0099ze9f826k7dw4r4dz09zs2e8w38kd0kesdjaj49y42v",
+     "mk1pp006wzz7nngvljckqdmckzn7r"
+    ]
+   ],
+   "foreign": [
+    "mk1pp50acpqpjs86sevlczve0vssqygrqyqsqy20qyqsqygpqyqsqyqgdv8eutywhgl2kulpxqp4g326exycmw3jdta7ghqshtf9ew7mxc5n870",
+    "mk1pp50acpps5mdyf7evsftchkx09qmdfcz7sg6s98vatrsrfujk0yj3r4aeqqrv9dk8nxt7w2a4qlyythpsck687udwu6s64p4hhez8mscx"
+   ],
+   "chunk_set_id": "0x67a42",
+   "address": "2N3JPemN7UKoTepdzHGhA9tFRUUfxfnDd1q",
+   "warnings": [],
+   "descriptor": "sh(sortedmulti(5,[b8688df1/270028'/1'/39'/0']tpubDF4CUY8NHJMXhBtWHB2h3BPcwgWRvGtMkaK3RjvjkNUCdxUCZKpPs6yEAVA8DrTw5BPP4eqo76oCmJba3FkeH45U3eSK3VfDEbenpJhHawW/<0;1>/*,[3f635a63/270028'/1'/39'/0']tpubDEioXbFrT24264sxbAKhhVAfbFqp7wpmY9Gx6Rabhe8eXbaX7P2ErQmGsG2aYzSAyTUaCPYLUQcQnncvvXfQhBafUwuBH7zE7BwKVpBzeAm/<0;1>/*,[f57f296d/270028'/1'/39'/0']tpubDFj79gF28ZknJacN6DKzCMCdvZ88eQ8CGTRWQZyjYXkLr9n9WjCfptEp2dCgCJPXR31X39f39zaF7vBKfcXAZXX2qhFc2ZzWzo9BLez45jH/<0;1>/*,[73c5da0a/270028'/1'/39'/0']tpubDEQXGLT1vq82jSsL393dscbS2dFkY2fugggMc3dcyQLRaZy599HFp8D9h3PD7tYDqjjz7HzFi6c172Wqa33TEGThNjJgUv6YiJ2WYKhL9jR/<0;1>/*,[5436d724/270028'/1'/39'/0']tpubDEdCpjifSmf7kF6EkeXjzHanWczmJUfJo2yBsexFLTmLMUMsxTZMKefXwiavfn3CqaBB287E64HM2E6qbE7CCkyxNQPihfWgysnVm3baSdV/<0;1>/*))#c26mfcgk",
+   "keyless_exit": 0,
+   "keyless_says": [
+    "note: the keys make wallet 701454d9, and 5 of 5 key cards name it: 41ac8, 471c1, 7bf4e, 962ce, c9168",
+    "note: address 0 (chain 0, index 0) is 2N3JPemN7UKoTepdzHGhA9tFRUUfxfnDd1q \u2014 compare against your wallet software before trusting."
+   ],
+   "me_reads_descriptor": true
+  },
+  {
+   "name": "008-tr-sortedmulti_a-shared",
+   "kind": "tr-sortedmulti_a",
+   "keys": 3,
+   "card": [
+    "md1phxhxpgqyzfds3cf2qqvpzfppvzlx9cdzxlz4gdkhyjw0za5z34ulse7c2ak60s5z2248umu6yzf5ws8fxd6a",
+    "md1phxhxpgxs8n4hh7jdf6u86jz35nagjhhtt60td0eud899p9grj9k0u28yw08rtt6jhlhehe55u86g9cxmfsr7",
+    "md1phxhxpgf57pqkg3rl3tv6xapgs03jevwfah28af09p7kqu5fas23jpq2rjmxlelh4dv3wa9vhfwulfssc096t",
+    "md1phxhxpgvhr6anr7nhf67ehesx48rytq9upska4ypmd72ttgxhgw42rzfte8jyq42elckaw0yvrtxwwan2n7y7",
+    "md1phxhxpg3g3fkd8r574u46c9yrj820h67ajelp4ac5czvh6w8u7ecttn5axqwqgs9mesak5gy267xlt8eu4800",
+    "md1phxhxpghtwusuqdtgag0nvpgezmk3k6gv88sj4rnsvqajsz7npnjl9q0jjx992d365qwuawmeatxvunc"
+   ],
+   "keyless": [
+    "md1pqjtvywz2sqrqgjggtqhe3wrg3hc42rd4eynnchdq5htexvyeqcguul"
+   ],
+   "mk": [
+    [
+     "mk1ppltzjpqpcqkcuf27jux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pezv0qgf4n4fqjlesf",
+     "mk1ppltzjppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6nav224c6esd74m6rl6k5"
+    ],
+    [
+     "mk1ppgyrmpqpcqkcuf2732rd4eyz5zrtp70l2teg04s89z0vz5vsgzsukeh70aattythft9c7hvcl5a6whkd7vp4fcezcp0qj60gdhkr9wswxnx",
+     "mk1ppgyrmppxzmk5s8dhefddq6ap64gvf90y7gsz4t8lzm4eu4z9xe5uwn6h3qs0dh4nrwty4p2nmrw4"
+    ],
+    [
+     "mk1ppxqh8pqpcqkcuf273eutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4v8758alv8aqdvq0r",
+     "mk1ppxqh8pp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4gczuaj32xyen36ue6l26"
+    ]
+   ],
+   "foreign": [
+    "mk1pphclypqpjs86sevz5zrtp70vl4vp8j6kjsgnct9prfdq5xqx9l4wsk2rsdtfmhxdrdwj2pfkk6kt9hw4yp567rpmfrz5n206nnjpyfpaaw3",
+    "mk1pphclypp4dak3ls40jr77hkfdxq6fxsv96apxq5uasgres8hw2lru35q7j50tj92a053p"
+   ],
+   "chunk_set_id": "0x735cc",
+   "address": "tb1pz6wwalvdx0ttfa0u6uqnlxcgjhsavz87nsu5are8sahv947xvf3sl0a9k8",
+   "warnings": [],
+   "descriptor": "tr([b8688df1/48'/1'/0'/2']tpubDEfobrrtptRTbKf4gysDhoabneABDTAcdj3Vbn4XwPsLE2pmqpizSPRG6zHsbAMuiSgWmWPsYCLHTKTPpyrGJ5rAoTpKoQNZcxodiPf2tSJ/<0;1>/*,sortedmulti_a(2,[5436d724/48'/1'/0'/2']tpubDFkN51vYF36W4Yfn3wGv5fpmRo3ok7vZZjc1gmRJjumq33L776e6GkP4HGdCVjDqYiBahXCrXQKja8aUZ2xovQNS8WkF46MdY7TLHJLYD7H/<0;1>/*,[73c5da0a/48'/1'/0'/2']tpubDFH9dgzveyD8zTbPUFuLrGmCydNvxehyNdUXKJAQN8x4aZ4j6UZqGfnqFrD4NqyaTVGKbvEW54tsvPTK2UoSbCC1PJY8iCNiwTL3RWZEheQ/<0;1>/*))#p89s3lpe",
+   "keyless_exit": 0,
+   "keyless_says": [
+    "note: the keys make wallet 6c712af4, and 3 of 3 key cards name it: 302e7, 4107b, fac52",
+    "note: address 0 (chain 0, index 0) is tb1pz6wwalvdx0ttfa0u6uqnlxcgjhsavz87nsu5are8sahv947xvf3sl0a9k8 \u2014 compare against your wallet software before trusting."
+   ],
+   "me_reads_descriptor": false
+  },
+  {
+   "name": "009-wsh-timelock",
+   "kind": "wsh-timelock",
+   "keys": 2,
+   "card": [
+    "md1pkuhjpqq9p8dv3llm2tldjjmprlmpn8fwf2qqvzvz3xd9msqqqqysp0p9cdzxlr9psqs0pu554h2ej5",
+    "md1pkuhjpqy3gqvdw9yenmfk42m5f56evkw3yyh8hu9aufek77e3eex8euf98zzlguxtqh7slkn3uf6yke",
+    "md1pkuhjpqghfgmgw04q28scc3tqsfytgv93z7n3upm6y66tpgey455ge6y6v2see0hpsyrh4kvmusxc3f",
+    "md1pkuhjpqd2g7cy27pnhf32rmn32mux742648pqr68kk44e2nc2dknycml9pemc5rewsqgz35emkhj008",
+    "md1pkuhjpq3r8vsrd8hv4kxe4r0pjvhyhx04kjccqqvgcvx5x280nukktdkkwvfkn8csqtmmk5r6wx7ylz"
+   ],
+   "keyless": [
+    "md1pgfmty0l76jlmv5kcgl7cve6tj2sqrqnq5fnfwuqqqqpyqtcfwrg3hcegv3gqvppfhfd9zspqx4"
+   ],
+   "mk": [
+    [
+     "mk1ppar8spqpcqjvyq2yzux3r03lcp6eqyqsqygrqyqsqy2tmwel5ysgdv8elx0dx64tw3xnt9je6ysju7lshh38xmmmx88ym6kex8hvjp3lrum",
+     "mk1ppar8sppv0ncj2wy973cvk962x6rnagz3uxxy2cyzfz6rpvgh5u0qw73xkjc2xf9d9zxw3xnz5xwtacd2g773nc8kyd37wpshvdxvjqrt"
+    ],
+    [
+     "mk1ppycknzqpcqjvyq2yq5xg5qxlcztpqyqsqygrqyqsqyfns7uksyg9qyqsqyqgdv8euz90qem5c4paec4d7r024d2nsspux9ja2c2jk8u9ya6",
+     "mk1ppycknzp3a44dw257znd5exxlegww79q7t4r8vsrd8hv4kxe4r0pjvhyhx04kjccqqvgcvx5x280nukktdkkwvfkn8cjvj9uce6cf96avmmt",
+     "mk1ppycknzz95cfgz5vc42elz89rz"
+    ]
+   ],
+   "foreign": [
+    "mk1pp5n7ppqpjs86sevlczve0vssqygrqyqsqytpqyqsqygrqyqsqyqgdv8el8vu7j6wp26t8pvch07g39dtcg0m6w308prc29akwwxh65wwnkg",
+    "mk1pp5n7pppddpjx37ngjepp7xzcd8hjwgrcufx80pva3uecggpf7d9h6kkr33sy9xrew4n7lekfsd72uqawkt6flq7ty5jllpzgasmp6fqp"
+   ],
+   "chunk_set_id": "0x6e5e4",
+   "address": "tb1q5amu2fs6qaegecktgwwkg220sq3zrxrswgfyda4npsz3pxjx393sucyp92",
+   "warnings": [],
+   "descriptor": "wsh(or_d(pk([b8688df1/44'/1'/532051621']tpubDDXmzanG8gm5FprP6zftPEiDrM8ydd8i3HfEW1ZmC1hkdCeVj1uPia7Ur5Eq6KhBLbRCQy2Bst31Zdkg9LkGviTA7Gt2ZfUtXX4yEsH4Dpy/<0;1>/*),and_v(v:pkh([28645006/48'/1'/110567833'/2']tpubDDwPHRC3P4komhcVnSfuDRcov5BDwNKbmPQ6tjWaFtw7EaMqkk6PRj1zFcBe1zJv3Cir5yLm7rUPfoNPxF5Uw2nFKFJ9cfrR47ztpbcx7yZ/<0;1>/*),older(144))))#6yqmfxyw",
+   "keyless_exit": 0,
+   "keyless_says": [
+    "note: the keys make wallet 26100a20, and 2 of 2 key cards name it: 262d3, e8cf0",
+    "note: address 0 (chain 0, index 0) is tb1q5amu2fs6qaegecktgwwkg220sq3zrxrswgfyda4npsz3pxjx393sucyp92 \u2014 compare against your wallet software before trusting."
+   ],
+   "me_reads_descriptor": false
+  },
+  {
+   "name": "010-wsh-no-key-path",
+   "kind": "wsh-no-key-path",
+   "keys": 1,
+   "card": [
+    "md1peh5gqcqyqf74anyy0l47at0c3cqpsfj2fntk46h2at4w46h2at4w46h2at4w49suypw0nq47hq",
+    "md1peh5gqc82at4w46h2at4w46h2at4w46h2msqqqqlspdq9pj9qp34g5dyqh364vgv3fcjk9rqvfl",
+    "md1peh5gqctxxxhrw3crnmv7xnzgn6x3lu4avrkajn25wkpae8hjcetflhd0crzjx4587mzvpjqq63",
+    "md1peh5gqcdn2v23chmmmh7thgp0t6440n0q9rgyqrte4ulm80tayr6wzxzqqns3p4dzw0djqs"
+   ],
+   "keyless": [
+    "md1pcxfsqgqyqf74anyy0l47at0c3cqpsfj2fntk46h2at4w46h2at4w46h2sdld5s93mj3p57",
+    "md1pcxfsqg82at4w46h2at4w46h2at4w46h2at4w4hqqqqplqz6q2ry2qrqrpscgl4cxhr4k"
+   ],
+   "mk": [
+    [
+     "mk1pplaphzqpcqamt3sfs5xg5qxlczve0vssqygrqyqsqyt4hlcmvygrqyqsqyqgdv8elfq9uw4txvvdwxars88keudxy385pxt8f2dvflggvx0",
+     "mk1pplaphzpx3lu4avrkajn25wkpae8hjcetflhd0crzjxv6nz5w9777alja6qt674dtumcpg6pqq67d087em6lfq7ns3sl7074t9e3extaqvmz",
+     "mk1pplaphzzgd7xuzwajq32ngptew"
+    ]
+   ],
+   "foreign": [
+    "mk1ppjx2gpqpjs86sevlcpmrqyqsqygrqyqsqyfaqyqsqyqgdv8e7t8wvfpf4p4gxuu09dcpp3sdyayfdkw7dtzemr0ychwwd9enqctjwqrqq0p",
+    "mk1ppjx2gpp54d0dcnuf7udzpcz9mawzqulpqwegsv0n7zwejtrz9xzttsfywvdu3d393mmh060uk7fr9y84sslet0wqdxxz7u5t"
+   ],
+   "chunk_set_id": "0x9bd10",
+   "address": "tb1q6mxskp9z66jqsuf7x0kcksm9g7whhar7uf6g4de0ur6t600n9wss6kjkjf",
+   "warnings": [
+    "warning: this card can be spent with NO key when: and(sha256(abababababababababababababababababababababababababababababababab),older(1008)). Whoever learns a preimage named there can spend that path without a key once any timelock beside it is met. If such a preimage is engraved, THE PLATE IS BEARER ACCESS. older(1008) is 1008 blocks after each coin confirms. The card carries no record of how it was made; this is read from the policy itself."
+   ],
+   "descriptor": "wsh(or_i(pk([28645006/270028'/1'/192819130'/1']tpubDFT4g2YMruQ3bVzfGLpDHKeqop9oT3k9wS3Ed5mHgcTdSdyfFPVLTDokGo1zHkntUmjUWnGZrrRB5wrovbzEeYoZn8Wq9KTBfFo72bwu9vo/<0;1>/*),and_v(v:sha256(abababababababababababababababababababababababababababababababab),older(1008))))#c0mzfs9g",
+   "keyless_exit": 0,
+   "keyless_says": [
+    "note: the key makes wallet ddae304c, and the key card names it: ff437",
+    "note: address 0 (chain 0, index 0) is tb1q6mxskp9z66jqsuf7x0kcksm9g7whhar7uf6g4de0ur6t600n9wss6kjkjf \u2014 compare against your wallet software before trusting."
+   ],
+   "me_reads_descriptor": false
+  },
+  {
+   "name": "011-wpkh-shared",
+   "kind": "wpkh",
+   "keys": 1,
+   "card": [
+    "md1pcfxkqsqyqf74anyyw23cqpsq95q5xg5qxx4zs48kkwnjsax684gqvmsq8uu9da3acj5d",
+    "md1pcfxkqsxv2elwa9xpxnnsme6smu2a9dd7fmgpl67ycufc7qqrqsqtw8y4thrku99c9sly",
+    "md1pcfxkqst72m2e39tv38ucwyfd8gqzy3yk4t8ewgf6wywm4jly79gsfd949l46hd542"
+   ],
+   "keyless": [
+    "md1pqz040veprj5wqqvqpdq9pj9qps8cp90pequc6u2"
+   ],
+   "mk": [
+    [
+     "mk1ppssv3zqpcq5sdu6gg5xg5qxlczve0vssqygrqyqsqyg9qyqsqygrqyqsqyqgdv8ea20dva89p6d502sqehyc4n7a62vznck8u55u3sg8yqd",
+     "mk1ppssv3zpxnnsme6smu2a9dd7fmgpl67ycufc7qqrqsqtw8872m2e39tv38ucwyfd8gqzy3yk4t8ewgf6wywm4jly79gcggg4xpxn78lhrsrp",
+     "mk1ppssv3zzryg75ekwyh04009g3q"
+    ]
+   ],
+   "foreign": [
+    "mk1ppt6lypqpjs86sevlczve0vssqygrqyqsqyg9qyqsqygrqyqsqyqgdv8euv9htp4a6kkmwh3dp74ameuhz7540zphvscyc6fgv0u50vqaxf3",
+    "mk1ppt6lyppynymtpuphzsys6jhft4r7rszupwu6q9dgnmkyjmv6h5xfn8txek8pept5u0ven0jq0w9tfwyumt9a0j0h5x7e5d49cujlhrle"
+   ],
+   "chunk_set_id": "0x849ac",
+   "address": "tb1q7djatmp4xw4l3msum4yh0avfjsyh6crsxaahu0",
+   "warnings": [],
+   "descriptor": "wpkh([28645006/270028'/1'/2'/1']tpubDEXkjsmRCYUdw4F9de8X8eGP7tpH71MuJc7FGY5WK2vMxHyGA5kbArEnv2RLe4g6CHZwXfz2ogUNZY7A9RfGbMr3LDtSiVLuE2nf7BcnAHb/<0;1>/*)#trzqcyg7",
+   "keyless_exit": 0,
+   "keyless_says": [
+    "note: the key makes wallet 48379a42, and the key card names it: 84191",
+    "note: address 0 (chain 0, index 0) is tb1q7djatmp4xw4l3msum4yh0avfjsyh6crsxaahu0 \u2014 compare against your wallet software before trusting."
+   ],
+   "me_reads_descriptor": true
+  },
+  {
+   "name": "012-pkh-shared",
+   "kind": "pkh",
+   "keys": 1,
+   "card": [
+    "md1p5kzaqsqyqf74anyywhw8qqxzqks02lefd5652pzqypns0q4npg3lypc9f8f2hvtqvpdm",
+    "md1p5kzaqs83xs3c4alrygarcqte0wjlqvvzwk5u33g6phx92a8qv6gc5pgls0w68tuv3svw",
+    "md1p5kzaqstqh2u8v4vz2up39yf5k2a8uakfdd7676v62ua3s2xxnhgsqhym7g9wc4ak0e"
+   ],
+   "keyless": [
+    "md1pqz040vepr4m3cqpss95r6h72tds5kzde02z99wk"
+   ],
+   "mk": [
+    [
+     "mk1pp66w8zqpcqsqce4306h72tdlczve0vssqygrqyqsqyfhqyqsqygrqyqsqyqgdv8eu3qzqec8s2es5gljqacnggu27l3jypsa6ywvjvjyclj",
+     "mk1pp66w8zpz8g7qz7tm5hcrrqn448yv2xsde32hfcrxjx9q2c96hpm9tqjhqvffzd9jhfl8djtt0khknxjh8vvz335a6ydvnq9mysqqea9adjd",
+     "mk1pp66w8zzn3ccjms5hpk2uaxjyf"
+    ]
+   ],
+   "foreign": [
+    "mk1ppn9zgpqpjs86sevlczve0vssqygrqyqsqyfhqyqsqygrqyqsqyqgdv8euc6s48yg3n7arv9294rs5e8z9s2atu9zecqc9y772jxu9xsljtk",
+    "mk1ppn9zgppn73q0tzaerkp6a98jandttcz3zvanf4upar0h2z7zjjf445s859ct88tdwq74yjd040wnv2steuej3yzlqa05c2jt0n0zpuy9"
+   ],
+   "chunk_set_id": "0x4b0ba",
+   "address": "mrd1aP5KDhnuGznn7NFT4bzirMHmifj7rz",
+   "warnings": [],
+   "descriptor": "pkh([f57f296d/270028'/1'/27'/1']tpubDEA2i6rq75jQ9VPJVza7Vjh7R86nHEvkBJhwHeCYxgcn8dzjx6x5vuGcZW6h8Ewmz6rcZjfwmaLDoA9rDSuuwwxrhZyAcZA8v6WPbQKxBiL/<0;1>/*)#fcdw2yp2",
+   "keyless_exit": 0,
+   "keyless_says": [
+    "note: the key makes wallet 0063358b, and the key card names it: d69c7",
+    "note: address 0 (chain 0, index 0) is mrd1aP5KDhnuGznn7NFT4bzirMHmifj7rz \u2014 compare against your wallet software before trusting."
+   ],
+   "me_reads_descriptor": true
+  },
+  {
+   "name": "013-sh-wpkh-no-fp-private-cards",
+   "kind": "sh-wpkh",
+   "keys": 1,
+   "card": [
+    "md1p5598ssqyq802gl7mh340xqqvrqr23gvae7ezs9hka2d69jmtut9qaxv3a8kc27tld",
+    "md1p5598ssyjfv9xx3w9pgt5gulmtc5m08e2gsfrwjqg79sqn3lpwk3ckrnrrzs7tr9j8",
+    "md1p5598ssfv7k0f6mztz08vmqvxtg6kdlygjwmfk8yg35ltrm3ju52qwzmzy24e7qspa"
+   ],
+   "keyless": [
+    "md1pqpm6j8lkaudtesqrqcqscf6zg3rl92pv"
+   ],
+   "mk": [
+    [
+     "mk1ppcx7dpqpgqh2zr5yllq84yqszqq3qvqszqq3uwalx4qspp4sl8kwulv3gzmmw4xazed479jsjfv9xx3w9pgt5gulmtc5yjd2xccv7hs79js",
+     "mk1ppcx7dppdhnu4ygy3hfqy0zcqfclshtgav7k0f6mztz08vmqvxtg6kdlygjwmfk8yg35ltrm3ju5tsdu6y4sz7kcl8ctxdgl4qf"
+    ]
+   ],
+   "foreign": [
+    "mk1ppg6fjpqprlqfn9ajzqq3qvqszqq3xyqszqq3qvqszqqspp4sl830xcpv9pns537ke4fhwwxgl76mrg8vmp4xetpc5w85cku50rewap49tnt",
+    "mk1ppg6fjpp8epq3ncyekwtts5nqd3zqpu989f92r7yla46tfynet4txddsuxfx06ra2c77w354skl6635ny0jq47dvnu8n84mlqg4"
+   ],
+   "chunk_set_id": "0x4a14f",
+   "address": "2N1qQZDrj54swvvTR3w9e4TaZnCSjHMphbJ",
+   "warnings": [],
+   "descriptor": "sh(wpkh(tpubDCnW3YAKLxWnZQ1NUij7yjujf2FWZ3ZuQNNpGWvKkJFMwJ6XVdkiuVufpegX4xV9rcJ5AYyEiLNLjDujyp84vMqP159jiV2ef2wD7gEgsAN/<0;1>/*))#6z97vyw2",
+   "keyless_exit": 0,
+   "keyless_says": [
+    "note: the key makes wallet 75087427, and the key card names it: c1bcd",
+    "note: address 0 (chain 0, index 0) is 2N1qQZDrj54swvvTR3w9e4TaZnCSjHMphbJ \u2014 compare against your wallet software before trusting."
+   ],
+   "me_reads_descriptor": false
+  }
+ ]
+}
