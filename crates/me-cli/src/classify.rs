@@ -64,7 +64,9 @@ impl std::error::Error for ClassifyError {}
 /// the HRP before matching (bech32 is case-insensitive).
 pub fn classify(s: &str) -> Result<Format, ClassifyError> {
     let s = s.trim();
-    for prefix in ["key:", "text:", "tx:", "pass:", "hash:", "now:", "phrase:"] {
+    for prefix in [
+        "key:", "text:", "tx:", "parent:", "pass:", "hash:", "now:", "phrase:",
+    ] {
         if s.get(..prefix.len())
             .is_some_and(|v| v.eq_ignore_ascii_case(prefix))
         {
@@ -137,7 +139,9 @@ mod tests {
 
 #[test]
 fn public_address_prefix_hints_never_echo_the_body() {
-    for prefix in ["key:", "text:", "tx:", "pass:", "hash:", "now:", "phrase:"] {
+    for prefix in [
+        "key:", "text:", "tx:", "parent:", "pass:", "hash:", "now:", "phrase:",
+    ] {
         let err = classify(&format!("{prefix}private")).unwrap_err();
         assert_eq!(
             err.to_string(),

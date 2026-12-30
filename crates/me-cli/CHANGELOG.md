@@ -16,8 +16,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   exit, with the signed image in it, so the printed `flash it later with:` command named no file. The image is now moved
   into the fork's folder first.
 
+### Added
+
+- **`me sysw pack --parent <FILE>`**, for a payment that spends a pay-to-anchor output. That input is empty and needs no
+  signature, which looks like an input that nobody signed. The file holds the transaction that made the output, in hex, signed or
+  not. Its bytes hash to the id that the input names, so they prove what the input spends. `me` packs them without witnesses as a
+  `parent:` record, and the SeedHammer checks the hash again. No plate is cut from it. The record can also be given among the
+  others. A parent that proves no empty input of the payload is refused (exit 2), and an `--out` that is a `--parent` file is too (exit 8). `me` warns of a parent that is perhaps not signed. `me sysw show` names the proven input.
+
+### Changed
+
+- **The set number of an `mt1` set covers the signatures**: it is taken from the wtxid, not the txid (mt-codec 0.6.0). A set in
+  which a signature was put right into a wrong one does not confirm, nor does a mixture of two signings of one payment, nor do
+  the strings that `mt` 0.6.0 and earlier made. `me sysw pack` refuses such a set; `me sysw show` says `FAULTY`. Make old strings again with a newer `mt`.
+
+### Removed
+
+- `--allow-unsigned-inputs` of `me sysw pack`. For a payment that spends a pay-to-anchor output, `--parent` takes its place.
+
 ### Refused now that passed before
 
+- **`me sysw pack` refuses an `mt1` set that is not one signed transaction** (exit 2, nothing written): a string missing, two
+  copies of a string that differ, strings of different signings, or an input that is not fully signed. It packed them with a
+  warning, and the SeedHammer cut a warning legend. A plate is cut only if it can be broadcast once its time lock has passed. The
+  two exits of an unsigned transaction are 2 now, not 8. `me sysw show` still shows such a set in a payload of an older `me`.
 - **A wallet in which two keys give one public key at the same address is refused, whatever the steps below the keys** (exit 2,
   nothing written). Whoever holds that key holds two of the seats. `me sysw pack --as descriptor` and `--as md1` took the key of
   `X/5` at `/*` beside `X/5/*`, and `X/<0;1>` beside `X/*`. `me sysw pack`, `me seal`, `me bundle` and `me hash` took an `md1`
@@ -30,13 +52,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   kind, or one that uses a key in more than one place, is no backup: `me bundle`, `me sysw pack`, `me seal` and `me hash`
   refuse it, and `me sysw show` names the fault.
 - `me sysw pack`: a nested segwit input without its witness (P2SH-P2WPKH, P2SH-P2WSH) is not fully signed, in a `tx:`
-  record or an `mt1` set; it was called signed. `--allow-unsigned-inputs` admits it, and `me sysw show` marks it.
+  record or an `mt1` set; it was called signed. `me sysw show` marks it.
 - `me sysw pack`: a multisig input with fewer signatures than its script asks for (what Bitcoin Core writes when it has
   too few keys for the input) is not fully signed; it was called signed. So is an input whose scriptSig or witness holds
   only empty items, and one whose scriptSig or witness holds its script alone: Bitcoin Core writes that for a timelock whose
   sequence number is not set, and for a script it has not all the keys for. The rule is that of `mt encode`: no item shaped
   like a signature, where one can stand, is no signature. An input that needs none (a timelock or a preimage alone) is
-  refused too, and `--allow-unsigned-inputs` packs it.
+  refused too; for the spend of a pay-to-anchor output there is `--parent`.
 - `me sysw pack` reads from the script itself what an input needs: it runs the script of a P2SH, P2WSH or taproot leaf input on
   the items beside it, as Bitcoin Core does. An input that lacks one signature of a `thresh`, of a choice between multisigs or
   of taproot's `multi_a` was called signed and is refused now; so is one with an item too many or too few, or with something

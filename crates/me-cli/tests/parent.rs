@@ -139,7 +139,10 @@ fn an_unsigned_input_is_still_refused() {
             .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
             .collect();
         let bare = mnemonic_engrave::sysw::tx::without_witnesses(&bytes).unwrap();
-        bare.iter().map(|b| format!("{b:02x}")).collect::<String>()
+        bare.iter()
+            .map(|b| format!("{b:02x}"))
+            .collect::<Vec<_>>()
+            .concat()
     };
     let unsigned = format!("tx:{}", bare(&p.payment));
     let (code, err, _) = p.pack(&unsigned, &[&p.parent], &[]);

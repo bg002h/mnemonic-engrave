@@ -410,7 +410,8 @@ single codes. Any other value from 65 to 125 is a bug.
   terminal. Using another verb (for example `sysw pack` in place of `--hex`)
   is not a different channel.
 - **Not asking for a check is not a failure.** `restore` with no reference, or
-  `mt` with no node, exits 0 and says what it did not check. Bit 4 is for a
+  `mt` with no node, exits 0 and says what it did not check. `mt encode` is the
+  exception since 2026-12-27: it makes steel, so it wants `--offline` typed (8). Bit 4 is for a
   check that ran and could not confirm.
 
 **The tests that pick a class,** asked in this order:
@@ -463,8 +464,9 @@ tests and vectors assert the bits that must be set, not the exact sum.
 | `convert` from xpub to xprv | 2 | |
 | `export-wallet` given a secret slot | 2 | it is watch-only by definition |
 | `mr`'s published-vector root | 2 | the remedy is new draws |
-| an unsigned transaction to `me sysw pack` | 8 | `--allow-unsigned-inputs` |
+| an unsigned transaction, or an `mt1` set that is no signed transaction, to `me sysw pack` | 2 | no flag waives it (ruling 2026-12-27; it was 8, waived by `--allow-unsigned-inputs`) |
 | an unsigned transaction to `mt` | 2 | |
+| `mt encode` where nobody checked the signatures | 8 | `--offline` (ruling 2026-12-27) |
 | an `ms` digest-shaped phrase | 8 | `--phrase-looks-like-digest-ok` exists |
 | `compare-cost` over the `--max-conditions` cap | 8 | |
 | `compare-cost` with an unsupported wrapper | 2 | |
@@ -581,8 +583,8 @@ does.
   versus correctness) is a taxonomy. It explains most REFUSED rows, but it is
   not the test.
 - **R4. An override clears what it overrides.** An explicit override flag,
-  such as `--allow-*`, `--accept-*`, `--experimental` or
-  `--allow-unsigned-inputs`, clears the bit its refusal or check would have
+  such as `--allow-*`, `--accept-*`, `--experimental` or `mt encode`'s
+  `--offline`, clears the bit its refusal or check would have
   set, and the run is judged as if that check had passed. So `restore
   --allow-mismatch` keeps exiting 0, as its help says today. It still prints
   the mismatch. The rule follows the flag's function, not its prefix.

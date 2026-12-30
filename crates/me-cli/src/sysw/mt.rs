@@ -14,7 +14,7 @@
 //!   1. the set is COMPLETE and reassembles (`mt_codec::pipeline::decode`),
 //!   2. the bytes PARSE as a serialized Bitcoin transaction ([`super::tx`]),
 //!   3. the set's `chunk_set_id` equals the top 20 bits of the parsed
-//!      transaction's display txid — the binding §10.13(c) of the mt spec
+//!      transaction's display wtxid — the binding §10.13(c) of the mt spec
 //!      builds into the format.
 //!
 //! A wrapped 32-byte seed fails (2); a forged transaction with an unrelated
@@ -85,8 +85,8 @@ fn data_symbols(record: &str) -> Option<Vec<u8>> {
 
 /// WHY a chunk set did not confirm — the operator-facing diagnosis.
 ///
-/// Ruling 2026-08-25 made "loudly" NORMATIVE, and more than the md/mk sibling
-/// does: `mdmk_unconfirmed` returns indices and says nothing else. An mt1 set
+/// `me sysw pack` refuses every one of them (ruling 2026-12-27), and it says more
+/// than the md/mk sibling: `mdmk_unconfirmed` returns indices only. An mt1 set
 /// fails for five distinguishable reasons whose remedies are not close — find
 /// three more strings, re-encode from the transaction, or throw the payload
 /// away — and a message that says only "could not confirm" leaves the operator
@@ -94,9 +94,7 @@ fn data_symbols(record: &str) -> Option<Vec<u8>> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SetProblem {
     /// The header declares `count` chunks and these 0-based indices are
-    /// absent. THE FIX IS CHEAP: pack the missing strings. This is the case
-    /// the ruling exists for — refusing would cost the operator a signing
-    /// ceremony over a set that is merely short.
+    /// absent. THE FIX IS CHEAP: pack the missing strings.
     Missing { count: usize, missing: Vec<usize> },
     /// Every index is present and the strings still do not reassemble —
     /// duplicates that disagree, or a chunk `mt_codec` reads as ambiguous.
@@ -104,13 +102,16 @@ pub enum SetProblem {
     /// Reassembles, and the bytes are not one serialized transaction. The C3
     /// smuggling channel, and the reason this walk parses at all.
     NotATransaction,
-    /// Parses, and the derived txid does not carry the set id every chunk
-    /// declares. 1 in 2^20 by accident; deliberate the rest of the time.
-    TxidDoesNotBind { txid: String, csid: u32 },
-    /// Parses and binds, and an input carries no signature
+    /// Parses, and the derived wtxid does not carry the set id every chunk
+    /// declares: a string was repaired into a wrong one, or the set was made
+    /// from another transaction or another signing. A wrong set passes 1 time
+    /// in 2^20.
+    WtxidDoesNotBind { wtxid: String, csid: u32 },
+    /// Parses and binds, and an input carries no signature and no `parent:` record
+    /// proves that it needs none
     /// ([`super::tx::TxSummary::every_input_signed`]).
-    /// **Nothing else in this walk can see it**: stripping the
-    /// witnesses leaves the txid unchanged, so the binding still holds.
+    /// **Nothing else in this walk can see it**: a set made from the
+    /// stripped bytes carries the number of those bytes, so the binding holds.
     UnsignedInputs { txid: String, inputs: Vec<usize> },
 }
 
@@ -122,6 +123,7 @@ pub enum SetProblem {
 /// a refusal come to disagree about the same payload.
 pub fn set_problems(records: &[String]) -> Vec<(u32, Vec<usize>, Option<SetProblem>)> {
     use std::collections::BTreeMap;
+    let parents = tx::Parents::of(records);
     let mut groups: BTreeMap<u32, Vec<usize>> = BTreeMap::new();
     for (i, r) in records.iter().enumerate() {
         if super::classify(r) != super::record::Class::Mt {
@@ -135,7 +137,7 @@ pub fn set_problems(records: &[String]) -> Vec<(u32, Vec<usize>, Option<SetProbl
         .into_iter()
         .map(|(csid, idxs)| {
             let set: Vec<String> = idxs.iter().map(|&i| records[i].clone()).collect();
-            let problem = diagnose(csid, &set);
+            let problem = diagnose(csid, &set, &parents);
             (csid, idxs, problem)
         })
         .collect()
@@ -144,7 +146,7 @@ pub fn set_problems(records: &[String]) -> Vec<(u32, Vec<usize>, Option<SetProbl
 /// `None` exactly when [`set_confirmed`] is true — asserted by
 /// `the_diagnosis_and_the_verdict_are_one_answer`, because two predicates over
 /// one condition is the defect shape this module already carries a note about.
-fn diagnose(csid: u32, set: &[String]) -> Option<SetProblem> {
+fn diagnose(csid: u32, set: &[String], parents: &tx::Parents) -> Option<SetProblem> {
     // COMPLETENESS FIRST, from the headers alone. It needs no reassembly,
     // which is the point: it is the one failure whose remedy is cheap, and it
     // must not be reported as whatever `mt_codec` happens to say about a set
@@ -167,9 +169,10 @@ fn diagnose(csid: u32, set: &[String]) -> Option<SetProblem> {
     if decoded.chunks.iter().any(|c| c.corrected != 0) || !decoded.unreadable.is_empty() {
         return Some(SetProblem::DoesNotReassemble);
     }
-    let Ok(summary) = tx::parse(&decoded.bytes) else {
+    let Ok(mut summary) = tx::parse(&decoded.bytes) else {
         return Some(SetProblem::NotATransaction);
     };
+    parents.settle(&mut summary);
     // P5 M-2 — BINDING FIRST, and the order is the finding.
     //
     // For a set that is complete, parses, carries an unsigned input AND fails
@@ -183,8 +186,8 @@ fn diagnose(csid: u32, set: &[String]) -> Option<SetProblem> {
     // the host agreeing, so the two halves cannot hand an operator
     // contradictory diagnoses of one artifact.
     if summary.chunk_set_id() != csid {
-        return Some(SetProblem::TxidDoesNotBind {
-            txid: summary.txid_display,
+        return Some(SetProblem::WtxidDoesNotBind {
+            wtxid: summary.wtxid_display,
             csid,
         });
     }
@@ -204,7 +207,8 @@ fn diagnose(csid: u32, set: &[String]) -> Option<SetProblem> {
 /// - grouped by `chunk_set_id` (every mt1 is chunked; there is no
 ///   non-chunked form and therefore no `uniq` arm),
 /// - indices are into the CALLER'S slice, whatever else it holds,
-/// - nothing is refused — the caller flags, per §13 D6's demotion.
+/// - nothing is refused here: `me sysw pack` refuses (ruling 2026-12-27) and
+///   `me sysw show` flags.
 pub fn mt_unconfirmed(records: &[String]) -> Vec<usize> {
     let mut out: Vec<usize> = Vec::new();
     for (i, r) in records.iter().enumerate() {
@@ -232,14 +236,16 @@ pub fn mt_unconfirmed(records: &[String]) -> Vec<usize> {
 /// re-running the checks. An earlier version ran its own copy of the walk
 /// beside `set_confirmed`'s, which is two implementations of one rule — the
 /// defect shape this module already carries a note about, and the one that put
-/// the signature predicate into one of them and not the other.
-pub fn decode_confirmed(set: &[String]) -> Option<(Vec<u8>, tx::TxSummary)> {
+/// the signature predicate into one of them and not the other. `parents` are those of
+/// the payload the set is in.
+pub fn decode_confirmed(set: &[String], parents: &tx::Parents) -> Option<(Vec<u8>, tx::TxSummary)> {
     let csid = header(set.first()?)?.chunk_set_id;
-    if diagnose(csid, set).is_some() {
+    if diagnose(csid, set, parents).is_some() {
         return None;
     }
     let decoded = mt_codec::pipeline::decode(set).ok()?;
-    let summary = tx::parse(&decoded.bytes).ok()?;
+    let mut summary = tx::parse(&decoded.bytes).ok()?;
+    parents.settle(&mut summary);
     Some((decoded.bytes, summary))
 }
 
@@ -250,22 +256,22 @@ mod tests {
 
     /// The "even" vector from mt-codec's pinned corpus
     /// (`src/test_vectors/mt1_v1.json`): a real signed 222-byte transaction,
-    /// 6 chunks of 37 bytes, chunk_set_id 0x2dcf2. Strings VERBATIM from the
+    /// 6 chunks of 37 bytes, chunk_set_id 0xd5717. Strings VERBATIM from the
     /// corpus, which `scripts/gen-mt1-vectors.py` produced independently of
     /// mt-codec — so this fixture can falsify the encoder it is checked
     /// against below.
     const EVEN: [&str; 6] = [
-        "mt1p9h8jqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023skwkeud2229sax",
-        "mt1p9h8jqq9qqphgdqqqqqqqq0mllllupyqj6vqqqqqqqqzcqpfsw7ph2rt5w54kt768636cls8zxg0najlzunp",
-        "mt1p9h8jqq9qqzj8yqpnzw4vl2rwffqyqqqqqkqq282yyhc2vavd20hvk94pz39hts3u5s9a0qd8pwskxfl7ju5",
-        "mt1p9h8jqq9qqrqfrnq3qzyp77h37cnxzvwutegzmzy5zrrrfvrpykdfsckvk03dcq6rcjtvlsfcglv7zx43yaz",
-        "mt1p9h8jqq9qqylgpzqmhcwhuupdvnrc82rncvzzdahpgjsdwgu52jd7vmxsve9x3w5ujeqyssuvddxvwqze4ve",
-        "mt1p9h8jqq9qq9qdcc7h75twfxyf340c4sgqzhfdq6xtgt7zhxngpwa049l0z59l6jqcqqqqqq5k5y2ye5nv8yf",
+        "mt1p64chqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023sdu3a3jt9kk9kf",
+        "mt1p64chqq9qqphgdqqqqqqqq0mllllupyqj6vqqqqqqqqzcqpfsw7ph2rt5w54kt768636clsuspvzvuar3fcw",
+        "mt1p64chqq9qqzj8yqpnzw4vl2rwffqyqqqqqkqq282yyhc2vavd20hvk94pz39hts3u5s9a0qk4x2af8xrd8hm",
+        "mt1p64chqq9qqrqfrnq3qzyp77h37cnxzvwutegzmzy5zrrrfvrpykdfsckvk03dcq6rcjtvlsj20mpprffz3kd",
+        "mt1p64chqq9qqylgpzqmhcwhuupdvnrc82rncvzzdahpgjsdwgu52jd7vmxsve9x3w5ujeqyss872ftn0072q8k",
+        "mt1p64chqq9qq9qdcc7h75twfxyf340c4sgqzhfdq6xtgt7zhxngpwa049l0z59l6jqcqqqqqq0ynq8mcm0lj0x",
     ];
 
     /// mt-codec takes a transaction id of 64 hex characters. The set id is the
     /// first five, so a made-up id is filled up with `0`.
-    fn txid64(short: &str) -> String {
+    fn wtxid64(short: &str) -> String {
         format!("{short:0<64}")
     }
 
@@ -273,7 +279,7 @@ mod tests {
     /// raw bytes so the two can never drift apart silently.
     fn even_set() -> Vec<String> {
         let bytes = crate::sysw::tx::tests::unhex(crate::sysw::tx::tests::EVEN_RAW_HEX);
-        let set = mt_codec::pipeline::encode(&bytes, crate::sysw::tx::tests::EVEN_TXID).unwrap();
+        let set = mt_codec::pipeline::encode(&bytes, crate::sysw::tx::tests::EVEN_WTXID).unwrap();
         assert_eq!(
             set,
             EVEN.map(String::from).to_vec(),
@@ -337,18 +343,18 @@ mod tests {
     /// 1-chunk) mt1 set — reassembly succeeds, tx::parse refuses, unconfirmed.
     #[test]
     fn entropy_wrapped_as_a_complete_mt_set_is_unconfirmed() {
-        let set = mt_codec::pipeline::encode(&[0xAB; 32], &txid64("deadbeef00")).unwrap();
+        let set = mt_codec::pipeline::encode(&[0xAB; 32], &wtxid64("deadbeef00")).unwrap();
         assert_eq!(set.len(), 1, "32 bytes is one chunk");
         assert_eq!(crate::sysw::classify(&set[0]), Class::Mt);
         assert_eq!(mt_unconfirmed(&set), vec![0]);
     }
 
     /// The forgery arm: a REAL transaction encoded under the WRONG
-    /// chunk_set_id. Reassembles, parses — and fails the txid binding.
+    /// chunk_set_id. Reassembles, parses — and fails the wtxid binding.
     #[test]
     fn a_real_tx_under_a_foreign_set_id_is_unconfirmed() {
         let bytes = crate::sysw::tx::tests::unhex(crate::sysw::tx::tests::EVEN_RAW_HEX);
-        let forged = mt_codec::pipeline::encode(&bytes, &txid64("00000feed")).unwrap();
+        let forged = mt_codec::pipeline::encode(&bytes, &wtxid64("00000feed")).unwrap();
         assert_eq!(forged.len(), 6);
         assert_eq!(mt_unconfirmed(&forged), vec![0, 1, 2, 3, 4, 5]);
     }
@@ -358,7 +364,7 @@ mod tests {
     #[test]
     fn grouping_is_by_chunk_set_id() {
         let mut records = even_set();
-        let stranger = mt_codec::pipeline::encode(&[0x01; 80], &txid64("fffff00000")).unwrap();
+        let stranger = mt_codec::pipeline::encode(&[0x01; 80], &wtxid64("fffff00000")).unwrap();
         assert!(stranger.len() >= 2);
         records.push(stranger[0].clone());
         assert_eq!(mt_unconfirmed(&records), vec![6]);
@@ -367,13 +373,13 @@ mod tests {
     #[test]
     fn decode_confirmed_returns_the_bytes_and_the_summary() {
         let set = even_set();
-        let (bytes, summary) = decode_confirmed(&set).unwrap();
+        let (bytes, summary) = decode_confirmed(&set, &tx::Parents::default()).unwrap();
         assert_eq!(
             bytes,
             crate::sysw::tx::tests::unhex(crate::sysw::tx::tests::EVEN_RAW_HEX)
         );
         assert_eq!(summary.txid_display, crate::sysw::tx::tests::EVEN_TXID);
-        assert!(decode_confirmed(&set[..5]).is_none());
+        assert!(decode_confirmed(&set[..5], &tx::Parents::default()).is_none());
     }
 
     #[test]
@@ -396,7 +402,7 @@ mod tests {
         // (0) Confirmed: no problem at all.
         let ok = set_problems(&even_set());
         assert_eq!(ok.len(), 1);
-        assert_eq!(ok[0].0, 0x2dcf2);
+        assert_eq!(ok[0].0, 0xd5717);
         assert_eq!(ok[0].2, None);
 
         // (1) MISSING, by index and against the header's own count. Two gone,
@@ -414,33 +420,33 @@ mod tests {
 
         // (2) NOT A TRANSACTION — the C3 smuggling channel: 32 bytes of
         // entropy as a complete 1-chunk set.
-        let smuggled = mt_codec::pipeline::encode(&[0xAB; 32], &txid64("deadbeef00")).unwrap();
+        let smuggled = mt_codec::pipeline::encode(&[0xAB; 32], &wtxid64("deadbeef00")).unwrap();
         assert_eq!(
             set_problems(&smuggled)[0].2,
             Some(SetProblem::NotATransaction)
         );
 
-        // (3) UNSIGNED — parses, and binds, because stripping the witnesses
-        // leaves the txid alone. Nothing else in the walk can see it.
+        // (3) UNSIGNED — parses, and binds, because the set was made from the
+        // stripped bytes. Nothing else in the walk can see it.
         let bytes = unhex(EVEN_STRIPPED_HEX);
-        let txid = tx::parse(&bytes).unwrap().txid_display;
-        let stripped = mt_codec::pipeline::encode(&bytes, &txid).unwrap();
+        let tx = tx::parse(&bytes).unwrap();
+        let stripped = mt_codec::pipeline::encode(&bytes, &tx.wtxid_display).unwrap();
         assert_eq!(
             set_problems(&stripped)[0].2,
             Some(SetProblem::UnsignedInputs {
-                txid: txid.clone(),
+                txid: tx.txid_display,
                 inputs: vec![0]
             })
         );
 
-        // (4) TXID DOES NOT BIND — a real signed transaction under a foreign
+        // (4) WTXID DOES NOT BIND — a real signed transaction under a foreign
         // set id.
         let forged =
-            mt_codec::pipeline::encode(&unhex(EVEN_RAW_HEX), &txid64("00000feed")).unwrap();
+            mt_codec::pipeline::encode(&unhex(EVEN_RAW_HEX), &wtxid64("00000feed")).unwrap();
         assert_eq!(
             set_problems(&forged)[0].2,
-            Some(SetProblem::TxidDoesNotBind {
-                txid: crate::sysw::tx::tests::EVEN_TXID.to_string(),
+            Some(SetProblem::WtxidDoesNotBind {
+                wtxid: crate::sysw::tx::tests::EVEN_WTXID.to_string(),
                 csid: 0x00000,
             })
         );
@@ -453,13 +459,13 @@ mod tests {
     fn the_diagnosis_and_the_verdict_are_one_answer() {
         use crate::sysw::tx::tests::{unhex, EVEN_RAW_HEX, EVEN_STRIPPED_HEX};
         let stripped = unhex(EVEN_STRIPPED_HEX);
-        let stripped_txid = tx::parse(&stripped).unwrap().txid_display;
+        let stripped_wtxid = tx::parse(&stripped).unwrap().wtxid_display;
         let corpora: Vec<Vec<String>> = vec![
             even_set(),
             even_set()[..3].to_vec(),
-            mt_codec::pipeline::encode(&[0xAB; 32], &txid64("deadbeef00")).unwrap(),
-            mt_codec::pipeline::encode(&stripped, &stripped_txid).unwrap(),
-            mt_codec::pipeline::encode(&unhex(EVEN_RAW_HEX), &txid64("00000feed")).unwrap(),
+            mt_codec::pipeline::encode(&[0xAB; 32], &wtxid64("deadbeef00")).unwrap(),
+            mt_codec::pipeline::encode(&stripped, &stripped_wtxid).unwrap(),
+            mt_codec::pipeline::encode(&unhex(EVEN_RAW_HEX), &wtxid64("00000feed")).unwrap(),
         ];
         for set in corpora {
             let unconfirmed = mt_unconfirmed(&set);
@@ -467,7 +473,7 @@ mod tests {
                 let members: Vec<String> = idxs.iter().map(|&i| set[i].clone()).collect();
                 assert_eq!(
                     problem.is_none(),
-                    decode_confirmed(&members).is_some(),
+                    decode_confirmed(&members, &tx::Parents::default()).is_some(),
                     "diagnosis and decode_confirmed disagree about set {csid:05x}"
                 );
                 // ...and mt_unconfirmed reports exactly the sets with problems.
@@ -483,7 +489,7 @@ mod tests {
     #[test]
     fn two_broken_sets_are_two_diagnoses() {
         let mut records = even_set()[..4].to_vec();
-        let other = mt_codec::pipeline::encode(&[0x01; 80], &txid64("fffff00000")).unwrap();
+        let other = mt_codec::pipeline::encode(&[0x01; 80], &wtxid64("fffff00000")).unwrap();
         assert!(other.len() >= 2);
         records.push(other[0].clone());
         let p = set_problems(&records);
@@ -491,7 +497,7 @@ mod tests {
         let by_id: std::collections::BTreeMap<u32, &Option<SetProblem>> =
             p.iter().map(|(c, _, pr)| (*c, pr)).collect();
         assert_eq!(
-            by_id[&0x2dcf2],
+            by_id[&0xd5717],
             &Some(SetProblem::Missing {
                 count: 6,
                 missing: vec![4, 5]
@@ -505,14 +511,14 @@ mod tests {
     /// when it is too large for a single record, i.e. the primary one.
     ///
     /// A stripped set reassembles, parses, and binds to its chunk_set_id,
-    /// because the txid is UNCHANGED by stripping. Every check this module had
+    /// because it was made from the stripped bytes. Every check this module had
     /// passes it.
     #[test]
     fn a_stripped_transaction_as_a_chunk_set_is_unconfirmed() {
         use crate::sysw::tx::tests::{unhex, EVEN_STRIPPED_HEX};
         let bytes = unhex(EVEN_STRIPPED_HEX);
-        let txid = crate::sysw::tx::parse(&bytes).unwrap().txid_display;
-        let set = mt_codec::pipeline::encode(&bytes, &txid).unwrap();
+        let wtxid = crate::sysw::tx::parse(&bytes).unwrap().wtxid_display;
+        let set = mt_codec::pipeline::encode(&bytes, &wtxid).unwrap();
 
         // The premise: every OTHER check passes. It is a real, complete,
         // pristine set that reassembles to bytes that parse and bind.
@@ -523,10 +529,10 @@ mod tests {
         assert_eq!(
             mt_unconfirmed(&set),
             (0..set.len()).collect::<Vec<_>>(),
-            "a set carrying an UNSIGNED transaction must not confirm -- the txid \
-             is identical to the honest transaction's, so nothing else can tell"
+            "a set carrying an UNSIGNED transaction must not confirm -- its number \
+             is that of the stripped bytes, so nothing else can tell"
         );
-        assert!(decode_confirmed(&set).is_none());
+        assert!(decode_confirmed(&set, &tx::Parents::default()).is_none());
     }
 
     /// **P5 M-2 — a binding failure OUTRANKS an unsigned input.**
@@ -546,10 +552,11 @@ mod tests {
         // Both faults at once: the witness-stripped (unsigned) bytes, encoded
         // under a FOREIGN set id.
         let bytes = crate::sysw::tx::tests::unhex(crate::sysw::tx::tests::EVEN_STRIPPED_HEX);
-        let forged_and_stripped = mt_codec::pipeline::encode(&bytes, &txid64("00000feed")).unwrap();
+        let forged_and_stripped =
+            mt_codec::pipeline::encode(&bytes, &wtxid64("00000feed")).unwrap();
         let got = set_problems(&forged_and_stripped)[0].2.clone();
         assert!(
-            matches!(got, Some(SetProblem::TxidDoesNotBind { .. })),
+            matches!(got, Some(SetProblem::WtxidDoesNotBind { .. })),
             "the forgery signal must win over the signature signal; got {got:?}"
         );
     }

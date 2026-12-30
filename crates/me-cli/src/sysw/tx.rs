@@ -9,9 +9,9 @@
 //!    channel `[mdmk-decode]` closes for md/mk with their real decoders. The
 //!    semantic arbiter mt has is this: the bytes must parse as a transaction,
 //!    and the set's 20-bit `chunk_set_id` must equal the top 20 bits of the
-//!    parsed transaction's display txid (SPEC_mt_v0_1 §10.13 c). A wrapped
+//!    parsed transaction's display wtxid (SPEC_mt_v0_1 §10.13 c). A wrapped
 //!    32-byte seed fails the parse; a forged transaction with a random header
-//!    fails the txid binding at 1 in 2^20.
+//!    fails the wtxid binding at 1 in 2^20.
 //!
 //! 2. The `tx:` record class (`sysw::record::TX_PREFIX`): a raw signed
 //!    transaction delivered for QR engraving. Classification requires the body
@@ -19,7 +19,8 @@
 //!
 //! This is a STRUCTURAL parser only. It checks the serialization shape —
 //! version, inputs, outputs, optional BIP-144 witness section, locktime,
-//! nothing trailing — and computes the txid over the witness-stripped form.
+//! nothing trailing — and computes the txid over the witness-stripped form
+//! and the wtxid over every byte.
 //! It validates no script, checks no signature, and does not judge whether
 //! the transaction is signed; `mt` owns those refusals at encode time.
 //!
@@ -35,8 +36,12 @@ use std::fmt::Write as _;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TxSummary {
     /// The txid in DISPLAY form: byte-reversed, lowercase hex — the form a
-    /// user reads and the form `chunk_set_id` binds to.
+    /// user reads.
     pub txid_display: String,
+    /// The wtxid in the same form: the hash of every byte, the signatures
+    /// included (BIP-141). `chunk_set_id` binds to it. It is the txid when no
+    /// input has a witness.
+    pub wtxid_display: String,
     /// Serialized length, witness included.
     pub size: usize,
     pub inputs: usize,
@@ -68,10 +73,17 @@ pub struct TxSummary {
     ///
     /// Carried rather than recomputed by the caller because a refusal that
     /// says only *"an input is unsigned"* sends the operator back to a wallet
-    /// with nothing to look at, and because `--allow-unsigned-inputs` has to
-    /// name what it let through -- an override whose warning is as vague as
-    /// the refusal it replaces is a switch, not a decision.
+    /// with nothing to look at.
     pub unsigned_inputs: Vec<usize>,
+    /// The inputs with no scriptSig and no witness, each with the coin it spends (the
+    /// txid as a user reads it, and the output). All are in
+    /// [`TxSummary::unsigned_inputs`] until [`Parents::settle`] proves one an anchor.
+    pub empty_inputs: Vec<(usize, String, u32)>,
+    /// The inputs that a [`Parents`] proved to spend a pay-to-anchor output. They need
+    /// no signature.
+    pub anchor_inputs: Vec<usize>,
+    /// The outputs that are pay-to-anchor.
+    pub anchor_outputs: Vec<u32>,
     /// Inputs that are NOT CHECKED: they hold signatures, and the script that says
     /// what is needed is in the coin. `0 <signature>` is a finished 1-of-2 and a
     /// half-signed 2-of-2. The input, and the signatures it holds. None of them is in
@@ -85,12 +97,78 @@ pub struct TxSummary {
 }
 
 impl TxSummary {
-    /// The top 20 bits of the display txid — the value an `mt1` chunk set's
+    /// The top 20 bits of the display wtxid — the value an `mt1` chunk set's
     /// `chunk_set_id` must carry. First five hex characters, read as a number,
-    /// exactly as `mt-codec`'s `content_id_from_txid_display` reads them.
+    /// exactly as `mt-codec`'s `content_id_from_wtxid_display` reads them.
     pub fn chunk_set_id(&self) -> u32 {
-        mt_codec::pipeline::content_id_from_txid_display(&self.txid_display)
-            .expect("txid_display is 64 lowercase hex characters")
+        mt_codec::pipeline::content_id_from_wtxid_display(&self.wtxid_display)
+            .expect("wtxid_display is 64 lowercase hex characters")
+    }
+}
+
+/// The script of a pay-to-anchor output, `OP_1 <4e73>`, whose spend is empty (Bitcoin
+/// Core `CScript::IsPayToAnchor`).
+const PAY_TO_ANCHOR: [u8; 4] = [0x51, 0x02, 0x4e, 0x73];
+
+/// The `parent:` records of a payload: transactions that made a coin which another one
+/// in it spends. Nothing is cut from them.
+///
+/// The txid is the hash of a transaction without its witnesses, so these bytes prove the
+/// script of the coin that an input names. That is the only way to tell the empty spend
+/// of a pay-to-anchor output from an input that nobody signed.
+#[derive(Debug, Default)]
+pub struct Parents(Vec<(usize, TxSummary)>);
+
+impl Parents {
+    pub fn of(records: &[String]) -> Self {
+        let parent = |r: &String| parent(&super::record::decode_body(r).ok()?).ok();
+        Self(
+            (0..)
+                .zip(records)
+                .filter(|(_, r)| r.starts_with(super::record::PARENT_PREFIX))
+                .filter_map(|(i, r)| Some((i, parent(r)?)))
+                .collect(),
+        )
+    }
+
+    /// Take the inputs that spend a proven anchor out of the unsigned ones. Of two inputs
+    /// that name one output only the first is: no node takes such a transaction. The
+    /// answer is the `parent:` records that did it, by their index.
+    pub fn settle(&self, t: &mut TxSummary) -> Vec<usize> {
+        let mut used = vec![];
+        let mut spent = std::collections::BTreeSet::new();
+        for (input, txid, vout) in &t.empty_inputs {
+            if !spent.insert((txid, vout)) {
+                continue;
+            }
+            let made = |p: &TxSummary| p.txid_display == *txid && p.anchor_outputs.contains(vout);
+            let Some((record, _)) = self.0.iter().find(|(_, p)| made(p)) else {
+                continue;
+            };
+            used.push(*record);
+            t.anchor_inputs.push(*input);
+        }
+        t.unsigned_inputs.retain(|i| !t.anchor_inputs.contains(i));
+        t.every_input_signed = t.unsigned_inputs.is_empty();
+        used
+    }
+}
+
+/// Why the body of a `parent:` record is none.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ParentError {
+    NotATransaction(TxError),
+    /// It holds witnesses. The record goes without them: the txid does not cover them,
+    /// and nothing here needs them.
+    HoldsWitnesses,
+}
+
+/// Read the body of a `parent:` record. Whether it is signed is not asked.
+pub fn parent(bytes: &[u8]) -> Result<TxSummary, ParentError> {
+    match parse(bytes) {
+        Err(e) => Err(ParentError::NotATransaction(e)),
+        Ok(t) if t.segwit => Err(ParentError::HoldsWitnesses),
+        Ok(t) => Ok(t),
     }
 }
 
@@ -474,8 +552,17 @@ fn read_input(script_sig: &[u8], witness: &[&[u8]]) -> Signed {
     }
 }
 
+/// A transaction without its witnesses: the bytes that its txid is the hash of.
+pub fn without_witnesses(bytes: &[u8]) -> Result<Vec<u8>, TxError> {
+    read(bytes).map(|(_, bare)| bare)
+}
+
 /// Parse one serialized transaction. The WHOLE buffer must be consumed.
 pub fn parse(bytes: &[u8]) -> Result<TxSummary, TxError> {
+    read(bytes).map(|(t, _)| t)
+}
+
+fn read(bytes: &[u8]) -> Result<(TxSummary, Vec<u8>), TxError> {
     let mut c = Cursor { buf: bytes, pos: 0 };
     let version = c.take(4)?;
 
@@ -504,6 +591,7 @@ pub fn parse(bytes: &[u8]) -> Result<TxSummary, TxError> {
     // scriptSigs when the witnesses are stripped, so a whole-transaction test
     // would pass while the segwit inputs were left unsigned.
     let mut script_sigs = Vec::with_capacity(n_in);
+    let mut coins = vec![];
     let mut sighash_not_all = std::collections::BTreeMap::<u8, Vec<usize>>::new();
     let mut not_all = |input: usize, hash_type: u8| {
         let inputs = sighash_not_all.entry(hash_type).or_default();
@@ -512,7 +600,7 @@ pub fn parse(bytes: &[u8]) -> Result<TxSummary, TxError> {
         }
     };
     for i in 0..n_in {
-        c.take(36)?; // outpoint: txid + vout
+        coins.push(c.take(36)?); // outpoint: txid + vout
         let script_sig = c.skip_bytes()?;
         script_sigs.push(script_sig);
         for hash_type in script_sig_items(script_sig)
@@ -528,9 +616,13 @@ pub fn parse(bytes: &[u8]) -> Result<TxSummary, TxError> {
     if n_out == 0 {
         return Err(TxError::NoOutputs);
     }
-    for _ in 0..n_out {
+    let mut anchor_outputs = vec![];
+    for i in 0..n_out {
         c.take(8)?; // value
-        c.skip_bytes()?; // scriptPubKey
+        let script = c.skip_bytes()?; // scriptPubKey
+        if script == PAY_TO_ANCHOR {
+            anchor_outputs.push(i as u32);
+        }
     }
     let core_end = c.pos;
 
@@ -576,27 +668,46 @@ pub fn parse(bytes: &[u8]) -> Result<TxSummary, TxError> {
 
     // txid = SHA256d(version ‖ inputs ‖ outputs ‖ locktime) — the
     // witness-STRIPPED serialization (BIP-141), displayed byte-reversed.
-    let mut h = Sha256::new();
-    h.update(version);
-    h.update(&bytes[core_start..core_end]);
-    h.update(locktime);
-    let d1 = h.finalize();
-    let d2 = Sha256::digest(d1);
-    let txid_display: String = d2.iter().rev().fold(String::new(), |mut acc, b| {
-        let _ = write!(acc, "{b:02x}");
-        acc
-    });
+    let bare = [version, &bytes[core_start..core_end], locktime].concat();
+    let empty_inputs = (0..n_in)
+        .filter(|&i| script_sigs[i].is_empty() && witnesses[i].is_empty())
+        .map(|i| {
+            let (txid, vout) = coins[i].split_at(32);
+            let vout = vout.iter().rev().fold(0, |n, &b| (n << 8) | u32::from(b));
+            (i, reversed_hex(txid), vout)
+        })
+        .collect();
 
-    Ok(TxSummary {
-        txid_display,
+    let summary = TxSummary {
+        txid_display: display_hash(&Sha256::digest(&bare)),
+        // The whole buffer is the serialization with its witnesses: every
+        // length in it is written the one shortest way, and nothing trails.
+        wtxid_display: display_hash(&Sha256::digest(bytes)),
         size: bytes.len(),
         inputs: n_in,
         outputs: n_out,
         segwit,
         every_input_signed: unsigned.is_empty(),
         unsigned_inputs: unsigned,
+        empty_inputs,
+        anchor_inputs: vec![],
+        anchor_outputs,
         signature_count_unknown,
         sighash_not_all,
+    };
+    Ok((summary, bare))
+}
+
+/// Hashes a SHA-256 digest once more and writes the result as a user reads a
+/// transaction id: byte-reversed lowercase hex.
+fn display_hash(digest: &[u8]) -> String {
+    reversed_hex(&Sha256::digest(digest))
+}
+
+fn reversed_hex(bytes: &[u8]) -> String {
+    bytes.iter().rev().fold(String::new(), |mut acc, b| {
+        let _ = write!(acc, "{b:02x}");
+        acc
     })
 }
 
@@ -627,6 +738,7 @@ pub(crate) mod tests {
     /// and mutation testing is what proved the difference is real.
     pub const MIXED_STRIPPED_HEX: &str = "020000000211111111111111111111111111111111111111111111111111111111111111110000000048473044022030303030303030303030303030303030303030303030303030303030303030300220303030303030303030303030303030303030303030303030303030303030303001ffffffff22222222222222222222222222222222222222222222222222222222222222220100000000ffffffff0150c3000000000000160014333333333333333333333333333333333333333300000000";
     pub const EVEN_TXID: &str = "2dcf2b973d52044b1e58c988a5a59d388073ff05598b0a1e93eeb04c72ebf630";
+    pub const EVEN_WTXID: &str = "d5717c031917116bbd4fcaff0bcc3abe9d456899991414f2177a5281ed836f51";
 
     pub fn unhex(s: &str) -> Vec<u8> {
         (0..s.len())
@@ -640,11 +752,12 @@ pub(crate) mod tests {
         let b = unhex(EVEN_RAW_HEX);
         let t = parse(&b).unwrap();
         assert_eq!(t.txid_display, EVEN_TXID);
+        assert_eq!(t.wtxid_display, EVEN_WTXID);
         assert_eq!((t.size, t.inputs, t.outputs, t.segwit), (222, 1, 2, true));
-        assert_eq!(t.chunk_set_id(), 0x2dcf2);
+        assert_eq!(t.chunk_set_id(), 0xd5717);
         assert_eq!(
             t.chunk_set_id(),
-            mt_codec::pipeline::content_id_from_txid_display(EVEN_TXID).unwrap()
+            mt_codec::pipeline::content_id_from_wtxid_display(EVEN_WTXID).unwrap()
         );
     }
 
@@ -672,6 +785,7 @@ pub(crate) mod tests {
             acc
         });
         assert_eq!(t.txid_display, want);
+        assert_eq!(t.wtxid_display, want, "no witness: the wtxid is the txid");
     }
 
     #[test]
@@ -756,6 +870,9 @@ mod signature_predicate_tests {
             "premise broken: if the txids differed, the txid alone would catch this"
         );
 
+        assert_eq!(s.wtxid_display, s.txid_display);
+        assert_ne!(h.wtxid_display, h.txid_display);
+
         assert!(
             !s.every_input_signed,
             "the stripped body has no witness and empty scriptSigs — it is unsigned"
@@ -779,8 +896,7 @@ mod signature_predicate_tests {
             "input 1 has no scriptSig and no witness — input 0 being signed does not make the \
              transaction spendable, and a whole-transaction test would call this signed"
         );
-        // The INDICES, not just the verdict: this is what `--allow-unsigned-inputs`
-        // and the refusal both print, and naming input 0 would send the operator
+        // The INDICES, not just the verdict: this is what the refusal prints, and naming input 0 would send the operator
         // to the one input that is fine.
         assert_eq!(t.unsigned_inputs, vec![1]);
     }
