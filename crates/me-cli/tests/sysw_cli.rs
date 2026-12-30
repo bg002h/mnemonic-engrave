@@ -2548,7 +2548,10 @@ fn the_argv_refusal_names_the_command_that_purges_history() {
         assert!(err.contains(say), "give the actual command: {err}");
     }
     for script in ["sed -E", "clear-session", "fc -W", "history -c"] {
-        assert!(!err.contains(script), "no step rewrites the main history: {err}");
+        assert!(
+            !err.contains(script),
+            "no step rewrites the main history: {err}"
+        );
     }
 }
 
