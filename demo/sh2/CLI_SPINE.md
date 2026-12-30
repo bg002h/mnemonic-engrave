@@ -285,24 +285,23 @@ Take the command out of the shell's history by hand; the instruction that matter
 is the one people get wrong: **match on the COMMAND, never on the secret** — grepping
 for your own seed types it into history a second time.
 
-To take the command out, close every other terminal (tmux and screen sessions too), and in this one type:
+To take the command out, close every other terminal (tmux and screen sessions too), and in the one where you typed it, type:
 
 ```sh
   bash or zsh:  f=$HISTFILE; unset HISTFILE; nano "$f"
                 then delete every line of the command, and save.
-  fish:         history delete --contains "ms split"
-                then answer with the number of the command, typed twice with two dots, as in 1..1
+  fish:         history merge
+                history delete --contains "ms split"
+                then answer with the number of every line that shows the command, each typed twice with two dots, as in 1..1 or 1..1 2..2
   macOS, also:  nano ~/.zsh_history
                 then delete every line of the command there too, and save. Then type:
                 (cd ~/.zsh_sessions && rm ./*.history*)
                 This deletes the copies that Terminal keeps for each window (if you typed it exactly so, with the parentheses, an error means that there are none). For bash, type bash in the place of zsh in both lines. In Terminal the bash or zsh line above can open an empty file: these two are needed all the same. If you typed the command in fish, leave both lines out.
 ```
 
-Then close this terminal too: until then the up arrow can bring the command back.
-
 (An ms that prints other steps is older than this page. Use these.)
 
-This does not prove that the seed is gone: your editor, your shell or a backup can hold a copy. If the seed guards real money, the safe way is a new one. Then delete any file you pasted the seed from.
+This does not prove that the seed is gone: your editor, your shell or a backup can hold a copy. If the seed guards real money, the safe way is a new one. Then delete any file you pasted the seed from. Last, close this terminal too: until then the up arrow can bring the command back.
 
 ---
 
