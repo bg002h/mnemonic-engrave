@@ -526,6 +526,12 @@ fn a_card_of_one_key_at_two_branches_is_no_backup_and_its_wallet_is_good() {
     every_road_refuses(&strings, &want);
     let out = me(&["bundle"], &(strings.join("\n") + "\n"));
     says_that_the_wallet_is_good(&text(&out.stderr));
+    // One key in two spellings, with and without its parent, is one key.
+    let mut other = x;
+    other.parent_fingerprint = Fingerprint::default();
+    assert_ne!(other, x);
+    let strings = card([(&x, account, &[0, 1]), (&other, account, &[2, 3])], true);
+    every_road_refuses(&strings, &want);
     // Steps that `--as descriptor` does not take: that way is not named.
     let strings = card([(&x, account, &[0, 1]), (&x, account, &[1, 0])], true);
     let out = me(&["bundle"], &(strings.join("\n") + "\n"));
