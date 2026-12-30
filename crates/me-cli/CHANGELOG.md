@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **`sh2-flash -p -b` keeps the signed image.** A picked version was built in a temporary folder that is removed at
+  exit, with the signed image in it, so the printed `flash it later with:` command named no file. The image is now moved
+  into the fork's folder first.
+
 ### Refused now that passed before
 
 - **A wallet in which two keys give one public key at the same address is refused, whatever the steps below the keys** (exit 2,

@@ -327,6 +327,12 @@ its load map does not make the bootrom wipe main SRAM before it runs. Rebuild an
 fi
 
 if [ "$BUILD_ONLY" = 1 ]; then
+    # A picked version is built in a worktree that is removed at exit: keep the
+    # signed image in the fork's own folder, or the command below names no file.
+    if [ -n "$CLEANUP_WT" ] && [ "$DRY" = 0 ]; then
+        mv -- "$SIGNED" "$SH2_REPO/"
+        SIGNED="$SH2_REPO/$(basename "$SIGNED")"
+    fi
     hdr "Stopping before the device (--build-only)"
     printf '  flash it later with:  %s\n\n' "$(c 1 "sh2-flash $SIGNED")"
     exit 0

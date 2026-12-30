@@ -31,7 +31,11 @@ FP="$(openssl ec -in "$T/mine.pem" -pubout -conv_form uncompressed -outform DER 
 
 cat >"$T/bin/nix" <<'STUB'
 #!/usr/bin/env bash
-# nix develop --command <command...>
+# nix run .#build-firmware, and nix develop --command <command...>
+if [ "$1 $2" = "run .#build-firmware" ]; then
+  echo "image picked" >seedhammerii-v1.uf2
+  exit 0
+fi
 [ "$1 $2" = "develop --command" ] || exit 9
 shift 2
 exec "$@"
@@ -101,6 +105,20 @@ signed "$T/two.signed.uf2" two mine other
 refused "an image with two public keys is refused" "$T/two.signed.uf2" "does not show one public key"
 image "$T/bare.signed.uf2" bare
 refused "an unsigned image named .signed.uf2 is refused" "$T/bare.signed.uf2" "does not carry a signature picotool will verify"
+
+# A picked version is built in a temporary folder that goes away at exit. The
+# file that -p -b names must still be there afterwards.
+git -C "$T/fork" -c user.name=t -c user.email=t@example.invalid commit -q --allow-empty -m v1
+git -C "$T/fork" tag v1
+rm -f "$T/flashed"
+RC=0
+OUT_TEXT="$(echo 1 | env PATH="$T/bin:$PATH" TMPDIR="$T" FLASHED="$T/flashed" SH2_REPO="$T/fork" \
+  SH2_ENGRAVE="$T/engrave" SH2_KEY="$T/mine.pem" SH2_BOOTKEY_FP="$FP" \
+  bash "$REPO/scripts/sh2-flash" -p -b 2>&1)" || RC=$?
+NAMED="$(sed -n 's/.*flash it later with:.*sh2-flash \(.*\.signed\.uf2\).*/\1/p' <<<"$OUT_TEXT")"
+if [ "$RC" = 0 ] && [ -n "$NAMED" ] && grep -q '^image picked$' "$NAMED" 2>/dev/null && [ ! -e "$T/flashed" ]; then
+  ok "-p -b: the file that the printed command names exists after the exit"
+else bad "-p -b: the file that the printed command names exists after the exit: exit $RC, named '$NAMED': $OUT_TEXT"; fi
 
 # Neither script needs xxd: a computer without it.
 printf '%s\n' '#!/bin/sh' 'echo "xxd was called" >&2; exit 127' >"$T/bin/xxd"
