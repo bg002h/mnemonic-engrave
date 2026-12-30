@@ -415,7 +415,7 @@ enum SyswCmd {
         /// without its witnesses. The device compares them again. Nothing is cut from it.
         #[arg(long, value_name = "FILE")]
         parent: Vec<std::path::PathBuf>,
-        /// Write the blob here instead of stdout. `-` is stdout, as if --out were not given. A file that is the --in file is refused (exit 8); replacing a file prints `me: replaced FILE`.
+        /// Write the blob here instead of stdout. `-` is stdout, as if --out were not given. A file that is the --in file or a --parent file is refused (exit 8); replacing a file prints `me: replaced FILE`.
         #[arg(long, value_name = "FILE")]
         out: Option<std::path::PathBuf>,
         /// Generate a passphrase of N words (2..=24).

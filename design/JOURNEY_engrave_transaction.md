@@ -83,6 +83,32 @@ WARNING: anyone holding this engraving can broadcast this transaction.
   hostile input CAN defeat it. Treat the engraving as if a holder
   could take the funds.
 
+WARNING: the plate is good only while every coin it spends stays unspent.
+
+  If one of them is spent in another transaction, the plate is
+  worthless, and nothing on it shows that. A wallet picks its coins by
+  itself, so an ordinary payment can do it. The coins:
+  
+  1abaa37ac432ac862b261fa67f7bc83750df39b6a7ceb0129ae470af25a98d7c:0
+  
+  Freeze them in every wallet program that can spend them. A freeze is
+  kept in that program only: it is gone when the wallet is restored,
+  or opened in another one. If one of them is spent all the same, sign
+  a new transaction and cut new plates. Money that arrives later is
+  not on this plate either.
+  
+  Look now and then whether they are still there. With a node of your
+  own, ask for each coin, with its txid and the number after the
+  colon:
+  
+  bitcoin-cli gettxout <txid> <number>
+  
+  It prints the coin while it is unspent. If it prints nothing, the
+  coin is spent (perhaps by this very payment), or the transaction
+  that makes the coin has not been sent yet, or the node has not
+  caught up, or it is on another network. Find out which before you
+  cut new plates.
+
 WARNING: when you are done, verify the ENGRAVING — not this output.
 
   SCAN the cut symbol with an ordinary QR reader. The QR holds the raw
@@ -213,6 +239,32 @@ WARNING: anyone holding this engraving can broadcast this transaction.
   hostile input CAN defeat it. Treat the engraving as if a holder
   could take the funds.
 
+WARNING: the plate is good only while every coin it spends stays unspent.
+
+  If one of them is spent in another transaction, the plate is
+  worthless, and nothing on it shows that. A wallet picks its coins by
+  itself, so an ordinary payment can do it. The coins:
+  
+  1abaa37ac432ac862b261fa67f7bc83750df39b6a7ceb0129ae470af25a98d7c:0
+  
+  Freeze them in every wallet program that can spend them. A freeze is
+  kept in that program only: it is gone when the wallet is restored,
+  or opened in another one. If one of them is spent all the same, sign
+  a new transaction and cut new plates. Money that arrives later is
+  not on this plate either.
+  
+  Look now and then whether they are still there. With a node of your
+  own, ask for each coin, with its txid and the number after the
+  colon:
+  
+  bitcoin-cli gettxout <txid> <number>
+  
+  It prints the coin while it is unspent. If it prints nothing, the
+  coin is spent (perhaps by this very payment), or the transaction
+  that makes the coin has not been sent yet, or the node has not
+  caught up, or it is on another network. Find out which before you
+  cut new plates.
+
 WARNING: when you are done, verify the ENGRAVING — not this output.
 
   SCAN the cut symbol with an ordinary QR reader. The QR holds the raw
@@ -319,14 +371,16 @@ me: argument 4 on ARGV (arguments count from 0, and 0 is `me` itself) is BEARER 
           me sysw pack --in records.txt --out p.bin
 
       YOUR SHELL MAY HAVE KEPT THIS COMMAND, WITH THE SECRET, IN ITS HISTORY. If the secret guards real money, the safe way is a new one: copies can stay behind that nobody finds.
-      To take the command out, close every other terminal (tmux and screen sessions too), open one new terminal and type:
+      To take the command out, close every other terminal (tmux and screen sessions too), and in this one type:
         bash or zsh:  f=$HISTFILE; unset HISTFILE; nano "$f"
                       then delete every line of the command, and save.
-        fish:         history delete --contains "me sysw pack"
-                      then answer with the number of the command, typed twice with two dots, as in 1..1
+        fish:         history merge
+                      history delete --contains "me sysw pack"
+                      then answer with the number of every line that shows the command, each typed twice with two dots, as in 1..1 or 1..1 2..2
       Look for the command, never for the secret: typing the secret would put it there again.
       This does not prove that the secret is gone: your editor, your shell or a backup can hold a copy.
       Then delete any file you pasted the secret from.
+      Last, close this terminal too: until then the up arrow can bring the command back.
       Only on a private test system, `me sysw pack --allow-argv-secret` proceeds.
 (exit 8)
 ```
@@ -375,8 +429,9 @@ mt encode: REFUSED — §8.3, 1 of 1 inputs carry no signature (input 0)
   field, not the whole answer.
   
   A pay-to-anchor output needs no signature. If one of these inputs
-  spends one, encode the PSBT that names the output, or run mt with a
-  node that knows the transaction it comes from.
+  spends one, name the transaction it comes from with --parent, encode
+  the PSBT that names the output, or run mt with a node that knows
+  that transaction.
 me: no records on stdin: pass them on argv, with --in, or on stdin.
       An EMPTY input is what a FAILED upstream command leaves behind -- `mt encode --qr > rec.txt` writes nothing when it refuses -- so it is refused here rather than packed into a container that holds nothing and still flashes.
 (exit 2)
@@ -389,7 +444,9 @@ $ printf 'tx:%s\n' '<the 113-byte stripped transaction, elided>' | me sysw pack 
 me: record 0, as given (records count from 0) is a `tx:` record whose transaction parses but whose input 0 is not fully signed (no signature, or fewer than its script asks for) — it is unsigned, its signatures were stripped in transit, or its signer could not sign that input and wrote the script alone.
       This is refused because the txid does NOT change when signatures are removed: the record would show the txid you expect, and the plate cut from it could never be broadcast.
       Re-export the FINALIZED transaction from your signer. An input that waits for a timelock must have its sequence number set before it is signed.
-      An input that needs no signature (a pay-to-anchor output, a timelock or a preimage alone) is refused too: me cannot tell it from an unsigned one.
+      An input that spends a pay-to-anchor output needs no signature: give the 
+      transaction that made that output with --parent. An input that a timelock or 
+      a preimage alone unlocks is refused too: me cannot tell it from an unsigned one.
 (exit 2)
 ```
 
