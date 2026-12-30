@@ -1,5 +1,8 @@
 # Real picotool 2.3.1 transcripts (plan E3a §6.2 case 12)
 
+> **Not version 1 yet.** This software has not reached v1 and has not been
+> formally released. Backward compatibility and availability are not guaranteed.
+
 This directory holds `otp get` transcripts captured from real silicon at the
 bench rehearsal (plan §7 R1), so `scripts/test/run-e2e-otp.sh` can replay them
 through the parsers in `scripts/lib/otp-read.sh` (`og_replay_dir`).

@@ -1,5 +1,8 @@
 # `descriptor_seam_vectors.json` — the generator
 
+> **Not version 1 yet.** This software has not reached v1 and has not been
+> formally released. Backward compatibility and availability are not guaranteed.
+
 `../../crates/me-cli/testdata/descriptor_seam_vectors.json` is DATA, and every
 device-side and value column in it is a MEASUREMENT. This directory is how the
 measurement is re-run, so the file's provenance is a command rather than a
