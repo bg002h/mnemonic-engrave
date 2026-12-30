@@ -11,7 +11,9 @@ const MS1: &str = "ms10testsxxxxxxxxxxxxxxxxxxxxxxxxxx4nzvca9cmczlw";
 const XPRV: &str = "xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHi";
 
 fn text(s: &str) -> String {
-    let hex: String = s.bytes().map(|b| format!("{b:02x}")).collect();
+    let hex: String = s
+        .bytes()
+        .fold(String::new(), |hex, b| hex + &format!("{b:02x}"));
     format!("text:{hex}")
 }
 

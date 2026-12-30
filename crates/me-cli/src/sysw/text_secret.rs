@@ -134,8 +134,7 @@ mod tests {
     fn a_seed_phrase_is_read_however_it_is_laid_out() {
         let numbered: String = (1..)
             .zip(SEED.split_whitespace())
-            .map(|(i, w)| format!("{i}. {w}\n"))
-            .collect();
+            .fold(String::new(), |all, (i, w)| all + &format!("{i}. {w}\n"));
         for text in [
             SEED.to_string(),
             format!("My seed: {SEED}. Keep it safe"),
