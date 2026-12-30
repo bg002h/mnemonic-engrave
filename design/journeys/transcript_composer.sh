@@ -253,9 +253,9 @@ echo
 # streams show the same strings.
 runcap "$OUT/keyed.md1.txt" '^md1' \
   "$MD" encode "$KEYED_TEMPLATE" "${KEYS[@]}" --force-chunked --group-size 0
-gate "keyed md1 chunk count" "$(wc -l < "$OUT/keyed.md1.txt")" "7"
+gate "keyed md1 chunk count" "$(wc -l < "$OUT/keyed.md1.txt")" "8"
 gate "keyed md1 chunk 1" "$(head -1 "$OUT/keyed.md1.txt")" \
-  "md1pucj63sq9zfdsssjjtvyyw2fdsssj5qqcycrqs3fnfwfntk46h2at4w46h2at4w46h2at4w5agq8wwkpqcpvl"
+  "md1psu9d3cq9zfdsssjjtvyyw2fdsssj5qqcycrqs3fnfwfntk46h2at4w46h2at4w46swxgu45yj339mm"
 echo
 
 # EACH CHUNK IS ONE ARGUMENT. mapfile splits on newlines only; `$(cat file)`
@@ -276,7 +276,7 @@ gate "Template-ID" "$(awk -F': ' '/^wallet-descriptor-template-id:/{print $2}' "
 gate "Policy-ID" "$(awk -F': ' '/^wallet-policy-id:/{print $2}' "$OUT/keyed.id.txt")" \
   "4dd749a8372af515a61d7104faf944ef"
 gate "md1-encoding-id" "$(awk -F': ' '/^md1-encoding-id:/{print $2}' "$OUT/keyed.id.txt")" \
-  "cc4b59afa98b4389023f593123535c0c"
+  "0e15bda446bafeede2e8c24ba313c26f"
 echo
 echo "The key cards name the WALLET by its tie, which needs every key:"
 runcap "$OUT/keyed.tie.txt" '^wallet-tie:' "$MD" inspect "${CHUNKS[@]}"

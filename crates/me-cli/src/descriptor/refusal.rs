@@ -1231,7 +1231,7 @@ pub fn md1_no_wildcard(slots: &[usize], keys: &[Key], remedy: &str) -> Refusal {
 /// §6's `md1-origin-mismatch` row (amended 2026-11-25, bug hunt E3; ruled
 /// by Brian). md1 keeps
 /// only a key's ORIGIN and rebuilds the xpub's depth and child number from it
-/// (the pubkeys TLV carries chain code and key data, no envelope), so a key
+/// (the pubkeys TLV carries neither of the two), so a key
 /// whose origin contradicts its own depth -- or, at depth 1 or more, whose
 /// origin's last step is not its child number -- would be cut with a
 /// derivation it was not made at. `me` cannot tell which of the two is wrong,

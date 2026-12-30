@@ -1140,9 +1140,9 @@ mod tests {
         ["ms10entrsqqg5y2z9pzs3gg5y2z9pzs3gg5y2z9pzs3gg5y2z9pzs3gg5y2z9q5f042qmrw90mw",
          "mk1ppz63tpqpcqjvrskewdx5fvqqvzg3vs7mpf0rz2j43zpzpxk0rtjkqkhwreqp6hm7qnp3a8wdvtz6t2k4uxu6ykwxcp9vdpxd7sdwux59575",
          "mk1ppz63tppkeg9pdvqz5744004gvzecsknw6tu25yv3exfhkl6w5zm9e4t2h36myj6e4qn5gsqw9m3r",
-         "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq",
-         "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu",
-         "md1pesneqsgq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4g26xfap6qtaefe"]
+         "md1p33ceqsqyq802gggqpsq95zdx5fvqx4zsqqqqqq99tzyzyzdv7xh9v9l9l6g8we7mqk",
+         "md1p33ceqsy94ms7gqw47lsycv0fmntzckj6440phx39n3kqfttv5zskkjr2r6y45lcqax",
+         "md1p33ceqsgq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4gm4h5tt04rh7yd"]
         .iter().map(|s| s.to_string()).collect()
     }
     fn salt(hexpair: [u8; 2]) -> [u8; 16] {
@@ -2000,12 +2000,12 @@ mod tests {
          "mk1ppykrcppwhf275nspy2kuejptvkr8mpxpfc9k0npz4qm5c2vrklcjzwnpvmy62spe2pd025eqwsq6",
          "mk1ppykrmpqpcq7wpeqfsjycfn6quzg3vs7ujg96e4lt4g2xsz5eedqn0g3k0wnjvxegmd5f8g9guwsg7ppsn7nsjy07cppzld73q720qe0cqys",
          "mk1ppykrmppp30ds5npf4n2qrlkahdv56nvrdsmhf7tgzwa0g9m9hq7vt7uh8gl4aekcv2v9zea4v8h5",
-         "md1p6d0h3gqyz80tcggqpsgwzyxp0nzdx5fvq25xmtjfzgnpx0g27rck0vf5y4ydhf5fwltsu3f2m867ctprk",
-         "md1p6d0h3g85mqslrmueekdmecm0js2h978h4kdmwm20hqz7ky39fq2gv9xu7x09czcgvs5chl3zcm5wmk4hr",
-         "md1p6d0h3ggqhhfmravstpsh0pqr0wwaztl9h2e0v7nyevxtfsdly3mkxmh3ulmcewdcsuuslwfrphw6h8fpw",
-         "md1p6d0h3gv4n3s0t2qr7lv9r7c8qxnt462h4yuqfz4hxvs2m9se7cfs2wpdnucg4gxaxznqnx6fp8gx574vx",
-         "md1p6d0h3gswmlzgf6v96l4659rgp2vuksfh5gm8hfexrv5dk6yn5z5w8gy0qscflfcfz8lgy890dguq60wqw",
-         "md1p6d0h3gkqggschkc2fs56e4qplmwmkk2dfkpkcdm5l95p8wh5zajms0x9lwtjqrlz2gfl7r9gfv",
+         "md1pukxvpgqyz80tcggqpsgwzyxp0nzdx5fvq25xmtjfzgnpx0g670cqqqqqq9nmzdp9frd6dzgrc4d9ljkmuaul",
+         "md1pukxvpg8h6a6dsg03a7vumxauudheg9tjlrm6mxahd48msp0tzgj5s9yxznw0r8jupvyxg2vg0vyz6xqkwjhc",
+         "md1pukxvpggqhhfmravstpsh0pqr0wwaztl9h2qqqqqqxtm85extpj6vr0eywa3kau0877xtnwy2mrn478tj8tha",
+         "md1pukxvpgv88y2ecc844qpl0kz3lvrsrf46a9t6jwqy32mnxg9djcvlvyc98qke7vy25rwnpfskhm2367zw3l8x",
+         "md1pukxvpgswmlzgf6v9cqqqqqqhaw4pg6q2n895zdazxea6wfsm9rdk3yaq4r36prcyxz06wzgd659npxyfdput",
+         "md1pukxvpg53lmqyygvtmv9yc2dv6sqlahdmt9x5mqmvxa60j6qnht6pwedc8nzlh9eqq6dtgvrxq8m45t",
         ].iter().map(|s| s.to_string()).collect();
         assert_eq!(
             v.iter().map(|r| r.len()).collect::<Vec<_>>(),

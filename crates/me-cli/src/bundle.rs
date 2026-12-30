@@ -1165,12 +1165,12 @@ mod tests {
         let keyless = "md1pqjtvyyy4qqxppcgscfs2pwhzdq9n2s";
         // The SAME policy with three real xpubs embedded: a 6-chunk set.
         let keyed = [
-            "md1pj2ze3gqyzfdsssj5qqcy8pzrptc0rcljs4sazrjj3628qddw4jzx9yjxts8whqq57dmrv657tuw8",
-            "md1pj2ze3g8a6sjkmse5jtrf26r7qaeua2mlnaf0zu88at4rfx0vcr79y4xtmz3x0gs6dtav4un96jd3",
-            "md1pj2ze3gglcnxslfxhx6n9fagzgmtyeta0sgkvqq005enx2qvg99s9s4zypw88eyc2sspq6g84lqve",
-            "md1pj2ze3gdyvszv7vjgsyymdh0csqnjmsnn9mdn7hmavta0f06rqyuxn6y8cvh6dzyuskazj3e5cdfa",
-            "md1pj2ze3gjplq5t9hwfgvsauzmcanpwew0h58z56fvzpkrfszhcxtngtusutl2tuty97wj9t2dvne95",
-            "md1pj2ze3g47vpahzfm5zdau8j424skmtcs3570y6ly2e446nn77lcck0ry9alf3zqqtmgtqjmn2ea90",
+            "md1p32ld3gqyzfdsssj5qqcy8pzrrtelqqqqqqq78u59v8gsu55wj3crtt4vs33fy3jup6ak5klgc8zrrpm",
+            "md1p32ld3g8tsp7agftdcv6f9354dplqwu7w4dle75h3wrn74635n8kvplzj2n9a3gn85gjgpnntclxxwmd",
+            "md1p32ld3gglcnxslfxhx6n9fqqqqqq82qjx6ex2ltuz9nqqrmaxvejsrzpfvpv9g3qt3c5fm7glq3g4nfx",
+            "md1p32ld3g0ujvjxgpx0xfygzzdkmhugqfedcfejakelta7k97h5hapszwrfazruxtax3zvanesse986dyh",
+            "md1p32ld3gjplq5t9sqqqqqpmj2ry80qk78vctktnaapc4xjtqsds6vq47pju6zly8zl6jy4l76a0m9xzw6",
+            "md1p32ld3g479jlxq7m3ya6px77re242ctd4ugg608jd0j9v66afel00uvt83jz7l5c3qqn2k748krvppem",
         ]
         .join("\n");
 

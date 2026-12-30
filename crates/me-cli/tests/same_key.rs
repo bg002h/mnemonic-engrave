@@ -138,14 +138,8 @@ fn origin(path: &str) -> OriginPath {
 fn card_of(seats: &[(Xpub, OriginPath, UseSitePath)], keys: bool) -> Option<Vec<String>> {
     let n = seats.len() as u8;
     let mut tlv = TlvSection::new_empty();
-    let payload = |k: &Xpub| {
-        let mut out = [0; 65];
-        out[..32].copy_from_slice(k.chain_code.as_ref());
-        out[32..].copy_from_slice(&k.public_key.serialize());
-        out
-    };
     tlv.fingerprints = Some((0..n).map(|i| (i, FP)).collect());
-    let payloads = seats.iter().map(|(k, ..)| payload(k));
+    let payloads = seats.iter().map(|(k, ..)| md_codec::AccountKey::from_xpub(k));
     tlv.pubkeys = keys.then(|| (0..n).zip(payloads).collect());
     let first = seats[0].2.clone();
     let steps = (0..n).zip(seats.iter().map(|(.., steps)| steps.clone()));
