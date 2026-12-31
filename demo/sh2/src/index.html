@@ -49,18 +49,18 @@
     <tr><th>Windows</th><td><code>windows-amd64</code></td><td><code>windows-amd64</code></td></tr>
   </table>
   <div class="code"><pre><code><span class="c"># the descriptor tool</span>
-curl -LO https://github.com/bg002h/descriptor-mnemonic/releases/download/descriptor-mnemonic-md-cli-v0.28.0/md-0.28.0-macos-amd64.tar.gz
+curl -LO https://github.com/bg002h/descriptor-mnemonic/releases/download/descriptor-mnemonic-md-cli-v0.29.0/md-0.29.0-macos-amd64.tar.gz
 <span class="c"># the seed tool</span>
 curl -LO https://github.com/bg002h/mnemonic-secret/releases/download/ms-cli-v0.28.0/ms-0.28.0-macos-amd64.tar.gz
 
-tar -xzf md-0.28.0-macos-amd64.tar.gz
+tar -xzf md-0.29.0-macos-amd64.tar.gz
 tar -xzf ms-0.28.0-macos-amd64.tar.gz
 chmod +x md ms</code></pre></div>
 
   <p>Linux x86-64, ready to paste:</p>
-  <div class="code"><pre><code>curl -LO https://github.com/bg002h/descriptor-mnemonic/releases/download/descriptor-mnemonic-md-cli-v0.28.0/md-0.28.0-linux-amd64.tar.gz
+  <div class="code"><pre><code>curl -LO https://github.com/bg002h/descriptor-mnemonic/releases/download/descriptor-mnemonic-md-cli-v0.29.0/md-0.29.0-linux-amd64.tar.gz
 curl -LO https://github.com/bg002h/mnemonic-secret/releases/download/ms-cli-v0.28.0/ms-0.28.0-x86_64-linux-musl.tar.gz
-tar -xzf md-0.28.0-linux-amd64.tar.gz
+tar -xzf md-0.29.0-linux-amd64.tar.gz
 tar -xzf ms-0.28.0-x86_64-linux-musl.tar.gz
 chmod +x md ms</code></pre></div>
 
@@ -79,12 +79,12 @@ chmod +x md ms</code></pre></div>
     the binary is <code>mnemonic</code>.
   </p>
   <div class="code"><pre><code><span class="c"># macOS Intel (swap macos-amd64 -> macos-arm64 on Apple Silicon)</span>
-curl -LO https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.117.0/mnemonic-0.117.0-macos-amd64.tar.gz
-tar -xzf mnemonic-0.117.0-macos-amd64.tar.gz &amp;&amp; chmod +x mnemonic
-<span class="c"># Windows: mnemonic-0.117.0-windows-amd64.zip from the same release</span>
+curl -LO https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.118.0/mnemonic-0.118.0-macos-amd64.tar.gz
+tar -xzf mnemonic-0.118.0-macos-amd64.tar.gz &amp;&amp; chmod +x mnemonic
+<span class="c"># Windows: mnemonic-0.118.0-windows-amd64.zip from the same release</span>
 <span class="c"># Linux x86-64 (static musl):</span>
-curl -LO https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.117.0/mnemonic-0.117.0-x86_64-linux-musl.tar.gz
-tar -xzf mnemonic-0.117.0-x86_64-linux-musl.tar.gz &amp;&amp; chmod +x mnemonic</code></pre></div>
+curl -LO https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.118.0/mnemonic-0.118.0-x86_64-linux-musl.tar.gz
+tar -xzf mnemonic-0.118.0-x86_64-linux-musl.tar.gz &amp;&amp; chmod +x mnemonic</code></pre></div>
   <div class="note">
     <b>One version, every platform.</b> macOS, Windows and Linux
     <code>musl</code> all ship from <b>the same release</b> &mdash; the
@@ -100,17 +100,17 @@ tar -xzf mnemonic-0.117.0-x86_64-linux-musl.tar.gz &amp;&amp; chmod +x mnemonic<
 
   <p><b>Check what you downloaded</b> (<code>md</code>, <code>ms</code> and
   <code>mnemonic</code>). Each release ships checksum files. macOS (Intel or Apple Silicon):</p>
-  <div class="code"><pre><code>curl -L -o md.sums https://github.com/bg002h/descriptor-mnemonic/releases/download/descriptor-mnemonic-md-cli-v0.28.0/SHA256SUMS.portable
+  <div class="code"><pre><code>curl -L -o md.sums https://github.com/bg002h/descriptor-mnemonic/releases/download/descriptor-mnemonic-md-cli-v0.29.0/SHA256SUMS.portable
 curl -L -o ms.sums https://github.com/bg002h/mnemonic-secret/releases/download/ms-cli-v0.28.0/SHA256SUMS.portable
-curl -L -o tk.sums https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.117.0/SHA256SUMS.portable
+curl -L -o tk.sums https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.118.0/SHA256SUMS.portable
 shasum -a 256 -c md.sums --ignore-missing
 shasum -a 256 -c ms.sums --ignore-missing
 shasum -a 256 -c tk.sums --ignore-missing</code></pre></div>
   <p>Linux x86-64:</p>
   <div class="code"><pre><code><span class="c"># md's linux-amd64 is in SHA256SUMS.portable; ms and mnemonic are in SHA256SUMS.x86_64</span>
-curl -L -o md.sums https://github.com/bg002h/descriptor-mnemonic/releases/download/descriptor-mnemonic-md-cli-v0.28.0/SHA256SUMS.portable
+curl -L -o md.sums https://github.com/bg002h/descriptor-mnemonic/releases/download/descriptor-mnemonic-md-cli-v0.29.0/SHA256SUMS.portable
 curl -L -o ms.sums https://github.com/bg002h/mnemonic-secret/releases/download/ms-cli-v0.28.0/SHA256SUMS.x86_64
-curl -L -o tk.sums https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.117.0/SHA256SUMS.x86_64
+curl -L -o tk.sums https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.118.0/SHA256SUMS.x86_64
 sha256sum -c --ignore-missing md.sums
 sha256sum -c --ignore-missing ms.sums
 sha256sum -c --ignore-missing tk.sums</code></pre></div>
@@ -227,10 +227,11 @@ mnemonic repair md1pqztvqyyhqqpq6nxjnzqqpqqqryfzqatddeuk6
   <div class="note warn">
     <b>Cards made by an earlier release.</b> Today's <code>mnemonic</code> and
     <code>md</code> do not read <code>md1</code> cards made by earlier releases,
-    and the earlier programs do not read the new cards. Only <code>md1</code> and
-    <code>mr1</code> cards of earlier releases are not read any more:
-    <code>mk1</code>, <code>ms1</code> and <code>mt1</code> strings stay
-    readable. A word card made from an <code>mk1</code> card stays readable; one
+    and the earlier programs do not read the new cards. <code>md1</code> and <code>mr1</code>
+    cards and <code>mt1</code> strings of earlier releases are not read any more:
+    <code>mk1</code> and <code>ms1</code> strings stay readable. Make an old
+    <code>mt1</code> set again with <code>mt encode</code>. A word card made from
+    an <code>mk1</code> card stays readable; one
     made from an old <code>md1</code> card is refused. There is no converter.
     <br><br>
     <b>Keep the old card and the old program until the new card is made and

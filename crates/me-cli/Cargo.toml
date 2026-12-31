@@ -31,7 +31,7 @@ mnemonic-io-lib = { path = "../mnemonic-io-lib" }
 # depends on the rust-miniscript git patch below, so crates.io stopped at 0.42
 # -- which reads none of the cards this `me` reads.
 # bf2a27a2 is md-codec-v0.55.0 with the md1 card with keys that holds the parent
-# fingerprint of each key (field 0x06), not yet released. It keeps the rule for
+# fingerprint of each key (field 0x06), released in md-codec-v0.56.0. It keeps the rule for
 # two keys that give one public key (`same_key`) and the `authoring` checked
 # writers `me` mints md1 cards through. A rev, not a tag: a tag can be moved, a
 # rev cannot. Same shape as mnemonic-toolkit. The miniscript patch rev below is
