@@ -463,16 +463,22 @@ john --config=mangle.rules --wordlist=roots.lst --rules=Demo --stdout
   </p>
 
   <div class="note warn">
-    <b>Already typed it before reading this?</b> The refusal prints the cleanup,
-    and the part people get wrong is this: <b>match on the COMMAND, never on the
-    secret</b> &mdash; grepping your history for your own seed types it in a
-    second time.
-    <div class="code" style="margin-top:.6rem"><pre><code>zsh:  fc -W; sed -i '/\bms split\b/d' "$HISTFILE"; h=$HISTSIZE; HISTSIZE=0; HISTSIZE=$h; fc -R
-bash: history -w; sed -i '/\bms split\b/d' "$HISTFILE"; history -c; history -r
-fish: history clear-session</code></pre></div>
-    Run <em>all</em> the steps &mdash; the entry is still in the shell's memory,
-    so editing the file alone changes nothing and the shell writes it back when
-    you exit. And <code>shred -u</code> anything you pasted from.
+    <b>Already typed it before reading this?</b> Take the command out of the
+    shell's history by hand; the part people get wrong is this: <b>match on
+    the COMMAND, never on the secret</b> &mdash; grepping your history for your
+    own seed types it in a second time.
+    <p>To take the command out, close every other terminal (tmux and screen sessions too), and in the one where you typed it, type:</p>
+    <div class="code typed" style="margin-top:.6rem"><pre style="white-space:pre-wrap"><code>  bash or zsh:  f=$HISTFILE; unset HISTFILE; nano "$f"
+                then delete every line of the command, and save.
+  fish:         history merge
+                history delete --contains "ms split"
+                then answer with the number of every line that shows the command, each typed twice with two dots, as in 1..1 or 1..1 2..2
+  macOS, also:  nano ~/.zsh_history
+                then delete every line of the command there too, and save. Then type:
+                (cd ~/.zsh_sessions &amp;&amp; rm ./*.history*)
+                This deletes the copies that Terminal keeps for each window (if you typed it exactly so, with the parentheses, an error means that there are none). For bash, type bash in the place of zsh in both lines. In Terminal the bash or zsh line above can open an empty file: these two are needed all the same. If you typed the command in fish, leave both lines out.</code></pre></div>
+    <p>(An ms that prints other steps is older than this page. Use these.)</p>
+    <p>This does not prove that the seed is gone: your editor, your shell or a backup can hold a copy. If the seed guards real money, the safe way is a new one. Then delete any file you pasted the seed from. Last, close this terminal too: until then the up arrow can bring the command back.</p>
   </div>
 
   <div class="note warn">
@@ -523,8 +529,9 @@ fish: history clear-session</code></pre></div>
   }
 
   // Copy buttons. Copies the commands only -- comments and expected output are
-  // annotations, and pasting them back into a shell is noise at best.
-  for (const box of document.querySelectorAll(".code")) {
+  // annotations, and pasting them back into a shell is noise at best. A .typed
+  // box gets none: its lines are read and typed by hand.
+  for (const box of document.querySelectorAll(".code:not(.typed)")) {
     const pre = box.querySelector("pre");
     const btn = document.createElement("button");
     btn.textContent = "copy";

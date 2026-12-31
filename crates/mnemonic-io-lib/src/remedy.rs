@@ -10,12 +10,16 @@
 //! **The text does not promise that the secret is gone.** It says that the safe way is a new
 //! secret, gives one line for each shell, and says that copies can stay.
 //!
-//! Four things the steps rest on:
+//! Five things the steps rest on:
 //!
 //! - A shell writes what it holds in memory when it closes, so every other terminal is closed
 //!   first.
-//! - `unset HISTFILE` keeps the one terminal that runs the editor from writing its memory over the
-//!   edited file when it closes.
+//! - A running fish does not see what other terminals saved after it started until
+//!   `history merge`. That is a line of its own: on the line of `history delete` it would be
+//!   listed with the command.
+//! - The steps are typed in the terminal in hand, where the command was typed. `unset HISTFILE`
+//!   keeps that shell from writing its memory over the edited file when it closes, and it is closed
+//!   at the end: until then the up arrow can bring the command back.
 //! - In Terminal on macOS each window has a history file of its own, unless the person shares one
 //!   history, so `$HISTFILE` can name an empty file there: the main file is opened by its name.
 //! - The person searches for the command and never types the secret, which would record it again.
@@ -39,11 +43,12 @@ pub fn history_purge_block_on(command: &str, system: &str) -> String {
     let shown = command.replace(CALLERS_BETWEEN, " ");
     let mut lines = vec![
         "YOUR SHELL MAY HAVE KEPT THIS COMMAND, WITH THE SECRET, IN ITS HISTORY. If the secret guards real money, the safe way is a new one: copies can stay behind that nobody finds.".to_string(),
-        "To take the command out, close every other terminal (tmux and screen sessions too), open one new terminal and type:".to_string(),
+        "To take the command out, close every other terminal (tmux and screen sessions too), and in this one type:".to_string(),
         "  bash or zsh:  f=$HISTFILE; unset HISTFILE; nano \"$f\"".to_string(),
         "                then delete every line of the command, and save.".to_string(),
-        format!("  fish:         history delete --contains \"{shown}\""),
-        "                then answer with the number of the command, typed twice with two dots, as in 1..1".to_string(),
+        "  fish:         history merge".to_string(),
+        format!("                history delete --contains \"{shown}\""),
+        "                then answer with the number of every line that shows the command, each typed twice with two dots, as in 1..1 or 1..1 2..2".to_string(),
     ];
     if system == "macos" {
         lines.extend([
@@ -57,6 +62,7 @@ pub fn history_purge_block_on(command: &str, system: &str) -> String {
         "Look for the command, never for the secret: typing the secret would put it there again.".to_string(),
         "This does not prove that the secret is gone: your editor, your shell or a backup can hold a copy.".to_string(),
         "Then delete any file you pasted the secret from.".to_string(),
+        "Last, close this terminal too: until then the up arrow can bring the command back.".to_string(),
     ]);
     lines.join("\n      ")
 }

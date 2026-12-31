@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `me bundle`, `me hash`, `me sysw pack --expect cosigner` and `me seal --plaintext` read key cards (`mk1`) whose path is in the short form. Earlier releases refuse such a card there. `me sysw pack` without `--expect cosigner` packed it with a warning that it could not be decoded, and `me sysw show` listed it as unconfirmed; both now decode it. A SeedHammer needs firmware that knows the short form before it can read such a card.
 - Refused now by `me bundle`, `me hash`, `me sysw pack --expect cosigner` and `me seal --plaintext`: an `mk1` card with a path of the 14 standard ones written out, a number written in more bytes than it needs, a string without content, or a key that breaks a BIP 32 rule. `me sysw pack` without `--expect cosigner` packs it with that warning, and `me sysw show` lists it as unconfirmed. `mk` and `mnemonic` never made one of version 1.
 - The position of a wrong character in an `mk1` string is now counted from 1, after `mk1`.
+- **`sh2-flash -p -b` keeps the signed image.** A picked version was built in a temporary folder that is removed at
+  exit, with the signed image in it, so the printed `flash it later with:` command named no file. The image is now moved
+  into the fork's folder first.
 
 ### Refused now that passed before
 
@@ -75,8 +78,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   in 1 of 15 million cases of a 64-byte taproot signature, now in 1 of 380,000 million.
 - The text about a secret in the shell history no longer prints a script that rewrites the history, and no longer promises
   that the secret is gone. It says that the shell may have kept the command and the secret; that for a secret that guards real
-  money the safe way is a new one, since copies can stay behind that nobody finds; one line for bash and zsh and one for fish,
-  to take the command out (in fish the answer is the number typed twice with two dots, as in `1..1`); on macOS, to do the
+  money the safe way is a new one, since copies can stay behind that nobody finds; one line for bash and zsh and two for fish,
+  to take the command out (in fish the answer is the number of every line that shows the command, each typed twice with two
+  dots, as in `1..1` or `1..1 2..2`); on macOS, to do the
   same in the main history file by its name, and to delete the copies that Terminal keeps for each window; and that your
   editor, your shell or a backup can hold a copy.
 - The release archives hold `LICENSE`, `UNLICENSE` and the licence texts of the Rust crates, of the Rust and Go standard
