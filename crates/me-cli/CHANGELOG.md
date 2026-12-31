@@ -7,8 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-- `me bundle`, `me sysw pack --expect` and `me seal --plaintext` read key cards (`mk1`) whose path is in the short form. Earlier releases refuse such a card there. `me sysw pack` without `--expect` packed it with a warning that it could not be decoded, and now decodes it.
-- Refused now by the same three commands: an `mk1` card with a path or a number written in more bytes than it needs, a string without content, or a key that breaks a BIP 32 rule. `me sysw pack` without `--expect` packs it with that warning. `mk` and `mnemonic` never made one.
+- `me bundle`, `me hash`, `me sysw pack --expect cosigner` and `me seal --plaintext` read key cards (`mk1`) whose path is in the short form. Earlier releases refuse such a card there. `me sysw pack` without `--expect cosigner` packed it with a warning that it could not be decoded, and `me sysw show` listed it as unconfirmed; both now decode it. A SeedHammer needs firmware that knows the short form before it can read such a card.
+- Refused now by `me bundle`, `me hash`, `me sysw pack --expect cosigner` and `me seal --plaintext`: an `mk1` card with a path of the 14 standard ones written out, a number written in more bytes than it needs, a string without content, or a key that breaks a BIP 32 rule. `me sysw pack` without `--expect cosigner` packs it with that warning, and `me sysw show` lists it as unconfirmed. `mk` and `mnemonic` never made one of version 1.
+- The position of a wrong character in an `mk1` string is now counted from 1, after `mk1`.
 
 ### Refused now that passed before
 
