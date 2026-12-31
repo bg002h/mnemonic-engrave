@@ -1331,3 +1331,34 @@ fn a_path_lost_to_a_zero_fingerprint_is_named() {
         assert!(!err.contains("is not carried by the engraved"), "{err}");
     }
 }
+
+#[test]
+fn fixed_change_branch_is_not_called_receive_in_pack_or_show() {
+    // Public abandon vector at m/84'/1'/0'.
+    let key = "tpubDC8msFGeGuwnKG9Upg7DM2b4DaRqg3CUZa5g8v2SRQ6K4NSkxUgd7HsL2XVWbVm39yBA4LAxysQAm397zwQSQoQgewGiYZqrA9DsP4zbQ1M";
+    for (chain, prompt) in [(1, "two addresses under /1/*"), (0, "two receive addresses")] {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("wallet.bin");
+        let descriptor = format!("wpkh([73c5da0a/84'/1'/0']{key}/{chain}/*)");
+        let (packed, _input) = pack_in(
+            &descriptor,
+            &["--as", "descriptor", "--no-now", "--out", path.to_str().unwrap()],
+        );
+        assert_eq!(code(&packed), 0, "{}", stderr(&packed));
+        let shown = assert_cmd::Command::cargo_bin("me")
+            .unwrap()
+            .args(["sysw", "show"])
+            .arg(&path)
+            .output()
+            .unwrap();
+        assert_eq!(code(&shown), 0, "{}", stderr(&shown));
+        for output in [packed, shown] {
+            let text = format!("{}{}", stderr(&output), String::from_utf8_lossy(&output.stdout));
+            assert!(text.contains(&format!("first {prompt} before engraving.")), "{text}");
+            if chain == 1 {
+                assert!(!text.contains("receive addresses"));
+                assert!(text.contains("address 0: tb1q9u62588spffmq4dzjxsr5l297znf3z6j5p2688"));
+            }
+        }
+    }
+}

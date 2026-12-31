@@ -115,7 +115,9 @@ pub fn block(d: &Parsed, form: Option<Form>) -> String {
                 }
                 out.push(format!(
                     "compare against your wallet software's first {} before engraving.",
-                    if two {
+                    if two && refusal::fixed_chain(d) == Some(1) {
+                        "two addresses under /1/*"
+                    } else if two {
                         "two receive addresses"
                     } else {
                         "receive address"
