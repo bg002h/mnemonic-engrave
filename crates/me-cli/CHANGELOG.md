@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`sh2-flash -p -b` keeps the signed image.** A picked version was built in a temporary folder that is removed at
   exit, with the signed image in it, so the printed `flash it later with:` command named no file. The image is now moved
   into the fork's folder first.
+- `sh2-flash` flashes only an image that carries your own boot key: one signed by another key is refused. An older signed
+  file, or `OUT` in the environment, is no longer flashed in place of the image just signed. `sh2-flash` and
+  `sign-firmware.sh` need no `xxd`.
+- The boot-key guides: a stronger form for the encrypted copy of the key, how to check and restore that copy, that the
+  working key is to be kept, and the board's serial number in every command that writes OTP, compared with the CHIPID.
+- The README says that this software is not version 1 yet, and how to install it. The README and `VERIFY.txt` say to read
+  the signature's trusted comment and to take the public key from the README.
 
 ### Added
 
@@ -106,7 +113,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to take the command out (in fish the answer is the number of every line that shows the command, each typed twice with two
   dots, as in `1..1` or `1..1 2..2`); on macOS, to do the
   same in the main history file by its name, and to delete the copies that Terminal keeps for each window; and that your
-  editor, your shell or a backup can hold a copy.
+  editor, your shell or a backup can hold a copy. Every other terminal is closed first, and the one in hand last.
 - The release archives hold `LICENSE`, `UNLICENSE` and the licence texts of the Rust crates, of the Rust and Go standard
   libraries and of musl; `VERIFY.txt` says in which folder its commands are run. The programs are built with `--locked`.
 - An unsealed payload with a byte set in a header field that only a sealed one uses (kdf, aead, iterations, salt, iv) is
