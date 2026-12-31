@@ -12,11 +12,12 @@ const SYSTEMS: [&str; 3] = ["linux", "macos", "windows"];
 fn printed(words: &str, system: &str) -> String {
     let mut lines = vec![
         "YOUR SHELL MAY HAVE KEPT THIS COMMAND, WITH THE SECRET, IN ITS HISTORY. If the secret guards real money, the safe way is a new one: copies can stay behind that nobody finds.".to_string(),
-        "To take the command out, close every other terminal (tmux and screen sessions too), open one new terminal and type:".to_string(),
+        "To take the command out, close every other terminal (tmux and screen sessions too), and in this one type:".to_string(),
         "  bash or zsh:  f=$HISTFILE; unset HISTFILE; nano \"$f\"".to_string(),
         "                then delete every line of the command, and save.".to_string(),
-        format!("  fish:         history delete --contains \"{words}\""),
-        "                then answer with the number of the command, typed twice with two dots, as in 1..1".to_string(),
+        "  fish:         history merge".to_string(),
+        format!("                history delete --contains \"{words}\""),
+        "                then answer with the number of every line that shows the command, each typed twice with two dots, as in 1..1 or 1..1 2..2".to_string(),
     ];
     if system == "macos" {
         lines.extend([
@@ -30,6 +31,7 @@ fn printed(words: &str, system: &str) -> String {
         "Look for the command, never for the secret: typing the secret would put it there again.".to_string(),
         "This does not prove that the secret is gone: your editor, your shell or a backup can hold a copy.".to_string(),
         "Then delete any file you pasted the secret from.".to_string(),
+        "Last, close this terminal too: until then the up arrow can bring the command back.".to_string(),
     ]);
     lines.join("\n      ")
 }
@@ -68,7 +70,7 @@ mod shells {
     use std::io::Write;
     use std::os::unix::fs::PermissionsExt;
     use std::path::{Path, PathBuf};
-    use std::process::{Command, Stdio};
+    use std::process::{Child, ChildStdin, Command, Stdio};
     use std::time::Duration;
 
     use mnemonic_io_lib::remedy;
@@ -229,6 +231,28 @@ mod shells {
         }
     }
 
+    /// The steps as a person follows them: the command and the printed line in one and the same
+    /// terminal, which is closed at the end.
+    #[test]
+    fn the_printed_line_typed_in_the_terminal_of_the_command_leaves_no_copy() {
+        let secret = format!("{WORDS} '{SECRET}'");
+        let line = printed_line();
+        for (name, opts) in [
+            ("bash", ""),
+            ("bash", "shopt -s histappend"),
+            ("zsh", ""),
+            ("zsh", "setopt share_history"),
+        ] {
+            let Some(program) = shell(name) else { continue };
+            let home = Home::new(false);
+            home.terminal(name, &program, opts, &OTHERS);
+            home.terminal(name, &program, opts, &[&secret, &line]);
+            let after = home.terminal(name, &program, opts, &["true"]);
+            assert!(!after.contains("abandon"), "{name} {opts}\n{after}");
+            assert!(after.contains("keep-one"), "{name} {opts}\n{after}");
+        }
+    }
+
     /// The two commands for macOS, taken from the printed text and run in zsh and bash: the main
     /// file is opened by its name and keeps the other commands, the copies of each window go, and
     /// the .session file beside them stays. The window does not move: a file that was pasted from
@@ -311,65 +335,49 @@ mod shells {
         found.map(|p| p.display().to_string())
     }
 
-    /// One fish terminal on a pty (`script`): the lines, then `exit`. With `pick`, it does what the
-    /// printed text tells a person to do: it waits for fish's list and question, types the number
-    /// that stands before the line holding `pick` twice with two dots (fish 3.7.0 refuses a single
-    /// number that is the last of the list), and waits for fish to say that it deletes.
-    /// Returns `fish_history` and the screen, without the terminal's escape sequences.
-    // Every path that returns calls `wait`; after a panic, `timeout` ends the process.
-    #[allow(clippy::zombie_processes)]
-    fn fish_terminal(
-        fish: &str,
-        home: &Path,
-        lines: &[&str],
-        pick: Option<&str>,
-    ) -> (String, String) {
-        let screen = home.join("screen");
-        let seen = || {
-            let raw =
-                String::from_utf8_lossy(&std::fs::read(&screen).unwrap_or_default()).into_owned();
-            let mut text = String::new();
-            let mut chars = raw.chars();
-            while let Some(c) = chars.next() {
-                match c {
-                    '\x1b' => match chars.next() {
-                        // CSI: up to its final byte. OSC and DCS: up to BEL or ESC \.
-                        Some('[') => {
-                            while chars.next().is_some_and(|c| !('@'..='~').contains(&c)) {}
-                        }
-                        Some(']' | 'P') => {
-                            while let Some(c) = chars.next() {
-                                if c == '\x07' || (c == '\x1b' && chars.next().is_some()) {
-                                    break;
-                                }
+    /// What a fish terminal has shown in `screen`, without the terminal's escape sequences.
+    fn screen_text(screen: &Path) -> String {
+        let raw = String::from_utf8_lossy(&std::fs::read(screen).unwrap_or_default()).into_owned();
+        let mut text = String::new();
+        let mut chars = raw.chars();
+        while let Some(c) = chars.next() {
+            match c {
+                '\x1b' => match chars.next() {
+                    // CSI: up to its final byte. OSC and DCS: up to BEL or ESC \.
+                    Some('[') => while chars.next().is_some_and(|c| !('@'..='~').contains(&c)) {},
+                    Some(']' | 'P') => {
+                        while let Some(c) = chars.next() {
+                            if c == '\x07' || (c == '\x1b' && chars.next().is_some()) {
+                                break;
                             }
                         }
-                        Some('(') => drop(chars.next()),
-                        _ => {}
-                    },
-                    '\r' => {}
-                    c => text.push(c),
-                }
+                    }
+                    Some('(') => drop(chars.next()),
+                    _ => {}
+                },
+                '\r' => {}
+                c => text.push(c),
             }
-            text
-        };
-        let wait_for = |what: &str| {
-            for _ in 0..600 {
-                if seen().contains(what) {
-                    return;
-                }
-                std::thread::sleep(Duration::from_millis(100));
-            }
-            panic!("fish did not print {what:?}:\n{}", seen());
-        };
-        // fish does not show a new terminal what was saved in the second in which it started.
-        if pick.is_some() {
-            std::thread::sleep(Duration::from_secs(2));
         }
-        let mut child = Command::new("/usr/bin/timeout")
+        text
+    }
+
+    fn wait_for(screen: &Path, what: &str) {
+        for _ in 0..600 {
+            if screen_text(screen).contains(what) {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        panic!("fish did not print {what:?}:\n{}", screen_text(screen));
+    }
+
+    /// A fish terminal on a pty (`script`) that stays open. What it shows goes to `screen`.
+    fn fish_open(fish: &str, home: &Path, screen: &Path) -> Child {
+        Command::new("/usr/bin/timeout")
             .args(["90", "/usr/bin/script", "-qfc"])
             .arg(format!("{fish} -i"))
-            .arg(&screen)
+            .arg(screen)
             .stdin(Stdio::piped())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -382,24 +390,11 @@ mod shells {
             .env("TERM", "xterm")
             .current_dir(home)
             .spawn()
-            .expect("`script` and `timeout` give fish a pty");
-        let mut stdin = child.stdin.take().unwrap();
-        for line in lines {
-            writeln!(stdin, "{line}").unwrap();
-        }
-        if let Some(pick) = pick {
-            // The question comes after the list, so the list is whole once it shows.
-            wait_for("Delete which entries?");
-            let list = seen();
-            let number = list
-                .lines()
-                .filter_map(|l| l.trim().strip_prefix('[')?.split_once("] "))
-                .find(|(_, command)| command.contains(pick))
-                .map(|(number, _)| number.to_string())
-                .unwrap_or_else(|| panic!("no numbered line holds {pick:?}:\n{list}"));
-            writeln!(stdin, "{number}..{number}").unwrap();
-            wait_for("Deleting history entry");
-        }
+            .expect("`script` and `timeout` give fish a pty")
+    }
+
+    /// Types `exit` into the terminal and waits for its end.
+    fn fish_exit(mut child: Child, mut stdin: ChildStdin, screen: &Path) {
         // What is typed while fish still deletes can be lost, so `exit` is typed again when fish is
         // still there much later. Not often: fish 4 does not start while input keeps coming.
         let mut ticks = 0_u32;
@@ -411,10 +406,130 @@ mod shells {
             std::thread::sleep(Duration::from_millis(100));
         }
         let status = child.wait().unwrap();
-        assert_ne!(status.code(), Some(124), "fish did not end:\n{}", seen());
+        assert_ne!(
+            status.code(),
+            Some(124),
+            "fish did not end:\n{}",
+            screen_text(screen)
+        );
+    }
+
+    /// One fish terminal: the lines, then `exit`. With `pick`, it does what the printed text tells
+    /// a person to do: it waits for fish's list and question, types the number that stands before
+    /// the line holding `pick` twice with two dots (fish 3.7.0 refuses a single number that is the
+    /// last of the list), and waits for fish to say that it deletes.
+    /// Returns `fish_history` and the screen.
+    // Every path that returns calls `wait`; after a panic, `timeout` ends the process.
+    #[allow(clippy::zombie_processes)]
+    fn fish_terminal(
+        fish: &str,
+        home: &Path,
+        lines: &[&str],
+        pick: Option<&str>,
+    ) -> (String, String) {
+        let screen = home.join("screen");
+        // fish does not show a new terminal what was saved in the second in which it started.
+        if pick.is_some() {
+            std::thread::sleep(Duration::from_secs(2));
+        }
+        let mut child = fish_open(fish, home, &screen);
+        let mut stdin = child.stdin.take().unwrap();
+        for line in lines {
+            writeln!(stdin, "{line}").unwrap();
+        }
+        if let Some(pick) = pick {
+            // The question comes after the list, so the list is whole once it shows.
+            wait_for(&screen, "Delete which entries?");
+            let list = screen_text(&screen);
+            let number = list
+                .lines()
+                .filter_map(|l| l.trim().strip_prefix('[')?.split_once("] "))
+                .find(|(_, command)| command.contains(pick))
+                .map(|(number, _)| number.to_string())
+                .unwrap_or_else(|| panic!("no numbered line holds {pick:?}:\n{list}"));
+            writeln!(stdin, "{number}..{number}").unwrap();
+            wait_for(&screen, "Deleting history entry");
+        }
+        fish_exit(child, stdin, &screen);
         let history =
             std::fs::read_to_string(home.join("data/fish/fish_history")).unwrap_or_default();
-        (history, seen())
+        (history, screen_text(&screen))
+    }
+
+    /// The files under `dir` that hold the secret's words.
+    fn files_with_the_secret(dir: &Path) -> Vec<PathBuf> {
+        let mut found = Vec::new();
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let entry = entry.unwrap();
+            let kind = entry.file_type().unwrap();
+            if kind.is_dir() {
+                found.extend(files_with_the_secret(&entry.path()));
+            } else if kind.is_file()
+                && String::from_utf8_lossy(&std::fs::read(entry.path()).unwrap())
+                    .contains("abandon")
+            {
+                found.push(entry.path());
+            }
+        }
+        found
+    }
+
+    /// Two terminals open at once. The command is typed in the other one, which is closed; the
+    /// printed lines for fish are typed one after the other in the first, which is closed last.
+    /// Linux only: the pty harness is util-linux's.
+    #[test]
+    #[cfg(target_os = "linux")]
+    #[allow(clippy::zombie_processes)]
+    fn the_printed_fish_lines_reach_a_command_typed_in_another_terminal() {
+        let Some(fish) = fish() else { return };
+        let block = remedy::history_purge_block(WORDS);
+        let printed: Vec<&str> = block
+            .lines()
+            .map(str::trim_start)
+            .map(|l| l.strip_prefix("fish:         ").unwrap_or(l))
+            .filter(|l| l.starts_with("history "))
+            .collect();
+        let home = tempfile::tempdir().unwrap();
+        let home = home.path();
+        // The screens are outside HOME: they show what was typed and are not the shell's.
+        let screens = tempfile::tempdir().unwrap();
+        let first = screens.path().join("first");
+        let other = screens.path().join("other");
+        fish_terminal(&fish, home, &["echo keep-one"], None);
+
+        let mut hand = fish_open(&fish, home, &first);
+        let mut hand_in = hand.stdin.take().unwrap();
+        writeln!(hand_in, "echo first-is-(echo open)").unwrap();
+        wait_for(&first, "first-is-open");
+
+        let secret = format!("{WORDS} '{SECRET}'");
+        let mut second = fish_open(&fish, home, &other);
+        let mut second_in = second.stdin.take().unwrap();
+        writeln!(second_in, "{secret}").unwrap();
+        fish_exit(second, second_in, &other);
+        assert!(!files_with_the_secret(home).is_empty(), "CONTROL");
+
+        // `history merge` can miss what was saved in the second in which it runs.
+        std::thread::sleep(Duration::from_secs(2));
+        for line in printed {
+            writeln!(hand_in, "{line}").unwrap();
+        }
+        wait_for(&first, "Delete which entries?");
+        // As the text says: the number of every line that shows the command, each typed twice.
+        let answer: Vec<String> = screen_text(&first)
+            .lines()
+            .filter_map(|l| l.trim().strip_prefix('[')?.split_once("] "))
+            .filter(|(_, command)| command.contains(WORDS))
+            .map(|(number, _)| format!("{number}..{number}"))
+            .collect();
+        writeln!(hand_in, "{}", answer.join(" ")).unwrap();
+        wait_for(&first, "Deleting history entry");
+        fish_exit(hand, hand_in, &first);
+
+        let (after, screen) = fish_terminal(&fish, home, &["true"], None);
+        let left = files_with_the_secret(home);
+        assert!(left.is_empty(), "{left:?}\n{after}\n{screen}");
+        assert!(after.contains("keep-one"), "{after}\n{screen}");
     }
 
     /// Linux only: the pty harness is util-linux's.
@@ -424,7 +539,11 @@ mod shells {
         let Some(fish) = fish() else { return };
         let line = remedy::history_purge_block(WORDS)
             .lines()
-            .find_map(|l| l.trim_start().strip_prefix("fish:         "))
+            .find_map(|l| {
+                l.trim_start()
+                    .strip_prefix("history delete ")
+                    .map(|_| l.trim_start())
+            })
             .expect("a line for fish")
             .to_string();
         let dir = tempfile::tempdir().unwrap();

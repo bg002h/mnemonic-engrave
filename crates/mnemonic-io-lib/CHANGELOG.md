@@ -16,8 +16,9 @@ All notable changes to mnemonic-io-lib are documented here. Earlier versions are
 
 - `remedy::history_purge_block` keeps its name and argument and prints a short text. It says that the shell may have kept
   the command and the secret; that for a secret that guards real money the safe way is a new one, since copies can stay
-  behind that nobody finds; one line for bash and zsh and one for fish, to take the command out; and that this does not prove
-  that the secret is gone. In fish the answer is the number typed twice with two dots, as in `1..1`. On macOS four more
+  behind that nobody finds; one line for bash and zsh and two for fish, to take the command out; and that this does not prove
+  that the secret is gone. In fish the answer is the number of every line that shows the command, each typed twice with two
+  dots, as in `1..1` or `1..1 2..2`. On macOS four more
   lines open the main history file by its name and delete the copies that Terminal keeps for each window. The words to
   search for are the command's, never the secret's.
 - A caller that hands over a pattern in the place of a space between the words sees it shown as the space.
