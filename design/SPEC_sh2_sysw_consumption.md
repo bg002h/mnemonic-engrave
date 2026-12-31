@@ -263,8 +263,8 @@ the payload is rewritten by whoever rewrites the records.
 ciphertext's framing would let an attacker swap a public record for one encoding
 their xpub with the tag still verifying.
 
-**N9. Reserved prefixes fail closed.** `text:`, `pass:`, `tx:` and, since the
-composer's Stage 1, `key:`, `hash:`, `now:` and `phrase:` require
+**N9. Reserved prefixes fail closed.** `text:`, `pass:`, `tx:`, `parent:` (N14a) and,
+since the composer's Stage 1, `key:`, `hash:`, `now:` and `phrase:` require
 **lowercase** hex bodies; a body that is not is `Unknown` and refused, never
 quietly treated as free text. Uppercase is rejected because the digest is taken
 over the record as it appears on the wire, so two spellings would be two digests.
@@ -278,12 +278,15 @@ entry: the input is a payload someone else may have written, and forgiving there
 means the device hands a program a secret the host tool would have refused.
 
 **N12. An unconfirmed `md1`/`mk1`/`mt1` record counts as SECRET for flag
-evaluation, and refuses nothing.** It loads, and the operator is warned.
+evaluation.** It loads, and the operator is warned. **An `mt1` set or a `tx:` record
+that is not one fully signed transaction is never engraved** (ruling 2026-12-27): `me
+sysw pack` does not write it, and the device shows it in the picker and says why it
+cuts nothing.
 
 **N13. Confirmation is by the real decoder, never by a checksum.** Any complete
 set of BCH-valid `mt1` strings reassembles — the payload is opaque bytes — so
 `mt.Decode` must also parse the bytes as one transaction *and* match the 20-bit
-chunk-set id to the top 20 bits of the display txid.
+chunk-set id to the top 20 bits of the display wtxid.
 
 **N14. Every input must be fully signed, as far as its shape shows it.** One rule,
 that of `mt encode`: **an input holds a signature when an item of its witness or
@@ -329,16 +332,49 @@ or 65 bytes that asks for no key. Refused though a node takes it: a bare input w
 an empty item more than its script reads, or whose bare script, which no wallet
 makes, reads the last empty item as a branch; and an input that is finished without
 a signature (a timelock or a preimage alone), whose coin anyone can take and whose
-outputs anyone can change. `--allow-unsigned-inputs` packs it.
+outputs anyone can change. No flag packs any of these (ruling 2026-12-27; until then
+`--allow-unsigned-inputs` did). The one exception is N14a.
 
 This is the only thing separating a signature-stripped transaction from the
 honest one it came from, since stripping the witness is exactly what the txid
 ignores. Enforced on both the `tx:` and `mt1` classes, on both sides. The host
 says an input that fails it "is not fully signed (no signature, or fewer than
-its script asks for)"; the device says "Input N is not fully signed. This CANNOT
-be broadcast." The vectors of both sides are one file, `signed_shared_v1.json`
+its script asks for)"; the device says "Input N is not fully signed, so this is
+not engraved." The vectors of both sides are one file, `signed_shared_v1.json`
 (`scripts/tx-signed-shared.py`): transactions of every input kind, finished and
 not, that Bitcoin Core signed or judged, with the rows of `mt encode`.
+
+**N14a. A `parent:` record proves the spend of a pay-to-anchor output** (2026-12-27).
+The body is one transaction in lowercase hex, serialized without witnesses (N10's
+parse; the segwit marker is refused, so that one transaction has one record). Its
+double SHA-256 is its txid. An input counts as fully signed when all of these hold:
+
+- its scriptSig is empty, and it has no witness item;
+- the txid that it names is that of a `parent:` record of the same payload;
+- the output that it names exists in that record, and its script is exactly
+  `51024e73` (Bitcoin Core `CScript::IsPayToAnchor`).
+
+This holds for `tx:` records and `mt1` sets, wherever in the payload the record
+stands, on both sides; each side hashes the bytes itself. Every other input goes by
+N14, and a parent says nothing for one: a coin of another kind needs a signature. Of two
+inputs that name one output only the first counts, on both sides: no node takes such a
+transaction.
+The amount is not looked at. The record does not prove that the parent is signed, or
+sent, or that the coin is unspent. The class is `Parent` (Go: `ClassParent`): not
+secret, bearer on argv (N17), admitted at Engrave Transaction alone. Nothing is cut
+from it and it is offered nowhere. On the device `mt1` strings read by NFC are judged
+without any parent: such a payment goes through `me`.
+
+`me sysw pack --parent <FILE>` makes the record: the hex of a transaction, signed or
+not, white space passed over. The records of the flag stand after all others, in the
+order given, before the `now:` that `pack` adds; one that is there already is not added
+again. A `parent:` record that proves no input is refused by the host (2, nothing
+written), since the operator meant another file. The device passes it over. That
+refusal is the last: a payment with an empty input that no record proves is refused
+first, and where a `parent:` record is there, `me` names the output that the input
+spends. `me` warns that such a payment depends on its parent, and warns of a
+`--parent` file whose transaction has an empty input, as `mt encode` does. An `--out`
+that is a `--parent` file is refused (8).
 
 ---
 
@@ -421,7 +457,7 @@ no such function and adding one to the port would be the port leading.
 | invocation | exit | stderr |
 | --- | --- | --- |
 | `--expect transaction,descriptor` on a tx-only payload | **4** | `me: --expect descriptor was not met: NO record of that kind is in the stream.` / `Looking for an md1 descriptor card.` / `Nothing was written -- a container built without it would flash and engrave, and the gap would only show when someone tried to restore.` |
-| `--expect transaction` on 5 of 6 `mt1` strings | **4** | `me: --expect transaction was not met: records of that kind ARE present, but the set does not reassemble.` / `Unconfirmed at record 0, 1, 2, 3, 4 (records count from 0).` / `A partial set is not a backup: it passes every checksum it carries and still cannot be restored from. Nothing was written.` |
+| `--expect transaction` on 5 of 6 `mt1` strings | **4** | `me: --expect transaction was not met: records of that kind ARE present, but the set does not confirm.` / `Unconfirmed at record 0, 1, 2, 3, 4 (records count from 0).` / `A set that does not confirm is not a backup: it passes every checksum it carries and still cannot be restored from. Nothing was written.` |
 | an unclassifiable record | **4** | `me: record 0 (records count from 0) is not a form this container can place: not a BIP-39 mnemonic, not an md1/mk1/ms1/mt1 string, and not a `text:`/`pass:`/`tx:`/`key:`/`hash:`/`now:` record.` |
 | `--expect transaction` on a complete set | **0** | — |
 

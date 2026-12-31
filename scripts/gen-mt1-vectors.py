@@ -29,14 +29,16 @@ itself into looking correct.
 
 Usage:
     gen-mt1-vectors.py --self-test
-    gen-mt1-vectors.py --from-regtest <datadir> --rpcport <port> --tx <label>=<hexfile>:<note> [--tx ...] --out design/vectors
+    gen-mt1-vectors.py --tx <label>=<hexfile>:<note> [--tx ...] --out design/vectors
+
+The transactions of the committed vectors are design/vectors/mt1-transactions/<label>.hex.
+scripts/test/gen_mt1_vectors_test.py makes the vectors from them again and compares.
 """
 
 import argparse
 import hashlib
 import json
 import math
-import subprocess
 import sys
 from pathlib import Path
 
@@ -148,8 +150,8 @@ def chunking(payload_len):
     return count, math.ceil(payload_len / count)
 
 
-def encode(tx: bytes, txid_display: str):
-    set_id = int(txid_display[:5], 16)          # top 20 bits of the DISPLAY form
+def encode(tx: bytes, wtxid_display: str):
+    set_id = int(wtxid_display[:5], 16)         # top 20 bits of the DISPLAY form
     count, bpc = chunking(len(tx))
     strings = []
     for index in range(count):
@@ -272,19 +274,59 @@ def self_test(mk_vectors: Path) -> bool:
     return bool(ok)
 
 
-def rpc(datadir, port, *args):
-    p = subprocess.run(["bitcoin-cli", f"-datadir={datadir}", f"-rpcport={port}",
-                        "-stdin"], input="\n".join(args) + "\n",
-                       capture_output=True, text=True)
-    if p.returncode != 0:
-        raise RuntimeError(f"bitcoin-cli {args[0]} failed: {p.stderr.strip()}")
-    return p.stdout.strip()
+def sha256d_display(data: bytes) -> str:
+    """Double SHA-256, shown byte-reversed as Bitcoin shows a txid."""
+    return hashlib.sha256(hashlib.sha256(data).digest()).digest()[::-1].hex()
 
 
-def build_vector(datadir, port, raw_hex, label, note):
-    d = json.loads(rpc(datadir, port, "decoderawtransaction", raw_hex))
+def read_tx(tx: bytes):
+    """txid, wtxid, lock time and inputs of one serialized transaction, from
+    BIP-144's layout. No node is asked. Bytes left over are an error."""
+    at = 0
+
+    def take(n):
+        nonlocal at
+        assert at + n <= len(tx), "the transaction is cut short"
+        at += n
+        return tx[at - n:at]
+
+    def size():
+        first = take(1)[0]
+        if first < 0xfd:
+            return first
+        return int.from_bytes(take({0xfd: 2, 0xfe: 4, 0xff: 8}[first]), "little")
+
+    version = take(4)
+    has_witness = tx[4] == 0
+    if has_witness:
+        assert take(2) == b"\x00\x01", "segwit marker without the flag 01"
+    body = at
+    inputs = []
+    for _ in range(size()):
+        parent, vout = take(32)[::-1].hex(), int.from_bytes(take(4), "little")
+        take(size())
+        take(4)
+        inputs.append({"txid": parent, "vout": vout, "witness_items": 0})
+    for _ in range(size()):
+        take(8)
+        take(size())
+    body = tx[body:at]
+    if has_witness:
+        for i in inputs:
+            i["witness_items"] = size()
+            for _ in range(i["witness_items"]):
+                take(size())
+    locktime = take(4)
+    assert at == len(tx), "bytes are left after the transaction"
+    return {"txid": sha256d_display(version + body + locktime),
+            "wtxid": sha256d_display(tx),
+            "locktime": int.from_bytes(locktime, "little"), "inputs": inputs}
+
+
+def build_vector(raw_hex, label, note):
     tx = bytes.fromhex(raw_hex)
-    strings, count, bpc, set_id = encode(tx, d["txid"])
+    d = read_tx(tx)
+    strings, count, bpc, set_id = encode(tx, d["wtxid"])
     assert all(verify(HRP, [CHARSET.index(c) for c in s[3:]], MT_REGULAR_CONST)
                for s in strings), f"{label}: a generated string does not verify"
     assert decode(strings, len(tx)) == tx, f"{label}: round trip failed"
@@ -298,16 +340,13 @@ def build_vector(datadir, port, raw_hex, label, note):
         assert decode(rotated, len(tx)) == tx, f"{label}: round trip is order-dependent"
     prefixes = {s[3:3 + 8] for s in strings}
     assert len(prefixes) == 1, f"{label}: invariant prefix is not invariant"
-    dsha = hashlib.sha256(hashlib.sha256(tx).digest()).digest()[::-1].hex()
-    assert dsha == d["hash"], f"{label}: double-SHA256 of the bytes is not the wtxid"
     return {
         "label": label, "note": note,
         "raw_hex": raw_hex, "size_bytes": len(tx),
-        "txid": d["txid"], "wtxid": d["hash"],
-        "txid_is_wtxid": d["txid"] == d["hash"],
+        "txid": d["txid"], "wtxid": d["wtxid"],
+        "txid_is_wtxid": d["txid"] == d["wtxid"],
         "locktime": d["locktime"],
-        "inputs": [{"txid": i["txid"], "vout": i["vout"],
-                    "witness_items": len(i.get("txinwitness", []))} for i in d["vin"]],
+        "inputs": d["inputs"],
         "chunk_count": count, "bytes_per_chunk": bpc,
         "last_chunk_bytes": len(tx) - (count - 1) * bpc,
         "set_id": f"0x{set_id:05x}",
@@ -321,8 +360,6 @@ def build_vector(datadir, port, raw_hex, label, note):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--self-test", action="store_true")
-    ap.add_argument("--from-regtest", metavar="DATADIR")
-    ap.add_argument("--rpcport", default="18999")
     ap.add_argument("--tx", action="append", default=[],
                     help="LABEL=HEXFILE:note — repeatable")
     ap.add_argument("--out", default="design/vectors")
@@ -330,9 +367,9 @@ def main():
                     default=str(Path(__file__).resolve().parent / "test" / "fixtures"
                                 / "mk-codec-v0.1-vectors.json"))
     a = ap.parse_args()
-    if not a.self_test and (not a.tx or a.from_regtest is None):
-        ap.error("generation needs --from-regtest DATADIR and at least one "
-                 "--tx LABEL=HEXFILE:note; --self-test alone validates without writing")
+    if not a.self_test and not a.tx:
+        ap.error("generation needs at least one --tx LABEL=HEXFILE:note; "
+                 "--self-test alone validates without writing")
 
     print("SELF-TEST — this implementation is validated before it is trusted")
     if not self_test(Path(a.mk_vectors)):
@@ -346,8 +383,7 @@ def main():
     for spec in a.tx:
         label, _, rest = spec.partition("=")
         path, _, note = rest.partition(":")
-        vectors.append(build_vector(a.from_regtest, a.rpcport,
-                                    Path(path).read_text().strip(), label, note))
+        vectors.append(build_vector(Path(path).read_text().strip(), label, note))
         v = vectors[-1]
         print(f"  {label}: {v['size_bytes']} B -> {v['chunk_count']} chunks x "
               f"{v['bytes_per_chunk']} B, lengths {sorted(set(v['string_lengths']))}, "
@@ -380,9 +416,10 @@ def main():
                f"- **{v['size_bytes']} bytes** → {v['chunk_count']} chunks of "
                f"{v['bytes_per_chunk']} B (last {v['last_chunk_bytes']} B)",
                f"- `txid`  `{v['txid']}`",
-               f"- `wtxid` `{v['wtxid']}` — **differs from the txid**, which is what pins",
-               "  §1.1's `TX` row: double-SHA-256 of the engraved bytes is the *wtxid*",
-               f"- `nLockTime` {v['locktime']}; set id `{v['set_id']}`",
+               f"- `wtxid` `{v['wtxid']}`"
+               + (" — the same as the txid: this transaction has no witness"
+                  if v["txid_is_wtxid"] else ""),
+               f"- `nLockTime` {v['locktime']}; set number `{v['set_id']}`, the first five digits of the wtxid",
                f"- invariant prefix `{v['invariant_prefix']}` (8 symbols, identical on every string)",
                f"- string lengths {v['string_lengths']}\n",
                "```"] + v["strings"] + ["```\n"]

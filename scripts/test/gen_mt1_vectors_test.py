@@ -2,8 +2,8 @@
 
 Run: python3 -I scripts/test/gen_mt1_vectors_test.py
 
-Every generator run gets PATH set to an empty directory, so no bitcoin-cli is
-ever reached: the refusals under test must happen before any RPC.
+Every generator run gets PATH set to an empty directory: the generator needs no
+other program, and no node.
 """
 import json
 import subprocess
@@ -15,8 +15,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 GEN = ROOT / "scripts" / "gen-mt1-vectors.py"
 CORPUS = ROOT / "scripts" / "test" / "fixtures" / "mk-codec-v0.1-vectors.json"
-NO_TX_ERROR = ("generation needs --from-regtest DATADIR and at least one "
-               "--tx LABEL=HEXFILE:note; --self-test alone validates without writing")
+NO_TX_ERROR = ("generation needs at least one --tx LABEL=HEXFILE:note; "
+               "--self-test alone validates without writing")
+VECTORS = ROOT / "design" / "vectors"
 # The generator's two output names, built from the stem so this file names no
 # docs file (ci/code-docs-check.sh); the sentinels stand in for the goldens.
 STEM = "mt1_v1_vectors"
@@ -98,23 +99,34 @@ class Generation(unittest.TestCase):
     def test_generation_without_tx_refuses_before_writing(self):
         with tempfile.TemporaryDirectory() as d:
             v = self._sentinel_dir(d)
-            empty = Path(d) / "empty-datadir"
-            empty.mkdir()
-            r = run("--from-regtest", str(empty), "--rpcport", "28793", "--out", str(v))
+            r = run("--out", str(v))
             self.assertTrue(self._unchanged(v), f"outputs rewritten (exit {r.returncode})")
         self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
         self.assertIn("gen-mt1-vectors.py: error: " + NO_TX_ERROR, r.stderr)
         self.assertNotIn("SELF-TEST", r.stdout)
 
-    def test_generation_without_from_regtest_refuses_before_writing(self):
+    def test_a_transaction_that_is_not_whole_writes_nothing(self):
+        even = (VECTORS / "mt1-transactions" / "even.hex").read_text().strip()
+        for text in ("00", even[:-2], even + "00"):
+            with tempfile.TemporaryDirectory() as d:
+                v = self._sentinel_dir(d)
+                hexfile = Path(d) / "tx.hex"
+                hexfile.write_text(text + "\n")
+                r = run("--tx", f"even={hexfile}:note", "--out", str(v))
+                self.assertTrue(self._unchanged(v), f"outputs rewritten (exit {r.returncode})")
+            self.assertNotEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_the_committed_transactions_make_the_committed_vectors(self):
+        committed = json.loads((VECTORS / (STEM + ".json")).read_text())
+        args = []
+        for v in committed["vectors"]:
+            hexfile = VECTORS / "mt1-transactions" / (v["label"] + ".hex")
+            args += ["--tx", f"{v['label']}={hexfile}:{v['note']}"]
         with tempfile.TemporaryDirectory() as d:
-            v = self._sentinel_dir(d)
-            hexfile = Path(d) / "tx.hex"
-            hexfile.write_text("00\n")
-            r = run("--tx", f"even={hexfile}:note", "--out", str(v))
-            self.assertTrue(self._unchanged(v), f"outputs rewritten (exit {r.returncode})")
-        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
-        self.assertIn("gen-mt1-vectors.py: error: " + NO_TX_ERROR, r.stderr)
+            r = run(*args, "--out", d)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            for name in SENTINELS:
+                self.assertEqual((Path(d) / name).read_bytes(), (VECTORS / name).read_bytes(), name)
 
 
 if __name__ == "__main__":

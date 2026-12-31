@@ -724,8 +724,35 @@ read by their own rule and not by a count. A hash is compared, a time lock is ta
 as open. What the device cannot read is not signed, never the other way: an opcode
 it does not know, a leaf version other than `c0`, more items than a stack holds.
 
-**A spend that needs no signature is not signed.** Anyone can take that coin, and
-the unsigned screen and legend are the way out it has always had.
+**A set or a record that is not one fully signed transaction is not engraved**
+(ruling 2026-12-27: *"We don't want to cut transactions that can never become
+valid … if we engraved it, it should be valid modulo a time lock"*; it replaces the
+ruling of 2026-08-25, by which such a set was cut under a warning legend). The picker
+still shows it. Choosing it shows "Not Engraved" and one reason:
+
+- `Missing: strings 4, 5 and 6 of 6. Load the whole set.`, or for more than five
+  `6 of 8 strings are missing. Load the whole set.`
+- `Two different copies of strings 4 and 5 of 6. Leave out the wrong ones.`, or for
+  more than five `6 of 8 strings are here twice and differ. Leave out the wrong
+  ones.`
+- `Not every input is fully signed, so this is not engraved. An input that spends a pay-to-anchor
+  output needs no signature: pack it with `me sysw pack --parent`. Otherwise export the
+  finished transaction from your wallet and encode it again.`; for a `tx:` record `Input 0 is not fully signed, so this is not
+  engraved. An input that spends a pay-to-anchor
+  output needs no signature: pack it with `me sysw pack --parent`. Otherwise export the
+  finished transaction from your wallet and pack it again.`
+- ``The strings do not make the transaction that their set number names. A string is
+  wrong, or they are of different signings, or an old `mt` made them. Check them
+  with `mt verify`.``
+
+No signature is verified here: only Bitcoin Core can do that, through `mt encode`
+(`SPEC_mt_v0_1.md` §6b).
+
+**A spend that needs no signature is not signed.** Anyone can take that coin.
+The spend of a pay-to-anchor output is the exception: a `parent:` record beside it
+proves the coin (`SPEC_sh2_sysw_consumption.md` N14a), and the payment is engraved.
+Without that record it is not, though a node takes it: the device cannot tell that
+input from an unsigned one.
 
 **A bare multisig holds no script**: it is in the coin. `0 <signature>` is a
 finished 1-of-2 and a half-signed 2-of-2. An empty item after the first is the place
@@ -737,15 +764,11 @@ without an empty item in front may be a bare script of another kind and count as
 signed.
 
 **A signature that is not SIGHASH_ALL is named**, with its inputs, on the signed
-screen, the unsigned one and in front of the txid, since such a payment can still be
+screen and in front of the txid, since such a payment can still be
 changed: "WARNING: Input 0 is signed with SIGHASH_NONE, not with SIGHASH_ALL.", what
 that type leaves open, and "If you did not choose that, sign the transaction again
 in your wallet with SIGHASH_ALL." A 64-byte taproot signature is SIGHASH_ALL. It is a
 warning, not a refusal.
-
-**The unsigned screen says about the txid**: "Signing keeps this txid only if every
-input is native segwit or taproot." A signature in a scriptSig changes the txid, and
-so does the scriptSig of an input that is segwit inside P2SH.
 
 **The check mark waits for the last page.** It is drawn, and Button 3 goes on, only
 after every page has been on the screen, on this screen and on every other that is
@@ -846,9 +869,9 @@ txid from bytes it holds and stands behind it (§3.4's *derived* column). For a
 two identically would have the device vouching for a value it cannot check.
 
 **BUT IT IS NOT UNCHECKED, and this is what makes the decision sound.** The
-`mt1` chunk header's `chunk_set_id` **is the top 20 bits of the txid** —
-`SPEC_mt_v0_1.md:943`: *"the set id **is** the top 20 bits of the reassembled
-transaction's txid (§10.13 c), so a wrong guess cannot survive reassembly."* The
+`mt1` chunk header's `chunk_set_id` **is the top 20 bits of the wtxid** —
+`SPEC_mt_v0_1.md`: *"the set id **is** the top 20 bits of the reassembled
+transaction's wtxid (§10.13 c), so a wrong guess cannot survive reassembly."* The
 device reads that field off **every chunk without reassembling anything** —
 **but "without a decoder" is not "for free" (R0 round 3, I8).** Extracting a
 20-bit `chunk_set_id` from an `mt1` bech32 string is **new device code**: bech32
