@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- In the offline comparison harness, compare only receive addresses for explicit /0/* templates and flag unexpected device change lists.
+
 - Test the permission readback on ordinary and payload writes, with a wipe image as the negative control.
 
 - For a descriptor fixed to /1/*, pack and show ask you to compare the addresses under that path.

@@ -353,6 +353,21 @@ class Refusal:
         return {"stage": self.stage, "error": self.text}
 
 
+def address_chains(composed):
+    """Only omit change when every key explicitly names the receive path.
+
+    A missing list from the device is never evidence about the input. Keep
+    comparing both chains for unknown templates and mixed path overrides.
+    """
+    template = composed.get("template_with_origins", "")
+    uses = re.findall(r"@[^,(){}\s]+", template)
+    if uses and len(uses) == template.count("@") and all(
+        re.fullmatch(r"@\d+(?:/\d+['hH])*/0/\*", key) for key in uses
+    ):
+        return ("receive",)
+    return ("receive", "change")
+
+
 class Runner:
     def __init__(self, args):
         self.md = os.path.abspath(args.md)
@@ -419,10 +434,10 @@ class Runner:
         return Refusal("encode", _clean(err))
 
     # -- address / descriptor ---------------------------------------------
-    def addresses(self, chunks: List[str], network: str):
-        """-> {"receive":[...], "change":[...]} or Refusal."""
+    def addresses(self, chunks: List[str], network: str, chains):
+        """One list per requested chain, or Refusal."""
         out_lists = {}
-        for chain, key in ((0, "receive"), (1, "change")):
+        for chain, key in enumerate(chains):
             rc, out, err = self._md([
                 "address", *chunks,
                 "--network", network,
@@ -804,9 +819,10 @@ def compare(case_id: str,
     """Every disagreement between the legs, as a list of findings."""
     findings: List[Finding] = []
 
+    chains = address_chains(composed)
     # -- Rust internal: the network flag must not change the script -------
     if isinstance(rust_main, dict) and isinstance(rust_regtest, dict):
-        for chain in ("receive", "change"):
+        for chain in chains:
             nm, e1 = _normalize_list(rust_main[chain])
             nr, e2 = _normalize_list(rust_regtest[chain])
             if e1 or e2:
@@ -831,7 +847,7 @@ def compare(case_id: str,
     rust_ok = isinstance(rust_main, dict)
     rust_norm: Dict[str, List[str]] = {}
     if rust_ok:
-        for chain in ("receive", "change"):
+        for chain in chains:
             n, err = _normalize_list(rust_main[chain])
             if err is None:
                 rust_norm[chain] = n
@@ -839,7 +855,7 @@ def compare(case_id: str,
     # -- Rust vs Core (mainnet script identity vs regtest script identity) -
     if core_receive is not None:
         core_by_chain = {"receive": core_receive, "change": core_change}
-        for chain in ("receive", "change"):
+        for chain in chains:
             core_ans = core_by_chain[chain]
             if isinstance(core_ans, Refusal):
                 if rust_ok:
@@ -931,7 +947,12 @@ def compare(case_id: str,
                         f"device reports {declared} keys, compose declared {expected_slots} slots",
                         {"device_keys": declared, "compose_slots": expected_slots},
                     ))
-                for chain in ("receive", "change"):
+                if "change" not in chains and "change" in device:
+                    findings.append(Finding(
+                        "DEVICE_CONTRACT", "unexpected change list for a receive-only policy",
+                        {"device": device},
+                    ))
+                for chain in chains:
                     dev_addrs = device.get(chain)
                     if not isinstance(dev_addrs, list):
                         findings.append(Finding(
@@ -1015,12 +1036,14 @@ class Harness:
 
         res = CaseResult(case_id, policy, "ok", None, [],
                          composed=composed, chunks=chunks, experimental=experimental)
-        res.rust_main = self.runner.addresses(chunks, "mainnet")
-        res.rust_regtest = self.runner.addresses(chunks, "regtest")
+        chains = address_chains(composed)
+        res.rust_main = self.runner.addresses(chunks, "mainnet", chains)
+        res.rust_regtest = self.runner.addresses(chunks, "regtest", chains)
 
         res.core_receive = res.core_change = None
         if self.core.enabled:
-            for chain, attr in ((0, "core_receive"), (1, "core_change")):
+            for chain, name in enumerate(chains):
+                attr = f"core_{name}"
                 desc = self.runner.descriptor(chunks, "mainnet", chain)
                 if isinstance(desc, Refusal):
                     setattr(res, attr, desc)
@@ -1208,7 +1231,8 @@ def replay_commands(harness: Harness, case: CaseResult) -> List[str]:
     if case.chunks:
         joined = " ".join(case.chunks)
         cmds.append(f"{md} address {joined} --network mainnet --count {len(harness.indices)}")
-        cmds.append(f"{md} address {joined} --network mainnet --count {len(harness.indices)} --change")
+        if "change" in address_chains(case.composed or {}):
+            cmds.append(f"{md} address {joined} --network mainnet --count {len(harness.indices)} --change")
         cmds.append(f"{md} descriptor {joined} --network mainnet --chain 0")
         if harness.device.available:
             req = json.dumps({"id": case.case_id, "chunks": case.chunks,
