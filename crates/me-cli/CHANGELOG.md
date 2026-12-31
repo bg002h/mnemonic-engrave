@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-31
+
 - **`md1` cards with keys have a new form, which holds the parent fingerprint of each key.** `me` does not read such cards
   made by earlier releases of `md` and `mnemonic`: make them again. Earlier releases of `me` refuse the new ones.
 - `me bundle`, `me hash`, `me sysw pack --expect cosigner` and `me seal --plaintext` read key cards (`mk1`) whose path is in the short form. Earlier releases refuse such a card there. `me sysw pack` without `--expect cosigner` packed it with a warning that it could not be decoded, and `me sysw show` listed it as unconfirmed; both now decode it. A SeedHammer needs firmware that knows the short form before it can read such a card.
