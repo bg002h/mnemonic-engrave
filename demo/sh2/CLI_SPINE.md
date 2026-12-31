@@ -12,15 +12,15 @@ one:
 
 ```sh
 # md -- the descriptor tool
-curl -LO https://github.com/bg002h/descriptor-mnemonic/releases/download/descriptor-mnemonic-md-cli-v0.28.0/md-0.28.0-macos-amd64.tar.gz
+curl -LO https://github.com/bg002h/descriptor-mnemonic/releases/download/descriptor-mnemonic-md-cli-v0.29.0/md-0.29.0-macos-amd64.tar.gz
 # ms -- the seed tool
 curl -LO https://github.com/bg002h/mnemonic-secret/releases/download/ms-cli-v0.28.0/ms-0.28.0-macos-amd64.tar.gz
 # mnemonic -- the toolkit (repair and the recoveries)
-curl -LO https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.117.0/mnemonic-0.117.0-macos-amd64.tar.gz
+curl -LO https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.118.0/mnemonic-0.118.0-macos-amd64.tar.gz
 
-tar -xzf md-0.28.0-macos-amd64.tar.gz
+tar -xzf md-0.29.0-macos-amd64.tar.gz
 tar -xzf ms-0.28.0-macos-amd64.tar.gz
-tar -xzf mnemonic-0.117.0-macos-amd64.tar.gz
+tar -xzf mnemonic-0.118.0-macos-amd64.tar.gz
 chmod +x md ms mnemonic && ./md --version && ./ms --version && ./mnemonic --version
 ```
 
@@ -33,9 +33,9 @@ Each release carries checksum files; verify before running (`md`, `ms` and
 `mnemonic`). macOS (everything is in `SHA256SUMS.portable`):
 
 ```sh
-curl -L -o md.sums https://github.com/bg002h/descriptor-mnemonic/releases/download/descriptor-mnemonic-md-cli-v0.28.0/SHA256SUMS.portable
+curl -L -o md.sums https://github.com/bg002h/descriptor-mnemonic/releases/download/descriptor-mnemonic-md-cli-v0.29.0/SHA256SUMS.portable
 curl -L -o ms.sums https://github.com/bg002h/mnemonic-secret/releases/download/ms-cli-v0.28.0/SHA256SUMS.portable
-curl -L -o tk.sums https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.117.0/SHA256SUMS.portable
+curl -L -o tk.sums https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.118.0/SHA256SUMS.portable
 shasum -a 256 -c md.sums --ignore-missing
 shasum -a 256 -c ms.sums --ignore-missing
 shasum -a 256 -c tk.sums --ignore-missing
@@ -45,9 +45,9 @@ Linux: md stays in portable; ms and mnemonic use SHA256SUMS.x86_64:
 
 ```sh
 # md's linux-amd64 is in SHA256SUMS.portable; ms and mnemonic are in SHA256SUMS.x86_64
-curl -L -o md.sums https://github.com/bg002h/descriptor-mnemonic/releases/download/descriptor-mnemonic-md-cli-v0.28.0/SHA256SUMS.portable
+curl -L -o md.sums https://github.com/bg002h/descriptor-mnemonic/releases/download/descriptor-mnemonic-md-cli-v0.29.0/SHA256SUMS.portable
 curl -L -o ms.sums https://github.com/bg002h/mnemonic-secret/releases/download/ms-cli-v0.28.0/SHA256SUMS.x86_64
-curl -L -o tk.sums https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.117.0/SHA256SUMS.x86_64
+curl -L -o tk.sums https://github.com/bg002h/mnemonic-toolkit/releases/download/mnemonic-toolkit-v0.118.0/SHA256SUMS.x86_64
 sha256sum -c --ignore-missing md.sums
 sha256sum -c --ignore-missing ms.sums
 sha256sum -c --ignore-missing tk.sums
@@ -313,10 +313,11 @@ actually arrive with. **Both were run to produce the output below.**
 
 **Cards made by an earlier release — say this if anyone in the room holds one.**
 Today's `mnemonic` and `md` do not read `md1` cards made by earlier releases,
-and the earlier programs do not read the new cards. Only `md1` and `mr1` cards
-of earlier releases are not read any more: `mk1`, `ms1` and `mt1` strings stay
-readable. A word card made from an `mk1` card stays readable; one made from an
-old `md1` card is refused. There is no converter: **keep the old card and the
+and the earlier programs do not read the new cards. `md1` and `mr1` cards and `mt1`
+strings of earlier releases are not read any more: `mk1` and `ms1` strings stay
+readable. Make an old `mt1` set again with `mt encode`. A word card made from
+an `mk1` card stays readable; one made from an old `md1` card is refused. There
+is no converter: **keep the old card and the
 old program until the new card is made and checked.** The install block above
 overwrites `md` and `mnemonic` in its folder; run it in another folder. The
 holder reads the old card with the earlier `mnemonic` and writes down
