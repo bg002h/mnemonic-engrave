@@ -44,6 +44,10 @@ pub const PASS_PREFIX: &str = "pass:";
 /// mnemonic generator -- every other constellation string comes from its own
 /// tool too, and a second encoder is a second thing to drift.
 pub const TX_PREFIX: &str = "tx:";
+/// A transaction WITHOUT its witnesses that made a coin which another transaction in
+/// this payload spends ([`crate::sysw::tx::Parents`]). It is evidence for the device and
+/// is never cut. `me sysw pack --parent` writes it.
+pub const PARENT_PREFIX: &str = "parent:";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Class {
@@ -66,6 +70,9 @@ pub enum Class {
     /// reasoning as [`Class::Mt`]; classification already proved it parses,
     /// so no confirmation walk exists for it.
     Tx,
+    /// `parent:` — see [`PARENT_PREFIX`]. Not secret. BEARER: of a parent with legacy
+    /// inputs the signatures are in it.
+    Parent,
     Address,
     /// `key:` — a cosigner `[fingerprint/path]xpub` for the composer's seating
     /// (SPEC_wallet_policy_composer.md §6a). Not secret, not bearer.
@@ -98,6 +105,7 @@ impl Class {
             Class::Mt => "mt1 chunk",
             Class::Mr => "mr1 string",
             Class::Tx => "raw transaction",
+            Class::Parent => "parent transaction (parent:)",
             Class::Address => "address",
             Class::Key => "cosigner key (key:)",
             Class::Hash => "sha256 hashlock (hash:)",
@@ -141,7 +149,7 @@ impl Class {
     pub fn is_bearer(self) -> bool {
         matches!(
             self,
-            Class::Mt | Class::Tx | Class::Preimage | Class::Phrase
+            Class::Mt | Class::Tx | Class::Parent | Class::Preimage | Class::Phrase
         )
     }
 
@@ -202,6 +210,7 @@ pub fn decode_body(record: &str) -> Result<Zeroizing<Vec<u8>>, RecordError> {
         .strip_prefix(TEXT_PREFIX)
         .or_else(|| record.strip_prefix(PASS_PREFIX))
         .or_else(|| record.strip_prefix(TX_PREFIX))
+        .or_else(|| record.strip_prefix(PARENT_PREFIX))
         .ok_or(RecordError::NotEncoded)?;
     unhex_lower(body).ok_or(RecordError::BadHex)
 }

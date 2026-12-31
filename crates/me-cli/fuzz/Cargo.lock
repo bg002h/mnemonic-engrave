@@ -553,8 +553,8 @@ dependencies = [
 
 [[package]]
 name = "mt-codec"
-version = "0.4.1"
-source = "git+https://github.com/bg002h/mnemonic-transaction?rev=49686ff38818c4e93dae484d8ec3ac7d8dd71053#49686ff38818c4e93dae484d8ec3ac7d8dd71053"
+version = "0.6.0"
+source = "git+https://github.com/bg002h/mnemonic-transaction?rev=4cbe6bc347b4d7c6bb7fe2996566ed2c044c98bf#4cbe6bc347b4d7c6bb7fe2996566ed2c044c98bf"
 dependencies = [
  "thiserror",
 ]

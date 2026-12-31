@@ -913,17 +913,18 @@ fn show_states_confirmed_or_unconfirmed_beside_each_mdmk_record() {
 // ─── mt1 + tx: records (the transaction-engraving payload path) ──────────────
 
 /// The "even" vector from mt-codec's pinned corpus: a real signed 222-byte
-/// transaction, 6 chunks, chunk_set_id 0x2dcf2.
+/// transaction, 6 chunks, chunk_set_id 0xd5717.
 const MT_EVEN: [&str; 6] = [
-    "mt1p9h8jqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023skwkeud2229sax",
-    "mt1p9h8jqq9qqphgdqqqqqqqq0mllllupyqj6vqqqqqqqqzcqpfsw7ph2rt5w54kt768636cls8zxg0najlzunp",
-    "mt1p9h8jqq9qqzj8yqpnzw4vl2rwffqyqqqqqkqq282yyhc2vavd20hvk94pz39hts3u5s9a0qd8pwskxfl7ju5",
-    "mt1p9h8jqq9qqrqfrnq3qzyp77h37cnxzvwutegzmzy5zrrrfvrpykdfsckvk03dcq6rcjtvlsfcglv7zx43yaz",
-    "mt1p9h8jqq9qqylgpzqmhcwhuupdvnrc82rncvzzdahpgjsdwgu52jd7vmxsve9x3w5ujeqyssuvddxvwqze4ve",
-    "mt1p9h8jqq9qq9qdcc7h75twfxyf340c4sgqzhfdq6xtgt7zhxngpwa049l0z59l6jqcqqqqqq5k5y2ye5nv8yf",
+    "mt1p64chqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023sdu3a3jt9kk9kf",
+    "mt1p64chqq9qqphgdqqqqqqqq0mllllupyqj6vqqqqqqqqzcqpfsw7ph2rt5w54kt768636clsuspvzvuar3fcw",
+    "mt1p64chqq9qqzj8yqpnzw4vl2rwffqyqqqqqkqq282yyhc2vavd20hvk94pz39hts3u5s9a0qk4x2af8xrd8hm",
+    "mt1p64chqq9qqrqfrnq3qzyp77h37cnxzvwutegzmzy5zrrrfvrpykdfsckvk03dcq6rcjtvlsj20mpprffz3kd",
+    "mt1p64chqq9qqylgpzqmhcwhuupdvnrc82rncvzzdahpgjsdwgu52jd7vmxsve9x3w5ujeqyss872ftn0072q8k",
+    "mt1p64chqq9qq9qdcc7h75twfxyf340c4sgqzhfdq6xtgt7zhxngpwa049l0z59l6jqcqqqqqq0ynq8mcm0lj0x",
 ];
 const MT_EVEN_RAW_HEX: &str = "020000000001017c8da925af70e49a12b0cea7b639df5037c87b7fa61f262b86ac32c47aa3ba1a0000000000fdffffff02404b4c0000000000160014c1de0dd435d1d4ad97ed1f51d63f91c800cc4eab3ea1b92901000000160014751097c299d6354fbb2c5a84512dd708f2902f5e0247304402207debc7d89984c7717940b622504318d2c184966a618b32cf8b700d0f125b3ffa02206ef875f9c0b5931e0ea1cf0c109bdb8512835c8e51526f99b3419929a2ea7259012103718f5fd45b926226357e2b0400574b41a32d0bf0ae69a02eebea5fbc542ff52060000000";
 const MT_EVEN_TXID: &str = "2dcf2b973d52044b1e58c988a5a59d388073ff05598b0a1e93eeb04c72ebf630";
+const MT_EVEN_WTXID: &str = "d5717c031917116bbd4fcaff0bcc3abe9d456899991414f2177a5281ed836f51";
 
 /// A complete mt set packs plaintext with NO unconfirmed warnings, and `show`
 /// names the transaction it carries.
@@ -959,22 +960,64 @@ fn pack_accepts_a_complete_mt_set_and_show_confirms_it() {
     assert!(stdout.contains("222 bytes"), "{stdout}");
 }
 
-/// One chunk alone packs — nothing refuses (§13 D6's demotion applies to mt as
-/// to mdmk) — but pack WARNS and show reports it unconfirmed.
+/// The strings of `even` with the set number of `mt` 0.6.0, taken from the txid. The
+/// strings are whole and their transaction parses, and the number is not that of its
+/// wtxid: refused as every set that does not confirm (ruling 2026-12-27). `--expect transaction` refuses it.
 #[test]
-fn pack_warns_on_an_incomplete_mt_set() {
+fn a_set_with_the_number_of_the_txid_does_not_confirm() {
+    let old = [
+        "mt1p9h8jqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023skwkeud2229sax",
+        "mt1p9h8jqq9qqphgdqqqqqqqq0mllllupyqj6vqqqqqqqqzcqpfsw7ph2rt5w54kt768636cls8zxg0najlzunp",
+        "mt1p9h8jqq9qqzj8yqpnzw4vl2rwffqyqqqqqkqq282yyhc2vavd20hvk94pz39hts3u5s9a0qd8pwskxfl7ju5",
+        "mt1p9h8jqq9qqrqfrnq3qzyp77h37cnxzvwutegzmzy5zrrrfvrpykdfsckvk03dcq6rcjtvlsfcglv7zx43yaz",
+        "mt1p9h8jqq9qqylgpzqmhcwhuupdvnrc82rncvzzdahpgjsdwgu52jd7vmxsve9x3w5ujeqyssuvddxvwqze4ve",
+        "mt1p9h8jqq9qq9qdcc7h75twfxyf340c4sgqzhfdq6xtgt7zhxngpwa049l0z59l6jqcqqqqqq5k5y2ye5nv8yf",
+    ]
+    .join("\n");
+    let a = me()
+        .args(["sysw", "pack", "--no-passphrase"])
+        .write_stdin(old.clone())
+        .assert()
+        .code(2)
+        .stdout(predicate::str::is_empty());
+    let err = String::from_utf8_lossy(&a.get_output().stderr).to_string();
+    let flat = err.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        flat.contains(&format!(
+            "the transaction's wtxid is {MT_EVEN_WTXID}, whose top 20 bits are d5717 -- not \
+             the 2dcf2 every string declares. A string is wrong, or these strings are of \
+             different signings, or an old `mt` made them. Run `mt verify` on them."
+        )),
+        "{err}"
+    );
+    assert!(!flat.contains("PACKED"), "{err}");
+    assert!(!flat.contains("does not reassemble"), "{err}");
+    let a = me()
+        .args(["sysw", "pack", "--no-passphrase", "--expect", "transaction"])
+        .write_stdin(old)
+        .assert()
+        .code(1);
+    let err = String::from_utf8_lossy(&a.get_output().stderr).to_string();
+    assert!(err.contains("the set does not confirm."), "{err}");
+}
+
+/// One chunk alone is refused (ruling 2026-12-27), with every fact that finds the rest.
+#[test]
+fn pack_refuses_an_incomplete_mt_set() {
     // Via stdin, not argv: mt1 strings are BEARER and argv is public (P5 I-1).
     let a = me()
         .args(["sysw", "pack", "--no-passphrase"])
         .write_stdin(MT_EVEN[0])
         .assert()
-        .success();
+        .code(2)
+        .stdout(predicate::str::is_empty());
     let err = String::from_utf8_lossy(&a.get_output().stderr).to_string();
     // The report is PER SET since G-P3.7, and it names the set, the record
     // indices in it, and every missing string against the header's own count.
     assert!(err.contains("record"), "{err}");
-    assert!(err.contains("2dcf2"), "must name the set: {err}");
+    assert!(err.contains("d5717"), "must name the set: {err}");
     assert!(err.contains("did NOT"), "{err}");
+    assert!(err.contains("nothing was written"), "{err}");
     assert!(err.contains("of 6"), "must name the declared count: {err}");
 }
 
@@ -1461,7 +1504,7 @@ fn the_argv_refusal_is_scoped_to_the_transaction_class() {
         .success();
 }
 
-// ─── G-P3.3 — `--allow-unsigned-inputs` (FORWARD_PLAN §2.1) ──────────────────
+// ─── a transaction that is not fully signed ─────────────────────────────────
 
 /// `EVEN` with every witness stripped: 113 bytes, and its txid is byte-for-byte
 /// the honest transaction's, because stripping the witness is precisely the
@@ -1482,7 +1525,7 @@ fn the_unsigned_refusal_names_the_failing_input_indices() {
         .args(["sysw", "pack", "--no-passphrase"])
         .write_stdin(format!("tx:{TX_MIXED_STRIPPED}\n"))
         .assert()
-        .code(8)
+        .code(2)
         .get_output()
         .clone();
     let err = String::from_utf8_lossy(&out.stderr).to_string();
@@ -1494,144 +1537,57 @@ fn the_unsigned_refusal_names_the_failing_input_indices() {
         !err.contains("input 0"),
         "input 0 IS signed and must not be named: {err}"
     );
-    assert!(
-        err.contains("--allow-unsigned-inputs"),
-        "the refusal must name the override that exists for honest exotica: {err}"
-    );
+    // Ruled 2026-12-27: no way round, and the refusal says whom that costs.
+    assert!(!err.contains("--allow"), "{err}");
+    assert!(err.contains("An input that a timelock or"), "{err}");
 }
 
-/// THE OVERRIDE ITSELF. It exists because the predicate has honest
-/// false-positives — a P2A anchor-spend input carries neither scriptSig nor
-/// witness and is perfectly valid — and a check with no escape hatch becomes a
-/// reason to stop using the tool.
+/// The flag that packed an unsigned transaction is gone (ruling 2026-12-27).
 #[test]
-fn allow_unsigned_inputs_admits_the_record_and_names_what_it_admitted() {
-    let dir = tempfile::tempdir().unwrap();
-    let out = dir.path().join("p.bin");
-    let res = me()
-        .args([
-            "sysw",
-            "pack",
-            "--no-passphrase",
-            "--allow-unsigned-inputs",
-            "--out",
-            out.to_str().unwrap(),
-        ])
+fn no_flag_packs_an_unsigned_transaction() {
+    me().args(["sysw", "pack", "--no-passphrase", "--allow-unsigned-inputs"])
         .write_stdin(format!("tx:{TX_STRIPPED}\n"))
         .assert()
-        .success();
-    let err = String::from_utf8_lossy(&res.get_output().stderr).to_string();
-    // Loud, and specific: which record, which inputs, and what it costs.
-    assert!(err.contains("record 0"), "{err}");
-    assert!(
-        err.contains("input 0"),
-        "must name the input it let through: {err}"
-    );
-    assert!(
-        err.contains("--allow-unsigned-inputs"),
-        "the warning must name the flag that caused it: {err}"
-    );
-    assert!(
-        err.to_lowercase().contains("broadcast"),
-        "the warning must say what the operator loses: {err}"
-    );
-    // AND THE RECORD IS REALLY IN THERE. `show` is a READER and reads
-    // strictly, so it must not describe this one as a signed transaction --
-    // but it must not be SILENT about it either. A container whose `show`
-    // omits a record it holds is the worst of both.
-    me().args(["sysw", "show", out.to_str().unwrap()])
+        .code(64);
+    // The help gives its code under 2, and --expect says where to look.
+    let help = me().args(["sysw", "pack", "-h"]).assert().code(0);
+    let help = String::from_utf8_lossy(&help.get_output().stdout).to_string();
+    let help = help.split_whitespace().collect::<Vec<_>>().join(" ");
+    let two =
+        "2 an input is invalid, or an mt1 set or a transaction is not whole or not fully signed;";
+    assert!(help.contains(two), "{help}");
+    assert!(!help.contains("an unsigned transaction"), "{help}");
+    let r = me()
+        .args(["sysw", "pack", "--no-passphrase", "--expect", "transaction"])
+        .write_stdin(format!("tx:{TX_STRIPPED}\n"))
         .assert()
-        .success()
-        .stdout(predicate::str::contains("UNSIGNED"))
-        .stdout(predicate::str::contains("input 0"))
-        .stdout(predicate::str::contains(MT_EVEN_TXID));
+        .code(1);
+    let said = String::from_utf8_lossy(&r.get_output().stderr).to_string();
+    assert!(
+        said.contains("run this without --expect to see why"),
+        "{said}"
+    );
 }
 
-/// `show` reports an unsigned `tx:` record it finds in a container, whoever
-/// wrote it. The strict reader classifies it `Unknown`, so before this it
-/// listed nothing at all: the operator saw a 229-byte public section and no
-/// account of what was in it.
+/// A payload of me 0.18.0, packed with its flag `--allow-unsigned-inputs`: `show`
+/// says what is in it. The strict reader classifies such a record `Unknown`.
 #[test]
 fn show_names_an_unsigned_tx_record_rather_than_omitting_it() {
-    let dir = tempfile::tempdir().unwrap();
-    let out = dir.path().join("p.bin");
-    me().args([
-        "sysw",
-        "pack",
-        "--no-passphrase",
-        "--allow-unsigned-inputs",
-        "--out",
-        out.to_str().unwrap(),
-    ])
-    .write_stdin(format!("tx:{TX_MIXED_STRIPPED}\n"))
-    .assert()
-    .success();
-    let res = me()
-        .args(["sysw", "show", out.to_str().unwrap()])
-        .assert()
-        .success();
-    let stdout = String::from_utf8_lossy(&res.get_output().stdout).to_string();
-    assert!(stdout.contains("public record 0"), "{stdout}");
-    assert!(
-        stdout.contains("input 1"),
-        "must name the failing input: {stdout}"
-    );
-    assert!(
-        !stdout.contains("input 0"),
-        "input 0 is signed and must not be named: {stdout}"
-    );
-    assert!(
-        stdout.to_lowercase().contains("broadcast"),
-        "must say what it costs: {stdout}"
-    );
-}
-
-/// The override is SCOPED to the signature predicate. Everything else the
-/// `tx:` prefix requires still refuses with it set — otherwise the flag would
-/// be a general "admit anything" switch, which is not what it was ruled to be.
-#[test]
-fn allow_unsigned_inputs_loosens_nothing_else() {
-    for (body, want) in [
-        ("tx:abab", "not one serialized Bitcoin transaction"),
-        ("tx:zz", "not lowercase hex"),
-    ] {
-        me().args(["sysw", "pack", "--no-passphrase", "--allow-unsigned-inputs"])
-            .write_stdin(format!("{body}\n"))
-            .assert()
-            .code(2)
-            .stderr(predicate::str::contains(want));
+    let show = |payload: &[u8]| {
+        let dir = tempfile::tempdir().unwrap();
+        let bin = dir.path().join("p.bin");
+        std::fs::write(&bin, payload).unwrap();
+        let a = me().args(["sysw", "show"]).arg(&bin).assert().success();
+        String::from_utf8_lossy(&a.get_output().stdout).to_string()
+    };
+    let stripped = show(include_bytes!("vectors/sysw-unsigned-tx-stripped.bin"));
+    for want in ["UNSIGNED", "input 0", MT_EVEN_TXID, "never be broadcast"] {
+        assert!(stripped.contains(want), "{want}: {stripped}");
     }
-}
-
-/// It names ONLY the unsigned inputs of a mixed transaction — the mutation
-/// that turns the per-input predicate into a whole-transaction one leaves the
-/// single-input vector green and reddens this.
-#[test]
-fn the_override_reports_exactly_the_unsigned_inputs_of_a_mixed_transaction() {
-    let res = me()
-        .args(["sysw", "pack", "--no-passphrase", "--allow-unsigned-inputs"])
-        .write_stdin(format!("tx:{TX_MIXED_STRIPPED}\n"))
-        .assert()
-        .success();
-    let err = String::from_utf8_lossy(&res.get_output().stderr).to_string();
-    assert!(err.contains("input 1"), "{err}");
-    assert!(!err.contains("input 0"), "input 0 is signed: {err}");
-}
-
-/// A SIGNED transaction produces no warning at all with the flag set. A flag
-/// that shouts on every payload trains the operator to ignore it.
-#[test]
-fn the_override_is_silent_when_nothing_needed_it() {
-    let res = me()
-        .args(["sysw", "pack", "--no-passphrase", "--allow-unsigned-inputs"])
-        .write_stdin(format!("tx:{MT_EVEN_RAW_HEX}\n"))
-        .assert()
-        .success();
-    let err = String::from_utf8_lossy(&res.get_output().stderr).to_string();
-    assert!(
-        !err.contains("--allow-unsigned-inputs"),
-        "a fully-signed transaction must not trip the override warning: {err}"
-    );
+    let mixed = show(include_bytes!("vectors/sysw-unsigned-tx-mixed.bin"));
+    assert!(mixed.contains("public record 0"), "{mixed}");
+    assert!(mixed.contains("input 1"), "{mixed}");
+    assert!(!mixed.contains("input 0"), "input 0 is signed: {mixed}");
 }
 
 // ─── G-P3.6 — sealing is decided by CONTENT, and says so ─────────────────────
@@ -1837,7 +1793,7 @@ fn what_pack_says_about_sealing_is_what_show_reads_back() {
     }
 }
 
-// ─── G-P3.7 — "loudly" is NORMATIVE (ruling 2026-08-25) ──────────────────────
+// ─── G-P3.7 — the refusal names every missing string ─────────────────────────
 
 /// The ruling says the report MUST name the set and **every** missing index,
 /// not the first — r7-M1 — and `me sysw show` must do the same. Measured
@@ -1864,16 +1820,17 @@ fn the_incomplete_report_names_the_set_and_every_missing_string() {
         ])
         .write_stdin(format!("{}\n{}\n{}\n", MT_EVEN[0], MT_EVEN[2], MT_EVEN[5]))
         .assert()
-        .success();
+        .code(2);
+    assert!(!out.exists());
     let err = String::from_utf8_lossy(&res.get_output().stderr).to_string();
     assert!(
-        err.contains("mt1 set 2dcf2"),
+        err.contains("mt1 set d5717"),
         "must name the chunk_set_id: {err}"
     );
     // 0-based 1, 3, 4 are absent -> strings 2, 4 and 5 of 6, 1-BASED, which is
     // `mt`'s own operator-facing convention (the wire index appears in no
     // message). Asserted as ONE PHRASE rather than as four digits: "2", "4",
-    // "5" and "6" all occur in "set 2dcf2 (records 0, 1, 2" too, so a
+    // "5" and "6" all occur in "set d5717 (records 0, 1, 2" too, so a
     // digit-at-a-time check passes a report that names only the first missing
     // string -- which is exactly the r7-M1 defect the ruling calls out.
     assert!(
@@ -1881,15 +1838,15 @@ fn the_incomplete_report_names_the_set_and_every_missing_string() {
         "the report must name EVERY missing string against the header's count: {err}"
     );
 
-    // AND `me sysw show` says the same thing, because a stderr line is gone in
-    // a week and `show` is the one that can be re-run.
+    // AND `me sysw show` says the same of a payload that me 0.18.0 packed.
+    std::fs::write(&out, include_bytes!("vectors/sysw-partial-mt1.bin")).unwrap();
     let shown = me()
         .args(["sysw", "show", out.to_str().unwrap()])
         .assert()
         .success();
     let stdout = String::from_utf8_lossy(&shown.get_output().stdout).to_string();
     assert!(
-        stdout.contains("mt set 2dcf2: INCOMPLETE"),
+        stdout.contains("mt set d5717: INCOMPLETE"),
         "the ruling requires show to mark the SET incomplete: {stdout}"
     );
     assert!(
@@ -1918,7 +1875,8 @@ fn the_report_distinguishes_why_a_set_did_not_confirm() {
             ])
             .write_stdin(records.to_string())
             .assert()
-            .success();
+            .code(2);
+        assert!(!out.exists());
         String::from_utf8_lossy(&res.get_output().stderr).to_string()
     };
 
@@ -1938,11 +1896,11 @@ fn the_report_distinguishes_why_a_set_did_not_confirm() {
     );
 
     // (3) A REAL signed transaction under a FOREIGN set id: complete, parses,
-    // and the txid does not carry the set id every string declares.
+    // and the wtxid does not carry the set id every string declares.
     let forged = say(&(MT_FORGED.join("\n") + "\n"));
     assert!(
-        forged.contains(MT_EVEN_TXID),
-        "must name the txid it derived: {forged}"
+        forged.contains(MT_EVEN_WTXID),
+        "must name the wtxid it derived: {forged}"
     );
     assert!(
         forged.contains("00000"),
@@ -1950,7 +1908,7 @@ fn the_report_distinguishes_why_a_set_did_not_confirm() {
     );
 
     // (4) A set carrying an UNSIGNED transaction: complete, parses, and BINDS
-    // -- stripping the witnesses leaves the txid alone. Nothing else can see it.
+    // -- it was made from the stripped bytes. Nothing else can see it.
     let stripped = say(&(MT_STRIPPED.join("\n") + "\n"));
     let said = "input 0 is not fully signed (no signature, or fewer than its script asks for)";
     let one_line = stripped.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -1959,9 +1917,28 @@ fn the_report_distinguishes_why_a_set_did_not_confirm() {
         "must name the unsigned input: {stripped}"
     );
 
-    // FOUR FAILURES, FOUR SENTENCES. The collapse this exists to prevent is
+    assert!(
+        one_line.contains("made that output with --parent. An input that a timelock"),
+        "{stripped}"
+    );
+
+    // (5) Two different copies of string 1: `even`, and `even` with one byte changed
+    // under the same number.
+    let other = MT_EVEN_RAW_HEX.replacen("02", "03", 1);
+    let other: Vec<u8> = (0..other.len() / 2)
+        .map(|i| u8::from_str_radix(&other[2 * i..2 * i + 2], 16).unwrap())
+        .collect();
+    let other = mt_codec::pipeline::encode(&other, MT_EVEN_WTXID).unwrap();
+    let doubled = say(&format!("{}\n{}\n", MT_EVEN.join("\n"), other[0]));
+    let one_line = doubled.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        one_line.contains("Leave out the wrong copy"),
+        "must say what to do: {doubled}"
+    );
+
+    // FIVE FAILURES, FIVE SENTENCES. The collapse this exists to prevent is
     // one message serving all of them.
-    let all = [&incomplete, &smuggled, &forged, &stripped];
+    let all = [&incomplete, &smuggled, &forged, &stripped, &doubled];
     for i in 0..all.len() {
         for j in i + 1..all.len() {
             assert_ne!(all[i], all[j], "reports {i} and {j} are the same sentence");
@@ -1975,7 +1952,7 @@ const MT_SMUGGLED: &str =
     "mt1pm6kmqqqqqq4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w4sqxxtg7uwrnug7";
 
 /// The EVEN transaction re-encoded under set id 0x00000 — every string valid,
-/// the set complete, and the txid binds to 0x2dcf2 instead.
+/// the set complete, and the wtxid binds to 0xd5717 instead.
 const MT_FORGED: [&str; 6] = [
     "mt1pqqqqqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023shuayazhuzld98",
     "mt1pqqqqqq9qqphgdqqqqqqqq0mllllupyqj6vqqqqqqqqzcqpfsw7ph2rt5w54kt768636clsxsd4wuqyhcptq",
@@ -1986,35 +1963,13 @@ const MT_FORGED: [&str; 6] = [
 ];
 
 /// The 113-byte SIGNATURE-STRIPPED EVEN transaction as a complete 3-chunk set.
-/// It parses, and it BINDS -- its txid is the honest transaction's, because
-/// stripping the witness is exactly what the txid ignores.
+/// It parses, and it BINDS: without a witness its wtxid is its txid, the honest
+/// transaction's, and the set number is taken from that.
 const MT_STRIPPED: [&str; 3] = [
     "mt1p9h8jqqzqqqqgqqqqqp0jx6jfd0wrjf5y4se6nmvwwl2qmus7ml5c0jv2ux4sevg74rhgdqqhgq73ru3s5kep",
     "mt1p9h8jqqzqqpqqqqqq8allll7qjqfdxqqqqqqqqpvqq5c80qm4p46822m9ldragav0u3eqqvcwzfhcyyza74xq",
     "mt1p9h8jqqzqqzf64nagde9yqsqqqqzcqpgagsjlpfn434f7ajck5y2ykawz8jjqh4ucqqqqqq774jy98z3xll2",
 ];
-
-/// The ruling's THIRD requirement, and the one that makes the other two worth
-/// having: it still PACKS. Nothing in the chunk path refuses.
-#[test]
-fn an_incomplete_set_still_packs_and_is_readable() {
-    let dir = tempfile::tempdir().unwrap();
-    let out = dir.path().join("p.bin");
-    me().args([
-        "sysw",
-        "pack",
-        "--no-passphrase",
-        "--out",
-        out.to_str().unwrap(),
-    ])
-    .write_stdin(format!("{}\n{}\n", MT_EVEN[0], MT_EVEN[2]))
-    .assert()
-    .success();
-    me().args(["sysw", "show", out.to_str().unwrap()])
-        .assert()
-        .success()
-        .stdout(predicate::str::contains("pub_len:  175"));
-}
 
 // ─── G-P3.16 — one command, named on both sides of the air gap ──────────────
 
@@ -2872,8 +2827,8 @@ fn show_lists_records_in_record_order_when_classes_interleave() {
 
 /// F-609's second half, and it was a defect the five-pass shape HID.
 ///
-/// `classify` is strict, so a `tx:` record admitted by
-/// `--allow-unsigned-inputs` reads back as `Class::Unknown`. The mt pass keyed
+/// `classify` is strict, so an unsigned `tx:` record of an older `me` reads
+/// back as `Class::Unknown`. The mt pass keyed
 /// on the PREFIX and described it in full; F-598's unclaimed pass then called
 /// the same record "unrecognised record". Two lines for one record, the second
 /// contradicting the first.
@@ -2886,11 +2841,7 @@ fn show_lists_records_in_record_order_when_classes_interleave() {
 fn an_unsigned_tx_record_gets_exactly_one_line() {
     let dir = tempfile::tempdir().unwrap();
     let f = dir.path().join("utx.bin");
-    me().args(["sysw", "pack", "--no-passphrase", "--allow-unsigned-inputs"])
-        .args(["--out", f.to_str().unwrap()])
-        .write_stdin(format!("tx:{TX_STRIPPED}\n"))
-        .assert()
-        .success();
+    std::fs::write(&f, include_bytes!("vectors/sysw-unsigned-tx-stripped.bin")).unwrap();
 
     let out = me().args(["sysw", "show"]).arg(&f).output().unwrap();
     let stdout = String::from_utf8_lossy(&out.stdout).to_string();

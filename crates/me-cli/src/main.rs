@@ -127,11 +127,12 @@ material without --seal-secret, an --out that is the --in file); 32 a file faile
 const EXIT_HASH: &str = "Exit status: 0 = done. 64 = bad command line. Otherwise the sum of: 2 an \
 input is invalid; 32 stdout failed. Full legend: me --help.";
 const EXIT_PACK: &str = "Exit status: 0 = done. 64 = bad command line. 101 = internal error. \
-Otherwise the sum of: 1 --expect said no; 2 an input is invalid; 8 refused (a secret or bearer \
+Otherwise the sum of: 1 --expect said no; 2 an input is invalid, or an mt1 set or a transaction \
+is not whole or not fully signed; 8 refused (a secret or bearer \
 record on the command line, unsafe output, --as not given, a network mismatch, \
 --expect descriptor,cosigner with cards that do not restore a wallet together or with more than \
-one md1 card or with one that md restores no wallet from, an unsigned \
-transaction, a preimage, a digest-shaped phrase, a pass: record with a space at an end or outside \
+one md1 card or with one that md restores no wallet from, \
+a preimage, a digest-shaped phrase, a pass: record with a space at an end or outside \
 1 to 100 printable ASCII characters); 32 a file, stdout or the prompt failed. Full \
 legend: me --help.";
 const EXIT_WIPE: &str = "Exit status: 0 = done. 64 = bad command line. Otherwise the sum of: 8 \
@@ -340,6 +341,10 @@ enum SyswCmd {
     /// checks the bytes parse AND that every input carries a signature. `me`
     /// consumes constellation strings; it manufactures none of them.
     ///
+    /// `parent:<hex of a transaction without its witnesses>` is no plate. It proves to
+    /// the device that an empty input spends a pay-to-anchor output of that transaction
+    /// and needs no signature. `--parent` makes it from a file.
+    ///
     /// `key:<hex of "[fingerprint/path]xpub">`,
     /// `hash:[<kind>:]<lowercase hex>` and
     /// `now:<hex of "<seconds>[,<height>]">` feed the SeedHammer II's Wallet
@@ -374,8 +379,8 @@ enum SyswCmd {
     ///
     /// mt1 strings (from `mt encode`) feed its transaction TEXT plates; pack
     /// the COMPLETE set of FULL strings — never `--elide-prefix` output, whose
-    /// shortened lines are not self-verifying and are refused here — or the
-    /// device will refuse to engrave it.
+    /// shortened lines are not self-verifying and are refused here — or
+    /// nothing is written (exit 2).
     ///
     /// To encode one: `printf '%s' 'correct horse battery staple' | xxd -p | tr -d '\n'`
     ///
@@ -401,7 +406,16 @@ enum SyswCmd {
         /// is read from STDIN — so `mt encode … | me sysw pack …` works.
         #[arg(long, value_name = "FILE")]
         r#in: Option<std::path::PathBuf>,
-        /// Write the blob here instead of stdout. `-` is stdout, as if --out were not given. A file that is the --in file is refused (exit 8); replacing a file prints `me: replaced FILE`.
+        /// The transaction that made a pay-to-anchor output which a payment here spends:
+        /// a file with its raw hex, signed or not. Repeatable.
+        ///
+        /// Such an input is empty and needs no signature, which looks like an input
+        /// that nobody signed. `me` compares the id of this transaction with the one
+        /// that the input names, and adds it to the payload as a `parent:` record
+        /// without its witnesses. The device compares them again. Nothing is cut from it.
+        #[arg(long, value_name = "FILE")]
+        parent: Vec<std::path::PathBuf>,
+        /// Write the blob here instead of stdout. `-` is stdout, as if --out were not given. A file that is the --in file or a --parent file is refused (exit 8); replacing a file prints `me: replaced FILE`.
         #[arg(long, value_name = "FILE")]
         out: Option<std::path::PathBuf>,
         /// Generate a passphrase of N words (2..=24).
@@ -420,21 +434,6 @@ enum SyswCmd {
         /// kept so existing invocations keep working.
         #[arg(long)]
         allow_weak: bool,
-        /// Admit a `tx:` record with an input that is not fully signed (no
-        /// signature, or fewer than its script asks for) (FORWARD_PLAN §2.1).
-        ///
-        /// The predicate this overrides has honest false positives -- a P2A
-        /// anchor-spend input carries no scriptSig and no witness and is
-        /// perfectly valid -- so the escape hatch exists rather than a check
-        /// nobody can get past. Every admitted record is named on stderr, with
-        /// the failing input indices.
-        ///
-        /// It loosens NOTHING else: the body must still be lowercase hex and
-        /// must still parse as one serialized transaction. It also does not
-        /// reach the `mt1` chunk class, which never refuses and whose
-        /// confirmation the DEVICE recomputes for itself.
-        #[arg(long)]
-        allow_unsigned_inputs: bool,
         /// Admit a hashlock PREIMAGE into this payload: an ms1 kind-0x03 plate
         /// string, or a `phrase:` record carrying a hashlock phrase and its
         /// method.
@@ -3976,12 +3975,12 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
         SyswCmd::Pack {
             records,
             r#in,
+            parent,
             out,
             passphrase_words,
             passphrase_ask,
             no_passphrase,
             allow_weak,
-            allow_unsigned_inputs,
             now,
             no_now,
             expect,
@@ -4063,6 +4062,27 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                 }
             }
 
+            if parent.iter().any(|p| is_stdin_dash(p)) {
+                eprintln!(
+                    "me: --parent takes a file, not standard input. Save the raw hex of that \
+                     transaction to a file and name it."
+                );
+                return EXIT_USAGE;
+            }
+
+            // As D6 below: `--out` would replace the parent, signatures and all.
+            if let Some(out) = out {
+                let given: Vec<Endpoint> = parent.iter().map(|p| Endpoint::Path(p)).collect();
+                if same_file(Endpoint::Path(out), &given).is_some() {
+                    eprintln!(
+                        "me: the --out file and a --parent file are the same file (the same path, \
+                         a symlink or a hard link), and me does not write into a file it reads \
+                         its input from. Write to a new name."
+                    );
+                    return EXIT_REFUSED;
+                }
+            }
+
             // FIX_stdio_contract D6: an `--out` that is the `--in` file is
             // refused before the records are read. Argv records have no file.
             if records.is_empty() {
@@ -4113,6 +4133,24 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                     }
                 }
             }
+            let mut said = Vec::new();
+            for path in parent {
+                match parent_record(path) {
+                    Ok((record, warning)) => {
+                        if let Some(w) = warning.filter(|w| !said.contains(w)) {
+                            eprintln!("me: warning: {w}");
+                            said.push(w);
+                        }
+                        if !recs.contains(&record) {
+                            recs.push(record);
+                        }
+                    }
+                    Err((msg, code)) => {
+                        eprintln!("me: {msg}");
+                        return code;
+                    }
+                }
+            }
             let recs = recs;
 
             // G-P3.3. Stated BEFORE the passphrase ceremony for the same
@@ -4120,13 +4158,9 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             // operator reads after writing a passphrase down is a warning
             // about work already done.
             let admission = mnemonic_engrave::sysw::Admission {
-                allow_unsigned_inputs: *allow_unsigned_inputs,
                 pack_preimage: *pack_preimage,
                 phrase_looks_like_digest_ok: *phrase_looks_like_digest_ok,
             };
-            if *allow_unsigned_inputs {
-                report_unsigned_overrides(&recs);
-            }
             report_transaction_warnings(&recs);
             // H6 §3.3 warnings 1-3, HERE and not in `admit_check`: all three are
             // payload-wide, so none belongs in a per-record admission rule, and
@@ -4155,15 +4189,9 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             // twelve words that protect an artifact this refusal then declines
             // to build.
             //
-            // It takes `admission`, and that parameter is the whole of probe
-            // C-2: built without it, `--allow-unsigned-inputs --expect
-            // transaction` refused at exit 4 saying NO record of that kind is in
-            // the stream -- for a record the SAME invocation packs at exit 0
-            // without `--expect`. A false refusal carrying a false message, on
-            // the funds path, inside the feature added to prevent exactly that.
             // The value was parsed, as a setting, before the input was read.
             if let Some(kinds) = &expect_kinds {
-                let unmet = sysw::expect::check(&recs, kinds, admission);
+                let unmet = sysw::expect::check(&recs, kinds);
                 if !unmet.is_empty() {
                     // NO (1): the stream was compared against the operator's
                     // stated claim and came out no -- or INVALID (2) for a
@@ -4208,6 +4236,14 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
                         }
                     }
                 }
+            }
+
+            // Ruled 2026-12-27: what is engraved is valid but for a time lock, so a
+            // set that is not one signed transaction is not packed.
+            let bits = refuse_unconfirmed_sets(&recs);
+            if bits != exit::Bits::OK {
+                say_which_parent_is_wanted(&recs);
+                return bits_code(bits);
             }
 
             // SPEC_descriptor_input.md §5.1 — THE DISCRIMINATOR, keyed on
@@ -4284,6 +4320,11 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             // ordering change, not a second implementation of admission.
             if let Err(e) = sysw::admit_check(&recs, admission) {
                 eprintln!("me: {}", sysw_error(&e));
+                let unsigned =
+                    |r: &sysw::UnknownReason| matches!(r, sysw::UnknownReason::UnsignedInputs(_));
+                if matches!(&e, sysw::SyswError::Unclassifiable(_, r) if unsigned(r)) {
+                    say_which_parent_is_wanted(&recs);
+                }
                 return i32::from(e.exit_code());
             }
             report_repeated(&recs);
@@ -4552,7 +4593,7 @@ fn run_sysw(cmd: &SyswCmd) -> i32 {
             // engraves such a payload through its other doors.
             report_kit(&recs, &unconfirmed);
 
-            let contents = pack_contents(&recs, passphrase.is_some(), admission);
+            let contents = pack_contents(&recs, passphrase.is_some());
             let long = too_long(&recs);
             let blob = match sysw::pack_with(
                 take(recs),
@@ -4805,6 +4846,10 @@ fn record_summary(r: &str, class: mnemonic_engrave::sysw::record::Class) -> Stri
         C::Mt => "mt1 chunk".into(),
         C::Mr => "mr1 string".into(),
         C::Tx => format!("raw transaction (tx:), {} bytes", body_len()),
+        C::Parent => format!(
+            "parent transaction (parent:), {} bytes, not cut",
+            body_len()
+        ),
         C::Key => "cosigner key (key:)".into(),
         C::Hash => match parse(r) {
             Some(Ok(ComposerRecord::Hash(h))) => format!("{} hashlock (hash:)", h.kind().token()),
@@ -4818,18 +4863,15 @@ fn record_summary(r: &str, class: mnemonic_engrave::sysw::record::Class) -> Stri
 }
 
 /// FIX_me_pack_contents: `packed:` and one line per record, in the order given.
-fn pack_contents(
-    records: &[String],
-    sealed: bool,
-    adm: mnemonic_engrave::sysw::Admission,
-) -> Vec<String> {
+fn pack_contents(records: &[String], sealed: bool) -> Vec<String> {
     let n = records.len();
     let mut v = vec![format!(
         "packed:   {n} {}",
         if n == 1 { "record" } else { "records" }
     )];
+    let parents = mnemonic_engrave::sysw::tx::Parents::of(records);
     for (i, r) in records.iter().enumerate() {
-        let class = mnemonic_engrave::sysw::classify_with(r, adm);
+        let class = mnemonic_engrave::sysw::classify_beside(r, &parents);
         let place = if sealed && class.is_secret() {
             "sealed"
         } else {
@@ -5026,30 +5068,6 @@ fn report_unconfirmed(records: &[String]) -> Vec<usize> {
              could not decode; the device will treat it as a SECRET"
         );
     }
-    // `[mt-decode]` — the same rule for mt1 chunk sets, but PER SET rather
-    // than per record. G-P3.7: ruling 2026-08-25 makes "loudly" normative and
-    // more than the md/mk sibling does, because the five ways an mt1 set fails
-    // have five different remedies.
-    for (csid, idxs, problem) in mnemonic_engrave::sysw::mt::set_problems(records) {
-        let Some(p) = problem else { continue };
-        eprintln!(
-            "me: mt1 set {csid:05x} (records {}, as given; records count from 0) did NOT \n      \
-             confirm as one signed transaction. {}",
-            idxs.iter()
-                .map(usize::to_string)
-                .collect::<Vec<_>>()
-                .join(", "),
-            describe_set_problem(&p)
-        );
-        eprintln!(
-            "      It is PACKED and ENGRAVEABLE anyway (ruling 2026-08-25) -- every mt1 \n      \
-             string is independently valid, so the strings you have are worth cutting \n      \
-             and a missing one can be added later.\n      \
-             The device will REPLACE your plate legend with a re-encode warning, and \n      \
-             QR plates will be unavailable: a set that does not reassemble has no \n      \
-             transaction bytes to encode."
-        );
-    }
     walk.into_iter().map(|(i, _)| i).collect()
 }
 
@@ -5067,13 +5085,49 @@ fn report_kit(records: &[String], unconfirmed: &[usize]) {
     }
 }
 
+/// Every mt1 set that is not one signed transaction, on stderr; OK when there is none.
+fn refuse_unconfirmed_sets(records: &[String]) -> exit::Bits {
+    let mut bits = exit::Bits::OK;
+    for (csid, idxs, problem) in mnemonic_engrave::sysw::mt::set_problems(records) {
+        let Some(p) = problem else { continue };
+        let named: Vec<String> = idxs.iter().map(usize::to_string).collect();
+        eprintln!(
+            "me: mt1 set {csid:05x} (records {}, as given; records count from 0) did NOT \n      \
+             confirm as one signed transaction, so nothing was written. A plate is \n      \
+             cut only from one whole, signed transaction. {}",
+            named.join(", "),
+            describe_set_problem(&p)
+        );
+        bits |= exit::Bits::INVALID;
+    }
+    bits
+}
+
+/// A payment was refused though there is a `parent:` record: say what each empty input
+/// spends, so that the person can find the right file.
+fn say_which_parent_is_wanted(records: &[String]) {
+    for (input, txid, vout, again) in mnemonic_engrave::sysw::inputs_without_a_parent(records) {
+        if again {
+            eprintln!(
+                "me: input {input} spends an output that an input before it spends too, which no \
+                 node takes."
+            );
+            continue;
+        }
+        eprintln!(
+            "me: input {input} spends output {vout} of the transaction {txid}, and no `parent:` \
+             record here shows that output to be a pay-to-anchor one."
+        );
+    }
+}
+
 /// The word for a set that is no good: only one with a string too few is INCOMPLETE.
 fn set_state(p: &mnemonic_engrave::sysw::mt::SetProblem) -> &'static str {
     use mnemonic_engrave::sysw::mt::SetProblem as P;
     match p {
         P::Missing { .. } => "INCOMPLETE",
         P::UnsignedInputs { .. } => "NOT FULLY SIGNED",
-        P::DoesNotReassemble | P::NotATransaction | P::TxidDoesNotBind { .. } => "FAULTY",
+        P::DoesNotReassemble | P::NotATransaction | P::WtxidDoesNotBind { .. } => "FAULTY",
     }
 }
 
@@ -5105,25 +5159,30 @@ fn describe_set_problem(p: &mnemonic_engrave::sysw::mt::SetProblem) -> String {
         }
         P::DoesNotReassemble => "Every string of the set is here and they still do not \n      \
              reassemble -- duplicates that disagree, or a chunk the codec reads as \n      \
-             ambiguous. Re-encode the transaction with `mt encode`."
+             ambiguous. Run `mt verify` on them: it names a string that is here in two \n      \
+             copies. Leave out the wrong copy, or make the strings again with \n      \
+             `mt encode`."
             .into(),
         P::NotATransaction => "The set is COMPLETE and reassembles, and the bytes are NOT \n      \
              one serialized Bitcoin transaction. Whatever produced these strings did not \n      \
              encode a transaction; re-encode from the signed transaction itself."
             .into(),
-        P::TxidDoesNotBind { txid, csid } => format!(
-            "The set is complete and parses, and the transaction's txid is {txid}, whose \n      \
-             top 20 bits are {:05x} -- not the {csid:05x} every string declares. These \n      \
-             strings were not made from this transaction.",
-            u32::from_str_radix(&txid[..5], 16).unwrap_or(0)
+        P::WtxidDoesNotBind { wtxid, csid } => format!(
+            "The set is complete and parses, and the transaction's wtxid is {wtxid}, whose \n      \
+             top 20 bits are {:05x} -- not the {csid:05x} every string declares. A string \n      \
+             is wrong, or these strings are of different signings, or an old `mt` made \n      \
+             them. Run `mt verify` on them.",
+            u32::from_str_radix(&wtxid[..5], 16).unwrap_or(0)
         ),
         P::UnsignedInputs { txid, inputs } => format!(
             "The set is complete, reassembles, parses and binds to its set id -- and {} \n      \
              {} {NOT_FULLY_SIGNED}. \n      \
              Nothing else here can see that: \n      \
-             stripping the signatures leaves the txid ({txid}) unchanged, which is \n      \
-             precisely what the txid is defined to ignore. Re-export the FINALIZED \n      \
-             transaction from your signer.",
+             the strings were made from the bytes without these signatures, so their \n      \
+             number fits. The txid ({txid}) is \n      \
+             the same with and without the witnesses. Re-export the FINALIZED \n      \
+             transaction from your signer.\n      \
+             {ANCHOR_WAY} {NEEDS_NONE}",
             name_inputs(inputs),
             is_or_are(inputs)
         ),
@@ -5133,6 +5192,12 @@ fn describe_set_problem(p: &mnemonic_engrave::sysw::mt::SetProblem) -> String {
 /// What every host text says of an input with no signature, or with fewer than
 /// its script asks for.
 const NOT_FULLY_SIGNED: &str = "not fully signed (no signature, or fewer than its script asks for)";
+
+/// The one kind of empty input that is finished, and how `me` is shown it.
+const ANCHOR_WAY: &str = "An input that spends a pay-to-anchor output needs no signature: \
+     give the \n      transaction that made that output with --parent.";
+const NEEDS_NONE: &str = "An input that a timelock or \n      a preimage alone unlocks is \
+     refused too: me cannot tell it from an unsigned one.";
 
 /// The verb after [`name_inputs`].
 fn is_or_are(idx: &[usize]) -> &'static str {
@@ -5214,11 +5279,24 @@ fn sighash_warnings(t: &mnemonic_engrave::sysw::tx::TxSummary) -> Vec<String> {
         .collect()
 }
 
-/// What `me` says beside a transaction it takes: [`signature_count_warnings`] and
-/// [`sighash_warnings`].
+/// What `me` says beside a transaction it takes: [`signature_count_warnings`],
+/// [`sighash_warnings`], and that a spend of an anchor is worth nothing alone.
 fn transaction_warnings(t: &mnemonic_engrave::sysw::tx::TxSummary) -> Vec<String> {
     let mut all = signature_count_warnings(t);
     all.extend(sighash_warnings(t));
+    if !t.anchor_inputs.is_empty() {
+        all.push(format!(
+            "warning: {} {} a pay-to-anchor output, so this transaction can only be sent after \
+             the parent that made it, or together with it. The `parent:` record is not cut and \
+             may lack the signatures: keep the parent too, signed, until it is in a block.",
+            name_inputs(&t.anchor_inputs),
+            if t.anchor_inputs.len() == 1 {
+                "spends"
+            } else {
+                "spend"
+            },
+        ));
+    }
     all
 }
 
@@ -5245,6 +5323,7 @@ fn signature_count_warnings(t: &mnemonic_engrave::sysw::tx::TxSummary) -> Vec<St
 /// sets that confirm.
 fn report_transaction_warnings(records: &[String]) {
     use mnemonic_engrave::sysw;
+    let parents = sysw::tx::Parents::of(records);
     for (i, r) in records.iter().enumerate() {
         if !r.starts_with(sysw::record::TX_PREFIX) {
             continue;
@@ -5252,9 +5331,10 @@ fn report_transaction_warnings(records: &[String]) {
         let Ok(body) = sysw::record::decode_body(r) else {
             continue;
         };
-        let Ok(t) = sysw::tx::parse(&body) else {
+        let Ok(mut t) = sysw::tx::parse(&body) else {
             continue;
         };
+        parents.settle(&mut t);
         for w in transaction_warnings(&t) {
             eprintln!("me: record {i}, as given (records count from 0): {w}");
         }
@@ -5264,48 +5344,12 @@ fn report_transaction_warnings(records: &[String]) {
             continue;
         }
         let set: Vec<String> = idxs.iter().map(|&i| records[i].clone()).collect();
-        let Some((_, t)) = sysw::mt::decode_confirmed(&set) else {
+        let Some((_, t)) = sysw::mt::decode_confirmed(&set, &parents) else {
             continue;
         };
         for w in transaction_warnings(&t) {
             eprintln!("me: mt1 set {csid:05x}: {w}");
         }
-    }
-}
-
-/// `--allow-unsigned-inputs` (G-P3.3): one loud line per record the override
-/// actually admitted, naming the failing inputs.
-///
-/// SILENT when nothing needed it. A flag that shouts on every payload trains
-/// the operator to ignore the one payload where it matters — and this one
-/// matters: the artifact it lets through has the txid of a transaction that
-/// can never be broadcast.
-fn report_unsigned_overrides(records: &[String]) {
-    use mnemonic_engrave::sysw;
-    for (i, r) in records.iter().enumerate() {
-        if !r.starts_with(sysw::record::TX_PREFIX) {
-            continue;
-        }
-        let Ok(body) = sysw::record::decode_body(r) else {
-            continue;
-        };
-        let Ok(t) = sysw::tx::parse(&body) else {
-            continue;
-        };
-        if t.every_input_signed {
-            continue;
-        }
-        eprintln!(
-            "me: WARNING — record {i}, as given (records count from 0): {} of this \n      \
-             transaction {} {NOT_FULLY_SIGNED}. \n      \
-             ADMITTED because you passed --allow-unsigned-inputs.\n      \
-             txid {} — the SAME txid a fully signed version would have, because \n      \
-             stripping signatures is exactly what the txid ignores. If those inputs \n      \
-             need a signature, the plate you are about to cut can never be broadcast.",
-            name_inputs(&t.unsigned_inputs),
-            is_or_are(&t.unsigned_inputs),
-            t.txid_display,
-        );
     }
 }
 
@@ -5320,10 +5364,9 @@ fn report_unsigned_overrides(records: &[String]) {
 /// Merging them fixed two more defects that the five-pass shape had hidden:
 ///
 /// * A `tx:` record with UNSIGNED inputs printed TWICE. `classify` is strict, so
-///   under default admission such a record reads back `Class::Unknown`; the mt
+///   such a record reads back `Class::Unknown`; the mt
 ///   pass keyed on the PREFIX and described it in full, and the unclaimed pass
-///   then called the same record "unrecognised". Measured on a container packed
-///   with `--allow-unsigned-inputs`: two lines for record 0, the second
+///   then called the same record "unrecognised". Measured: two lines for record 0, the second
 ///   contradicting the first. One record now yields one line by construction.
 /// * `print_unclaimed_records` had been inserted between
 ///   `print_descriptor_confirmation`'s doc comment and its `fn`, so the
@@ -5332,7 +5375,7 @@ fn report_unsigned_overrides(records: &[String]) {
 ///   comment" to catch.
 ///
 /// THE `tx:` PREFIX IS CHECKED BEFORE `classify`, deliberately, and that order
-/// is what keeps an `--allow-unsigned-inputs` record from falling to the
+/// is what keeps an unsigned transaction of an older `me` from falling to the
 /// unclaimed arm. A reader may disagree with the writer; it may not go quiet.
 ///
 /// Set-level lines come after the per-record loop, because an mt SET is not a
@@ -5350,6 +5393,7 @@ fn print_records(s: &str) {
     // before.
     let mdmk_unconfirmed = sysw::record::mdmk_unconfirmed_why(&records);
     let mt_unconfirmed = sysw::mt::mt_unconfirmed(&records);
+    let parents = sysw::tx::Parents::of(&records);
     let faults = mnemonic_engrave::card_fault::faults(&records, true);
 
     for (i, r) in records.iter().enumerate() {
@@ -5360,7 +5404,7 @@ fn print_records(s: &str) {
             .map(|f| format!("; {}", f.sentence))
             .unwrap_or_default();
         if r.starts_with(sysw::record::TX_PREFIX) {
-            print_tx_line(i, r);
+            print_tx_line(i, r, &parents);
             continue;
         }
         match sysw::classify(r) {
@@ -5388,7 +5432,7 @@ fn print_records(s: &str) {
             other => print_classified_line(i, r, other, &fault),
         }
     }
-    print_mt_sets(&records);
+    print_mt_sets(&records, &parents);
     // A fault with no record to name has no line above. `show` reads a finished
     // payload, so the advice of `card_refusal` has nobody to follow it.
     for f in faults.iter().filter(|f| f.record.is_none()) {
@@ -5396,10 +5440,9 @@ fn print_records(s: &str) {
     }
 }
 
-/// Only mt1 uses the replacement legend on the device.
 fn mt_confirmation_state(unconfirmed: bool) -> &'static str {
     if unconfirmed {
-        "unconfirmed — engraveable, but the device REPLACES the legend"
+        "unconfirmed — do not cut it"
     } else {
         "confirmed"
     }
@@ -5407,19 +5450,20 @@ fn mt_confirmation_state(unconfirmed: bool) -> &'static str {
 
 /// A `tx:` record, keyed on the PREFIX rather than on `classify`.
 ///
-/// `classify` is strict, so a record admitted by `--allow-unsigned-inputs`
+/// `classify` is strict, so an unsigned transaction that an older `me` packed
 /// reads back as `Class::Unknown` -- and `show` listing nothing at all for a
 /// record the container demonstrably holds is worse than either verdict.
-fn print_tx_line(i: usize, r: &str) {
+fn print_tx_line(i: usize, r: &str, parents: &mnemonic_engrave::sysw::tx::Parents) {
     use mnemonic_engrave::sysw;
     let Ok(b) = sysw::record::decode_body(r) else {
         outln!("public record {i}: `tx:` record whose body is not lowercase hex");
         return;
     };
-    let Ok(t) = sysw::tx::parse(&b) else {
+    let Ok(mut t) = sysw::tx::parse(&b) else {
         outln!("public record {i}: `tx:` record whose body is not a transaction");
         return;
     };
+    parents.settle(&mut t);
     let not_checked: Vec<usize> = t.signature_count_unknown.iter().map(|(n, _)| *n).collect();
     if t.every_input_signed && not_checked.is_empty() {
         outln!(
@@ -5443,16 +5487,31 @@ fn print_tx_line(i: usize, r: &str) {
         outln!(
             "public record {i}: raw transaction with UNSIGNED input(s) — txid {}, {} \
              bytes; {} {} {NOT_FULLY_SIGNED}, so a plate cut from \
-             this can never be broadcast. It was packed with --allow-unsigned-inputs.",
+             this can never be broadcast. An older me packed it.",
             t.txid_display,
             t.size,
             name_inputs(&t.unsigned_inputs),
             is_or_are(&t.unsigned_inputs),
         );
     }
+    print_anchor_inputs(&t);
     for w in transaction_warnings(&t) {
         outln!("      {w}");
     }
+}
+
+/// The inputs that hold no signature and need none.
+fn print_anchor_inputs(t: &mnemonic_engrave::sysw::tx::TxSummary) {
+    let (spend, need) = match t.anchor_inputs.len() {
+        0 => return,
+        1 => ("spends", "needs"),
+        _ => ("spend", "need"),
+    };
+    outln!(
+        "      {} {spend} a pay-to-anchor output and {need} no signature: a `parent:` record \
+         here proves it",
+        name_inputs(&t.anchor_inputs)
+    );
 }
 
 /// §5.2's record in `show` for a `Descriptor`.
@@ -5507,6 +5566,15 @@ fn print_classified_line(
         // Claimed by a printer above; unreachable here, and named rather than
         // wildcarded so the exhaustiveness stays real.
         C::MdMk | C::Mt | C::Descriptor => {}
+        C::Parent => {
+            let read = mnemonic_engrave::sysw::record::decode_body(r).ok();
+            let txid = read.and_then(|b| mnemonic_engrave::sysw::tx::parent(&b).ok());
+            outln!(
+                "public record {i}: parent transaction (parent:) — txid {}; it is proof for \
+                 another record, and no plate is cut from it",
+                txid.map(|t| t.txid_display).unwrap_or_default()
+            );
+        }
         C::Key | C::Hash | C::Now | C::Phrase => {
             let Some(Ok(rec)) = parse(r) else {
                 // Classified as a composer record but unparseable: say so
@@ -5583,16 +5651,15 @@ fn print_classified_line(
 /// The mt SET lines, after every per-record line. A set is not a record and has
 /// no index to sort by.
 ///
-/// PER SET, and the unconfirmed ones say WHY -- ruling 2026-08-25 requires
-/// `show` to carry the same diagnosis `pack` printed, because a stderr line is
-/// gone in a week and this is the one an operator can re-run.
-fn print_mt_sets(records: &[String]) {
+/// PER SET, and the unconfirmed ones say WHY. `pack` refuses such a set; an older
+/// `me` packed it.
+fn print_mt_sets(records: &[String], parents: &mnemonic_engrave::sysw::tx::Parents) {
     use mnemonic_engrave::sysw;
     for (csid, idxs, problem) in sysw::mt::set_problems(records) {
         let set: Vec<String> = idxs.iter().map(|&i| records[i].clone()).collect();
         match problem {
             None => {
-                let Some((_, t)) = sysw::mt::decode_confirmed(&set) else {
+                let Some((_, t)) = sysw::mt::decode_confirmed(&set, parents) else {
                     continue;
                 };
                 outln!(
@@ -5604,6 +5671,7 @@ fn print_mt_sets(records: &[String]) {
                     t.outputs,
                     set.len()
                 );
+                print_anchor_inputs(&t);
                 for w in transaction_warnings(&t) {
                     outln!("      {w}");
                 }
@@ -6272,7 +6340,8 @@ fn argv_records_guard(argv: &[String], allow_argv_secret: bool) -> Result<(), (S
         // above: a near-miss like ` TX:<hex>` is refused here for the
         // BEARER reason rather than three screens later for a formatting
         // one. `classify` would call that shape `Unknown`.
-        let by_prefix = trimmed.starts_with(mnemonic_engrave::sysw::record::TX_PREFIX);
+        let by_parent = trimmed.starts_with(mnemonic_engrave::sysw::record::PARENT_PREFIX);
+        let by_prefix = by_parent || trimmed.starts_with(mnemonic_engrave::sysw::record::TX_PREFIX);
         if allow_argv_secret {
             let class = mnemonic_engrave::sysw::classify(&trimmed);
             open = open || by_prefix || class.is_argv_forbidden();
@@ -6302,7 +6371,9 @@ fn argv_records_guard(argv: &[String], allow_argv_secret: bool) -> Result<(), (S
             // The private-channel EXAMPLE must match the class. Showing
             // `mt encode --qr | me sysw pack` to someone who pasted a seed
             // phrase is advice for a different artifact entirely.
-            let example = if by_prefix || class.is_bearer() {
+            let example = if by_parent {
+                "    me sysw pack --in payment.txt --parent parent.hex --out p.bin"
+            } else if by_prefix || class.is_bearer() {
                 mnemonic_engrave::sysw::advice::BEARER_PRIVATE_CHANNEL_EXAMPLE
             } else {
                 mnemonic_engrave::sysw::advice::SECRET_PRIVATE_CHANNEL_EXAMPLE
@@ -6310,7 +6381,9 @@ fn argv_records_guard(argv: &[String], allow_argv_secret: bool) -> Result<(), (S
             // The history steps are BUILT by `io::remedy`, so a test can run
             // the emitted line rather than a copy of it.
             let purge = mnemonic_engrave::io::remedy::history_purge_block("me sysw pack");
-            let (what, why) = if by_prefix || class == Class::Tx {
+            let (what, why) = if by_parent {
+                ("a `parent:` record", "It can hold the signatures of a transaction -- anyone who can read it could broadcast that")
+            } else if by_prefix || class == Class::Tx {
                 ("a `tx:` record", "A raw signed transaction is a BEARER instrument -- anyone who can read it can broadcast it")
             } else if class == Class::Mt {
                 ("an `mt1` string", "An mt1 set carries a signed transaction -- anyone who can read the set can broadcast it")
@@ -6485,6 +6558,48 @@ fn read_stdin_records() -> Result<Zeroizing<Vec<String>>, (String, i32)> {
     Ok(Zeroizing::new(split_record_stream(&read_stdin_raw(
         "the records, one per line,",
     )?)))
+}
+
+/// `--parent`: the record that a file's transaction becomes, and a warning when an input
+/// of it is empty.
+fn parent_record(path: &std::path::Path) -> Result<(String, Option<String>), (String, i32)> {
+    use mnemonic_engrave::sysw;
+    let raw = std::fs::read_to_string(path).map_err(|e| {
+        let msg = format!("cannot read the --parent file: {e}");
+        (msg, read_err_code(&e))
+    })?;
+    let hex_text: String = raw
+        .trim_start_matches('\u{feff}')
+        .split_whitespace()
+        .collect();
+    let hex_text = hex_text.to_ascii_lowercase();
+    let read = sysw::record::decode_body(&format!("{}{hex_text}", sysw::record::TX_PREFIX)).ok();
+    let read = read.and_then(|b| {
+        let t = sysw::tx::parse(&b).ok()?;
+        Some((sysw::tx::without_witnesses(&b).ok()?, t))
+    });
+    let Some((bare, t)) = read else {
+        let msg = "the --parent file is not one raw transaction in hex, signed or not. With \
+                   Bitcoin Core: `bitcoin-cli getrawtransaction <txid>` for one that is \
+                   sent, or the `hex` field of the answer that signed it.";
+        return Err((msg.to_string(), EXIT_INVALID));
+    };
+    let empty: Vec<usize> = t.empty_inputs.iter().map(|(n, _, _)| *n).collect();
+    let warning = (!empty.is_empty()).then(|| {
+        format!(
+            "the --parent transaction {} is perhaps not signed: its {} {} empty. Where such an input \
+             spends a pay-to-anchor output, nothing is missing. Where it spends a legacy or a \
+             nested segwit coin, signing it gives the transaction another id, and the payment \
+             that spends it can then never be sent: sign the parent first, build and sign the \
+             payment on the signed one, and give the signed file. Where it spends a native segwit \
+             or taproot coin, the id stays as it is.",
+            t.txid_display,
+            name_inputs(&empty),
+            is_or_are(&empty),
+        )
+    });
+    let record = format!("{}{}", sysw::record::PARENT_PREFIX, hex(&bare));
+    Ok((record, warning))
 }
 
 /// Move a vector out of its `Zeroizing` wrapper without copying its strings,
@@ -6941,6 +7056,11 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
                     // the shell's history (fixdoc28-n1, s3-remedy-argv).
                     if *prefix == "pass:" {
                         head
+                    } else if *prefix == "parent:" {
+                        format!(
+                            "{head} Leave the record out and give the file of that transaction \
+                             with --parent: me makes the record."
+                        )
                     } else if *prefix == "tx:" {
                         format!(
                             "{head} Give the transaction's own hex and nothing else after \
@@ -6960,6 +7080,22 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
                      prefix is RESERVED for a raw signed transaction — produce the record \
                      with `mt encode --qr` rather than by hand"
                 ),
+                U::NotAParent(e) => {
+                    use mnemonic_engrave::sysw::tx::ParentError as Q;
+                    let why = match e {
+                        Q::NotATransaction(e) => {
+                            format!("the bytes are not one serialized Bitcoin transaction ({e})")
+                        }
+                        Q::HoldsWitnesses => "the transaction holds witnesses, which such a \
+                             record leaves out"
+                            .to_string(),
+                    };
+                    format!(
+                        "record {i}, as given (records count from 0) begins `parent:` and its \
+                         body is hex, but {why}. Leave the record out and give the file of \
+                         that transaction with --parent: me makes the record."
+                    )
+                }
                 U::UnsignedInputs(idx) => format!(
                     "record {i}, as given (records count from 0) is a `tx:` record whose transaction \
                      parses but whose {} {} {NOT_FULLY_SIGNED} — it is \
@@ -6971,8 +7107,7 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
                      Re-export the FINALIZED transaction from your signer. An input that \
                      waits for a timelock must have its sequence number set before it is \
                      signed.\n      \
-                     If those inputs need no signature (a P2A anchor spend, a timelock or a \
-                     preimage alone), pass --allow-unsigned-inputs.",
+                     {ANCHOR_WAY} {NEEDS_NONE}",
                     name_inputs(idx),
                     is_or_are(idx)
                 ),
@@ -7098,7 +7233,7 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
                 U::Unrecognised => format!(
                     "record {i}, as given (records count from 0) is not a form this container can \
                      place: not a BIP-39 mnemonic, not an md1/mk1/mr1/ms1/mt1 string, and not \
-                     a `text:`/`pass:`/`tx:`/`key:`/`hash:`/`now:`/`phrase:` record. Addresses are not \
+                     a `text:`/`pass:`/`tx:`/`parent:`/`key:`/`hash:`/`now:`/`phrase:` record. Addresses are not \
                      classifiable here, \
                      and neither is a wallet descriptor `me` refuses — see sysw::classify"
                 ),
@@ -7131,6 +7266,11 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
         E::SecondNow(i) => format!(
             "record {i}, as given (records count from 0) is a second now: record.\n      record {i}: a second \
              now: record; only one is allowed. Remove one."
+        ),
+        E::ParentNotNeeded(i) => format!(
+            "record {i} (records count from 0; those of --parent stand last) is a parent \
+             transaction, and no empty input of a payment here spends a pay-to-anchor output \
+             of it. Give the transaction whose id that input names, or leave --parent out."
         ),
         E::PassphraseMismatch => "a sealed payload needs a passphrase, and none was given".into(),
         E::NotEnterableOnDevice(n) => format!(
@@ -7216,8 +7356,8 @@ mod tests {
             (P::DoesNotReassemble, "FAULTY"),
             (P::NotATransaction, "FAULTY"),
             (
-                P::TxidDoesNotBind {
-                    txid: txid.clone(),
+                P::WtxidDoesNotBind {
+                    wtxid: txid.clone(),
                     csid: 1,
                 },
                 "FAULTY",

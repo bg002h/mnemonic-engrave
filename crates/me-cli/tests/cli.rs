@@ -1259,10 +1259,9 @@ fn the_exit_code_vocabulary_is_one_vocabulary() {
         },
         // ON STDIN, not argv: argv is refused before admission is even
         // considered (the case above), so the unsigned-input refusal can only
-        // be reached through a private channel. `--allow-unsigned-inputs`
-        // waives it: 8 (the spec's own worked example).
+        // be reached through a private channel. No flag waives it: 2.
         Case {
-            code: 8,
+            code: 2,
             args: s(&["sysw", "pack", "--no-passphrase"]),
             stdin: format!("tx:{STRIPPED}\n"),
             why: "a transaction with an unsigned input",
@@ -1427,7 +1426,7 @@ fn bundle_emits_sets_in_input_order_not_set_id_order() {
 }
 
 const MT1_VALID: &str =
-    "mt1p9h8jqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023skwkeud2229sax";
+    "mt1p64chqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023sdu3a3jt9kk9kf";
 
 #[test]
 fn echo_labels_mt1_input_as_mt1() {

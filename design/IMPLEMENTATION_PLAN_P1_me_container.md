@@ -1920,7 +1920,7 @@ python3 -c "cs='qpzry9x8gf2tvdw0s3jn54khce6mua7l'; print([c in cs for c in '1bio
 
   ## §1.4a's cost 1: `me` REFUSES a bare mt1 record today -- exit 4, Unrecognised
 cargo run --quiet --bin me -- sysw pack --no-passphrase \
-  'mt1p9h8jqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023skwkeud2229sax' \
+  'mt1p64chqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023sdu3a3jt9kk9kf' \
   >/dev/null
 
   ## §1.4a's cost 1, at source: classify() matches md/mk/ms and nothing else

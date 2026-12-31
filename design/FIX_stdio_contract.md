@@ -133,7 +133,7 @@ D5. `--out --allow-argv-secret` already fails at clap with `error: a value is re
 
 ### J8 same file, replace notice
 
-D6. An output file that is the same file as the `--in` file (`same_file(Endpoint::Path(out), &[Endpoint::Path(in)])`
+D6. (2026-12-27: `sysw pack --out` that is a `--parent` file is refused the same way, 8, before the records are read.) An output file that is the same file as the `--in` file (`same_file(Endpoint::Path(out), &[Endpoint::Path(in)])`
     of `mnemonic_io_lib::write`, already imported at `main.rs:3050`: the same path, a symlink or a hard link) is
     refused with exit 8 (REFUSED) and `<D>` on stderr, before the input is read: `sysw pack --in F --out F` (R20
     sealed, R21, R22 symlink, R23 hard link), the converter `--in F --out F` (R24), `seal --in F --out F` (R25),

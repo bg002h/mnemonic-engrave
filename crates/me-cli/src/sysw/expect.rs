@@ -13,7 +13,7 @@
 //! | --- | --- |
 //! | `descriptor` | **HRP `'d'`** (`md1`) **or** `Class::Descriptor` — never by `Class::MdMk` |
 //! | `cosigner` | **HRP `'k'`** (`mk1`) — *not* by `Class` |
-//! | `transaction` | `Class::Mt` ∪ `Class::Tx`, under the caller's `Admission` |
+//! | `transaction` | `Class::Mt` ∪ `Class::Tx` |
 //! | `mnemonic` | `Class::Mnemonic` |
 //! | `secret` | `Class::Codex32Secret` |
 //!
@@ -39,14 +39,6 @@
 //! **`FreeText` and `Unknown` are deliberately unnameable.** `--expect` states
 //! what must be PRESENT, and neither can be required of a stream.
 //!
-//! ## Admission is a parameter, and omitting it creates a FALSE REFUSAL
-//!
-//! Built without it, `me sysw pack --allow-unsigned-inputs --expect transaction`
-//! refuses at exit 4 saying *no record of that kind is in the stream* — for a
-//! record the **same invocation packs at exit 0 without `--expect`**. A false
-//! refusal carrying a false message, on the funds path, inside the feature
-//! added to prevent exactly that. So the kind test takes the `Admission` flags.
-//!
 //! ## Completeness needs THREE walks, not one
 //!
 //! Presence is not enough: a half-transmitted set is present and useless.
@@ -57,7 +49,7 @@
 //!    back through [`super::record::card_hrp`] to learn which kind is broken.
 //!    It keeps the REASON (F-449 stage 4a): an md1 at a wire version this
 //!    build does not read becomes [`Unmet::UnreadableVersion`], never
-//!    [`Unmet::Incomplete`]'s "does not reassemble";
+//!    [`Unmet::Incomplete`]'s "does not confirm";
 //! 3. [`super::mt::mt_unconfirmed`], because walk 2 is **blind to `mt1`
 //!    entirely** — it filters on `Class::MdMk`, and an `mt1` chunk is
 //!    `Class::Mt`. Measured on three of six even chunks:
@@ -69,7 +61,6 @@
 //! remedy.
 
 use super::record::{card_hrp, mdmk_unconfirmed_why_quiet, Class, Unconfirmed};
-use super::Admission;
 
 /// A kind a container may be required to hold.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -114,25 +105,25 @@ impl Kind {
         }
     }
 
-    /// Does `record` satisfy this kind, under `adm`?
-    fn matches(self, record: &str, adm: Admission) -> bool {
+    /// Does `record` satisfy this kind?
+    fn matches(self, record: &str, parents: &super::tx::Parents) -> bool {
         match self {
             // Two carriers, and neither is `Class::MdMk`: that variant cannot
             // tell 'd' from 'k', while `Class::Descriptor` names §5.2's record
             // exactly and no cosigner card can reach it.
             Kind::Descriptor => {
-                card_hrp(record) == Some('d')
-                    || super::classify_with(record, adm) == Class::Descriptor
+                card_hrp(record) == Some('d') || super::classify(record) == Class::Descriptor
             }
             Kind::Cosigner => card_hrp(record) == Some('k'),
             // The union is deliberate: a transaction reaches the device either
             // as an mt1 SET of text plates or as a single `tx:` record for the
             // QR path, and an operator asking for "a transaction" means either.
             Kind::Transaction => {
-                matches!(super::classify_with(record, adm), Class::Mt | Class::Tx)
+                let class = super::classify_beside(record, parents);
+                matches!(class, Class::Mt | Class::Tx)
             }
-            Kind::Mnemonic => super::classify_with(record, adm) == Class::Mnemonic,
-            Kind::Secret => super::classify_with(record, adm) == Class::Codex32Secret,
+            Kind::Mnemonic => super::classify(record) == Class::Mnemonic,
+            Kind::Secret => super::classify(record) == Class::Codex32Secret,
         }
     }
 }
@@ -142,12 +133,13 @@ impl Kind {
 pub enum Unmet {
     /// Nothing in the stream is of this kind.
     Absent(Kind),
-    /// Records of this kind are present, but the set does not reassemble —
+    /// Records of this kind are present, but the set does not confirm (not whole, or not
+    /// of one card or transaction) —
     /// so what is there cannot be restored from.
     Incomplete { kind: Kind, indices: Vec<usize> },
     /// A record of this kind is present, but it is an md1 at a wire version
     /// this build does not read (F-449 stage 4a, SPEC §6a). Reported apart
-    /// from [`Unmet::Incomplete`], whose "does not reassemble" would be a
+    /// from [`Unmet::Incomplete`], whose "not a backup" would be a
     /// false statement about a card that may be whole.
     UnreadableVersion { kind: Kind, index: usize, got: u8 },
     /// An md1 card that md-codec does not read because money sent to its wallet
@@ -223,17 +215,18 @@ pub fn parse_kinds(spec: &str) -> Result<Vec<Kind>, String> {
 
 /// Check `records` against every stated `kind`. An empty result means every
 /// expectation was met.
-pub fn check(records: &[String], kinds: &[Kind], adm: Admission) -> Vec<Unmet> {
+pub fn check(records: &[String], kinds: &[Kind]) -> Vec<Unmet> {
     // Walk 2 and walk 3, computed once each rather than per kind.
     let mdmk_bad = mdmk_unconfirmed_why_quiet(records);
     let mt_bad = super::mt::mt_unconfirmed(records);
+    let parents = super::tx::Parents::of(records);
 
     let mut out = Vec::new();
     for &kind in kinds {
         let present: Vec<usize> = records
             .iter()
             .enumerate()
-            .filter(|(_, r)| kind.matches(r, adm))
+            .filter(|(_, r)| kind.matches(r, &parents))
             .map(|(i, _)| i)
             .collect();
         if present.is_empty() {
@@ -332,16 +325,22 @@ pub fn describe(u: &Unmet) -> String {
             "--expect {} was not met: NO record of that kind is in the stream.\n      \
              Looking for {}.\n      \
              Nothing was written -- a container built without it would flash and \
-             engrave, and the gap would only show when someone tried to restore.",
+             engrave, and the gap would only show when someone tried to restore.{}",
             k.name(),
-            k.describes()
+            k.describes(),
+            if *k == Kind::Transaction {
+                "\n      A `tx:` record that is not one fully signed transaction does not count: \
+                 run this without --expect to see why."
+            } else {
+                ""
+            }
         ),
         Unmet::Incomplete { kind, indices } => format!(
             "--expect {} was not met: records of that kind ARE present, but the set \
-             does not reassemble.\n      \
+             does not confirm.\n      \
              Unconfirmed at record {} (records count from 0).\n      \
-             A partial set is not a backup: it passes every checksum it carries and \
-             still cannot be restored from. Nothing was written.",
+             A set that does not confirm is not a backup: it passes every checksum it \
+             carries and still cannot be restored from. Nothing was written.",
             kind.name(),
             indices
                 .iter()
@@ -394,12 +393,12 @@ mod tests {
 
     const MD1_A: &str = "md1p33ceqsqyq802gggqpsq95zdx5fvqx4zsqqqqqq99tzyzyzdv7xh9v9l9l6g8we7mqk";
     const MT_EVEN: [&str; 6] = [
-        "mt1p9h8jqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023skwkeud2229sax",
-        "mt1p9h8jqq9qqphgdqqqqqqqq0mllllupyqj6vqqqqqqqqzcqpfsw7ph2rt5w54kt768636cls8zxg0najlzunp",
-        "mt1p9h8jqq9qqzj8yqpnzw4vl2rwffqyqqqqqkqq282yyhc2vavd20hvk94pz39hts3u5s9a0qd8pwskxfl7ju5",
-        "mt1p9h8jqq9qqrqfrnq3qzyp77h37cnxzvwutegzmzy5zrrrfvrpykdfsckvk03dcq6rcjtvlsfcglv7zx43yaz",
-        "mt1p9h8jqq9qqylgpzqmhcwhuupdvnrc82rncvzzdahpgjsdwgu52jd7vmxsve9x3w5ujeqyssuvddxvwqze4ve",
-        "mt1p9h8jqq9qq9qdcc7h75twfxyf340c4sgqzhfdq6xtgt7zhxngpwa049l0z59l6jqcqqqqqq5k5y2ye5nv8yf",
+        "mt1p64chqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023sdu3a3jt9kk9kf",
+        "mt1p64chqq9qqphgdqqqqqqqq0mllllupyqj6vqqqqqqqqzcqpfsw7ph2rt5w54kt768636clsuspvzvuar3fcw",
+        "mt1p64chqq9qqzj8yqpnzw4vl2rwffqyqqqqqkqq282yyhc2vavd20hvk94pz39hts3u5s9a0qk4x2af8xrd8hm",
+        "mt1p64chqq9qqrqfrnq3qzyp77h37cnxzvwutegzmzy5zrrrfvrpykdfsckvk03dcq6rcjtvlsj20mpprffz3kd",
+        "mt1p64chqq9qqylgpzqmhcwhuupdvnrc82rncvzzdahpgjsdwgu52jd7vmxsve9x3w5ujeqyss872ftn0072q8k",
+        "mt1p64chqq9qq9qdcc7h75twfxyf340c4sgqzhfdq6xtgt7zhxngpwa049l0z59l6jqcqqqqqq0ynq8mcm0lj0x",
     ];
 
     fn recs(v: &[&str]) -> Vec<String> {

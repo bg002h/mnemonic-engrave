@@ -281,7 +281,7 @@ fn me_calls_no_policy_a_backup_that_md_refuses() {
                 if code != Some(want)
                     || stderr.matches(&why).count() != 1
                     || stderr.matches("Send no money to this wallet").count() != 1
-                    || stderr.contains("does not reassemble")
+                    || stderr.contains("the set does not confirm")
                     || stderr.contains("backup needs")
                 {
                     wrong.push(format!("{} {args:?}: exit {code:?} {stderr}", r["name"]));

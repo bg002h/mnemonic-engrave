@@ -39,12 +39,12 @@ const DESCRIPTOR_VECTORS: &str = "testdata/descriptor_seam_vectors.json";
 /// is exactly what a capture of the EXISTING surface must not contain.
 const LITERALS: &[(&str, &str)] = &[
     // `mt1` — the "even" set from mt-codec's pinned corpus, src/sysw/mt.rs:256.
-    ("mt.rs/even#0", "mt1p9h8jqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023skwkeud2229sax"),
-    ("mt.rs/even#1", "mt1p9h8jqq9qqphgdqqqqqqqq0mllllupyqj6vqqqqqqqqzcqpfsw7ph2rt5w54kt768636cls8zxg0najlzunp"),
-    ("mt.rs/even#2", "mt1p9h8jqq9qqzj8yqpnzw4vl2rwffqyqqqqqkqq282yyhc2vavd20hvk94pz39hts3u5s9a0qd8pwskxfl7ju5"),
-    ("mt.rs/even#3", "mt1p9h8jqq9qqrqfrnq3qzyp77h37cnxzvwutegzmzy5zrrrfvrpykdfsckvk03dcq6rcjtvlsfcglv7zx43yaz"),
-    ("mt.rs/even#4", "mt1p9h8jqq9qqylgpzqmhcwhuupdvnrc82rncvzzdahpgjsdwgu52jd7vmxsve9x3w5ujeqyssuvddxvwqze4ve"),
-    ("mt.rs/even#5", "mt1p9h8jqq9qq9qdcc7h75twfxyf340c4sgqzhfdq6xtgt7zhxngpwa049l0z59l6jqcqqqqqq5k5y2ye5nv8yf"),
+    ("mt.rs/even#0", "mt1p64chqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023sdu3a3jt9kk9kf"),
+    ("mt.rs/even#1", "mt1p64chqq9qqphgdqqqqqqqq0mllllupyqj6vqqqqqqqqzcqpfsw7ph2rt5w54kt768636clsuspvzvuar3fcw"),
+    ("mt.rs/even#2", "mt1p64chqq9qqzj8yqpnzw4vl2rwffqyqqqqqkqq282yyhc2vavd20hvk94pz39hts3u5s9a0qk4x2af8xrd8hm"),
+    ("mt.rs/even#3", "mt1p64chqq9qqrqfrnq3qzyp77h37cnxzvwutegzmzy5zrrrfvrpykdfsckvk03dcq6rcjtvlsj20mpprffz3kd"),
+    ("mt.rs/even#4", "mt1p64chqq9qqylgpzqmhcwhuupdvnrc82rncvzzdahpgjsdwgu52jd7vmxsve9x3w5ujeqyss872ftn0072q8k"),
+    ("mt.rs/even#5", "mt1p64chqq9qq9qdcc7h75twfxyf340c4sgqzhfdq6xtgt7zhxngpwa049l0z59l6jqcqqqqqq0ynq8mcm0lj0x"),
     // `tx:` and `pass:` — tests/argv_secret_guard.rs:55,59.
     ("argv_secret_guard.rs/TX", "tx:020000000001017c8da925af70e49a12b0cea7b639df5037c87b7fa61f262b86ac32c47aa3ba1a0000000000fdffffff02404b4c0000000000160014c1de0dd435d1d4ad97ed1f51d63f91c800cc4eab3ea1b92901000000160014751097c299d6354fbb2c5a84512dd708f2902f5e0247304402207debc7d89984c7717940b622504318d2c184966a618b32cf8b700d0f125b3ffa02206ef875f9c0b5931e0ea1cf0c109bdb8512835c8e51526f99b3419929a2ea7259012103718f5fd45b926226357e2b0400574b41a32d0bf0ae69a02eebea5fbc542ff52060000000"),
     ("argv_secret_guard.rs/PASS", "pass:6869"),
@@ -73,6 +73,7 @@ fn class_name(c: Class) -> &'static str {
         Class::Mt => "Mt",
         Class::Mr => "Mr",
         Class::Tx => "Tx",
+        Class::Parent => "Parent",
         Class::Address => "Address",
         Class::Key => "Key",
         Class::Hash => "Hash",

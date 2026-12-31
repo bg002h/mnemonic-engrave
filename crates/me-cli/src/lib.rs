@@ -225,7 +225,7 @@ mod tests {
     #[test]
     fn converts_mt1_to_ndef_and_refuses_damage() {
         const MT1: &str =
-            "mt1p9h8jqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023skwkeud2229sax";
+            "mt1p64chqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023sdu3a3jt9kk9kf";
         let bytes = convert(MT1).unwrap();
         assert_eq!(ndef::decode_text_tlv(&bytes).as_deref(), Some(MT1));
         let mut bad = MT1.to_string();

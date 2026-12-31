@@ -25,16 +25,13 @@ const MK1_A: &str = "mk1ppz63tpqpcq3dg4m5wdx5fvqqvzg3vs7mpf0rz2j43zpzpxk0rtjkqkh
 const MK1_B: &str =
     "mk1ppz63tppkeg9pdvqz5744004gvzecsknw6tu25yv3exfhkl6w5zm9e4t2ktpvu2p5pqc6e6vk8s6f";
 const MT_EVEN: [&str; 6] = [
-    "mt1p9h8jqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023skwkeud2229sax",
-    "mt1p9h8jqq9qqphgdqqqqqqqq0mllllupyqj6vqqqqqqqqzcqpfsw7ph2rt5w54kt768636cls8zxg0najlzunp",
-    "mt1p9h8jqq9qqzj8yqpnzw4vl2rwffqyqqqqqkqq282yyhc2vavd20hvk94pz39hts3u5s9a0qd8pwskxfl7ju5",
-    "mt1p9h8jqq9qqrqfrnq3qzyp77h37cnxzvwutegzmzy5zrrrfvrpykdfsckvk03dcq6rcjtvlsfcglv7zx43yaz",
-    "mt1p9h8jqq9qqylgpzqmhcwhuupdvnrc82rncvzzdahpgjsdwgu52jd7vmxsve9x3w5ujeqyssuvddxvwqze4ve",
-    "mt1p9h8jqq9qq9qdcc7h75twfxyf340c4sgqzhfdq6xtgt7zhxngpwa049l0z59l6jqcqqqqqq5k5y2ye5nv8yf",
+    "mt1p64chqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023sdu3a3jt9kk9kf",
+    "mt1p64chqq9qqphgdqqqqqqqq0mllllupyqj6vqqqqqqqqzcqpfsw7ph2rt5w54kt768636clsuspvzvuar3fcw",
+    "mt1p64chqq9qqzj8yqpnzw4vl2rwffqyqqqqqkqq282yyhc2vavd20hvk94pz39hts3u5s9a0qk4x2af8xrd8hm",
+    "mt1p64chqq9qqrqfrnq3qzyp77h37cnxzvwutegzmzy5zrrrfvrpykdfsckvk03dcq6rcjtvlsj20mpprffz3kd",
+    "mt1p64chqq9qqylgpzqmhcwhuupdvnrc82rncvzzdahpgjsdwgu52jd7vmxsve9x3w5ujeqyss872ftn0072q8k",
+    "mt1p64chqq9qq9qdcc7h75twfxyf340c4sgqzhfdq6xtgt7zhxngpwa049l0z59l6jqcqqqqqq0ynq8mcm0lj0x",
 ];
-/// A transaction with one input carrying neither a scriptSig nor a witness —
-/// what `--allow-unsigned-inputs` exists to admit.
-const TX_MIXED_STRIPPED: &str = "020000000211111111111111111111111111111111111111111111111111111111111111110000000048473044022030303030303030303030303030303030303030303030303030303030303030300220303030303030303030303030303030303030303030303030303030303030303001ffffffff22222222222222222222222222222222222222222222222222222222222222220100000000ffffffff0150c3000000000000160014333333333333333333333333333333333333333300000000";
 
 struct Run {
     code: i32,
@@ -127,7 +124,7 @@ fn expect_descriptor_refuses_an_incomplete_md1_set() {
     let r = pack(dir.path(), &[MD1_A], &["--expect", "descriptor"]);
     assert_eq!(r.code, 1, "{}", r.err);
     assert!(
-        r.err.contains("does not reassemble"),
+        r.err.contains("the set does not confirm"),
         "the refusal must distinguish INCOMPLETE from ABSENT -- they need \
          different fixes: {}",
         r.err
@@ -160,7 +157,7 @@ fn expect_transaction_refuses_an_incomplete_mt1_set() {
     let r = pack(dir.path(), &half, &["--expect", "transaction"]);
     assert_eq!(r.code, 1, "{}", r.err);
     assert!(
-        r.err.contains("does not reassemble"),
+        r.err.contains("the set does not confirm"),
         "half an mt1 set is present and unrestorable: {}",
         r.err
     );
@@ -175,51 +172,6 @@ fn expect_transaction_refuses_an_incomplete_mt1_set() {
     // Control: the complete six-chunk set satisfies it.
     let r = pack(dir.path(), &MT_EVEN, &["--expect", "transaction"]);
     assert_eq!(r.code, 0, "a complete mt1 set must pack: {}", r.err);
-}
-
-/// **`--expect` MUST CONSULT `Admission`, or it invents a false refusal on the
-/// funds path.**
-///
-/// Built without it, `--allow-unsigned-inputs --expect transaction` refuses at
-/// exit 4 saying *NO record of that kind is in the stream* — for a record the
-/// **same invocation packs at exit 0 without `--expect`**. A false refusal
-/// carrying a false message, inside the feature added to prevent exactly that.
-#[test]
-fn allow_unsigned_inputs_and_expect_transaction_do_not_falsely_refuse() {
-    let dir = tempfile::tempdir().unwrap();
-    let rec = format!("tx:{TX_MIXED_STRIPPED}");
-
-    // THE CONTROL FIRST: the same invocation WITHOUT --expect. If this is not
-    // 0, the test below proves nothing about --expect.
-    let r = pack(dir.path(), &[&rec], &["--allow-unsigned-inputs"]);
-    assert_eq!(
-        r.code, 0,
-        "control: this record packs without --expect, so --expect must not \
-         change that: {}",
-        r.err
-    );
-
-    let r = pack(
-        dir.path(),
-        &[&rec],
-        &["--allow-unsigned-inputs", "--expect", "transaction"],
-    );
-    assert_eq!(
-        r.code, 0,
-        "adding --expect transaction must not refuse a transaction the same \
-         command just packed: {}",
-        r.err
-    );
-
-    // And the negative half: WITHOUT the admission flag the record is not a
-    // transaction, so --expect transaction genuinely is unmet. Same message,
-    // but now it is TRUE.
-    let r = pack(dir.path(), &[&rec], &["--expect", "transaction"]);
-    assert_ne!(
-        r.code, 0,
-        "without --allow-unsigned-inputs this record is not admitted at all: {}",
-        r.err
-    );
 }
 
 /// The vocabulary refuses what it cannot satisfy, **as a USAGE error**, and

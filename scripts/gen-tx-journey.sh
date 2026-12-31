@@ -49,12 +49,10 @@ ME="$ME_REPO/target/debug/me"
 ( cd "$MT_REPO" && cargo build --locked --quiet )
 MT="$MT_REPO/target/debug/mt"
 
-# OFFLINE, by mt's own documented mechanism: --bitcoin-cli pointed at something
-# that does not exist is how every gate and journey that must run air-gapped
-# forces it. The device this journey ends at IS air-gapped, and a transcript
-# that changed depending on whether a node happened to be up would not be
-# regenerable.
-OFFLINE=(--bitcoin-cli /nonexistent/bitcoin-cli)
+# --offline: mt asks no node, whether or not one happens to be up, so the
+# transcript can be regenerated. Without the flag, mt encode makes no record
+# where nobody can check the signatures.
+OFFLINE=(--offline)
 
 # The pinned "even" vector: a real signed 222-byte 1-in/2-out P2WPKH
 # transaction, txid from the node that made it. Same artifact the Rust, Go and
@@ -127,16 +125,16 @@ run "The refusal that keeps it off argv" \
     "'$ME' sysw pack --no-passphrase 'tx:$EVEN_HEX'"
 run "What is in it, and the digest to compare on the machine" \
     "'$ME' sysw show '$WORK/region.bin'"
-run "A set missing three of its six strings still packs, loudly" \
+run "A set missing three of its six strings is refused" \
     "printf '%s\n%s\n%s\n' \
-      mt1p9h8jqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023skwkeud2229sax \
-      mt1p9h8jqq9qqzj8yqpnzw4vl2rwffqyqqqqqkqq282yyhc2vavd20hvk94pz39hts3u5s9a0qd8pwskxfl7ju5 \
-      mt1p9h8jqq9qq9qdcc7h75twfxyf340c4sgqzhfdq6xtgt7zhxngpwa049l0z59l6jqcqqqqqq5k5y2ye5nv8yf \
+      mt1p64chqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023sdu3a3jt9kk9kf \
+      mt1p64chqq9qqzj8yqpnzw4vl2rwffqyqqqqqkqq282yyhc2vavd20hvk94pz39hts3u5s9a0qk4x2af8xrd8hm \
+      mt1p64chqq9qq9qdcc7h75twfxyf340c4sgqzhfdq6xtgt7zhxngpwa049l0z59l6jqcqqqqqq0ynq8mcm0lj0x \
       | '$ME' sysw pack --no-passphrase --out '$WORK/partial.bin'"
 # G-P3.19, CLOSED BY CONSTRUCTION. The witness-stripped form has the SAME TXID
 # as the honest one, so every identifier an operator can compare matches -- and
 # the plate could never be broadcast. Before P3b the PRODUCER said exit 0 and
-# the CONSUMER said exit 4 one step later; now the producer refuses first and
+# the CONSUMER refused one step later; now the producer refuses first and
 # contributes nothing to stdout, so `me` never sees a record at all.
 run "An unsigned transaction never becomes a record — the PRODUCER refuses" \
     "'$MT' encode --qr ${OFFLINE[*]} --in '$WORK/stripped.hex' | '$ME' sysw pack --no-passphrase --out '$WORK/never.bin'"

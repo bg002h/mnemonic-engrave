@@ -1,5 +1,12 @@
 # ACCEPTANCE — Engrave a Transaction
 
+> **SUPERSEDED IN PART, 2026-12-27.** By the ruling of that day a set that does not
+> confirm and an unsigned transaction are refused by `me sysw pack` and by the
+> device, and `--allow-unsigned-inputs` is gone (`SPEC_engrave_transaction.md`
+> §3.4a). Every row below that has such a set packed, engraved, or cut with a
+> replaced legend is history. The set number is that of the wtxid since that day; L4
+> and every row that names the txid for it are history.
+
 **Written 2026-08-25 (phase P2 of `FORWARD_PLAN_post_experiment.md` §4).
 THIS IS THE NORMATIVE SURFACE FROM NOW ON.** It replaces
 `design/IMPLEMENTATION_PLAN_P1_me_container.md` (retired, superseded marker at

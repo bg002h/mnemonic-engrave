@@ -118,6 +118,9 @@ pub enum SyswError {
     NotUtf8,
     /// An mr1 set that breaks S1 §14c (or an mr1 card split by another record).
     MrSet(mr::Refusal),
+    /// A `parent:` record, at this index, that proves no empty input of a transaction
+    /// in the payload.
+    ParentNotNeeded(usize),
     /// A record that classifies `Preimage` or `Phrase` in a payload that did
     /// not pass `--pack-preimage` (H6 §3.2 item 2, §8.1.1).
     ///
@@ -141,9 +144,7 @@ impl SyswError {
     /// [`UnknownReason`], does not compile until it is classified.
     ///
     /// - USAGE (64): an `--iterations` value out of range -- a setting.
-    /// - REFUSED (8): a refusal a flag waives -- an unsigned input
-    ///   (`--allow-unsigned-inputs`, the spec's worked example), a preimage
-    ///   carrier (`--pack-preimage`), a digest-shaped phrase
+    /// - REFUSED (8): a refusal a flag waives -- a preimage carrier (`--pack-preimage`), a digest-shaped phrase
     ///   (`--phrase-looks-like-digest-ok`).
     /// - INTERNAL (101): states `pack` cannot reach with a passphrase it built
     ///   itself (an AEAD failure while SEALING, a sealing/passphrase mismatch).
@@ -165,9 +166,10 @@ impl SyswError {
                 | wire::WireError::SectionTooLong,
             ) => exit::INVALID,
             SyswError::Unclassifiable(_, reason) => match reason {
-                UnknownReason::UnsignedInputs(_) => exit::REFUSED,
-                UnknownReason::NonHexBody(_)
+                UnknownReason::UnsignedInputs(_)
+                | UnknownReason::NonHexBody(_)
                 | UnknownReason::NotATransaction(_)
+                | UnknownReason::NotAParent(_)
                 | UnknownReason::Bip93OutsideTheProfile(_)
                 | UnknownReason::PreimagePlate { .. }
                 | UnknownReason::TagKindMismatch
@@ -192,6 +194,7 @@ impl SyswError {
             SyswError::PassphraseMismatch => exit::INVALID,
             SyswError::TooLarge(_)
             | SyswError::SecondNow(_)
+            | SyswError::ParentNotNeeded(_)
             | SyswError::EmptyPassphrase
             | SyswError::NotEnterableOnDevice(_)
             | SyswError::PassphraseTooLong(_)
@@ -262,6 +265,8 @@ pub enum UnknownReason {
     /// transaction. Carries the structural reason — which names no operator
     /// data, only a shape.
     NotATransaction(tx::TxError),
+    /// A `parent:` body that is hex and not one transaction without witnesses.
+    NotAParent(tx::ParentError),
     /// A `tx:` body that parses as a transaction but has an input carrying no
     /// signature ([`tx::TxSummary::every_input_signed`]) — it is unsigned, or
     /// its signatures were stripped. **The txid is unchanged by stripping**, so this is the
@@ -271,7 +276,7 @@ pub enum UnknownReason {
     /// Carries the failing INPUT indices. They name no operator data — an
     /// input's position in a serialization the operator already holds — and a
     /// refusal that says only "an input is unsigned" gives them nothing to
-    /// look at. [`Admission::allow_unsigned_inputs`] overrides this one arm.
+    /// look at.
     UnsignedInputs(Vec<usize>),
     /// A string BIP-93 itself parses — correct codex32 checksum, HRP `ms` — that
     /// the constellation `ms1` PROFILE refuses. Carries the character length.
@@ -353,7 +358,7 @@ pub struct MrFailure {
 }
 
 /// Which reason applies, decided where the record is still in hand.
-fn unknown_reason(record: &str) -> UnknownReason {
+fn unknown_reason(record: &str, parents: &tx::Parents) -> UnknownReason {
     // S1 §14b: an mr1 candidate that failed the string rule is `Unknown` with
     // that rule's reason. No other arm below can claim an `mr1` record.
     if mr::is_candidate(record) {
@@ -372,11 +377,19 @@ fn unknown_reason(record: &str) -> UnknownReason {
             Ok(b) => match tx::parse(&b) {
                 Err(e) => UnknownReason::NotATransaction(e),
                 // It parsed, so the refusal was the signature predicate.
-                Ok(t) if !t.every_input_signed => UnknownReason::UnsignedInputs(t.unsigned_inputs),
-                // classify refused it, so neither arm can be reached here; keep
-                // a total answer anyway rather than panic on a future skew.
-                Ok(_) => UnknownReason::Unrecognised,
+                Ok(mut t) => {
+                    parents.settle(&mut t);
+                    UnknownReason::UnsignedInputs(t.unsigned_inputs)
+                }
             },
+        };
+    }
+    if record.starts_with(record::PARENT_PREFIX) {
+        return match record::decode_body(record).map(|b| tx::parent(&b)) {
+            Err(_) => UnknownReason::NonHexBody(record::PARENT_PREFIX),
+            Ok(Err(e)) => UnknownReason::NotAParent(e),
+            // classify refused it, so this cannot be reached; keep a total answer.
+            Ok(Ok(_)) => UnknownReason::Unrecognised,
         };
     }
     if let Some(Err(e)) = composer_records::parse(record) {
@@ -427,23 +440,10 @@ fn unknown_reason(record: &str) -> UnknownReason {
 
 /// What the packer will admit that strict classification would not.
 ///
-/// **One arm, deliberately.** `--allow-unsigned-inputs` (`FORWARD_PLAN` §2.1)
-/// exists because the signature predicate has honest false positives — a P2A
-/// anchor-spend input carries neither a scriptSig nor a witness and is
-/// perfectly valid — and a check with no escape hatch becomes a reason to stop
-/// using the tool. It is NOT a general "admit anything" switch: every other
-/// requirement the `tx:` prefix carries still refuses.
-///
-/// **It deliberately does not reach the `mt1` chunk class.** Nothing in the
-/// chunk path refuses (ruling 2026-08-25b), so there is no refusal to
-/// override; and the DEVICE recomputes confirmation itself, so a host flag
-/// that made an unsigned set report "confirmed" would only make the two
-/// disagree. `sysw::mt::set_confirmed` therefore ignores this type.
+/// **It does not reach transactions** (ruling 2026-12-27): one with an input that is not
+/// fully signed is refused, with no way round.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Admission {
-    /// Admit a `tx:` record whose transaction parses but has at least one
-    /// input carrying no signature.
-    pub allow_unsigned_inputs: bool,
     /// Admit a hashlock PREIMAGE into this payload: an `ms1` kind-`0x03` plate
     /// string, or a `phrase:` record.
     ///
@@ -472,13 +472,15 @@ pub struct Admission {
 /// dependency of this crate. An unclassifiable record is REFUSED at pack time
 /// with its index, so the failure is a named error at creation rather than a
 /// mis-filed secret.
+///
+/// Of a `tx:` record alone. One whose empty input a `parent:` record of the same payload
+/// explains is `Unknown` here: [`classify_beside`] is asked where the payload is known.
 pub fn classify(record: &str) -> record::Class {
-    classify_with(record, Admission::default())
+    classify_beside(record, &tx::Parents::default())
 }
 
-/// [`classify`] under a stated [`Admission`]. The strict default is what every
-/// reader uses; only `me sysw pack` with an explicit flag passes anything else.
-pub fn classify_with(record: &str, adm: Admission) -> record::Class {
+/// [`classify`] of a record beside the `parent:` records of its payload.
+pub fn classify_beside(record: &str, parents: &tx::Parents) -> record::Class {
     use record::Class;
     if record.starts_with(record::TX_PREFIX) {
         // Reserved, like text:/pass: -- and admission requires the body to
@@ -491,9 +493,22 @@ pub fn classify_with(record: &str, adm: Admission) -> record::Class {
             // it passes every identifier comparison an operator can make — and
             // a plate cut from it can never be broadcast. See `tx::TxSummary`.
             Ok(b) => match tx::parse(&b) {
-                Ok(t) if t.every_input_signed || adm.allow_unsigned_inputs => Class::Tx,
+                Ok(mut t) => {
+                    parents.settle(&mut t);
+                    if t.every_input_signed {
+                        Class::Tx
+                    } else {
+                        Class::Unknown
+                    }
+                }
                 _ => Class::Unknown,
             },
+            _ => Class::Unknown,
+        };
+    }
+    if record.starts_with(record::PARENT_PREFIX) {
+        return match record::decode_body(record).map(|b| tx::parent(&b)) {
+            Ok(Ok(_)) => Class::Parent,
             _ => Class::Unknown,
         };
     }
@@ -585,7 +600,7 @@ pub fn pack(
     pack_with(records, passphrase, iterations, Admission::default())
 }
 
-/// [`pack`] under a stated [`Admission`] — the `--allow-unsigned-inputs` seam.
+/// [`pack`] under a stated [`Admission`].
 pub fn pack_with(
     records: Vec<String>,
     passphrase: Option<&str>,
@@ -777,13 +792,14 @@ pub fn spelling_fault(r: &str, class: record::Class) -> Option<Spelling> {
 /// longer matches `Unknown` — one rule, one implementation, per this module's
 /// own note about `pack`/`pack_deterministic` drifting apart.
 pub fn admit_check(records: &[String], adm: Admission) -> Result<(), SyswError> {
+    let parents = tx::Parents::of(records);
     for (i, r) in records.iter().enumerate() {
-        let class = classify_with(r, adm);
+        let class = classify_beside(r, &parents);
         if matches!(class, record::Class::Unknown) {
-            return Err(SyswError::Unclassifiable(i, unknown_reason(r)));
+            return Err(SyswError::Unclassifiable(i, unknown_reason(r, &parents)));
         }
         // SPEC §5.3.3: the spelling that will be WRITTEN, not only its class.
-        // Admission only; `classify_with` keeps its broad reading. First match
+        // Admission only; `classify` keeps its broad reading. First match
         // wins; no refusal names any content of the record.
         if let Some(why) = spelling_fault(r, class) {
             return Err(SyswError::NotCanonical(i, why));
@@ -817,7 +833,60 @@ pub fn admit_check(records: &[String], adm: Admission) -> Result<(), SyswError> 
     if records.iter().any(|r| mr::is_candidate(r)) {
         mr::check_sets(records).map_err(SyswError::MrSet)?;
     }
+    if let Some(i) = parent_not_needed(records, &parents) {
+        return Err(SyswError::ParentNotNeeded(i));
+    }
     Ok(())
+}
+
+/// The transactions of the `tx:` records and of the `mt1` sets that are whole.
+fn payments(records: &[String]) -> Vec<tx::TxSummary> {
+    let tx = records.iter().filter(|r| r.starts_with(record::TX_PREFIX));
+    let mut all: Vec<_> = tx
+        .filter_map(|r| tx::parse(&record::decode_body(r).ok()?).ok())
+        .collect();
+    for (_, members, _) in mt::set_problems(records) {
+        let set: Vec<String> = members.iter().map(|&i| records[i].clone()).collect();
+        let read = mt_codec::pipeline::decode(&set).ok();
+        all.extend(read.and_then(|d| tx::parse(&d.bytes).ok()));
+    }
+    all
+}
+
+/// The first `parent:` record that proves no empty input of a payment beside it: the
+/// wrong one was given, or one too many.
+fn parent_not_needed(records: &[String], parents: &tx::Parents) -> Option<usize> {
+    let mut used = vec![];
+    for mut t in payments(records) {
+        used.extend(parents.settle(&mut t));
+    }
+    let is_parent = |i: &usize| records[*i].starts_with(record::PARENT_PREFIX);
+    (0..records.len())
+        .filter(is_parent)
+        .find(|i| !used.contains(i))
+}
+
+/// Where there is a `parent:` record: the empty inputs of the payments beside it that
+/// none of those proves. Each with the output that it spends, and whether an empty input
+/// before it spends that output too.
+pub fn inputs_without_a_parent(records: &[String]) -> Vec<(usize, String, u32, bool)> {
+    let is_parent = |r: &String| r.starts_with(record::PARENT_PREFIX);
+    if !records.iter().any(is_parent) {
+        return vec![];
+    }
+    let parents = tx::Parents::of(records);
+    let mut wanted = vec![];
+    for mut t in payments(records) {
+        parents.settle(&mut t);
+        let mut seen = std::collections::BTreeSet::new();
+        for (input, txid, vout) in &t.empty_inputs {
+            let again = !seen.insert((txid, vout));
+            if t.unsigned_inputs.contains(input) {
+                wanted.push((*input, txid.clone(), *vout, again));
+            }
+        }
+    }
+    wanted
 }
 
 fn split(
@@ -855,7 +924,7 @@ fn split(
             }
             _ => r,
         };
-        if classify_with(&r, adm).is_secret() {
+        if classify(&r).is_secret() {
             payload.secret.push(Zeroizing::new(r));
         } else {
             payload.public.push(r);
@@ -1008,6 +1077,7 @@ mod tests {
             SyswError::Unclassifiable(_, r) => match r {
                 UnknownReason::NonHexBody(_) => "Unclassifiable::NonHexBody",
                 UnknownReason::NotATransaction(_) => "Unclassifiable::NotATransaction",
+                UnknownReason::NotAParent(_) => "Unclassifiable::NotAParent",
                 UnknownReason::UnsignedInputs(_) => "Unclassifiable::UnsignedInputs",
                 UnknownReason::Bip93OutsideTheProfile(_) => {
                     "Unclassifiable::Bip93OutsideTheProfile"
@@ -1024,6 +1094,7 @@ mod tests {
             SyswError::Iterations(_) => "Iterations",
             SyswError::TooLarge(_) => "TooLarge",
             SyswError::SecondNow(_) => "SecondNow",
+            SyswError::ParentNotNeeded(_) => "ParentNotNeeded",
             SyswError::Crypto => "Crypto",
             SyswError::PassphraseMismatch => "PassphraseMismatch",
             SyswError::OpenFailed => "OpenFailed",
@@ -1058,7 +1129,8 @@ mod tests {
             (SyswError::Iterations(1), 64),
             (un(U::NonHexBody("x")), 2),
             (un(U::NotATransaction(tx::TxError::Truncated)), 2),
-            (un(U::UnsignedInputs(vec![0])), 8),
+            (un(U::NotAParent(tx::ParentError::HoldsWitnesses)), 2),
+            (un(U::UnsignedInputs(vec![0])), 2),
             (un(U::Bip93OutsideTheProfile(0)), 2),
             (
                 un(U::PreimagePlate {
@@ -1088,6 +1160,7 @@ mod tests {
             ),
             (SyswError::TooLarge(1), 2),
             (SyswError::SecondNow(1), 2),
+            (SyswError::ParentNotNeeded(1), 2),
             (SyswError::Crypto, 101),
             (SyswError::PassphraseMismatch, 2),
             (SyswError::OpenFailed, 1),
@@ -1113,7 +1186,7 @@ mod tests {
         let names: std::collections::BTreeSet<_> =
             table.iter().map(|(e, _)| sysw_variant(e)).collect();
         assert_eq!(names.len(), table.len(), "a variant is listed twice");
-        assert_eq!(names.len(), 35, "the table must list every variant");
+        assert_eq!(names.len(), 37, "the table must list every variant");
         for (e, want) in table {
             assert_eq!(e.exit_code(), want, "{e:?}");
         }
@@ -1740,7 +1813,7 @@ mod tests {
     const D: &str = "md1pqqgqpsqw3qj3kpgceney";
     const MS1: &str = "ms10entrsqq3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zym4y84zxyuwtkl";
     const MT1: &str =
-        "mt1p9h8jqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023skwkeud2229sax";
+        "mt1p64chqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023sdu3a3jt9kk9kf";
 
     fn adm() -> Admission {
         Admission::default()
@@ -1781,7 +1854,7 @@ mod tests {
         let doc = bluewallet_doc();
         for r in [format!("{D}\r"), format!("\n{D}"), m_wrapped, doc] {
             assert!(
-                !matches!(classify_with(&r, adm()), record::Class::Unknown),
+                !matches!(classify(&r), record::Class::Unknown),
                 "precondition: classifies"
             );
             let e = refused(&[&r]);
@@ -1812,7 +1885,7 @@ mod tests {
         for plain in [MS1, MT1] {
             for r in [format!(" {plain}"), format!("{plain} ")] {
                 assert!(
-                    !matches!(classify_with(&r, adm()), record::Class::Unknown),
+                    !matches!(classify(&r), record::Class::Unknown),
                     "precondition: {r} classifies"
                 );
                 let e = refused(&[&r]);
@@ -1842,7 +1915,7 @@ mod tests {
         let mn = M.replacen(' ', "\u{a0}", 1);
         let all_doubled = M.replace(' ', "  ");
         for r in [m2, mt, mn, all_doubled] {
-            assert!(matches!(classify_with(&r, adm()), record::Class::Mnemonic));
+            assert!(matches!(classify(&r), record::Class::Mnemonic));
             let e = refused(&[&r]);
             assert!(is_nc(&e, 0, Spelling::MnemonicSeparator), "{e:?}");
         }
