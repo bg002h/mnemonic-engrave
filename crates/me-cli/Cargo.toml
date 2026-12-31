@@ -89,8 +89,8 @@ rand = "0.9"
 # validating against a corpus the host had already moved.
 ms-codec = { git = "https://github.com/bg002h/mnemonic-secret", rev = "4c4f4040ab6f768fdd9867dc1890dd55eb770087" }
 # The mt1 wire format -- the PRIMARY for everything sysw::mt converges on.
-# A path dependency because mt-codec lives in a private sibling repo
-# (mnemonic-transaction) and is unpublished; the layout is the constellation's
+# A path dependency because mt-codec lives in a sibling repo
+# (mnemonic-transaction) and is not on crates.io; the layout is the constellation's
 # standard side-by-side checkout. A release build of `me` would need mt-codec
 # published or vendored -- recorded in IMPLEMENTATION_LOG_B.md.
 # A GIT dependency pinned to a rev, not a path and not a publish.
@@ -108,7 +108,8 @@ ms-codec = { git = "https://github.com/bg002h/mnemonic-secret", rev = "4c4f4040a
 # 95c39a3 ("decode refuses a set that is not §3b's balanced split", bh-mt-I18;
 # bug hunt 2026-11-25 E5). Before it, `sysw::mt` could confirm an mt1 set no
 # conforming encoder writes.
-mt-codec = { git = "https://github.com/bg002h/mnemonic-transaction", rev = "49686ff38818c4e93dae484d8ec3ac7d8dd71053" }
+# Since mt-codec 0.6.0 the set number is taken from the wtxid.
+mt-codec = { git = "https://github.com/bg002h/mnemonic-transaction", rev = "4cbe6bc347b4d7c6bb7fe2996566ed2c044c98bf" }
 rpassword = { version = "7.5.4", optional = true }
 
 # FIX_me_output_integrity S1d: `fcntl(1, F_GETFL)` tells a read-only stdout
