@@ -3,7 +3,7 @@
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 work=$(mktemp -d)
-trap 'rm -f "$work"/{picotool,openssl,go,input.uf2,key,called,input.signed.uf2}; rmdir "$work"' EXIT
+trap 'rm -f "$work"/{picotool,openssl,go,input.uf2,key,called,input.signed.uf2,scripts/lib,scripts/sign-firmware.sh}; rmdir "$work/scripts" "$work"' EXIT
 cd "$work"
 export PATH="$work:$PATH" SEEDHAMMER_DIR="$work" MARKER="$work/called"
 printf '%s\n' '#!/bin/sh' 'echo secp256k1' >openssl
@@ -38,6 +38,17 @@ for REPORT in "$good" "$good"$'\nMetadata Block 2'; do
   [[ -f called ]] || { echo "valid metadata did not reach stub"; exit 1; }
   rm -f called
 done
+# An image that carries the key of the official releases is refused. The copy of
+# the script names the hash of the stand-in key in place of the official one.
+pub=$(printf 'ab%.0s' {1..64})
+hash=$(printf '\253%.0s' {1..64} | sha256sum | cut -d' ' -f1)
+mkdir "$work/scripts"
+ln -s "$root/scripts/lib" "$work/scripts/lib"
+sed "s/^SH_SIGNKEY_HASH=.*/SH_SIGNKEY_HASH=$hash/" "$root/scripts/sign-firmware.sh" >"$work/scripts/sign-firmware.sh"
+export REPORT="$good"$'\npublic key: '"$pub"
+if out=$(bash "$work/scripts/sign-firmware.sh" input.uf2 key 2>&1); then exit 1; fi
+[[ "$out" == *"is an OFFICIAL SeedHammer release"* && ! -e called ]] ||
+  { echo "an official image was not refused"; exit 1; }
 [[ ! -e input.signed.uf2 ]] || { echo "failed signing left a signed output"; exit 1; }
 echo previous >input.signed.uf2
 case_check unknown

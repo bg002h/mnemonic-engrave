@@ -57,6 +57,8 @@ REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 . "$REPO_ROOT/scripts/lib/seal-check.sh"
 # shellcheck source=lib/image-check.sh
 . "$REPO_ROOT/scripts/lib/image-check.sh"
+# shellcheck source=lib/key-hash.sh
+. "$REPO_ROOT/scripts/lib/key-hash.sh"
 SEEDHAMMER_DIR="${SEEDHAMMER_DIR:-$(cd "$REPO_ROOT/../seedhammer" 2>/dev/null && pwd || true)}"
 [ -n "$SEEDHAMMER_DIR" ] && [ -d "$SEEDHAMMER_DIR" ] \
   || die "set SEEDHAMMER_DIR to the seedhammer fork (needs cmd/picosign)"
@@ -93,7 +95,7 @@ SH_SIGNKEY_HASH="c8314536d6af61ac2e62e5991e3e4711629c54696ba8c4af08965a1d319a473
 # pipefail would abort the script at a guard that should simply not apply.
 EXIST_PUB="$(picotool info -a "$IMG" 2>/dev/null | grep -iE '^ *public key:' | awk '{print $NF}' | tr 'A-F' 'a-f' || true)"
 if [ -n "$EXIST_PUB" ] && [ "${#EXIST_PUB}" -eq 128 ]; then
-  EXIST_HASH="$(printf '%s' "$EXIST_PUB" | xxd -r -p 2>/dev/null | sha256sum | cut -d' ' -f1)"
+  EXIST_HASH="$(pubkey_hash "$EXIST_PUB")" || die "could not hash the public key that $IMG_IN carries"
   [ "$EXIST_HASH" != "$SH_SIGNKEY_HASH" ] || die "REFUSING: $IMG_IN is an OFFICIAL SeedHammer release
 (its embedded key hashes to $SH_SIGNKEY_HASH == signKeyHash).
 Signing over it would destroy your only local recovery image. Keep it untouched

@@ -179,7 +179,8 @@ pub const MATERIALISED_NOTE: &str =
     "note: your input names no derivation below the key origins; `<0;1>/*` is the \
      standard receive/change continuation below such origins -- the convention your \
      wallet software already uses (in the standards: the BIP-44 family's change level, \
-     and BIP-388's canonical tail). Addresses are unchanged by making it explicit.";
+     and BIP-388's canonical tail). If your wallet means \
+     something else, its addresses are not those above: compare them before you engrave.";
 
 /// §5.3(b)'s warning, verbatim. The label is display-only on the device, so
 /// this is a warning and not a refusal — and "nothing else is lost" is the
@@ -235,4 +236,16 @@ fn slot_map(b: &md1::Built) -> String {
         })
         .collect::<Vec<_>>()
         .join(" ")
+}
+
+#[cfg(test)]
+mod tests {
+    /// The note stands below the addresses; it must not say that they are the
+    /// wallet's own whatever the wallet means.
+    #[test]
+    fn the_note_on_the_added_steps_asks_for_a_comparison() {
+        let note = super::MATERIALISED_NOTE;
+        assert!(note.contains("compare them before you engrave"), "{note}");
+        assert!(!note.contains("unchanged"), "{note}");
+    }
 }

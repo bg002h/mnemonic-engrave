@@ -12,7 +12,7 @@ Bridges the m-format constellation onto a [SeedHammer II](https://seedhammer.com
 > **Status: `me` 0.18.0 (latest release `v0.18.0`). No released SeedHammer II firmware supports the new `md1` and `mr1` cards yet: see `crates/me-cli/CHANGELOG.md`.**
 > The host-side converter validates a constellation string with the sibling
 > codecs and emits a TLV-wrapped NDEF Text record for `md1`/`mk1`/`mt1`; `ms1` is
-> refused over RF (enter it by hand on the device's air-gapped CODEX32 keypad,
+> refused over RF (enter it by hand on the device: Backup Wallet > Input Seed > M*1 STRING,
 > or deliver it through the encrypted sealed-payload path below). The SeedHammer
 > firmware is developed in the fork, together with the encrypted sealed-payload
 > delivery path. Its latest release, `fork-v0.0.0-bgcfe57cd`, reads `mk1` and
@@ -145,7 +145,7 @@ the folder that holds `me`.
 ## What it does
 
 - `md1` / `mk1` / `mt1` (public) → validate → NDEF Text record → write to an NFC tag / push from a phone → SeedHammer II scans → engrave.
-- `ms1` (secret) → refused over NFC; type it on the device's CODEX32 keypad, or deliver it in a sealed payload (below).
+- `ms1` (secret) → refused over NFC; type it on the device (Backup Wallet > Input Seed > M*1 STRING), or deliver it in a sealed payload (below).
 - `me bundle`, `me sysw`, `me seal` and `me hash` build and check the payloads written to the machine's flash; see [Subcommands](#subcommands).
 
 Validation is **per-string** (a single chunk of a multi-chunk card validates on its own) and **pristine-only** — a string that needed BCH error-correction is rejected rather than engraved.
@@ -260,7 +260,9 @@ that their key cards were not compared.
   `--as descriptor|md1`; `me` prints the wallet it read from it, with its first two
   receive addresses (one, for a wallet with no wildcard) to compare with the wallet
   software before you engrave. A `text:` record may hold only printable ASCII and
-  line feeds: the device's plate fonts draw no other character. Sealing is decided by content and printed on stderr:
+  line feeds: the device's plate fonts draw no other character. An empty one, or
+  one of only spaces and line breaks, is refused. Free text is never encrypted,
+  whatever it says and also in a sealed payload. Sealing is decided by content and printed on stderr:
   a payload holding secret material is encrypted under a generated passphrase
   (`--passphrase-words N`, `--passphrase-ask`) unless `--no-passphrase`; one
   with none is written in cleartext. The generated passphrase is printed once, on stderr, for you to write down; anything that records `me`'s stderr records it too. A hashlock preimage (`ms1` kind 0x03 or a
@@ -294,7 +296,7 @@ crates.io) also take; each binary keeps its own policy.
 Release archives (`mnemonic-engrave-<tag>-<os>-<arch>.tar.gz` / `.zip`) bundle
 `me` + the `me-preview` sidecar and are published with a `SHA256SUMS` file that
 is [minisign](https://jedisct1.github.io/minisign/)-signed (`SHA256SUMS.minisig`).
-The signing public key is pinned here (and shipped in every archive as
+The signing public key is pinned here (newer archives also hold a copy,
 `minisign.pub`):
 
 ```
@@ -308,6 +310,9 @@ To verify a download:
 # 1. Verify the checksum file's signature against the pinned public key:
 minisign -Vm SHA256SUMS -P RWRUl0DYNI0r72HYC0ou+T/7pHEf0km3a8RWHwqGwZmIEMWtiSd4k0B5
 
+#    Its line "Trusted comment" must name the version you downloaded, as in
+#    "mnemonic-engrave v0.18.0 SHA256SUMS".
+
 # 2. Verify the binaries against the now-trusted checksums:
 sha256sum -c SHA256SUMS --ignore-missing
 ```
@@ -315,8 +320,8 @@ sha256sum -c SHA256SUMS --ignore-missing
 Releases up to and including **v0.12.0** were signed with the retired key `CA39ECB257009A0F` (rotated 2026-09-26); verify those with
 `-P RWQPmgBXsuw5yi8W0SfDr8KF+IqY/Z5U2p724emSODS1UPfJBP3agbKW`.
 
-(Step 1 is equivalent to `minisign -Vm SHA256SUMS -p minisign.pub` using the
-bundled key file.) Key rotation is an explicit, auditable change to this section.
+Take the key from this page, as in step 1, and not from the `minisign.pub` that
+came with the download: a false archive can bring its own key. Key rotation is an explicit, auditable change to this section.
 
 **Supported platforms:** linux `amd64`/`arm64`, macOS `amd64`/`arm64`,
 windows `amd64`. Linux also gets static musl archives

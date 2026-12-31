@@ -24,6 +24,7 @@ pub mod passphrase;
 pub mod pubhash;
 pub mod record;
 mod script;
+pub mod text_secret;
 pub mod tx;
 pub mod vectors;
 pub mod wire;
@@ -219,6 +220,9 @@ pub enum Spelling {
     /// ([`record::plate_has_glyph`]); carries that rune's place in the text,
     /// counted in characters from 1, and never the rune.
     NoPlateGlyph(usize),
+    /// A `text:` record whose text is empty or holds only spaces and line
+    /// breaks: the plate would stay blank.
+    BlankText,
 }
 
 /// The 4-character id of a kind-`0x03` record, as far as admission cares.
@@ -747,7 +751,12 @@ pub fn spelling_fault(r: &str, class: record::Class) -> Option<Spelling> {
             Ok(text) if class == record::Class::FreeText => text
                 .chars()
                 .position(|c| !record::plate_has_glyph(c))
-                .map(|at| Spelling::NoPlateGlyph(at + 1)),
+                .map(|at| Spelling::NoPlateGlyph(at + 1))
+                .or_else(|| {
+                    text.chars()
+                        .all(|c| matches!(c, ' ' | '\n'))
+                        .then_some(Spelling::BlankText)
+                }),
             Ok(_) => None,
         },
         _ => None,

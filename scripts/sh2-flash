@@ -128,13 +128,15 @@ ok "signing key present ($SH2_KEY)"
 # shape check a caller could write. The check would then report a WRONG KEY for
 # what is actually an unreadable one, and under `set -e` the pipeline's failure
 # kills the script with no message at all. Both were observed while writing this.
+# shellcheck source=lib/key-hash.sh
+. "$SH2_ENGRAVE/scripts/lib/key-hash.sh"
 key_fingerprint() {
     der_hex=$(openssl ec -in "$1" -pubout -conv_form uncompressed -outform DER 2>/dev/null \
-        | tail -c 64 | xxd -p -c 64) || return 1
+        | tail -c 64 | od -An -v -tx1 | tr -d ' \n') || return 1
     # 64 bytes of uncompressed point (X‖Y), so 128 hex characters. Anything else
     # is not a key this can speak for.
     [ "${#der_hex}" -eq 128 ] || return 1
-    printf '%s' "$der_hex" | xxd -r -p | sha256sum | cut -d' ' -f1
+    pubkey_hash "$der_hex"
 }
 
 # Slot 1 of this machine's OTP, burned 2026-08-03, permanent.
@@ -279,7 +281,10 @@ case "$IMAGE" in
         hdr "Sign"
         SIGNED="${IMAGE%.uf2}.signed.uf2"
         info "sign-firmware.sh proves the signature offline before anything is flashed"
-        devshell "$SIGN" "$IMAGE" "$SH2_KEY"
+        # OUT is given, not left to the caller's environment: sign-firmware.sh
+        # honours an OUT it finds there, and an older file at $SIGNED would then
+        # be flashed in place of the image signed here.
+        devshell env OUT="$SIGNED" "$SIGN" "$IMAGE" "$SH2_KEY"
         ;;
 esac
 
@@ -296,6 +301,20 @@ if [ "$DRY" = 0 ]; then
           && grep -q 'signature:.*verified' <<<"$SIGINFO"; } \
         || die "$SIGNED does not carry a signature picotool will verify -- refusing to flash"
     ok "signature verified on the artifact to be flashed"
+    # Whose signature: an image that came in as *.signed.uf2 may be signed by
+    # another key, which this machine does not start.
+    IMG_FP="$(image_key_hash "$SIGINFO")" \
+        || die "picotool does not show one public key for $SIGNED -- refusing to flash"
+    [ "$IMG_FP" = "$SH2_BOOTKEY_FP" ] \
+        || die "$SIGNED is signed by another key than the one burned into the device's OTP.
+
+      image $IMG_FP
+      OTP   $SH2_BOOTKEY_FP
+
+      The machine starts such an image only if that key is in another valid slot.
+      If the image is for a DIFFERENT SeedHammer II, set SH2_BOOTKEY_FP to that
+      machine's recorded fingerprint (design/HARDWARE_INVENTORY.md)."
+    ok "signed by the key burned into the OTP"
     # SPX-M3: a verified signature is not enough (see scripts/sign-firmware.sh,
     # F-701). An input that is already *.signed.uf2 skips sign-firmware.sh, so
     # the Clear load-map entry is checked here, on the artifact to be flashed.

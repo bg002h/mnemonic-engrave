@@ -567,7 +567,7 @@ case "$MODE" in
     reject_rehearsal_key "$SH2_KEY"
     make_otp_json "$SH2_KEY" "$SH2_SLOT" "$JSON_OUT"
     ok "wrote $JSON_OUT for slot $SH2_SLOT"
-    info "Load it with:  picotool otp load $JSON_OUT"
+    info "Load it with:  picotool otp load $JSON_OUT --ser <THIS BOARD'S SERIAL>"
     info "Then GATE the valid bit on:  $0 --sh2-verify-slot $SH2_SLOT --key $SH2_KEY"
     exit 0 ;;
 
@@ -692,7 +692,7 @@ before doing anything else."
 Two separate problems. The extra bit means some other slot was marked valid;
 find out which and why. The missing bit is an ordinary interrupted write and is
 fixed by re-running the identical set-bits command, which is safe to repeat:
-    picotool otp set -s BOOT_FLAGS1.KEY_VALID 0x$(printf '%x' $((1 << SH2_SLOT)))
+    picotool otp set -s BOOT_FLAGS1.KEY_VALID 0x$(printf '%x' $((1 << SH2_SLOT))) --ser <THIS BOARD'S SERIAL>
 Do NOT burn another slot, and do NOT re-sign -- the key hash is proven correct
 above. Resolve the extra bit before trusting this device."
       fi
@@ -700,7 +700,7 @@ above. Resolve the extra bit before trusting this device."
 missing bits 0x$(printf '%x' "$MISSING").
 A LOW value means the redundant write was INTERRUPTED partway. That is
 recoverable and costs nothing: re-run the identical
-    picotool otp set -s BOOT_FLAGS1.KEY_VALID 0x$(printf '%x' $((1 << SH2_SLOT)))
+    picotool otp set -s BOOT_FLAGS1.KEY_VALID 0x$(printf '%x' $((1 << SH2_SLOT))) --ser <THIS BOARD'S SERIAL>
 It only ever SETS bits, so repeating it is safe. Do NOT burn another slot, and
 do NOT start re-signing -- your key hash is already proven correct above."
     fi

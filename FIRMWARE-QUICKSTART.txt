@@ -228,9 +228,21 @@ AC with sleep disabled, and do not touch the bench during (d) and (f).
         openssl ec -in ~/.sh2/sh2-boot-key.pem -pubout -conv_form uncompressed \
           -outform DER | tail -c 64 | sha256sum
 
-     Back it up NOW, off this machine (encrypted: `openssl ec -in
-     ~/.sh2/sh2-boot-key.pem -aes256 -out sh2-boot-key.enc.pem`). Lose it and
-     you can never sign another update for this machine.
+     Back it up NOW, off this machine. Lose it and you can never sign another
+     update for this machine. An encrypted copy, with a long password:
+        openssl pkcs8 -topk8 -v2 aes-256-cbc -iter 1000000 \
+          -in ~/.sh2/sh2-boot-key.pem -out ~/.sh2/sh2-boot-key.enc.pem
+     Check the copy: this asks for the password and must print the fingerprint
+     from above:
+        openssl ec -in ~/.sh2/sh2-boot-key.enc.pem -pubout -conv_form uncompressed \
+          -outform DER | tail -c 64 | sha256sum
+     Then put the copy on something that is not this machine. To restore it:
+        openssl ec -in sh2-boot-key.enc.pem -out ~/.sh2/sh2-boot-key.pem
+     The copy begins with "BEGIN ENCRYPTED PRIVATE KEY". An older backup copy may
+     begin with "BEGIN EC PRIVATE KEY": its password is quick to guess, or it has
+     none. Make a new copy with the command above, check it, and only then destroy
+     the old copy. Your working key, ~/.sh2/sh2-boot-key.pem, begins with that
+     line too: it is no copy. Keep it.
 
      NEVER re-run this step. If the file is missing later, you have LOST the
      key -- stop and read the runbook's Recovery section. Generating a second
@@ -239,8 +251,19 @@ AC with sleep disabled, and do not touch the bench during (d) and (f).
   c) Build the OTP json (touches no device; asserts the hash two ways):
         $R --make-otp-json --key ~/.sh2/sh2-boot-key.pem --slot 1 --out ~/.sh2/my-otp.json
 
+     THE SERIAL. `--ser` is the only thing that binds a write to one board, and
+     a wrong one is refused. Read it while the machine is in BOOTSEL:
+        for d in $(grep -l 2e8a /sys/bus/usb/devices/*/idVendor); do
+          cat "${d%/*}/serial"; done
+     It must print ONE line, 16 characters of 0-9 and A-F. More than one line:
+     another board is connected, unplug it. It is the CHIPID that (a) printed, in
+     capitals and with its four groups of four in the opposite order: (a)
+     6f463e8d0bf609f5 is serial 09F50BF63E8D6F46. If it is not, stop: another
+     machine is connected. Put the serial in place of
+     <THIS BOARD'S SERIAL> in the commands below.
+
   d) FIRST IRREVERSIBLE WRITE — burn the hash:
-        picotool otp load ~/.sh2/my-otp.json
+        picotool otp load ~/.sh2/my-otp.json --ser <THIS BOARD'S SERIAL>
 
   e) THE GATE. Read-only, compares all 16 rows:
         $R --sh2-verify-slot 1 --key ~/.sh2/sh2-boot-key.pem
@@ -248,15 +271,16 @@ AC with sleep disabled, and do not touch the bench during (d) and (f).
      IF THIS FAILS: the slot is not valid yet, so the machine still boots
      normally. Move to slot 2 by re-running the WHOLE sequence with 2:
         $R --make-otp-json --key ~/.sh2/sh2-boot-key.pem --slot 2 --out ~/.sh2/my-otp-2.json
-        picotool otp load ~/.sh2/my-otp-2.json
+        picotool otp load ~/.sh2/my-otp-2.json --ser <THIS BOARD'S SERIAL>
         $R --sh2-verify-slot 2 --key ~/.sh2/sh2-boot-key.pem
-     ...then use 0x4 in (f) and 2 in (g). You get three attempts total
+     ...then use slot 2's value in (f) and 2 in (g). You get three attempts total
      (slots 1, 2, 3). Do NOT jump straight to (f) with a different value --
      that would validate a slot you never burned.
 
   f) SECOND IRREVERSIBLE WRITE — only after (e) passes, and only for the slot
      (e) just verified:
-        picotool otp set -s BOOT_FLAGS1.KEY_VALID 0x2   # slot 1. slot 2 -> 0x4, slot 3 -> 0x8
+     The value: slot 1 -> 0x2, slot 2 -> 0x4, slot 3 -> 0x8.
+        picotool otp set -s BOOT_FLAGS1.KEY_VALID <VALUE OF YOUR SLOT> --ser <THIS BOARD'S SERIAL>
      Use `otp set -s` (OR-in), never `otp load`, for this field -- otp load
      attempts to clear bits and will fail.
 
