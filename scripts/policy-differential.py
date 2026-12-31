@@ -440,6 +440,8 @@ class Runner:
         for chain, key in enumerate(chains):
             rc, out, err = self._md([
                 "address", *chunks,
+                # Reuse the same coin-type-0 fixture on the regtest comparison leg.
+                *(["--accept-coin-type-mismatch"] if network == "regtest" else []),
                 "--network", network,
                 "--chain", str(chain),
                 "--index", str(self.indices[0]),

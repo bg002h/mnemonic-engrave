@@ -31,6 +31,19 @@ class Chains(unittest.TestCase):
                      if args[0][0][0] == "descriptor"]
         return result, requested
 
+    def test_only_regtest_addresses_allow_fixture_coin_type(self):
+        runner = object.__new__(pd.Runner)
+        runner.indices = [0]
+        runner._md = Mock(return_value=(0, ADDRESS, ""))
+        for network in ["regtest", "signet", "mainnet"]:
+            runner._md.reset_mock()
+            runner.addresses(["fixture"], network, ("receive", "change"))
+            self.assertEqual(runner._md.call_count, 2)
+            for call in runner._md.call_args_list:
+                argv = call.args[0]
+                self.assertEqual(argv.count("--accept-coin-type-mismatch"),
+                                 int(network == "regtest"))
+
     def test_only_receive(self):
         result, requested = self.compare("wsh(pk(@0/84'/1'/0'/0/*))", {"receive": [ADDRESS]})
         self.assertEqual(requested, ["0"])
