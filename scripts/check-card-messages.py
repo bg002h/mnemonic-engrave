@@ -34,7 +34,7 @@ def check(base, head, rng):
         if case % 4 in (0, 3):
             first = next(i for i, row in enumerate(rows) if row in bad)
             at = next(i for i, line in enumerate(expected) if line.startswith(b"warning: there are 2 md1 cards"))
-            expected.insert(at + 1, f"warning: md1 card starting at record {first}: ".encode()
+            expected.insert(at + 1, f"warning: md1 card starting at record {first}, as given (records count from 0): ".encode()
                             + warning.removeprefix(b"warning: ") + b"\n")
         assert after.stderr == b"".join(expected), case
 

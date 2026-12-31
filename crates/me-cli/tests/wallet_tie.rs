@@ -571,3 +571,26 @@ fn me_no_checked_word_for_untied() {
         }
     }
 }
+
+/// N1 without a policy card: two tied cards with no wallet in common are named before the
+/// line that the md1 is missing. An untied card and a card of both wallets are no such pair.
+#[test]
+fn me_key_cards_alone_of_two_wallets() {
+    const MISSING: &str = "me: WARNING — the policy card (md1) is missing.";
+    for (names, note) in [
+        (&["A", "D"][..], Some("0x1c2f4 and 0x75d4f")),
+        (&["C", "A_acb"], Some("0x8fcef and 0xbddd0")),
+        (&["A0", "B", "D"], Some("0x1c2f4 and 0x8a9e0")),
+        (&["A", "B", "C"], None),
+        (&["A0", "D"], None),
+        (&["A0", "D0"], None),
+        (&["A_both", "D"], None),
+        (&["A_both", "C"], None),
+    ] {
+        let got = me(&["bundle"], &cards(names));
+        assert_eq!(got.code, 0, "{}", got.stderr);
+        let note = note.map(|ids| format!("me: note: key cards {ids} name different wallets\n"));
+        let want = format!("{}{MISSING}", note.unwrap_or_default());
+        assert!(got.stderr.starts_with(&want), "{names:?}: {}", got.stderr);
+    }
+}

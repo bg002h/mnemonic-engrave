@@ -251,6 +251,15 @@ pub fn not_read_as_unspendable(strings: &[&str]) -> Option<Words> {
     read_policy(strings).err().as_ref().and_then(unspendable)
 }
 
+/// The words for an md1 card that is no backup whatever key cards go with it: the
+/// verdict that [`judge_set`] gives on it alone.
+pub fn no_backup_alone(strings: &[&str]) -> Option<Words> {
+    match read_policy(strings) {
+        Ok(policy) => no_wallet(&policy).ok().flatten(),
+        Err(e) => unspendable(&e),
+    }
+}
+
 pub(crate) fn unspendable(e: &md_codec::Error) -> Option<Words> {
     matches!(e, md_codec::Error::MultisigKeyCount { .. }).then(|| no_backup(&e.to_string()))
 }

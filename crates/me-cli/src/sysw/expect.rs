@@ -326,9 +326,9 @@ pub fn seating(records: &[String]) -> Result<crate::seating::Judged, md_codec::E
     if let crate::seating::Verdict::Several(words) = &mut judged.verdict {
         for card in cards.iter().filter(|c| c.hrp == 'd') {
             let strings = card_strings(records, card);
-            if let Some(problem) = crate::seating::not_read_as_unspendable(&strings) {
+            if let Some(problem) = crate::seating::no_backup_alone(&strings) {
                 words.warning.push_str(&format!(
-                    "\nwarning: md1 card starting at record {}: {}",
+                    "\nwarning: md1 card starting at record {}, as given (records count from 0): {}",
                     card.members[0].0, problem.warning
                 ));
             }
