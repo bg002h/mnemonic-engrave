@@ -58,7 +58,7 @@ md-codec = { git = "https://github.com/bg002h/descriptor-mnemonic", rev = "088d0
 bitcoin = "0.32"
 # The one md-codec returns: the workspace's `[patch.crates-io]` pins its rev.
 miniscript = { version = "13.0.0", default-features = false, features = ["std"] }
-mk-codec = { git = "https://github.com/bg002h/mnemonic-key", rev = "f91f77ecbe674a1fd39ccdc295d49d49d0559682" }
+mk-codec = { git = "https://github.com/bg002h/mnemonic-key", rev = "44898969f5382f6eed90d444801f523ad7e2e36f" }
 clap = { version = "4", features = ["derive"], optional = true }
 zeroize = "1.8"
 serde = { version = "1", features = ["derive"] }
