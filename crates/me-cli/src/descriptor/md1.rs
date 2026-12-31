@@ -274,10 +274,17 @@ fn build_for(d: &Parsed, purpose: Purpose) -> Result<(Built, Option<u32>), Build
             .iter()
             .enumerate()
             .map(|(i, k)| {
-                let mut b = [0u8; 65];
-                b[..32].copy_from_slice(&k.chain_code);
-                b[32..].copy_from_slice(&k.key_data);
-                (i as u8, b)
+                let mut key = [0u8; 65];
+                key[..32].copy_from_slice(&k.chain_code);
+                key[32..].copy_from_slice(&k.key_data);
+                let parent_fingerprint = k.parent_fingerprint.to_be_bytes();
+                (
+                    i as u8,
+                    md_codec::AccountKey {
+                        parent_fingerprint,
+                        key,
+                    },
+                )
             })
             .collect(),
     );

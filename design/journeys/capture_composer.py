@@ -123,7 +123,7 @@ def read_keyed():
         "addresses": addresses,
     }
     forms = {
-        # Form A: the keyed policy alone. 7 chunks pack onto 2 plates (F-423).
+        # Form A: the keyed policy alone. 8 chunks pack onto 2 plates (F-423).
         "A": dict(base, entries=2, strings=policy, censusLines=[
             "This engraves 2 plates.",
             "md1 policy: 2 plates (the wallet policy, with its keys)"]),

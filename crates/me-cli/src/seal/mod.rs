@@ -1140,9 +1140,9 @@ mod tests {
         ["ms10entrsqqg5y2z9pzs3gg5y2z9pzs3gg5y2z9pzs3gg5y2z9pzs3gg5y2z9q5f042qmrw90mw",
          "mk1ppz63tpqpcqjvrskewdx5fvqqvzg3vs7mpf0rz2j43zpzpxk0rtjkqkhwreqp6hm7qnp3a8wdvtz6t2k4uxu6ykwxcp9vdpxd7sdwux59575",
          "mk1ppz63tppkeg9pdvqz5744004gvzecsknw6tu25yv3exfhkl6w5zm9e4t2h36myj6e4qn5gsqw9m3r",
-         "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq",
-         "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu",
-         "md1pesneqsgq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4g26xfap6qtaefe"]
+         "md1p33ceqsqyq802gggqpsq95zdx5fvqx4zsqqqqqq99tzyzyzdv7xh9v9l9l6g8we7mqk",
+         "md1p33ceqsy94ms7gqw47lsycv0fmntzckj6440phx39n3kqfttv5zskkjr2r6y45lcqax",
+         "md1p33ceqsgq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4gm4h5tt04rh7yd"]
         .iter().map(|s| s.to_string()).collect()
     }
     fn salt(hexpair: [u8; 2]) -> [u8; 16] {
@@ -1478,10 +1478,10 @@ mod tests {
             PASS,
         )
         .unwrap();
-        assert_eq!(b.len(), 540);
+        assert_eq!(b.len(), 546);
         assert_eq!(
             sha(&b),
-            "611e6c14328bb0c9f63c95f6a2e5878742d3fd4deda1ca1a6c6db9e0bb2681f5"
+            "a4075e9611776a2117b85949da00532a083583417d72f54127d52d0ad08d54c3"
         );
     }
 
@@ -1500,10 +1500,10 @@ mod tests {
             PASS,
         )
         .unwrap();
-        assert_eq!(b.len(), 539);
+        assert_eq!(b.len(), 545);
         assert_eq!(
             sha(&b),
-            "2d430030375f06b78a0253a70f6659a0ff1ce34fbde72a31228b5d4082f7513a"
+            "476082fe0c062a325ca9e8aee8d1e7dff869e836e5f4e68dd9482032bf58400c"
         );
     }
 
@@ -1512,10 +1512,10 @@ mod tests {
     fn vector_e_public_only() {
         let all = bip84();
         let b = seal_public_only(all[1..].to_vec()).unwrap();
-        assert_eq!(b.len(), 448);
+        assert_eq!(b.len(), 454);
         assert_eq!(
             sha(&b),
-            "4b2af1e739e5c5821626bcb2aba8a77ebf585e067d5bb87047dea5cf10887be7"
+            "1113515cb350eab86b697356cd0a8876fefeaeaf33a0b484a918de3ecae38f78"
         );
         // §6.2: the crypto fields must be zero.
         assert_eq!(&b[9..11], &[0, 0]);
@@ -1527,7 +1527,7 @@ mod tests {
     }
 
     /// A public section spanning FOUR CARDS: one `md1` card chunked six ways
-    /// (csid 841149) plus three `mk1` cards of two chunks each (153720, 153721,
+    /// (csid 831896) plus three `mk1` cards of two chunks each (153720, 153721,
     /// 153723) — one per cosigner. Those csids are measured on BOTH sides and
     /// agree: `mk.ParseHeader` (device) and `StringLayerHeader::from_5bit_symbols`
     /// (host) return the same values, and the records reproduce byte-identically
@@ -1562,7 +1562,7 @@ mod tests {
         let g_refs: Vec<&str> = public.iter().map(|s| s.as_str()).collect();
         assert_eq!(
             pubhash::format_hash(&pubhash::public_data_hash(&g_refs, true)),
-            "9f8b a940 279f c7fd 6bd7 3369 c1c2 754a",
+            "c02a ee8c 591b 0517 15c0 d326 fcc0 4927",
             "vector G's §6.6 hash (SPEC §11.4)"
         );
 
@@ -1574,10 +1574,10 @@ mod tests {
             PASS,
         )
         .unwrap();
-        assert_eq!(b.len(), 1382);
+        assert_eq!(b.len(), 1401);
         assert_eq!(
             sha(&b),
-            "e1497949fb6eb766a598bf26ace344a78b082128ebd24e61eb3c66a16937a84c"
+            "8dd2e9e2507a5fbc8067985fa64a571b450f65c959d4e4ac85a82f5492df7845"
         );
     }
 
@@ -1599,10 +1599,10 @@ mod tests {
             PASS,
         )
         .unwrap();
-        assert_eq!(b.len(), 1383);
+        assert_eq!(b.len(), 1402);
         assert_eq!(
             sha(&b),
-            "a8d003149feb9614c7fb911236fb2bea152195a8d64223351d8b5dd05f4fa3ee"
+            "b5907319d96e40464c966450db9861a6aa679cb25196c725fc78be887668bc60"
         );
     }
 
@@ -1988,7 +1988,7 @@ mod tests {
     ///   mnemonic bundle --network mainnet --template wsh-sortedmulti --threshold 2 \
     ///     --group-size 0 --slot "@0.phrase=<bacon x24>" \
     ///     --slot "@1.phrase=<abandon x23 art>" --slot "@2.phrase=<zoo x23 vote>"
-    /// Lengths: 75,75,75,111,93,111,93,111,93,85,85,85,85,85,78
+    /// Lengths: 75,75,75,111,80,111,80,111,80,88,88,88,88,88,82
     fn two_of_three() -> Vec<String> {
         let v: Vec<String> = [
          "ms10entrsqqg5y2z9pzs3gg5y2z9pzs3gg5y2z9pzs3gg5y2z9pzs3gg5y2z9q5f042qmrw90mw",
@@ -2000,16 +2000,16 @@ mod tests {
          "mk1ppykrcppwhf275nspy2kuejptvkr8mpxpfc9k0npz4qm5c2vrklcjzwnpvmy62spe2pd025eqwsq6",
          "mk1ppykrmpqpcq7wpeqfsjycfn6quzg3vs7ujg96e4lt4g2xsz5eedqn0g3k0wnjvxegmd5f8g9guwsg7ppsn7nsjy07cppzld73q720qe0cqys",
          "mk1ppykrmppp30ds5npf4n2qrlkahdv56nvrdsmhf7tgzwa0g9m9hq7vt7uh8gl4aekcv2v9zea4v8h5",
-         "md1p6d0h3gqyz80tcggqpsgwzyxp0nzdx5fvq25xmtjfzgnpx0g27rck0vf5y4ydhf5fwltsu3f2m867ctprk",
-         "md1p6d0h3g85mqslrmueekdmecm0js2h978h4kdmwm20hqz7ky39fq2gv9xu7x09czcgvs5chl3zcm5wmk4hr",
-         "md1p6d0h3ggqhhfmravstpsh0pqr0wwaztl9h2e0v7nyevxtfsdly3mkxmh3ulmcewdcsuuslwfrphw6h8fpw",
-         "md1p6d0h3gv4n3s0t2qr7lv9r7c8qxnt462h4yuqfz4hxvs2m9se7cfs2wpdnucg4gxaxznqnx6fp8gx574vx",
-         "md1p6d0h3gswmlzgf6v96l4659rgp2vuksfh5gm8hfexrv5dk6yn5z5w8gy0qscflfcfz8lgy890dguq60wqw",
-         "md1p6d0h3gkqggschkc2fs56e4qplmwmkk2dfkpkcdm5l95p8wh5zajms0x9lwtjqrlz2gfl7r9gfv",
+         "md1pukxvpgqyz80tcggqpsgwzyxp0nzdx5fvq25xmtjfzgnpx0g670cqqqqqq9nmzdp9frd6dzgrc4d9ljkmuaul",
+         "md1pukxvpg8h6a6dsg03a7vumxauudheg9tjlrm6mxahd48msp0tzgj5s9yxznw0r8jupvyxg2vg0vyz6xqkwjhc",
+         "md1pukxvpggqhhfmravstpsh0pqr0wwaztl9h2qqqqqqxtm85extpj6vr0eywa3kau0877xtnwy2mrn478tj8tha",
+         "md1pukxvpgv88y2ecc844qpl0kz3lvrsrf46a9t6jwqy32mnxg9djcvlvyc98qke7vy25rwnpfskhm2367zw3l8x",
+         "md1pukxvpgswmlzgf6v9cqqqqqqhaw4pg6q2n895zdazxea6wfsm9rdk3yaq4r36prcyxz06wzgd659npxyfdput",
+         "md1pukxvpg53lmqyygvtmv9yc2dv6sqlahdmt9x5mqmvxa60j6qnht6pwedc8nzlh9eqq6dtgvrxq8m45t",
         ].iter().map(|s| s.to_string()).collect();
         assert_eq!(
             v.iter().map(|r| r.len()).collect::<Vec<_>>(),
-            vec![75, 75, 75, 111, 80, 111, 80, 111, 80, 85, 85, 85, 85, 85, 78],
+            vec![75, 75, 75, 111, 80, 111, 80, 111, 80, 88, 88, 88, 88, 88, 82],
             "vector F records are not canonical — did you use --group-size 0?"
         );
         assert_eq!(v.iter().filter(|r| r.starts_with("ms1")).count(), 3);

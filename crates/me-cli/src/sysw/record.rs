@@ -812,22 +812,22 @@ mod tests {
     // pin my idea of the format. Every string below is lifted verbatim from a
     // shipped vector, and its chunk header was MEASURED, not assumed:
     //
-    //   md1fv9wjpq…  chunk_set_id 398802, chunks 0,1,2 of 3   (seal vector D/E)
-    //   md1fe4dazs…  chunk_set_id 841149, chunk  0    of 6    (seal vector G)
+    //   md1fv9wjpq…  chunk_set_id 101938, chunks 0,1,2 of 3   (seal vector D/E)
+    //   md1fe4dazs…  chunk_set_id 831896, chunk  0    of 6    (seal vector G)
     //   md1yqpqq…    NOT chunked, decodes on its own          (tests/cli.rs)
     //   mk1ppzg69p…  a complete 2-chunk mk1 set               (tests/prop.rs)
     //   mk1ppykrep…  chunk 0 of a 2-chunk mk1 set             (seal vector G)
     // ---------------------------------------------------------------------
 
-    /// Chunk 0 of 3, chunk_set_id 398802. Also the `MD1` every other sysw
+    /// Chunk 0 of 3, chunk_set_id 101938. Also the `MD1` every other sysw
     /// fixture uses — so the whole existing vector set carries an UNCONFIRMED
     /// record, which is worth knowing.
-    const MD1_A: &str = "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq";
-    const MD1_B: &str = "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu";
-    const MD1_C: &str = "md1pesneqsgq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4g26xfap6qtaefe";
-    /// Chunk 0 of 6 of a DIFFERENT set — 841149, not 398802.
+    const MD1_A: &str = "md1p33ceqsqyq802gggqpsq95zdx5fvqx4zsqqqqqq99tzyzyzdv7xh9v9l9l6g8we7mqk";
+    const MD1_B: &str = "md1p33ceqsy94ms7gqw47lsycv0fmntzckj6440phx39n3kqfttv5zskkjr2r6y45lcqax";
+    const MD1_C: &str = "md1p33ceqsgq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4gm4h5tt04rh7yd";
+    /// Chunk 0 of 6 of a DIFFERENT set — 831896, not 101938.
     const MD1_OTHER: &str =
-        "md1p6d0h3gqyz80tcggqpsgwzyxp0nzdx5fvq25xmtjfzgnpx0g27rck0vf5y4ydhf5fwltsu3f2m867ctprk";
+        "md1pukxvpgqyz80tcggqpsgwzyxp0nzdx5fvq25xmtjfzgnpx0g670cqqqqqq9nmzdp9frd6dzgrc4d9ljkmuaul";
     /// Not chunked at all: its own card, and it decodes.
     const MD1_SINGLE: &str = "md1pqqgqpsqw3qj3kpgceney";
     const MK1_A: &str = "mk1ppzg69pqpcqes5vwzw4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3kpcs7kp2sgck9u5j";
@@ -883,7 +883,7 @@ mod tests {
         assert_eq!(
             mdmk_unconfirmed(&recs(&[MD1_A, MD1_B, MD1_C, MD1_OTHER])),
             vec![3],
-            "the complete 398802 set must confirm even beside a stray chunk of 841149"
+            "the complete 101938 set must confirm even beside a stray chunk of 831896"
         );
     }
 

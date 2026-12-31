@@ -142,19 +142,19 @@ pub const FIXTURE_SALT: [u8; 16] = [0x11; 16];
 pub const FIXTURE_IV: [u8; 12] = [0x22; 12];
 pub const FIXTURE_ITERATIONS: u32 = 100_000;
 
-/// Chunk 0 of 3 of chunk set 398802 — MEASURED, not assumed. It is therefore an
+/// Chunk 0 of 3 of chunk set 101938 — MEASURED, not assumed. It is therefore an
 /// UNCONFIRMED record under `[mdmk-decode]` (§12.6) wherever it appears alone,
 /// which is every vector below except S-J.
-const MD1: &str = "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq";
-/// The other two chunks of set 398802, so S-J can carry a COMPLETE card.
-const MD1_B: &str = "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu";
-const MD1_C: &str = "md1pesneqsgq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4g26xfap6qtaefe";
-/// Chunk 0 of 6 of a DIFFERENT set, 841149. Beside the complete 398802 set it is
+const MD1: &str = "md1p33ceqsqyq802gggqpsq95zdx5fvqx4zsqqqqqq99tzyzyzdv7xh9v9l9l6g8we7mqk";
+/// The other two chunks of set 101938, so S-J can carry a COMPLETE card.
+const MD1_B: &str = "md1p33ceqsy94ms7gqw47lsycv0fmntzckj6440phx39n3kqfttv5zskkjr2r6y45lcqax";
+const MD1_C: &str = "md1p33ceqsgq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4gm4h5tt04rh7yd";
+/// Chunk 0 of 6 of a DIFFERENT set, 831896. Beside the complete 101938 set it is
 /// what separates `(hrp, chunk_set_id)` grouping from grouping by HRP alone: an
 /// implementation that lumped all four `md1` records together would report the
 /// complete card as unconfirmed and fail this vector loudly.
 const MD1_OTHER: &str =
-    "md1p6d0h3gqyz80tcggqpsgwzyxp0nzdx5fvq25xmtjfzgnpx0g27rck0vf5y4ydhf5fwltsu3f2m867ctprk";
+    "md1pukxvpgqyz80tcggqpsgwzyxp0nzdx5fvq25xmtjfzgnpx0g670cqqqqqq9nmzdp9frd6dzgrc4d9ljkmuaul";
 /// Not chunked at all: its own card, and it decodes on its own.
 const MD1_SINGLE: &str = "md1pqqgqpsqw3qj3kpgceney";
 /// A complete 2-chunk `mk1` card (set 74565).
@@ -218,9 +218,9 @@ pub const VECTORS: &[VectorInput] = &[
         name: "S-J",
         records: &[
             MD1,        // 0 ┐
-            MD1_B,      // 1 ├ chunk set 398802, COMPLETE  -> confirmed
+            MD1_B,      // 1 ├ chunk set 101938, COMPLETE  -> confirmed
             MD1_C,      // 2 ┘
-            MD1_OTHER,  // 3   chunk 0 of 6 of set 841149  -> UNCONFIRMED
+            MD1_OTHER,  // 3   chunk 0 of 6 of set 831896  -> UNCONFIRMED
             MD1_SINGLE, // 4   not chunked, decodes        -> confirmed
             MK1_A,      // 5 ┐ chunk set 74565, COMPLETE   -> confirmed
             MK1_B,      // 6 ┘

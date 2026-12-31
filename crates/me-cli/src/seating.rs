@@ -274,8 +274,10 @@ fn bad_keys(d: &Descriptor) -> Option<Words> {
             KEY_IN_TWO_PLACES,
         ));
     }
-    let twins = |(n, (_, key)): (usize, &(u8, [u8; 65]))| {
-        let twin = keys[n + 1..].iter().find(|(_, other)| other == key)?;
+    let twins = |(n, (_, key)): (usize, &(u8, md_codec::AccountKey))| {
+        let twin = keys[n + 1..]
+            .iter()
+            .find(|(_, other)| other.key == key.key)?;
         Some((keys[n].0, twin.0))
     };
     let (a, b) = keys.iter().enumerate().find_map(twins)?;
@@ -467,7 +469,7 @@ fn slots(d: &Descriptor, test: bool, no_card: bool) -> Result<Vec<Slot>, md_code
                     .iter()
                     .flatten()
                     .find(|(i, _)| *i == k.idx)
-                    .map(|(_, key)| *key),
+                    .map(|(_, key)| key.key),
                 either_network: left_out && no_card && path.components.len() > 1,
             }
         })
@@ -975,7 +977,10 @@ fn network(cards: &[&Card]) -> bitcoin::Network {
 fn seated(d: &Descriptor, cards: &[&Card], way: &[usize]) -> Descriptor {
     let mut out = d.clone();
     let at = || (0u8..).zip(way.iter().map(|c| cards[*c]));
-    out.tlv.pubkeys = Some(at().map(|(i, c)| (i, c.key)).collect());
+    out.tlv.pubkeys = Some(
+        at().map(|(i, c)| (i, md_codec::AccountKey::with_unknown_parent(c.key)))
+            .collect(),
+    );
     let mut fps = out.tlv.fingerprints.take().unwrap_or_default();
     for (i, c) in at() {
         if let (Some(fp), false) = (c.fingerprint, fps.iter().any(|(j, _)| *j == i)) {
@@ -1004,7 +1009,13 @@ fn compared(seated: &Descriptor) -> Result<(Vec<u8>, usize), md_codec::Error> {
         }
     }
     let mut d = seated.clone();
-    let keys = d.tlv.pubkeys.iter().flatten().copied().collect();
+    let keys = d
+        .tlv
+        .pubkeys
+        .iter()
+        .flatten()
+        .map(|(i, k)| (*i, k.key))
+        .collect();
     sort(&mut d.tree, &keys);
     md_codec::encode::encode_payload_unadmitted(&d)
 }

@@ -100,8 +100,9 @@ for net, c in (("mainnet", 0), ("signet", 1)):
 
 # An md1 with its key and no path for it: md made such cards once and refuses to now.
 add("mainnet-md1-with-a-key-without-a-path", "mainnet", [
-    "md1pjk50sgqyqpqqxqqks883w6pg25zz22ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5rfrttp0fch4hy",
-    "md1pjk50sgyeugaj5jr7qyur6vt76esnw4xmrk8qe0yr02mhqrqxshncevms69k357he6px5mlngh0snkz2t7p",
+    "md1p4ekxqsqyqpqqxqqks883w6pg652qqqqqqqjjn5z4jrwwujkrfcnsc75272n5ghtrt",
+    "md1p4ekxqsxf2zcgefcpupmel75q5435j7seugaj5jr7qyur6vt76ess3hzcuglxrd2vh",
+    "md1p4ekxqsfh2nd3mrsvhjph4dmspsrgteuvkdcdzmg60tuaqn2dsscchxyawn8p32",
 ], [], True)
 
 if must([MD, "--version"]).strip() != WANT_MD:

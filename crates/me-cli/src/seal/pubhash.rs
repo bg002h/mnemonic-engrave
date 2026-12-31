@@ -37,7 +37,7 @@ pub fn public_data_hash(records: &[&str], sealed: bool) -> [u8; 16] {
     out
 }
 
-/// `384e 09cf ba04 4db5 7c4a 95b5 885a 6504` — grouped so a human can compare it.
+/// `e347 fc82 7bc2 435b ea84 571e 90ef 8e8f` — grouped so a human can compare it.
 pub fn format_hash(h: &[u8; 16]) -> String {
     let hex: String = h.iter().fold(String::new(), |mut acc, b| {
         let _ = write!(acc, "{b:02x}");
@@ -57,9 +57,9 @@ mod tests {
         vec![
             "mk1ppz63tpqpcqjvrskewdx5fvqqvzg3vs7mpf0rz2j43zpzpxk0rtjkqkhwreqp6hm7qnp3a8wdvtz6t2k4uxu6ykwxcp9vdpxd7sdwux59575",
             "mk1ppz63tppkeg9pdvqz5744004gvzecsknw6tu25yv3exfhkl6w5zm9e4t2h36myj6e4qn5gsqw9m3r",
-            "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq",
-            "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu",
-            "md1pesneqsgq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4g26xfap6qtaefe",
+            "md1p33ceqsqyq802gggqpsq95zdx5fvqx4zsqqqqqq99tzyzyzdv7xh9v9l9l6g8we7mqk",
+            "md1p33ceqsy94ms7gqw47lsycv0fmntzckj6440phx39n3kqfttv5zskkjr2r6y45lcqax",
+            "md1p33ceqsgq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4gm4h5tt04rh7yd",
         ]
     }
     fn hex(b: &[u8]) -> String {
@@ -76,12 +76,12 @@ mod tests {
     fn matches_the_pinned_literals() {
         assert_eq!(
             hex(&public_data_hash(&public(), true)),
-            "384e09cfba044db57c4a95b5885a6504",
+            "e347fc827bc2435bea84571e90ef8e8f",
             "vector D (sealed)"
         );
         assert_eq!(
             hex(&public_data_hash(&public(), false)),
-            "9330b0ae4f508154ac4cbb3ed66524b9",
+            "338ad9478c2a2fb0049e3973ea87976d",
             "vector E (unsealed)"
         );
     }
@@ -139,7 +139,7 @@ mod tests {
     fn formats_in_groups_of_four() {
         assert_eq!(
             format_hash(&public_data_hash(&public(), false)),
-            "9330 b0ae 4f50 8154 ac4c bb3e d665 24b9"
+            "338a d947 8c2a 2fb0 049e 3973 ea87 976d"
         );
     }
 }
