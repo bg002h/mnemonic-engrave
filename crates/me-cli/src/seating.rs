@@ -213,7 +213,14 @@ pub fn judge_set(md1: &[Vec<&str>], mk1: &[Vec<&str>]) -> Result<Judged, md_code
         return Ok(Verdict::Several(several(policies.len())).into());
     }
     let Some((_, policy)) = policies.pop() else {
-        return Ok(Verdict::Whole.into());
+        // No policy to seat against, but two tied cards can already
+        // disagree. Use the same N1 note as for an incomplete wallet.
+        let cards: Vec<Card> = mk1.iter().filter_map(|s| Card::read(s)).collect();
+        let refs: Vec<_> = cards.iter().collect();
+        return Ok(Judged {
+            verdict: Verdict::Whole,
+            notes: ties::different_wallets(&refs).into_iter().collect(),
+        });
     };
     if let Some(words) = policy.as_ref().err().and_then(unspendable) {
         return Ok(Verdict::Conflict(words).into());

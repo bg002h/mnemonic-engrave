@@ -39,7 +39,44 @@ def check(base, head, rng):
         assert after.stderr == b"".join(expected), case
 
 
+def check_keys(base, head, rng):
+    keys = {}
+    for line in (VECTORS / "wallet_tie_cards.txt").read_text().splitlines():
+        if line.startswith("#") or not line:
+            continue
+        name, ident, *rest = line.split()
+        if ident.startswith("md1"):
+            break
+        ties, *chunks = rest
+        keys[name] = (ident, set() if ties == "-" else set(ties.split(",")), chunks)
+    for case in range(64):
+        a, b = [("C", "D"), ("B", "C"), ("A0", "C"), ("A_both", "D"),
+                ("B_acb", "A_two_orders"), ("A_acb", "C"), ("A0", "D0"), ("A", "D")][case % 8]
+        first, second = sorted([keys[a], keys[b]])
+        rows = first[2] + second[2]
+        rng.shuffle(rows)
+        before, after = [run(binary, ["bundle"], rows) for binary in (base, head)]
+        assert before.returncode == after.returncode == 0 and before.stdout
+        assert before.stdout == after.stdout
+        expected = before.stderr
+        assert expected.startswith("me: WARNING — the policy card (md1) is missing".encode())
+        if first[1] and second[1] and first[1].isdisjoint(second[1]):
+            expected = (f"me: note: key cards 0x{first[0]} and 0x{second[0]} name different wallets\n"
+                        .encode() + expected)
+        assert after.stderr == expected, case
+
+        # Row 31 already names the repeated card. No new warning on a refusal.
+        repeated = first[2] * 2
+        rng.shuffle(repeated)
+        old, new = [run(binary, ["bundle"], repeated) for binary in (base, head)]
+        assert old.returncode == new.returncode == 2 and old.stdout == new.stdout == b""
+        assert old.stderr == new.stderr == (
+            f"me: the strings of card 0x{first[0]} were given more than once; give each once\n".encode()
+        )
+
+
 if __name__ == "__main__":
     seed = int(sys.argv[3]) if len(sys.argv) > 3 else random.SystemRandom().getrandbits(64)
     print("seed", seed, flush=True)
     check(sys.argv[1], sys.argv[2], random.Random(seed))
+    check_keys(sys.argv[1], sys.argv[2], random.Random(seed))

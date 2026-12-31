@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- When only key cards are supplied, report two cards that name different wallets before the missing-policy warning.
+
 - When packing several policy cards, identify any card with an unspendable multisig key count by its first record.
 
 - **`md1` cards with keys have a new form, which holds the parent fingerprint of each key.** `me` does not read such cards
