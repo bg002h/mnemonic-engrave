@@ -320,7 +320,21 @@ pub fn seating(records: &[String]) -> Result<crate::seating::Judged, md_codec::E
         let mine = cards.iter().filter(|c| c.hrp == hrp);
         mine.map(|c| card_strings(records, c)).collect()
     };
-    crate::seating::judge_set(&of('d'), &of('k'))
+    let mut judged = crate::seating::judge_set(&of('d'), &of('k'))?;
+    // No verdict across policies. An individual card may still have a
+    // definite fault. Identify it by its first (zero-based) stream record.
+    if let crate::seating::Verdict::Several(words) = &mut judged.verdict {
+        for card in cards.iter().filter(|c| c.hrp == 'd') {
+            let strings = card_strings(records, card);
+            if let Some(problem) = crate::seating::not_read_as_unspendable(&strings) {
+                words.warning.push_str(&format!(
+                    "\nwarning: md1 card starting at record {}: {}",
+                    card.members[0].0, problem.warning
+                ));
+            }
+        }
+    }
+    Ok(judged)
 }
 
 /// The refusal an [`Unmet`] deserves, wording included.
