@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Test the permission readback on ordinary and payload writes, with a wipe image as the negative control.
+
 - For a descriptor fixed to /1/*, pack and show ask you to compare the addresses under that path.
 
 - When only key cards are supplied, report two cards that name different wallets before the missing-policy warning.

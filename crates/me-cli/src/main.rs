@@ -3647,6 +3647,11 @@ fn out_state(path: &std::path::Path) -> OutState {
     }
 }
 
+#[cfg(all(unix, test))]
+std::thread_local! {
+    static MODE_CHECKS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 /// `write_private` asks for 0600, and a file system without modes (FAT, exFAT: a
 /// USB stick) drops it and reports success. So the mode is read back after the
 /// write: one line when others can reach the file, in the toolkit's words. The file
@@ -3658,6 +3663,8 @@ fn open_mode_line(path: &std::path::Path, flag: &str) -> Option<String> {
         return None;
     }
     let mode = std::fs::metadata(path).ok()?.permissions().mode();
+    #[cfg(test)]
+    MODE_CHECKS.with(|n| n.set(n.get() + 1));
     (mode & 0o077 != 0).then(|| {
         format!(
             "me: warning: file permissions not restricted on this filesystem; protect the \
@@ -7173,6 +7180,26 @@ fn sysw_error(e: &mnemonic_engrave::sysw::SyswError) -> String {
 
 #[cfg(test)]
 mod tests {
+    /// Exercise the caller on ordinary Unix files, where there is no
+    /// warning to capture. Count successful metadata reads on this thread.
+    #[cfg(unix)]
+    #[test]
+    fn write_out_checked_reads_back_private_modes_but_skips_wipe() {
+        use super::{write_out_checked, PayloadKind, MODE_CHECKS};
+        let dir = tempfile::tempdir().unwrap();
+        for (name, kind, checks) in [
+            ("regular", None, 1),
+            ("payload", Some(PayloadKind::Bearer), 1),
+            ("wipe", Some(PayloadKind::CarriesNoSecret), 0),
+        ] {
+            MODE_CHECKS.with(|n| n.set(0));
+            let path = dir.path().join(name);
+            write_out_checked(&path, "--out", b"test", kind).unwrap();
+            assert_eq!(std::fs::read(path).unwrap(), b"test");
+            assert_eq!(MODE_CHECKS.with(|n| n.get()), checks, "{name}");
+        }
+    }
+
     /// `write_private` asks for 0600. A FAT stick drops the mode and reports
     /// success, so the mode is read back; here a file with an open mode stands for
     /// one on such a stick.
