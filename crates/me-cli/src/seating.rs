@@ -213,7 +213,14 @@ pub fn judge_set(md1: &[Vec<&str>], mk1: &[Vec<&str>]) -> Result<Judged, md_code
         return Ok(Verdict::Several(several(policies.len())).into());
     }
     let Some((_, policy)) = policies.pop() else {
-        return Ok(Verdict::Whole.into());
+        // No policy to seat against, but two tied cards can already
+        // disagree. Use the same N1 note as for an incomplete wallet.
+        let cards: Vec<Card> = mk1.iter().filter_map(|s| Card::read(s)).collect();
+        let refs: Vec<_> = cards.iter().collect();
+        return Ok(Judged {
+            verdict: Verdict::Whole,
+            notes: ties::different_wallets(&refs).into_iter().collect(),
+        });
     };
     if let Some(words) = policy.as_ref().err().and_then(unspendable) {
         return Ok(Verdict::Conflict(words).into());
@@ -242,6 +249,15 @@ fn read_policy(strings: &[&str]) -> Result<Descriptor, md_codec::Error> {
 /// wallet can never be spent; `None` for every other card.
 pub fn not_read_as_unspendable(strings: &[&str]) -> Option<Words> {
     read_policy(strings).err().as_ref().and_then(unspendable)
+}
+
+/// The words for an md1 card that is no backup whatever key cards go with it: the
+/// verdict that [`judge_set`] gives on it alone.
+pub fn no_backup_alone(strings: &[&str]) -> Option<Words> {
+    match read_policy(strings) {
+        Ok(policy) => no_wallet(&policy).ok().flatten(),
+        Err(e) => unspendable(&e),
+    }
 }
 
 pub(crate) fn unspendable(e: &md_codec::Error) -> Option<Words> {

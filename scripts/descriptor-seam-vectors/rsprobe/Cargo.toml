@@ -4,6 +4,12 @@ version = "0.0.0"
 edition = "2021"
 
 [dependencies]
-md-codec = "0.42"
+# The commit of the tag md-codec-v0.56.0, the same rev `me` links. From git: md-codec
+# past 0.42 is not on crates.io.
+md-codec = { git = "https://github.com/bg002h/descriptor-mnemonic", rev = "060203b7588cb1ead72ea0e08a4cfefff4f2484f" }
 
 [workspace]
+
+# md-codec needs rust-miniscript at descriptor-mnemonic's own rev (as the root Cargo.toml).
+[patch.crates-io]
+miniscript = { git = "https://github.com/rust-bitcoin/rust-miniscript", rev = "ff4732e5f75aa555682343cb180fa72ee3e8e9d5" }

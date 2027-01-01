@@ -476,3 +476,46 @@ fn me_bundle_partly_keyed_md1_is_no_backup() {
     let got = me(&["bundle"], &incomplete("partial-foreign-card"));
     assert_eq!(got.code, Some(8), "{}", got.stderr);
 }
+
+/// Of several md1 cards, each one that is no backup by itself is named by its first
+/// record, with the words that `me` has for it alone. A good one is not.
+#[test]
+fn me_pack_several_md1_cards_names_each_that_is_no_backup() {
+    let v: serde_json::Value =
+        serde_json::from_str(include_str!("vectors/bundle_not_valid.json")).unwrap();
+    let good = set("mainnet-single")[..1].to_vec();
+    let other = set("mainnet-2of3-own-path")[..1].to_vec();
+    let pack = ["sysw", "pack", "--no-now", "--out", "/dev/null"];
+    let warnings = |lines: &[String]| -> Vec<String> {
+        let got = me(&pack, lines);
+        assert_eq!(got.code, Some(0), "{}", got.stderr);
+        let all = got.stderr.lines().filter(|l| l.starts_with("warning: "));
+        all.map(str::to_string).collect()
+    };
+    assert_eq!(warnings(&[good.clone(), other.clone()].concat()).len(), 1);
+    let mut named = 0;
+    for row in v["rows"].as_array().unwrap() {
+        let bad = strings(&row["md1"]);
+        let alone = warnings(&bad);
+        assert_eq!(alone.len(), 1, "{}: {alone:?}", row["name"]);
+        let said = |record: usize| {
+            format!(
+                "warning: md1 card starting at record {record}, as given (records count from 0): {}",
+                alone[0].strip_prefix("warning: ").unwrap()
+            )
+        };
+        let n = bad.len();
+        for (lines, records) in [
+            ([&good[..], &bad].concat(), vec![1]),
+            ([&bad[..], &good].concat(), vec![0]),
+            ([&bad[..], &good, &bad, &other].concat(), vec![0, n + 1]),
+        ] {
+            let got = warnings(&lines);
+            let want: Vec<String> = records.into_iter().map(said).collect();
+            assert!(got[0].starts_with("warning: there are "), "{got:?}");
+            assert_eq!(got[1..], want[..], "{}", row["name"]);
+            named += want.len();
+        }
+    }
+    assert!(named > 40, "{named}");
+}

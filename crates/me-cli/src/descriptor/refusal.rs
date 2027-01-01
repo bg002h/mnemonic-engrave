@@ -1578,10 +1578,7 @@ pub fn multi_record_descriptor(index: usize) -> Refusal {
     )
 }
 
-/// A descriptor with one fixed chain. In a wallet export `/0/*` stands for the
-/// receive AND the change addresses (Fully Noded's Wallet-Export-Spec, BDK's
-/// `change_descriptor()`); the record holds what is written, and `me` says so.
-pub fn one_chain_warning(d: &Parsed) -> Option<String> {
+pub(super) fn fixed_chain(d: &Parsed) -> Option<u32> {
     let one = |k: &Key| match k.children.as_slice() {
         [Derivation::Child { index, .. }, Derivation::Wildcard { .. }] => Some(*index),
         _ => None,
@@ -1590,6 +1587,14 @@ pub fn one_chain_warning(d: &Parsed) -> Option<String> {
     if d.keys.iter().any(|k| one(k) != Some(chain)) {
         return None;
     }
+    Some(chain)
+}
+
+/// A descriptor with one fixed chain. In a wallet export `/0/*` stands for the
+/// receive AND the change addresses (Fully Noded's Wallet-Export-Spec, BDK's
+/// `change_descriptor()`); the record holds what is written, and `me` says so.
+pub fn one_chain_warning(d: &Parsed) -> Option<String> {
+    let chain = fixed_chain(d)?;
     Some(if chain == 0 {
         "warning: this descriptor makes the receive addresses only (`/0/*`). The wallet's \
          change addresses (`/1/*`) are NOT in it: a wallet restored from this plate alone \

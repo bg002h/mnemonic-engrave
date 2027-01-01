@@ -7,8 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Pins: md-codec 0.56.0, mk-codec 0.10.0 and ms-codec 0.12.1. The wrong-length refusal of `me seal` now lists all
+  allowed lengths: `outside allowed lengths [...]` instead of `outside v0.1 set [...]`.
 - The refusal of a `pass:` record with a space at an end now says that `--passphrase-exact` is needed every time the
   passphrase is read: the programs that read it remove such a space without the flag.
+- In the offline comparison harness, compare only receive addresses for explicit /0/* templates and flag unexpected device change lists.
+- Test the permission readback on ordinary and payload writes, with a wipe image as the negative control.
+- For a descriptor fixed to /1/*, pack and show ask you to compare the addresses under that path.
+- When only key cards are supplied, report two cards that name different wallets before the missing-policy warning.
+- When packing several policy cards, identify any card with an unspendable multisig key count by its first record.
 
 ## [0.19.0] - 2026-12-31
 

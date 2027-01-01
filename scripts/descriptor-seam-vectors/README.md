@@ -17,7 +17,7 @@ artifact keeps vouching for it.)
 - `goprobe/` — the device side: `nonstandard.OutputDescriptor`,
   `bip380.Descriptor.Encode`, `address.Receive/Supported`, `sysw.Classify`, and
   the fork's own `md.EncodeMultisig` → `WalletPolicyIdChunks`.
-- `rsprobe/` — the PUBLISHED `md-codec 0.42` (the version this probe pins; `me` itself now links `md-codec` 0.48.7 from git)
+- `rsprobe/` — `md-codec` at the tag `md-codec-v0.56.0` (the rev `me` links)
   reassembling an md1 set and computing `compute_wallet_policy_id`.
 - `keytool-main.go` — the recorded key-material derivations: SLIP-132 version
   re-serialisation, and the 16/21 unhardened children of the `dc567276` fixture
@@ -51,7 +51,7 @@ It exits non-zero, writing nothing, on any of:
   **fixed point** (parse → re-encode → equal);
 - an unexpected parse panic on a row not marked `device_probe`;
 - an `address_N` that the device route and the md1 route disagree on;
-- a `wallet_id` on which the `md` CLI, the published `md-codec 0.42` and the
+- a `wallet_id` on which the `md` CLI, `md-codec 0.56.0` of `rsprobe` and the
   fork's Go `md` package do not all three agree — the F-212 gate, at
   generation time as well as in the two suites;
 - an `md_descriptor_contains` pin absent from the real `md descriptor`
