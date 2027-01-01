@@ -237,3 +237,10 @@ W6 and W7 as the code has them after the review.
 | MTW-25 | `sysw pack` and `sysw show`, a payment that a `parent:` record proves | ``warning: input <n> spends a pay-to-anchor output, so this transaction can only be sent after the parent that made it, or together with it. The `parent:` record is not cut and may lack the signatures: keep the parent too, signed, until it is in a block.`` | PROPOSED |
 | MTW-26 | `sysw pack`, after a refusal for an empty input, where a `parent:` record is there | ``input <n> spends output <m> of the transaction <txid>, and no `parent:` record here shows that output to be a pay-to-anchor one.`` / `input <n> spends an output that an input before it spends too, which no node takes.` | PROPOSED |
 | MTW-27 | a `parent:` record on argv | ``record <n>, as given (records count from 0), is a `parent:` record on ARGV. ... It can hold the signatures of a transaction -- anyone who can read it could broadcast that ...`` with `me sysw pack --in payment.txt --parent parent.hex --out p.bin` as the private way | PROPOSED |
+
+## 2026-12-31: passphrase edge read (pull request 169, merge c5881139; coordinator/agent-reports/finish-passphrase-group-1231.md, fold-passphrase-review-1231.md; Claude Sonnet 5.6 claude-sonnet-5-6)
+
+| id | screen | text | status |
+|---|---|---|---|
+| PE1231-ME1 | `me sysw pack`, refusal ending | `give --passphrase-exact, here and every time this passphrase is read.` | to review |
+| PE1231-ME2 | me-cli CHANGELOG | `The refusal of a pass: record with a space at an end now says that --passphrase-exact is needed every time the passphrase is read: the programs that read it remove such a space without the flag.` | to review |
