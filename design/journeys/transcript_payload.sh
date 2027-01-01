@@ -12,8 +12,8 @@ set -u
 
 W="$(cd "$(dirname "$0")" && pwd)"
 C="${JOURNEY_ROOT:-/scratch/code/shibboleth}"
-ME=$C/mnemonic-engrave/target/release/me
-FORK=$C/seedhammer
+ME=${ME:-$C/mnemonic-engrave/target/release/me}
+FORK=${FORK:-$C/seedhammer}
 OUT="$W/out"
 mkdir -p "$OUT"
 
@@ -95,15 +95,5 @@ echo "########## 10. a wiped region carries no container"
 run "$ME" sysw show "$OUT/wipe-ones.bin"
 
 echo "########## 11. the delivery step, on a machine in BOOTSEL"
-echo "picotool lives in the fork's nix devshell, not on PATH -- and NOT piped"
-echo "through head, which is how the first version of this section reported"
-echo "[exit 0] for a 'nix: command not found'. That is F-147 exactly, in the"
-echo "script whose header says it avoids F-147."
-echo
-NIX=/nix/var/nix/profiles/default/bin/nix
-run bash -c "cd '$FORK' && $NIX develop --command picotool version"
-echo "\$ picotool load --verify out/payload-region.bin -t bin -o 0x10D00000"
-echo "(not run here: it requires the machine attached in BOOTSEL. It HAS been"
-echo "run -- the payload is on the engraver, and the device shows the digest"
-echo "section 5 printed above.)"
-echo
+# The emulator uses the checked payload image. The host walk ends before USB.
+echo "Hardware delivery was not run. Neither picotool nor the bootloader was used."
