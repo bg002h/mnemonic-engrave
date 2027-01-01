@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- The refusal of a `pass:` record with a space at an end now says that `--passphrase-exact` is needed every time the
+  passphrase is read: the programs that read it remove such a space without the flag.
+
 ## [0.19.0] - 2026-12-31
 
 - **`md1` cards with keys have a new form, which holds the parent fingerprint of each key.** `me` does not read such cards
