@@ -1590,17 +1590,20 @@ the installed release on 2026-12-08.
   path, and <remedy> `leave out` and the same; at the prompt of `mr verify
   --hot-parent-passphrase yes` the remedy is ``give
   `--hot-parent-passphrase no` ``. `mnemonic xpub-search passphrase-of-xpub`
-  needs a source, so there it is `give an empty value`, and on argv `give
-  --passphrase ""`. Elsewhere <source> is `stdin`, `the
-  --passphrase-file file`, `environment variable <VAR>`, `the prompt`, `the
-  command line` or `the pass: record`. No line shows the passphrase, its
+  needs a source, so there it is `give an empty value`, and on argv or from
+  `@fd:N` `give --passphrase ""` (a descriptor that holds an empty value is
+  refused as one that gave nothing). Elsewhere <source> is `stdin`, `the
+  --passphrase-file file`, `environment variable <VAR>`, `descriptor <N>`
+  (for `@fd:N`), `the prompt`, `the command line` or `the pass: record`. No
+  line shows the passphrase, its
   length, or which characters were removed. The verbs that read a
   passphrase this way are `mnemonic restore`, `mnemonic verify-bundle`,
   `mnemonic verify-nonce`, `mnemonic slip39 combine`, `mnemonic xpub-search`
   (`path-of-xpub`, `account-of-descriptor`, `address-of-seed`,
-  `passphrase-of-xpub`), `mr verify`, `mr member`, `mr address`, `mr export`
-  and `mr child --check`; and `mr child`, with and without `--check`, at its
-  question for a grown seed's own passphrase. A list of candidates
+  `passphrase-of-xpub`), `mr verify`, `mr member`, `mr address`, `mr export`,
+  `mr child --check`, `mr-sitting verify`, `mr-sitting kit-seed` and
+  `mr-sitting restore-sheet`; and `mr child`, with and without `--check`, at
+  its question for a grown seed's own passphrase. A list of candidates
   (`--passphrase-candidates-file`) is no such channel: each line is tried
   exactly as it is, and when the line that matched begins or ends with such
   characters, a note says that every other command needs
