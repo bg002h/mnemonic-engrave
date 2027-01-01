@@ -124,7 +124,7 @@ repo's prefixes.
 | repo (default) | crate | manifest | prefix | bin | CHANGELOG, U (the `[Unreleased]` line), H (the release heading) | waited tag workflows | linux archive / sums file |
 |---|---|---|---|---|---|---|---|
 | mnemonic-engrave (master) | mnemonic-engrave | crates/me-cli/Cargo.toml | `v` | me | crates/me-cli/CHANGELOG.md, `## [Unreleased]`, `## [N] - DATE` | release | `mnemonic-engrave-vN-linux-amd64.tar.gz` / SHA256SUMS |
-| | mnemonic-io-lib | crates/mnemonic-io-lib/Cargo.toml | `mnemonic-io-lib-v` | (lib) | none | none | none |
+| | mnemonic-io-lib | crates/mnemonic-io-lib/Cargo.toml | `mnemonic-io-lib-v` | (lib) | crates/mnemonic-io-lib/CHANGELOG.md, `## [Unreleased]`, `## [N] - DATE` | none | none |
 | mnemonic-toolkit (master) | mnemonic-toolkit | crates/mnemonic-toolkit/Cargo.toml | `mnemonic-toolkit-v` | mnemonic | CHANGELOG.md, `## [Unreleased]`, `## mnemonic-toolkit [N] — DATE` | release man-pages install-pin-check changelog-check | `mnemonic-N-x86_64-linux-musl.tar.gz` / SHA256SUMS.x86_64 |
 | mnemonic-secret (master) | ms-cli | crates/ms-cli/Cargo.toml | `ms-cli-v` | ms | CHANGELOG.md, `## ms-cli [Unreleased]`, `## ms-cli [N] — DATE` | release man-release | `ms-N-x86_64-linux-musl.tar.gz` / SHA256SUMS.x86_64 |
 | | ms-codec | crates/ms-codec/Cargo.toml | `ms-codec-v` | (lib) | CHANGELOG.md, `## ms-codec [Unreleased]`, `## ms-codec [N] — DATE` | none | none |
@@ -880,6 +880,7 @@ first on PATH; the real key and push-via-staging):
 | 88 | cr_ms_readme_tag | offline row: F-ms plus `crates/ms-cli/README.md` with the `--tag ms-cli-v0.20.2 ms-cli` install line; `--push ms-cli-v0.20.3` | 0; shows `== README: crates/ms-cli/README.md --tag ms-cli-v0.20.2 -> ms-cli-v0.20.3`; the README on the bare remote's master installs `ms-cli-v0.20.3` |
 | 89 | cr_fn_codec_pins_released | offline row: four repositories with a release tag on the second of three commits; `codec_pins_released` with pins on or before the tag, one after it, one that is not there, and one line missing | 0 and `== codec pins: md-codec mk-codec ms-codec mt-codec are in released versions`; then 3 with P24's line; 3; 3 |
 | 90 | cr_codec_pins_called | offline row: the check stands once in the script, for `crates/me-cli/Cargo.toml`; `--dry-run ms-cli-v0.20.3` | 0, without a line on codec pins |
+| 91 | cr_io_lib_changelog | offline, pending mnemonic-io-lib notes with the binary alone, then both tags | C7 exits 3 for the missing library tag. With both tags, promote the library notes to a dated heading and recognize it on resume. |
 
 `CUT_RELEASE_SIBLINGS_REAL` defaults to `/scratch/code/shibboleth` and is
 used only for `--reference-if-able`. Fake gh run ids are `1000 + position`

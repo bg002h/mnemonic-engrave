@@ -2,6 +2,12 @@
 
 All notable changes to mnemonic-io-lib are documented here. Earlier versions are recorded only in mnemonic-engrave's git history.
 
+## [Unreleased]
+
+### Changed
+
+- The shell history advice now covers the original file when zsh replaces a symbolic link.
+
 ## [0.2.0] - 2026-12-31
 
 ### Removed

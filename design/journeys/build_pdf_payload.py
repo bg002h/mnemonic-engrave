@@ -178,9 +178,9 @@ instead of asking the operator to type them. It is <b>not</b> the Sealed Payload
 (<code>0x10E00000</code>), and the two surfaces are kept apart so no invocation
 can produce one while the operator believes they are producing the other.</p>
 
-<div class="note"><b>The firmware never writes flash.</b> Spec §13 D10. Every
-write in this document is the HOST talking to the RP2350 bootrom over USB with
-the machine in BOOTSEL. The device can <em>load</em> a payload into RAM and
+<div class="note"><b>The firmware never writes flash.</b> Spec §13 D10. On
+hardware the host writes through the RP2350 bootrom over USB in BOOTSEL.
+This walk uses only the emulator and never writes to a device. The device can <em>load</em> a payload into RAM and
 <em>unload</em> it again; it cannot put one there, and it cannot remove one.
 That asymmetry is the reason the last screen in this document says "Still in
 flash. Wipe it from the host."</p></div>
@@ -280,7 +280,7 @@ written. Both <code>show</code> calls above and below print
 <code>55ad b800 6ec6 a066 94f3 6a0e 900a c8d5</code>.</p>
 {cmds('8. padding does not change the digest', 10)}
 
-<h2 style="margin-top:12px">Host step 5 — delivery, with the machine in BOOTSEL</h2>
+<h2 style="margin-top:12px">Hardware delivery (not run)</h2>
 {cmds('11. the delivery step, on a machine in BOOTSEL', 14)}
 </div>
 """)
