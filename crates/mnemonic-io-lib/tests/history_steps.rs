@@ -15,6 +15,7 @@ fn printed(words: &str, system: &str) -> String {
         "To take the command out, close every other terminal (tmux and screen sessions too), and in this one type:".to_string(),
         "  bash or zsh:  f=$HISTFILE; unset HISTFILE; nano \"$f\"".to_string(),
         "                then delete every line of the command, and save.".to_string(),
+        "                If your zsh history file is or ever was a symbolic link: zsh can replace the link with a separate file, and the old file keeps the line. Open the file that the link pointed to as well, and delete the line there. If you cannot find it, assume a copy remains.".to_string(),
         "  fish:         history merge".to_string(),
         format!("                history delete --contains \"{words}\""),
         "                then answer with the number of every line that shows the command, each typed twice with two dots, as in 1..1 or 1..1 2..2".to_string(),
@@ -203,7 +204,7 @@ mod shells {
             ("zsh", "setopt ksh_arrays"),
         ] {
             let Some(program) = shell(name) else { continue };
-            // zsh puts a plain file in the place of a link, so it is not run on one.
+            // zsh can replace the link. The next test covers both files in that case.
             for linked in [false, true] {
                 if linked && name == "zsh" {
                     continue;
@@ -229,6 +230,43 @@ mod shells {
                 );
             }
         }
+    }
+
+    #[test]
+    fn the_zsh_steps_cover_the_original_target_of_a_replaced_link() {
+        let Some(program) = shell("zsh") else { return };
+        let home = Home::new(true);
+        let target = home.dir.path().join("real");
+        let marker = "test-only-marker";
+        let old = format!("echo keep-one\n{WORDS} {marker}\n");
+        std::fs::write(&target, old).unwrap();
+        // A normal save in another window can leave two independent files.
+        let first = home.terminal("zsh", &program, "", &["echo keep-two"]);
+        assert!(first.contains(marker));
+        assert!(!home.history.is_symlink(), "zsh did not replace the link");
+        let after = home.terminal("zsh", &program, "", &[&printed_line()]);
+        assert!(!after.contains(marker));
+        assert!(after.contains("keep-one") && after.contains("keep-two"));
+        assert!(std::fs::read_to_string(&target).unwrap().contains(marker));
+
+        let text = remedy::history_purge_block(WORDS);
+        assert!(
+            text.contains(
+                "Open the file that the link pointed to as well, and delete the line there."
+            ),
+            "the former target still has the command"
+        );
+        // The person also opens the old target in the test editor.
+        let edit = Command::new(home.dir.path().join("bin/nano"))
+            .env_clear()
+            .env("PATH", "/usr/bin:/bin")
+            .env("HOME", home.dir.path())
+            .arg(&target)
+            .status()
+            .unwrap();
+        assert!(edit.success());
+        let original = std::fs::read_to_string(&target).unwrap();
+        assert!(!original.contains(marker) && original.contains("keep-one"));
     }
 
     /// The steps as a person follows them: the command and the printed line in one and the same
