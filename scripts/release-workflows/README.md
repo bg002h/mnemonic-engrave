@@ -53,5 +53,6 @@ secret; regenerating it there makes its next tag require one.
 ## Backfilling an existing release
 
 `workflow_dispatch` takes a `tag` input: it builds that tag and uploads to its
-release. That is how `mk-cli-v0.13.0` gets macOS and Windows binaries without
+release. <!-- old on purpose: the release the backfill input was first written for -->
+That is how `mk-cli-v0.13.0` gets macOS and Windows binaries without
 inventing a version bump that carries no code change.

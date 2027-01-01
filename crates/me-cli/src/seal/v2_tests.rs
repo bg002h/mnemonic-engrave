@@ -911,7 +911,7 @@ fn v2_titles_refusals() {
     assert_eq!(
         e.to_string(),
         "record 0 (records count from 0) in the encrypted section: invalid record: string length \
-         48 outside v0.1 set [50, 56, 62, 69, 75]"
+         48 outside allowed lengths [50, 51, 56, 58, 62, 64, 69, 70, 75, 77]"
     );
     // Build the blob first: `blob_of` runs the vector's KDF, which is setup,
     // not the refusal under the clock.

@@ -30,12 +30,12 @@ mnemonic-io-lib = { path = "../mnemonic-io-lib" }
 # SPEC_liana_unspendable_internal_key §9a). md-codec is unpublishable while it
 # depends on the rust-miniscript git patch below, so crates.io stopped at 0.42
 # -- which reads none of the cards this `me` reads.
-# bf2a27a2 is md-codec-v0.55.0 with the md1 card with keys that holds the parent
-# fingerprint of each key (field 0x06), released in md-codec-v0.56.0. It keeps the rule for
-# two keys that give one public key (`same_key`) and the `authoring` checked
-# writers `me` mints md1 cards through. A rev, not a tag: a tag can be moved, a
-# rev cannot. Same shape as mnemonic-toolkit. The miniscript patch rev below is
-# descriptor-mnemonic's own at this rev (unchanged, ff4732e5).
+# 060203b7 is the commit of the tag md-codec-v0.56.0: the md1 card with keys
+# holds the parent fingerprint of each key (field 0x06). It has the rule for two
+# keys that give one public key (`same_key`) and the `authoring` checked writers
+# `me` mints md1 cards through. A rev, not a tag: a tag can be moved, a rev
+# cannot. Same shape as mnemonic-toolkit. The miniscript patch rev below is
+# descriptor-mnemonic's own at this rev (ff4732e5).
 #
 # F-700 (Refugium plan phase E2): this rev must equal mnemonic-refugium's
 # workspace pin, so the Refugium app, which links both, holds ONE md-codec.
@@ -44,7 +44,7 @@ mnemonic-io-lib = { path = "../mnemonic-io-lib" }
 #
 # NEEDS the root `[patch.crates-io]` miniscript override: md-codec 0.47+ calls
 # APIs that exist only at that rev (`derive_at_index`, `Terminal::SortedMultiA`).
-md-codec = { git = "https://github.com/bg002h/descriptor-mnemonic", rev = "bf2a27a24feb7029cf01bf31a7acc233f498b292" }
+md-codec = { git = "https://github.com/bg002h/descriptor-mnemonic", rev = "060203b7588cb1ead72ea0e08a4cfefff4f2484f" }
 # §5.4's `address 0:` line -- the executable check the operator makes before
 # anything is engraved. `md_codec::Descriptor::derive_address` is the derivation
 # (md-codec's `derive` feature is default-on and already in this tree), and its
@@ -59,7 +59,7 @@ md-codec = { git = "https://github.com/bg002h/descriptor-mnemonic", rev = "bf2a2
 bitcoin = "0.32"
 # The one md-codec returns: the workspace's `[patch.crates-io]` pins its rev.
 miniscript = { version = "13.0.0", default-features = false, features = ["std"] }
-mk-codec = { git = "https://github.com/bg002h/mnemonic-key", rev = "44898969f5382f6eed90d444801f523ad7e2e36f" }
+mk-codec = { git = "https://github.com/bg002h/mnemonic-key", rev = "9c0b5a53de87689b3fc5876ce90bcd9034b8e2f3" }
 clap = { version = "4", features = ["derive"], optional = true }
 zeroize = "1.8"
 serde = { version = "1", features = ["derive"] }
@@ -77,17 +77,10 @@ bip39 = { version = "2.2", features = ["zeroize", "all-languages"] }
 rand = "0.9"
 # A GIT dependency pinned to a rev, exactly as mt-codec below and for the same
 # reason: SPEC_hashlock_kinds §9 says phase 3 pins phase 2 BY REV, not by a
-# publish. ms-codec 0.10.x (0.10.3 at this rev; the four hash kinds from 0.10.0) is not on crates.io and
-# deliberately so -- publishing is irreversible and pinning a rev is not, and
-# scheduling `cargo publish` mid-cycle would put an irreversible act before
-# anything has been proven on a device.
+# publish. Publishing is irreversible and pinning a rev is not.
 #
-# Pinned to origin/master of mnemonic-secret. Bumped past phase 2 for F-546:
-# the phrase screen learned that a digest-shaped phrase WARNS rather than
-# refuses (F-539), and `--emit-record` learned the phrase record carries the
-# METHOD axis and not the KIND axis. The old pin predated both, so `me` was
-# validating against a corpus the host had already moved.
-ms-codec = { git = "https://github.com/bg002h/mnemonic-secret", rev = "4c4f4040ab6f768fdd9867dc1890dd55eb770087" }
+# 59a84ccf is the commit of the tag ms-codec-v0.12.1.
+ms-codec = { git = "https://github.com/bg002h/mnemonic-secret", rev = "59a84ccf63331c391e2ef6c0e61ccd5037c26066" }
 # The mt1 wire format -- the PRIMARY for everything sysw::mt converges on.
 # A path dependency because mt-codec lives in a sibling repo
 # (mnemonic-transaction) and is not on crates.io; the layout is the constellation's
