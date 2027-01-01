@@ -1,6 +1,6 @@
-// Cross-check probe: reassemble an md1 set with the PUBLISHED md-codec 0.42 --
-// the exact crate `me` links -- and print its wallet_policy_id. Reads the md1
-// strings on stdin, one per line.
+// Cross-check probe: reassemble an md1 set with md-codec at the tag
+// md-codec-v0.56.0 -- the rev `me` links -- and print its wallet_policy_id.
+// Reads the md1 strings on stdin, one per line.
 use std::io::Read as _;
 
 fn main() {

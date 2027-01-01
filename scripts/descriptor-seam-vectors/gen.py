@@ -141,14 +141,14 @@ for r in R.ROWS:
             else:
                 md1_wid = json.loads(js)["wallet_policy_id"]["hex"]
                 if r.get("want_wid"):
-                    # Third, independent computation: the PUBLISHED md-codec
-                    # 0.42 -- the exact crate `me` links -- over the same set.
+                    # Third computation, apart from the `md` binary: the
+                    # md-codec library `me` links, over the same set.
                     rp = subprocess.run([RSPROBE], input="\n".join(strs),
                                         capture_output=True, text=True)
                     if rp.returncode != 0:
                         problems.append("%s: rsprobe failed: %s" % (r["name"], rp.stderr.strip()))
                     elif rp.stdout.strip() != md1_wid:
-                        problems.append("%s: published md-codec 0.42 %s != md binary %s"
+                        problems.append("%s: md-codec 0.56.0 %s != md binary %s"
                                         % (r["name"], rp.stdout.strip(), md1_wid))
                     gw = b.get("wallet_id")
                     if not gw:
@@ -159,7 +159,7 @@ for r in R.ROWS:
                                         % (r["name"], md1_wid, gw))
                     else:
                         row["wallet_id"] = md1_wid
-                        notes.append("%s wallet_id %s: md-cli == published md-codec 0.42 == fork Go md"
+                        notes.append("%s wallet_id %s: md-cli == md-codec 0.56.0 == fork Go md"
                                      % (r["name"], md1_wid))
             if r.get("md_descriptor_contains"):
                 d, err = md_run("descriptor", strs)
