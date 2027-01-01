@@ -30,7 +30,7 @@ CR_CACHE=${CUT_RELEASE_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/cut-release}
 # names that are waited on; other workflows are only listed afterwards.
 CR_ROWS=(
 'mnemonic-engrave|master|mnemonic-engrave|crates/me-cli/Cargo.toml|v|me|crates/me-cli/CHANGELOG.md|## [Unreleased]|## [@N@] - @D@|release|mnemonic-engrave-v@N@-linux-amd64.tar.gz|SHA256SUMS'
-'mnemonic-engrave|master|mnemonic-io-lib|crates/mnemonic-io-lib/Cargo.toml|mnemonic-io-lib-v|-|-|-|-|-|-|-'
+'mnemonic-engrave|master|mnemonic-io-lib|crates/mnemonic-io-lib/Cargo.toml|mnemonic-io-lib-v|-|crates/mnemonic-io-lib/CHANGELOG.md|## [Unreleased]|## [@N@] - @D@|-|-|-'
 'mnemonic-toolkit|master|mnemonic-toolkit|crates/mnemonic-toolkit/Cargo.toml|mnemonic-toolkit-v|mnemonic|CHANGELOG.md|## [Unreleased]|## mnemonic-toolkit [@N@] — @D@|release man-pages install-pin-check changelog-check|mnemonic-@N@-x86_64-linux-musl.tar.gz|SHA256SUMS.x86_64'
 'mnemonic-secret|master|ms-cli|crates/ms-cli/Cargo.toml|ms-cli-v|ms|CHANGELOG.md|## ms-cli [Unreleased]|## ms-cli [@N@] — @D@|release man-release|ms-@N@-x86_64-linux-musl.tar.gz|SHA256SUMS.x86_64'
 'mnemonic-secret|master|ms-codec|crates/ms-codec/Cargo.toml|ms-codec-v|-|CHANGELOG.md|## ms-codec [Unreleased]|## ms-codec [@N@] — @D@|-|-|-'

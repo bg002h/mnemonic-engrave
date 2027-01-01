@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# cut-release.test.sh -- the 90 rows of design/SPEC_cut_release.md section 9.
+# cut-release.test.sh -- the 91 rows of design/SPEC_cut_release.md section 9.
 #
-#   bash scripts/test/cut-release.test.sh            # 90 rows (82 offline cr_, 8 network crn_)
-#   bash scripts/test/cut-release.test.sh --offline  # the 82 offline rows only
+#   bash scripts/test/cut-release.test.sh            # 91 rows (83 offline cr_, 8 network crn_)
+#   bash scripts/test/cut-release.test.sh --offline  # the 83 offline rows only
 #
 # Prints "ok <row>" or "FAIL <row>: <why>" per row and ends with
 # "cut-release.test: <p> passed, <f> failed". Exit 0 iff no row failed and the
-# number of rows run is the expected 90 (82 with --offline).
+# number of rows run is the expected 91 (83 with --offline).
 #
 # Everything runs against local bare repos under $T, a fake gh, a fake
 # push-via-staging and a throwaway minisign key. The network rows (78-85) use
@@ -27,8 +27,8 @@ for a in "$@"; do
         *) echo "usage: $0 [--offline]" >&2; exit 2 ;;
     esac
 done
-EXPECT=90
-[ "$OFFLINE" -eq 0 ] || EXPECT=82
+EXPECT=91
+[ "$OFFLINE" -eq 0 ] || EXPECT=83
 
 CACHEROOT=${XDG_CACHE_HOME:-$HOME/.cache}/cut-release-test
 mkdir -p "$CACHEROOT"
@@ -457,6 +457,36 @@ cr_codec_entries_unreleased() {
     fresh; fx_ms; codec_entries
     run_cr --dry-run ms-cli-v0.20.3
     x_rc 3; x_err "cut-release: ms-codec has entries under '## ms-codec [Unreleased]' and ms-cli builds it by path; tag ms-codec in this same run (ms-codec-vMAJOR.MINOR.PATCH) or move those entries"
+}
+cr_io_lib_changelog() {
+    local dir=$T/io-notes notes=crates/mnemonic-io-lib/CHANGELOG.md
+    mkdir -p "$dir/crates/mnemonic-io-lib"
+    printf '%s\n' '{"packages":[{"name":"mnemonic-engrave","dependencies":[{"name":"mnemonic-io-lib","path":"/workspace/crates/mnemonic-io-lib"}]}]}' >"$dir/meta.json"
+    printf '%s\n' '## [Unreleased]' '' '- Library change.' '' '## [0.2.0] - 2026-12-31' >"$dir/$notes"
+    (
+        source "$CR_REAL"
+        cd "$dir" || exit 1
+        REPO=mnemonic-engrave; META=meta.json; TAGS=(v0.20.0)
+        tags_load
+        changelog_c7
+    ) >"$OUT" 2>"$ERR"; RC=$?
+    x_rc 3
+    x_err "cut-release: mnemonic-io-lib has entries under '## [Unreleased]' and mnemonic-engrave builds it by path; tag mnemonic-io-lib in this same run (mnemonic-io-lib-vMAJOR.MINOR.PATCH) or move those entries"
+    (
+        source "$CR_REAL"
+        cd "$dir" || exit 1
+        REPO=mnemonic-engrave; META=meta.json; TAGS=(v0.20.0 mnemonic-io-lib-v0.2.1)
+        tags_load
+        changelog_c7
+        i=1 # library index in the tag loop
+        changelog_check "$i"
+        [ "${CL_STATE[$i]}" = promote ] || exit 1
+        changelog_promote "$R_CHLOG" "$R_U" "$(h_heading "${T_N[$i]}" 2027-01-01)"
+        changelog_check "$i"
+        [ "${CL_STATE[$i]}" = resume ] || exit 1
+    ) >"$OUT" 2>"$ERR"; RC=$?
+    x_rc 0
+    x_eq "$(cat "$dir/$notes")" "$(printf '%s\n' '## [Unreleased]' '' '## [0.2.1] - 2027-01-01' '' '- Library change.' '' '## [0.2.0] - 2026-12-31')" "library changelog"
 }
 cr_stale_pin() {
     fresh; fx_ms
@@ -1346,7 +1376,7 @@ ROW_LIST=(
     cr_land_pr_not_clean cr_land_pr_branch_moved cr_follow_on_engrave_demo cr_stale_staging cr_push_gh_fails_after_tag
     cr_cache_root_slash cr_cache_root_relative cr_cache_root_empty cr_cache_tag_slash cr_cache_dir_not_below
     cr_harness_rm_guards cr_static_rm cr_detached_lock cr_detached_lock_stale
-    cr_ms_readme_tag cr_fn_codec_pins_released cr_codec_pins_called
+    cr_ms_readme_tag cr_fn_codec_pins_released cr_codec_pins_called cr_io_lib_changelog
 )
 NET_LIST=(
     crn_verify_ms crn_verify_mt crn_verify_md_unsigned crn_verify_engrave_retired crn_verify_all

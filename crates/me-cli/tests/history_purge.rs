@@ -73,6 +73,7 @@ fn the_refusal_prints_the_librarys_block_and_its_line_takes_the_entry_out() {
         .unwrap();
     let err = String::from_utf8_lossy(&out.stderr);
     let block = remedy::history_purge_block("me sysw pack");
+    assert_eq!(err.matches("If your zsh history file").count(), 1);
     assert!(
         err.contains(&block),
         "expected to find:\n{block}\nin:\n{err}"
