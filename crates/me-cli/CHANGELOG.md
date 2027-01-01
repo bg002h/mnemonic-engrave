@@ -131,6 +131,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The refusal of a `pass:` record with a space at an end now says that `--passphrase-exact` is needed every time the
+  passphrase is read: the programs that read it remove such a space without the flag.
 - `me sysw pack --as descriptor` warns, once per key, when the input gives a key an origin path with fingerprint
   `00000000`, which the record does not carry, and then no longer says "Nothing else is lost.".
 - `me bundle` of an mk1 card whose strings are given more than once says so, in place of "incomplete/inconsistent". A
