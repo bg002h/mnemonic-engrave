@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.0] - 2027-01-01
+
 - Pins: md-codec 0.56.0, mk-codec 0.10.0 and ms-codec 0.12.1. The wrong-length refusal of `me seal` now lists all
   allowed lengths: `outside allowed lengths [...]` instead of `outside v0.1 set [...]`.
 - The refusal of a `pass:` record with a space at an end now says that `--passphrase-exact` is needed every time the
